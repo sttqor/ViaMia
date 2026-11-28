@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, ChevronLeft, Shuffle } from "lucide-react";
 import { useSettings } from "./settings-context";
 import { SCENES, TIP_TOPICS, TIPS } from "./tips-data.js";
-import { Dastarkhan, KindGlyph, PialaProgress, SceneList, SceneView } from "./TipsParts.jsx";
+import { KindGlyph, PialaProgress, SceneList, SceneView, TipPlaces } from "./TipsParts.jsx";
 import "./Tips.css";
 
 const SPRING = { type: "spring", bounce: 0, duration: 0.32 };
@@ -200,8 +200,7 @@ export function TipsScreen({ onBack }) {
       <div className="screen-body">
         <TipOfDay />
 
-        <h2 className="tips-section">{t("tips.table")}</h2>
-        <Dastarkhan onRead={markRead} />
+        <TipPlaces onRead={markRead} />
 
         <h2 className="tips-section">{t("tips.scenes")}</h2>
         <SceneList scenes={SCENES} read={read} onOpen={openScene} />

@@ -214,10 +214,10 @@ export const TIPS = [
     topic: "bazaar",
     kind: "must",
     title: "Нужны наличные сомы",
-    text: "На базаре карты берут редко. Держите при себе мелкие купюры — со сдачей с крупных бывает сложно.",
+    text: "Почти у каждого прилавка висит QR-код, но платят по нему из приложений местных банков (MBank, O!Bank, Optima и другие) — у туриста их обычно нет. Карты берут редко, так что держите при себе наличные сомы мелкими купюрами: со сдачей с крупных бывает сложно.",
     en: {
       title: "Bring cash in som",
-      text: "Cards are rarely accepted at the bazaar. Carry small notes — change for big ones can be hard to find.",
+      text: "Almost every stall has a QR code, but you pay it from a local bank app (MBank, O!Bank, Optima and others) — which tourists usually don't have. Cards are rarely accepted, so carry cash in som in small notes: change for big ones can be hard to find.",
     },
   },
   {
@@ -311,6 +311,30 @@ export const TABLE_ITEMS = [
   { id: "hands", word: "бата", tip: "table-omin" },
 ];
 
+// МЕСТА: сцены, которые листают влево — стол, мечеть, базар. title/hint — ключи t(); предметы — как у дастархана.
+export const TIP_PLACES = [
+  { id: "table", title: "tips.table", hint: "tips.tableHint", items: TABLE_ITEMS },
+  {
+    id: "mosque", title: "tips.mosque", hint: "tips.mosqueHint",
+    items: [
+      { id: "kumgan", word: "кумган", tip: "mosque-ablution" },
+      { id: "scarf", word: "жоолук", tip: "mosque-dress" },
+      { id: "camera", word: "сүрөт", tip: "mosque-photo" },
+      { id: "rug", word: "жайнамаз", tip: "mosque-friday" },
+      { id: "shoes", word: "бут кийим", tip: "mosque-shoes" },
+    ],
+  },
+  {
+    id: "bazaar", title: "tips.bazaar", hint: "tips.bazaarHint",
+    items: [
+      { id: "scales", word: "тараза", tip: "bazaar-haggle" },
+      { id: "melon", word: "коон", tip: "bazaar-taste" },
+      { id: "money", word: "сом", tip: "bazaar-cash" },
+      { id: "phone", word: "телефон", tip: "bazaar-pockets" },
+    ],
+  },
+];
+
 // СИТУАЦИИ: короткая история по шагам. Как добавить — объект с steps: [{ title, text, en: { title, text } }].
 export const SCENES = [
   {
@@ -397,8 +421,8 @@ export const SCENES = [
       },
       {
         title: "Наличные и мелкие купюры",
-        text: "Карты берут не везде. Держите сомы мелкими купюрами — сдачу с крупной может не найтись.",
-        en: { title: "Cash in small notes", text: "Not every stall takes cards. Carry som in small notes — change for a big one may be hard to find." },
+        text: "Карты берут не везде, а QR-коды на прилавках — для приложений местных банков, которых у туриста нет. Держите сомы мелкими купюрами — сдачу с крупной может не найтись.",
+        en: { title: "Cash in small notes", text: "Not every stall takes cards, and the QR codes on stalls are for local bank apps tourists don't have. Carry som in small notes — change for a big one may be hard to find." },
       },
     ],
   },

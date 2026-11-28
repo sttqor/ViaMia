@@ -1,12 +1,15 @@
 // Части экрана «Советы»: дастархан, пиала-прогресс, ситуации по шагам, знаки орнамента.
 // Рисунки — тонкая линия одной толщины, цвета только токенами (тёмная тема — сама).
-import { useId, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import { ChevronRight } from "lucide-react";
 import { useSettings } from "./settings-context";
-import { TABLE_ITEMS, TIPS } from "./tips-data.js";
+import { TIP_PLACES, TIPS } from "./tips-data.js";
+import { TableModel } from "./table-models.jsx";
+import { Q0, qHome, qTurn } from "./quat.js";
 
 const EASE_OUT = [0.22, 1, 0.36, 1];
+const FLY = { type: "spring", bounce: 0, duration: 0.6 };
 const tipById = (id) => TIPS.find((x) => x.id === id);
 
 // ── знаки вида совета: көз (ромб с точкой) — обязательно, кочкор мүйүз — принято, перечёркнутый ромб — не принято
@@ -59,124 +62,244 @@ export function PialaProgress({ done, total }) {
   );
 }
 
-// ── дастархан: стол сверху, предметы — кнопки, совет появляется под столом
+// ── места (стол, мечеть, базар): фон-сцена, предметы — кнопки, совет появляется снизу
 const ITEM_POS = {
-  tor: [160, 18],
-  teapot: [70, 98],
-  bread: [160, 100],
-  plate: [250, 100],
-  piala: [112, 158],
-  hands: [208, 160],
+  tor: [160, 22], teapot: [70, 98], bread: [160, 100], plate: [250, 100], piala: [112, 158], hands: [208, 160],
+  kumgan: [62, 146], scarf: [100, 66], camera: [222, 66], rug: [160, 124], shoes: [256, 164],
+  scales: [72, 98], melon: [146, 108], money: [252, 120], phone: [200, 103],
 };
-const LABEL_DY = { tor: 30, teapot: 36, bread: 46, plate: 30, piala: 30, hands: 30 };
+const LABEL_DY = {
+  tor: 28, teapot: 30, bread: 34, plate: 42, piala: 26, hands: 30,
+  kumgan: 30, scarf: 24, camera: 24, rug: 47, shoes: 28,
+  scales: 46, melon: 38, money: 34, phone: 41,
+};
 
-function ItemArt({ id }) {
-  switch (id) {
-    case "tor": // подушка на почётном месте
-      return (
-        <>
-          <rect x="-42" y="-9" width="84" height="18" rx="9" />
-          <path d="M-28 -9v18M28 -9v18M-14 0h28" />
-        </>
-      );
-    case "teapot":
-      return (
-        <>
-          <path d="M-20 2c0-14 8-20 20-20s20 6 20 20c0 12-8 18-20 18S-20 14-20 2Z" />
-          <path d="M-9-15q9-7 18 0" />
-          <circle cx="0" cy="-21" r="2.5" />
-          <path d="M-19 4c-6 0-9-4-12-9M19-4c11-1 12 15 0 14" />
-        </>
-      );
-    case "bread": // нан со штампом-узором в центре
-      return (
-        <>
-          <circle r="30" />
-          <circle r="15" />
-          {Array.from({ length: 10 }, (_, i) => {
-            const a = (i / 10) * Math.PI * 2;
-            return <circle key={i} className="fill" cx={Math.cos(a) * 22.5} cy={Math.sin(a) * 22.5} r="1.3" />;
-          })}
-          <circle className="fill" r="1.3" cx="-5" />
-          <circle className="fill" r="1.3" cx="5" />
-          <circle className="fill" r="1.3" cy="-5" />
-          <circle className="fill" r="1.3" cy="5" />
-        </>
-      );
-    case "plate": // тарелка с горкой боорсоков
-      return (
-        <>
-          <ellipse cy="8" rx="30" ry="11" />
-          <ellipse cy="8" rx="21" ry="6.5" />
-          <rect x="-14" y="-4" width="10" height="10" rx="3" />
-          <rect x="-2" y="-6" width="10" height="10" rx="3" />
-          <rect x="-8" y="-15" width="10" height="10" rx="3" />
-          <rect x="7" y="-1" width="9" height="9" rx="3" />
-        </>
-      );
-    case "piala":
-      return (
-        <>
-          <path d="M-17-6h34c-1 12-9 17-17 17s-16-5-17-17Z" />
-          <path d="M-6 11l1 3h10l1-3M-12 0l3 2 3-2 3 2 3-2 3 2 3-2 3 2" />
-        </>
-      );
-    default: // две раскрытые ладони — бата
-      return (
-        <>
-          <rect x="-7" y="-14" width="14" height="27" rx="7" transform="translate(-9 0) rotate(-14)" />
-          <rect x="-7" y="-14" width="14" height="27" rx="7" transform="translate(9 0) rotate(14)" />
-          <path d="M-14 4c-4-1-6-4-6-8M14 4c4-1 6-4 6-8" />
-        </>
-      );
+// навес ларька: волнистый край из 8 фестонов
+const AWNING_W = 292 / 8;
+const AWNING = `M14 38V18Q14 10 22 10H298Q306 10 306 18V38${Array.from(
+  { length: 8 },
+  (_, i) => `Q${(306 - AWNING_W * (i + 0.5)).toFixed(1)} 50 ${(306 - AWNING_W * (i + 1)).toFixed(1)} 38`,
+).join("")}Z`;
+// каждая вторая полоса навеса — терракотовая
+const AWNING_STRIPES = Array.from({ length: 4 }, (_, k) => {
+  const x0 = 14 + AWNING_W * (k * 2 + 1);
+  const x1 = x0 + AWNING_W;
+  return `M${x0.toFixed(1)} 10H${x1.toFixed(1)}V38Q${((x0 + x1) / 2).toFixed(1)} 50 ${x0.toFixed(1)} 38Z`;
+}).join("");
+
+// фон каждой сцены — тем же тонким контуром, что скатерть
+function Backdrop({ id }) {
+  if (id === "mosque") {
+    return (
+      <>
+        <path className="cloth" d="M24 204V96C24 52 92 26 160 14C228 26 296 52 296 96V204Z" />
+        <path className="cloth-inner" d="M36 194V98C36 62 98 38 160 27C222 38 284 62 284 98V194Z" />
+      </>
+    );
   }
+  if (id === "bazaar") {
+    return (
+      <>
+        <path className="cloth-inner" d="M24 40V106M296 40V106" />
+        <path className="cloth" d={AWNING} />
+        <path className="awning" d={AWNING_STRIPES} />
+        <path className="cloth-edge" d={AWNING} />
+        {/* прилавок: столешница в перспективе и передняя стенка — товары стоят на столешнице */}
+        <path className="counter-top" d="M14 132 36 104H284L306 132Z" />
+        <rect className="cloth" x="14" y="132" width="292" height="70" rx="6" />
+        <path className="cloth-inner" d="M26 146H294" />
+      </>
+    );
+  }
+  return (
+    <>
+      <rect className="cloth" x="14" y="36" width="292" height="164" rx="28" />
+      <rect className="cloth-inner" x="24" y="46" width="272" height="144" rx="20" />
+    </>
+  );
 }
 
-export function Dastarkhan({ onRead }) {
+// выбранный предмет вылетает в центр стола и растёт, остальное гаснет; тап по нему или по столу — назад
+const FOCUS = { x: 160, y: 104 };
+const BIG = {
+  tor: 1.8, teapot: 2.5, bread: 2.6, plate: 2.6, piala: 4, hands: 3.6,
+  kumgan: 2.6, scarf: 2.6, camera: 3, rug: 2, shoes: 3,
+  scales: 2.5, melon: 2.8, money: 2.6, phone: 2.6,
+}; // крупно, но в пределах сцены
+
+// открытый предмет — тот же рисунок, его крутят пальцем на 360° в любую сторону
+const TURN = 0.012; // радиан на пиксель
+const SPIN_MS = 1600; // один оборот после вылета: видно, что предмет объёмный
+const easeInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
+const easeOut = (p) => 1 - (1 - p) ** 3;
+
+function useRotation() {
+  const [q, setQ] = useState(Q0);
+  const cur = useRef(Q0);
+  const raf = useRef(0);
+  const put = (v) => {
+    cur.current = v;
+    setQ(v);
+  };
+  const stop = () => cancelAnimationFrame(raf.current);
+  // покадрово, пока step не вернёт false
+  const run = (step) => {
+    stop();
+    const t0 = performance.now();
+    const tick = (now) => {
+      if (step(now - t0) !== false) raf.current = requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
+  };
+  const spin = (delay) => {
+    let done = 0;
+    run((ms) => {
+      const p = Math.min(1, Math.max(0, (ms - delay) / SPIN_MS));
+      const a = easeInOut(p) * Math.PI * 2;
+      put(qTurn(cur.current, a - done, 0));
+      done = a;
+      return p < 1;
+    });
+  };
+  // отпустил на ходу — докручивается и плавно останавливается
+  const coast = (vx, vy) =>
+    run(() => {
+      vx *= 0.93;
+      vy *= 0.93;
+      put(qTurn(cur.current, vx, vy));
+      return Math.abs(vx) + Math.abs(vy) > 1e-4;
+    });
+  const home = () => {
+    const from = cur.current;
+    run((ms) => {
+      const p = Math.min(1, ms / 450);
+      put(qHome(from, easeOut(p)));
+      return p < 1;
+    });
+  };
+  useEffect(() => {
+    const r = raf;
+    return () => cancelAnimationFrame(r.current);
+  }, []);
+  return { q, cur, put, stop, spin, coast, home };
+}
+
+function Place({ place, onRead, onFocus }) {
   const { t, loc } = useSettings();
+  const reduce = useReducedMotion();
   const [sel, setSel] = useState(null);
-  const item = TABLE_ITEMS.find((x) => x.id === sel);
+  const { q, cur, put, stop, spin, coast, home } = useRotation();
+  const drag = useRef(null);
+  const moved = useRef(false);
+  const item = place.items.find((x) => x.id === sel);
   const tip = item ? loc(tipById(item.tip)) : null;
 
+  const close = () => {
+    setSel(null);
+    onFocus(false);
+    home(); // обратно на стол лицом к нам
+  };
   const pick = (it) => {
+    if (sel === it.id) return close();
     setSel(it.id);
+    onFocus(true);
     onRead(it.tip);
+    stop();
+    put(Q0);
+    if (!reduce) spin(350);
+  };
+
+  const onDown = (e) => {
+    if (!sel) return;
+    stop();
+    drag.current = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: e.timeStamp, vx: 0, vy: 0 };
+    moved.current = false;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // указатель уже отпущен — крутим без захвата
+    }
+  };
+  const onMove = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    if (!moved.current && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return;
+    moved.current = true;
+    const dx = (e.clientX - d.x) * TURN;
+    const dy = (e.clientY - d.y) * TURN;
+    put(qTurn(cur.current, dx, dy));
+    const dt = Math.max(8, e.timeStamp - d.t);
+    d.vx = (dx / dt) * 16;
+    d.vy = (dy / dt) * 16;
+    d.x = e.clientX;
+    d.y = e.clientY;
+    d.t = e.timeStamp;
+  };
+  const onUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (d && moved.current && Math.abs(d.vx) + Math.abs(d.vy) > 0.01) coast(d.vx, d.vy);
   };
 
   return (
-    <section className="dastarkhan">
-      <svg className="dastarkhan-art" viewBox="0 0 320 214" role="group" aria-label={t("tips.table")}>
-        <rect className="cloth" x="14" y="36" width="292" height="164" rx="28" />
-        <rect className="cloth-inner" x="24" y="46" width="272" height="144" rx="20" />
-        {TABLE_ITEMS.map((it) => {
+    <section className={`dastarkhan ${sel ? "is-focus" : ""}`}>
+      <svg
+        className="dastarkhan-art"
+        viewBox="0 0 320 214"
+        role="group"
+        aria-label={t(place.title)}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+        // тап, а не поворот, — вернуть предмет на стол
+        onClick={() => sel && !moved.current && close()}
+        onKeyDown={(e) => e.key === "Escape" && sel && close()}
+      >
+        <motion.g initial={false} animate={{ opacity: sel ? 0 : 1 }} transition={FLY}>
+          <Backdrop id={place.id} />
+        </motion.g>
+        {place.items.map((it) => {
           const [x, y] = ITEM_POS[it.id];
           const on = sel === it.id;
+          const hidden = sel && !on;
           const label = loc(tipById(it.tip)).title;
           return (
-            <g
+            <motion.g
               key={it.id}
               className={`table-item ${on ? "is-on" : ""}`}
-              transform={`translate(${x} ${y})`}
+              style={{ pointerEvents: hidden ? "none" : "auto" }}
+              initial={false}
+              animate={on ? { x: FOCUS.x, y: FOCUS.y, opacity: 1 } : { x, y, opacity: hidden ? 0 : 1 }}
+              transition={FLY}
               role="button"
-              tabIndex={0}
+              tabIndex={hidden ? -1 : 0}
               aria-pressed={on}
               aria-label={`${it.word} — ${label}`}
-              onClick={() => pick(it)}
+              onClick={(e) => {
+                if (sel) return;
+                e.stopPropagation();
+                pick(it);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
+                  e.stopPropagation();
                   pick(it);
                 }
               }}
             >
-              <circle className="hit" r="34" />
-              <g className="art">
-                <ItemArt id={it.id} />
-              </g>
-              <text className="word" y={LABEL_DY[it.id]} textAnchor="middle">
+              {/* рост — отдельной группой: у неё центр в самом предмете, сдвиг выше не мешает */}
+              <motion.g initial={false} animate={{ scale: on ? BIG[it.id] : 1 }} whileTap={sel ? undefined : { scale: 0.95 }} transition={FLY}>
+                <circle className="hit" r="34" />
+                <g className="art">
+                  <TableModel id={it.id} q={on ? q : Q0} />
+                </g>
+              </motion.g>
+              <motion.text className="word" y={LABEL_DY[it.id]} textAnchor="middle" initial={false} animate={{ opacity: on ? 0 : 1 }}>
                 {it.word}
-              </text>
-            </g>
+              </motion.text>
+            </motion.g>
           );
         })}
       </svg>
@@ -185,21 +308,143 @@ export function Dastarkhan({ onRead }) {
           <motion.div
             key={tip.id}
             className="dastarkhan-tip"
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.22, ease: EASE_OUT }}
+            exit={{ opacity: 0, y: 12 }}
+            transition={{ ...FLY, delay: 0.08 }}
           >
+            <span className="dastarkhan-word">{item.word}</span>
             <b>{tip.title}</b>
             <p>{tip.text}</p>
           </motion.div>
         ) : (
-          <motion.p key="hint" className="dastarkhan-hint muted t-sm" exit={{ opacity: 0 }}>
-            {t("tips.tableHint")}
+          <motion.p key="hint" className="dastarkhan-hint muted t-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            {t(place.hint)}
           </motion.p>
         )}
       </AnimatePresence>
     </section>
+  );
+}
+
+// стол, мечеть, базар — сцена смахивается пальцем (или мышью) влево и вправо, по кругу.
+// Пока предмет открыт и крутится, сцена не листается.
+const SWIPE = 0.2; // доля ширины, после которой сцена переключается
+const FLICK = 0.5; // или быстрый мах, px/мс
+const wrap = (i) => ((i % TIP_PLACES.length) + TIP_PLACES.length) % TIP_PLACES.length;
+
+export function TipPlaces({ onRead }) {
+  const { t } = useSettings();
+  const reduce = useReducedMotion();
+  const [at, setAt] = useState(0); // какая сцена стоит в центре
+  const [head, setHead] = useState(0); // заголовок и точки — сразу на ту, куда едем
+  const [locked, setLocked] = useState(false);
+  const view = useRef(null);
+  const drag = useRef(null);
+  const swiped = useRef(false);
+  const x = useMotionValue(0);
+
+  // новая сцена встала в центр — сдвиг обнуляем до отрисовки, без мигания
+  useLayoutEffect(() => x.set(0), [at, x]);
+
+  const slide = (dir) => {
+    const w = view.current?.clientWidth || 1;
+    setHead(wrap(at + dir));
+    animate(x, -dir * w, { duration: reduce ? 0 : 0.34, ease: EASE_OUT }).then(() => setAt((a) => wrap(a + dir)));
+  };
+
+  const onDown = (e) => {
+    if (locked) return;
+    drag.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, lx: e.clientX, v: 0, on: false };
+  };
+  const onMove = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (!d.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+        drag.current = null; // это прокрутка страницы
+        return;
+      }
+      if (Math.abs(dx) <= 8) return;
+      d.on = true;
+      try {
+        view.current.setPointerCapture(e.pointerId);
+      } catch {
+        // указатель уже отпущен
+      }
+    }
+    d.dx = dx;
+    x.set(dx);
+    const dt = Math.max(1, e.timeStamp - d.t);
+    d.v = (e.clientX - d.lx) / dt;
+    d.lx = e.clientX;
+    d.t = e.timeStamp;
+  };
+  const onUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.on) return;
+    swiped.current = true; // клик после смахивания не должен открыть предмет
+    const w = view.current?.clientWidth || 1;
+    const dx = d.dx || 0;
+    if (dx < -w * SWIPE || d.v < -FLICK) slide(1);
+    else if (dx > w * SWIPE || d.v > FLICK) slide(-1);
+    else animate(x, 0, { type: "spring", bounce: 0, duration: 0.3 });
+  };
+
+  const go = (i) => {
+    if (i === head || locked) return;
+    slide(wrap(i - at) === 1 ? 1 : -1);
+  };
+
+  return (
+    <>
+      <div className="places-head">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.h2
+            key={head}
+            className="tips-section"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: EASE_OUT }}
+          >
+            {t(TIP_PLACES[head].title)}
+          </motion.h2>
+        </AnimatePresence>
+        <div className="place-dots">
+          {TIP_PLACES.map((p, i) => (
+            <button key={p.id} type="button" className={i === head ? "is-on" : ""} aria-label={t(p.title)} aria-current={i === head} onClick={() => go(i)} />
+          ))}
+        </div>
+      </div>
+      <div
+        ref={view}
+        className={`places ${locked ? "is-locked" : ""}`}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+        onClickCapture={(e) => {
+          if (!swiped.current) return;
+          swiped.current = false;
+          e.stopPropagation();
+          e.preventDefault();
+        }}
+      >
+        {TIP_PLACES.map((p, i) => {
+          let off = wrap(i - at);
+          if (off > TIP_PLACES.length / 2) off -= TIP_PLACES.length; // соседи слева и справа — по кругу
+          return (
+            <motion.div key={p.id} className="place" style={{ x, left: `${off * 100}%` }} inert={off !== 0}>
+              <Place place={p} onRead={onRead} onFocus={setLocked} />
+            </motion.div>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
@@ -242,7 +487,18 @@ export function SceneView({ scene, onDone }) {
           <span key={k} className={k <= i ? "is-on" : ""} />
         ))}
       </div>
-      <div className="scene-step-wrap">
+      {/* без кнопок: тап — дальше, тап по левому краю — назад */}
+      <button
+        type="button"
+        className="scene-step-wrap"
+        aria-label={last ? t("tips.done") : t("tips.next")}
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          if (e.clientX - r.left < r.width * 0.3 && i > 0) go(-1);
+          else if (last) onDone();
+          else go(1);
+        }}
+      >
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
             key={i}
@@ -257,15 +513,7 @@ export function SceneView({ scene, onDone }) {
             <p>{steps[i].text}</p>
           </motion.div>
         </AnimatePresence>
-      </div>
-      <div className="scene-actions">
-        <button type="button" className="cta ghost" disabled={i === 0} onClick={() => go(-1)}>
-          {t("common.back")}
-        </button>
-        <button type="button" className="cta" onClick={() => (last ? onDone() : go(1))}>
-          {last ? t("tips.done") : t("tips.next")}
-        </button>
-      </div>
+      </button>
     </section>
   );
 }

@@ -275,16 +275,86 @@
   font-weight: 700;
   fill: var(--muted);
 }
-.table-item.is-on .hit,
 .table-item:focus-visible .hit { fill: var(--terracotta-glow); }
-.table-item.is-on .art { stroke: var(--terracotta); color: var(--terracotta); }
-.table-item.is-on .word { fill: var(--terracotta-dark); }
+/* большой предмет — той же тонкой линией, а не толстой обводкой */
+.table-item .art * { vector-effect: non-scaling-stroke; }
+.dastarkhan-word {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--display);
+  font-size: var(--fs-2xl);
+  line-height: 1.1;
+  color: var(--terracotta-dark);
+}
+.table-item.is-on .hit { fill: none; }
+/* заливки моделей: фарфор и ткань — белые, выпечка — золотисто-рыжая */
+.table-item .art .m-white { fill: var(--card); }
+.table-item .art .m-crust { fill: var(--gold); fill: color-mix(in oklab, var(--gold) 65%, white); } /* еда одного цвета в обеих темах */
+.table-item .art .m-bake { fill: var(--gold); fill: color-mix(in srgb, var(--gold) 70%, var(--terracotta)); }
+.table-item .art .m-tea { fill: var(--gold); fill: color-mix(in srgb, var(--gold) 45%, var(--terracotta-deep)); opacity: 0.55; }
+.table-item .art .m-side { fill: var(--gold); fill: color-mix(in srgb, var(--gold) 45%, var(--terracotta-deep)); }
+.table-item .art .m-shine { stroke: color-mix(in oklab, var(--gold) 30%, white); stroke-width: 3; opacity: 0.45; }
+.table-item .art .m-seed { fill: var(--indigo); stroke: none; }
+.table-item .art .m-hole { fill: var(--terracotta-deep); stroke: none; opacity: 0.7; }
+.table-item .art .m-copper { fill: var(--gold); fill: color-mix(in srgb, var(--gold) 50%, var(--terracotta)); }
+.table-item .art .m-engrave { stroke: color-mix(in oklab, var(--gold) 30%, white); }
+.table-item .art .m-sole { fill: var(--indigo); }
+.table-item .art .m-leather { fill: var(--terracotta-deep); fill: color-mix(in srgb, var(--terracotta-deep) 70%, var(--indigo)); }
+.table-item .art .m-scarf { fill: var(--terracotta); }
+.table-item .art .m-flower { fill: color-mix(in oklab, var(--gold) 40%, white); stroke: none; }
+.table-item .art .m-rug { fill: var(--terracotta-deep); }
+.table-item .art .m-gold-line { stroke: var(--gold); }
+.table-item .art .m-cam { fill: var(--indigo); }
+.table-item .art .m-dot-light { fill: white; stroke: none; opacity: 0.8; }
+.table-item .art .m-apple { fill: var(--terracotta); }
+.table-item .art .m-note { fill: color-mix(in oklab, var(--gold) 35%, white); }
+.table-item .art .m-note-line { stroke: var(--gold); stroke: color-mix(in srgb, var(--gold) 60%, var(--terracotta-deep)); }
+.table-item .art .m-melon { fill: color-mix(in oklab, var(--gold) 80%, white); }
+.table-item .art .m-melon-in { fill: color-mix(in oklab, var(--gold) 35%, white); stroke: none; }
+.table-item .art .m-net { fill: none; stroke: color-mix(in srgb, var(--gold) 55%, var(--terracotta-deep)); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.table-item .art .m-screen { fill: var(--indigo); }
+.dastarkhan-art .awning { fill: var(--terracotta); stroke: none; opacity: 0.85; }
+.dastarkhan-art .cloth-edge { fill: none; stroke: var(--line); stroke-width: 1; }
+/* места смахиваются пальцем по кругу: все три в одной ячейке сетки, соседи сдвинуты на ±100% */
+.places {
+  display: grid;
+  overflow: hidden;
+  margin: 0 -16px;
+  touch-action: pan-y; /* вертикальная прокрутка — странице, горизонталь — нам */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.place { grid-area: 1 / 1; position: relative; padding: 0 16px; box-sizing: border-box; min-width: 0; }
+.dastarkhan-art .counter-top { fill: var(--sand-100); stroke: var(--line); stroke-width: 1; }
+.places-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.place-dots { display: flex; gap: 6px; margin-top: 16px; }
+.place-dots button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line);
+  cursor: pointer;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+.place-dots button.is-on { width: 20px; background: var(--terracotta); }
+/* тело вращения: толстая линия снизу, заливка сверху — остаётся только внешний контур */
+.table-item .art .lathe-line circle { stroke-width: 3.2; }
+.table-item .art .lathe-fill circle { stroke: none; }
+.table-item .art .m-fill { fill: var(--terracotta); stroke: none; }
+.table-item .art .m-dot { fill: currentColor; stroke: none; }
+.table-item .art .m-orn { stroke: var(--terracotta); }
+.table-item .art .m-stitch { stroke-dasharray: 2 4; stroke: var(--muted-2); }
+/* крутить пальцем — страница под столом не должна ехать */
+.dastarkhan.is-focus .dastarkhan-art { touch-action: none; cursor: grab; }
+.dastarkhan.is-focus .dastarkhan-art:active { cursor: grabbing; }
 @media (hover: hover) {
   .table-item:hover .art { stroke: var(--terracotta); color: var(--terracotta); }
 }
 .dastarkhan-tip,
 .dastarkhan-hint {
-  min-height: 56px;
+  min-height: 132px;
   margin: 8px 4px 0;
 }
 .dastarkhan-hint { text-align: center; padding-top: 4px; }
@@ -328,7 +398,19 @@
   transition: background 0.3s ease;
 }
 .scene-bars span.is-on { background: var(--terracotta); }
-.scene-step-wrap { min-height: 220px; }
+.scene-step-wrap {
+  display: block;
+  width: 100%;
+  min-height: 260px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
 .scene-step h3 {
   margin: 6px 0 10px;
   font-family: var(--display);
@@ -337,8 +419,6 @@
   color: var(--ink);
 }
 .scene-step p { margin: 0; font-size: var(--fs-md); line-height: 1.6; color: var(--ink-soft); max-width: 60ch; }
-.scene-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 24px; }
-.scene-actions .cta:disabled { opacity: 0.4; }
 
 /* ── знак вида совета ─────────────────────────────────── */
 .kind-glyph {
