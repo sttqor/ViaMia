@@ -10,6 +10,7 @@ const TEXT = {
     expired: ["Заявка без ответа", (p) => `${p.tour || "Тур"}: агентство не ответило за 24 ч`],
     done: ["Тур состоялся", (p) => `Спасибо, что были с нами: ${p.tour || ""}`],
     updated: ["Детали поездки изменились", (p) => `${p.tour || "Тур"} · ${p.date || ""}`],
+    paid: ["Тур оплачен", (p) => `${p.tour || "Тур"} · ${p.date || ""}`],
     message: ["Новое сообщение", (p) => (p.name ? `${p.name}: ` : "") + (p.text || "")],
   },
   en: {
@@ -20,6 +21,7 @@ const TEXT = {
     expired: ["No reply to your request", (p) => `${p.tour || "Tour"}: the agency didn't reply within 24 h`],
     done: ["Tour completed", (p) => `Thanks for travelling with us: ${p.tour || ""}`],
     updated: ["Trip details changed", (p) => `${p.tour || "Tour"} · ${p.date || ""}`],
+    paid: ["Tour paid", (p) => `${p.tour || "Tour"} · ${p.date || ""}`],
     message: ["New message", (p) => (p.name ? `${p.name}: ` : "") + (p.text || "")],
   },
 };

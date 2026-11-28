@@ -16,6 +16,8 @@ import { useColors } from "../../lib/theme";
 import { StoreProvider } from "../../lib/store";
 import { RolesProvider, useRoles } from "../../lib/roles";
 import { signInWithProvider } from "../../lib/oauth";
+import { PushSync } from "../../lib/PushSync";
+import { unsubscribePush } from "../../lib/push";
 
 function Screens() {
   const c = useColors();
@@ -49,10 +51,11 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SettingsProvider>
-      <AuthProvider oauth={signInWithProvider}>
+      <AuthProvider oauth={signInWithProvider} beforeSignOut={unsubscribePush}>
         <ContentProvider>
           <StoreProvider>
             <RolesProvider>
+              <PushSync />
               <Screens />
             </RolesProvider>
           </StoreProvider>

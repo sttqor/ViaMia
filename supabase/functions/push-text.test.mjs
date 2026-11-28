@@ -10,6 +10,8 @@ assert.deepEqual(pushText("confirmed", { tour: "Сулайман-Тоо", date: 
 });
 assert.equal(pushText("message", { name: "Айбек", text: "привет" }, "en").body, "Айбек: привет");
 assert.equal(pushText("cancelled", { tour: "X" }, "ru").body, "X"); // без даты — без хвоста « · »
+assert.deepEqual(pushText("paid", { tour: "X", date: "2026-12-20" }, "ru"), { title: "Тур оплачен", body: "X · 2026-12-20" });
+assert.equal(pushText("paid", { tour: "X" }, "en").title, "Tour paid");
 assert.equal(pushText("unknown", {}, "ru"), null);
 assert.equal(pushText("message", { text: "a".repeat(500) }, "ru").body.length, 180);
 assert.equal(pushUrl({ to_user: "u" }, "AB 12"), "/?ticket=AB%2012");

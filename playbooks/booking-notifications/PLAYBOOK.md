@@ -23,7 +23,8 @@
 | 5 | `toolbox/03-require-login.sql` — бронь только из аккаунта | ✅ применено после выкладки 22.11 |
 | 6 | письма: коды входа — через Brevo SMTP (пользователь подключает); письма-уведомления решено отложить, вместо них после выпуска — push | ⏳ / ❌ |
 | 7 | push в веб-версии (Web Push, VAPID): `toolbox/04-push.sql` (подписки, триггер → `push-send`), `supabase/functions/push-send` (выложена 27.11), `public/push-sw.js`, `src/push.js` + `src/PushSync.jsx`, переключатель — `src/NotifsRow.jsx`, нажатие → `/?ticket=КОД` | ⏳ код готов 27.11; ждёт: применить `04-push.sql`, секреты VAPID в Supabase, `VITE_VAPID_PUBLIC_KEY` в Vercel |
-| потом | push в Capacitor/Expo (FCM + APNs), напоминания по шаблонам агентства, оплата + корзина, туры по дням в «маршруте» | ❌ после выпуска |
+| 8 | push в приложении Expo — системные уведомления android (FCM HTTP v1) и iphone (APNs напрямую), без аккаунта Expo: `toolbox/05-native-push.sql` (`native_push_tokens`), `mobile/lib/push.js` + `mobile/lib/PushSync.js` (токен, канал `bookings`, нажатие → билет), переключатель в профиле, `push-send` шлёт во все каналы, у которых есть секреты (`_shared/native-push.js`, тест `native-push.test.mjs`) | ⏳ код готов 28.11; ждёт: проект Firebase → `google-services.json` (в `mobile/` и секрет Actions `GOOGLE_SERVICES_JSON`) + ключ сервис-аккаунта в секрет функции `FCM_SERVICE_ACCOUNT`; для iphone — ключ APNs (.p8) из аккаунта Apple: `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID` (dev-сборка — `APNS_SANDBOX=1`); выложить новую `push-send` |
+| потом | push в Capacitor, напоминания по шаблонам агентства, оплата + корзина, туры по дням в «маршруте» | ❌ после выпуска |
 
 ## правила
 - push: событие уходит один раз (`pushed_at`), секрета между базой и функцией нет. выключенные `notifs` в профиле проверяет и функция. разрешение браузера спрашивает только переключатель в профиле. на iphone — только сайт на экране «домой». тексты — `supabase/functions/_shared/push-text.js` (тест `push-text.test.mjs`).
@@ -49,4 +50,5 @@
 | `toolbox/02-test-booking.sql` | тест прав с откатом, ожидаемые итоги в шапке |
 | `toolbox/03-require-login.sql` | бронь только из аккаунта — применять вместе с новым экраном брони |
 | `toolbox/04-push.sql` | push в браузере: `push_subscriptions`, `save_push`/`drop_push`, `pushed_at`, триггер `event_push` |
+| `toolbox/05-native-push.sql` | push в приложении: `native_push_tokens`, `save_native_push`/`drop_native_push` (после 04) |
 | `PROPOSAL.md` | предложение, сравнение с другими сервисами, вопросы и ответы |

@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { Linking, Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { AppState, Linking, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { router, useScrollToTop } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -18,6 +18,7 @@ import { BellButton, Button, Segmented } from "../../../lib/ui";
 import { TABBAR_SPACE } from "../../../lib/TabBar";
 import { FONT, RADIUS, useColors } from "../../../lib/theme";
 import { enterRow } from "../../../lib/motion";
+import { askPushPermission, pushPermission } from "../../../lib/push";
 
 const DANGER = "#C8102E";
 
@@ -50,6 +51,19 @@ export default function ProfileScreen() {
   useScrollToTop(scroll);
   const [del, setDel] = useState({ ask: false, busy: false, err: null });
   const [helpOpen, setHelpOpen] = useState(false);
+  // разрешение на push: запрет в телефоне — переключатель честно выключен, под ним — в настройки
+  const [perm, setPerm] = useState("undetermined");
+  useEffect(() => {
+    pushPermission().then(setPerm);
+    // вернулись из настроек телефона — разрешение могло поменяться
+    const sub = AppState.addEventListener("change", (st) => st === "active" && pushPermission().then(setPerm));
+    return () => sub.remove();
+  }, []);
+  const onNotifs = async (on) => {
+    if (on && perm === "denied") return Linking.openSettings();
+    setNotifs(on);
+    if (on && perm !== "granted") setPerm(await askPushPermission());
+  };
 
   const my = useRoles();
   const savedRaw = allTours.filter((e) => saved.has(e.id));
@@ -201,7 +215,12 @@ export default function ProfileScreen() {
   block(
     "notifs",
     <View style={card}>
-      <Row Icon={Bell} title={t("profile.notifs")} right={<Switch value={notifs} onValueChange={setNotifs} trackColor={{ true: c.accent, false: c.line }} thumbColor="#FFFFFF" />} />
+      <Row Icon={Bell} title={t("profile.notifs")} right={<Switch value={notifs && perm !== "denied"} onValueChange={onNotifs} trackColor={{ true: c.accent, false: c.line }} thumbColor="#FFFFFF" />} />
+      {perm === "denied" && (
+        <Pressable onPress={() => Linking.openSettings()}>
+          <Text style={muted}>{t("profile.notifsBlockedApp")}</Text>
+        </Pressable>
+      )}
     </View>
   );
 

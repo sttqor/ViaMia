@@ -38,7 +38,15 @@
       "expo-video",
       "expo-localization",
       "expo-web-browser",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#D4532B",
+          "defaultChannel": "bookings"
+        }
+      ]
     ],
     "scheme": "viamia",
     "backgroundColor": "#FAF6F0",

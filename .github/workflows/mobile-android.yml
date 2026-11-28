@@ -29,6 +29,12 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
+      # push на android: google-services.json из Firebase лежит в секрете репозитория GOOGLE_SERVICES_JSON
+      # (Settings → Secrets and variables → Actions). Нет секрета — apk соберётся без push.
+      - name: google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json; fi
       - run: npx expo prebuild --platform android --no-install
       # shortcut: release подписан отладочным ключом — годится для теста на телефоне, для Google Play нужен свой ключ
       - run: ./gradlew assembleRelease --no-daemon

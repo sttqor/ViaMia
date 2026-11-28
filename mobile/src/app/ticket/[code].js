@@ -16,8 +16,8 @@ import { FONT, RADIUS, useColors } from "../../../lib/theme";
 const TZ = "Asia/Bishkek";
 const digits = (p) => (p || "").replace(/[^\d+]/g, "");
 const tgLink = (tg) => {
-  const v = (tg || "").trim().replace(/^https?:\/\/t\.me\//, "").replace(/^@/, "");
-  return v ? `https://t.me/${v}` : null;
+  const v = (tg || "").trim().replace(/^(?:https?:\/\/)?t\.me\//i, "").replace(/^@/, "").replace(/\/+$/, "");
+  return /^[A-Za-z0-9_]{5,32}$/.test(v) ? `https://t.me/${v}` : null; // только имя пользователя Telegram (как src/booking/TripBlock.jsx)
 };
 
 // билет и «поездка» — как src/views/TicketView.jsx + src/booking/TripBlock.jsx
