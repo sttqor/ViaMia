@@ -1,0 +1,71 @@
+import { useEffect, useState } from "react";
+import { Pressable, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { router } from "expo-router";
+import { useSettings } from "../../../src/settings-context";
+import { useAuth } from "../../../src/auth-context";
+import { fetchEvents, markEventsRead, subscribeEvents } from "../../../src/booking/booking-api";
+import { enterRow } from "../motion";
+import { useStore } from "../store";
+import { FONT, useColors } from "../theme";
+
+// список событий по броням — как в EventsBell.jsx: живой (Supabase Realtime), открытие помечает прочитанным.
+// onPick — позвать перед переходом (лист колокольчика закрывается)
+export function EventsList({ onPick }) {
+  const { t, fmtDate } = useSettings();
+  const { user } = useAuth();
+  const { bookings } = useStore();
+  const c = useColors();
+  const [events, setEvents] = useState(null);
+
+  useEffect(() => {
+    if (!user) return;
+    let off = false;
+    const load = () =>
+      fetchEvents()
+        .then((d) => {
+          if (off) return;
+          const mine = d.filter((e) => !e.to_agency); // в кабинете агентства свои события
+          setEvents(mine);
+          if (mine.some((e) => !e.read_at)) markEventsRead().catch(() => {}); // жирным видно только то, что пришло, пока смотрим
+        })
+        .catch(() => !off && setEvents((l) => l ?? []));
+    load();
+    const unsub = subscribeEvents(`list-${user.id}`, load);
+    return () => {
+      off = true;
+      unsub();
+    };
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- новый объект user при обновлении токена — не повод переподписываться
+
+  const text = (e) => {
+    const p = e.payload || {};
+    const date = p.date ? fmtDate(p.date) : "";
+    if (e.kind === "message") return t("bell.message", { text: p.text || "" });
+    if (e.kind === "declined") return t("bell.declined", { tour: p.tour || "", date }) + (p.reason ? ` ${t("bell.reason", { reason: p.reason })}` : "");
+    return t(`bell.${e.kind}`, { tour: p.tour || "", date });
+  };
+  const open = (bookingId) => {
+    const b = bookings.find((x) => x.id === bookingId);
+    onPick?.();
+    // брони нет в списке на телефоне — «мои поездки» в профиле
+    if (b) router.push(`/ticket/${b.code}`);
+    else router.navigate("/profile");
+  };
+
+  const hint = { fontFamily: FONT.ui, color: c.muted, textAlign: "center", paddingVertical: 24 };
+  return (
+    <View>
+      {user && events === null && <Text style={hint}>{t("chat.loading")}</Text>}
+      {events?.length === 0 && <Text style={hint}>{t("bell.empty")}</Text>}
+      {events?.map((e, i) => (
+        <Animated.View key={e.id} entering={enterRow(i)}>
+          <Pressable onPress={() => open(e.booking_id)} style={{ paddingVertical: 12, paddingHorizontal: 4, gap: 2, borderBottomWidth: 1, borderBottomColor: c.line }}>
+            <Text style={{ fontFamily: e.read_at ? FONT.ui : FONT.bold, fontSize: 14, lineHeight: 20, color: c.ink }}>{text(e)}</Text>
+            <Text style={{ fontFamily: FONT.ui, fontSize: 12, color: c.muted }}>{fmtDate(new Date(e.created_at).toLocaleDateString("en-CA"))}</Text>
+          </Pressable>
+        </Animated.View>
+      ))}
+    </View>
+  );
+}

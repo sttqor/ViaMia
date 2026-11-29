@@ -4,7 +4,9 @@ import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSequence, w
 import { EASE_IN_OUT, EASE_OUT } from "./motion";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { BadgeCheck, Bell, ChevronLeft, Heart, Star } from "lucide-react-native";
+import { BadgeCheck, Bell, ChevronLeft, Heart, Star, X } from "lucide-react-native";
+import { BellSheet } from "./booking/BellSheet";
+import { EventsList } from "./booking/EventsList";
 import { useSettings } from "../../src/settings-context";
 import { durationMinutes } from "../../src/i18n";
 import { priceText } from "../../src/components/shared";
@@ -12,16 +14,17 @@ import { useStore } from "./store";
 import { useAuth } from "../../src/auth-context";
 import { fetchEvents, subscribeEvents } from "../../src/booking/booking-api";
 import { FONT, H, RADIUS, useColors } from "./theme";
+import { flyToRoute } from "./fly";
 
 // нажатие «проседает» (TAP в src/components/shared.js: scale 0.97)
 const APressable = Animated.createAnimatedComponent(Pressable);
-export function PressScale({ style, onPressIn, onPressOut, ...rest }) {
+export function PressScale({ style, onPressIn, onPressOut, scale = 0.97, ...rest }) {
   const s = useSharedValue(1);
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
   return (
     <APressable
       {...rest}
-      onPressIn={(e) => { s.set(withTiming(0.97, { duration: 120 })); onPressIn?.(e); }}
+      onPressIn={(e) => { s.set(withTiming(scale, { duration: 120 })); onPressIn?.(e); }}
       onPressOut={(e) => { s.set(withTiming(1, { duration: 150 })); onPressOut?.(e); }}
       style={[style, anim]}
     />
@@ -62,9 +65,9 @@ export function Button({ title, onPress, secondary, disabled, icon, ticker }) {
     >
       {icon}
       {ticker ? (
-        <Ticker value={title} style={{ fontFamily: FONT.heavy, fontSize: 15, color: secondary ? c.ink : "#FFFFFF" }} />
+        <Ticker value={title} style={{ fontFamily: FONT.heavy, fontSize: 15, color: secondary ? c.ink : c.onDark }} />
       ) : (
-        <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: secondary ? c.ink : "#FFFFFF" }}>{title}</Text>
+        <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: secondary ? c.ink : c.onDark }}>{title}</Text>
       )}
     </PressScale>
   );
@@ -132,7 +135,10 @@ export function TourCard({ item: raw, onPress }) {
         <View style={{ flexDirection: "row", gap: 8 }}>
           <PressScale
             accessibilityRole="button"
-            onPress={() => toggleRoute(raw.id)}
+            onPress={(e) => {
+              if (!inRoute) flyToRoute({ from: { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }, image: raw.image });
+              toggleRoute(raw.id);
+            }}
             style={{ flex: 1, height: 44, borderRadius: RADIUS.chip, borderWidth: 1.5, borderColor: inRoute ? c.solid : c.line, backgroundColor: inRoute ? c.solid : c.card, alignItems: "center", justifyContent: "center", overflow: "hidden" }}
           >
             <Ticker value={t(inRoute ? "card.inRoute" : "card.addRoute")} style={{ fontFamily: FONT.bold, fontSize: 13, color: inRoute ? c.onSolid : c.ink }} />
@@ -142,7 +148,7 @@ export function TourCard({ item: raw, onPress }) {
             onPress={onPress}
             style={{ flex: 1.2, height: 44, borderRadius: RADIUS.btn, backgroundColor: c.accent, alignItems: "center", justifyContent: "center", shadowColor: c.accent, shadowOpacity: 0.28, shadowRadius: 8, shadowOffset: { width: 0, height: 6 } }}
           >
-            <Text style={{ fontFamily: FONT.heavy, fontSize: 13, color: "#FFFFFF" }}>{t("common.details")}</Text>
+            <Text style={{ fontFamily: FONT.heavy, fontSize: 13, color: c.onDark }}>{t("common.details")}</Text>
           </PressScale>
         </View>
       </View>
@@ -218,6 +224,7 @@ export function BellButton() {
   const { user } = useAuth();
   const c = useColors();
   const [unread, setUnread] = useState(0);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -236,20 +243,32 @@ export function BellButton() {
 
   if (!user) return null;
   return (
-    <IconButton
-      label={t("bell.title")}
-      onPress={() => {
-        setUnread(0);
-        router.push("/events");
-      }}
-    >
-      <Bell color={c.ink} size={18} />
-      {unread > 0 && (
-        <View style={{ position: "absolute", top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 11, color: "#FFFFFF" }}>{unread}</Text>
+    <>
+      <IconButton
+        label={t("bell.title")}
+        onPress={() => {
+          setUnread(0);
+          setOpen(true);
+        }}
+      >
+        <Bell color={c.ink} size={18} />
+        {unread > 0 && (
+          <View style={{ position: "absolute", top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontFamily: FONT.heavy, fontSize: 11, color: c.onDark }}>{unread}</Text>
+          </View>
+        )}
+      </IconButton>
+      {/* нижний лист с затемнением, как .bell-sheet на сайте; список живой (EventsList) */}
+      <BellSheet open={open} onClose={() => setOpen(false)}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+          <Text style={{ fontFamily: FONT.heavy, fontSize: 18, color: c.ink }}>{t("bell.title")}</Text>
+          <IconButton label={t("map.poi.close")} onPress={() => setOpen(false)}>
+            <X color={c.ink} size={18} />
+          </IconButton>
         </View>
-      )}
-    </IconButton>
+        {open && <EventsList onPick={() => setOpen(false)} />}
+      </BellSheet>
+    </>
   );
 }
 
@@ -275,7 +294,7 @@ export function Segmented({ label, value, onChange, options }) {
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ padding: 3, borderRadius: RADIUS.chip, backgroundColor: c.card, borderWidth: 1, borderColor: c.line }}>
       <View style={{ flexDirection: "row" }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
         {w > 0 && (
-          <Animated.View style={[{ position: "absolute", top: 0, bottom: 0, left: 0, width: slot, borderRadius: RADIUS.chip, backgroundColor: c.solid, shadowColor: "#1E2638", shadowOpacity: 0.18, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } }, thumb]} />
+          <Animated.View style={[{ position: "absolute", top: 0, bottom: 0, left: 0, width: slot, borderRadius: RADIUS.chip, backgroundColor: c.solid, shadowColor: c.indigo, shadowOpacity: 0.18, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } }, thumb]} />
         )}
         {options.map((o) => {
           const on = value === o.value;

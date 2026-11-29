@@ -28,7 +28,7 @@ function Card({ o, i, picked, onPress }) {
         </View>
         <Text style={{ fontFamily: FONT.heavy, fontSize: 19, color: c.ink }}>{o.title}</Text>
         <Text style={{ fontFamily: FONT.ui, fontSize: 14, lineHeight: 20, color: c.muted }}>{o.text}</Text>
-        <Text style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, overflow: "hidden", backgroundColor: c.gold, fontFamily: FONT.bold, fontSize: 12, color: "#1E2638" }}>{o.tag}</Text>
+        <Text style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, overflow: "hidden", backgroundColor: c.gold, fontFamily: FONT.bold, fontSize: 12, color: c.indigo }}>{o.tag}</Text>
       </Pressable>
     </Animated.View>
   );

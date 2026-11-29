@@ -4,6 +4,8 @@ import { AppState } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Splash } from "../../lib/Splash";
 import { Onboarding } from "../../lib/Onboarding";
+import { ErrorBoundary, OfflineBanner } from "../../lib/Status";
+import { FlyLayer } from "../../lib/FlyLayer";
 import { useSettings } from "../../../src/settings-context";
 import { StatusBar } from "expo-status-bar";
 import { useFonts, Manrope_500Medium, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
@@ -39,7 +41,12 @@ function Screens() {
     <>
       <StatusBar style={c.dark ? "light" : "dark"} />
       {/* первый запуск: «сам или с гидом» — как в src/App.jsx */}
-      {travelMode === null && !splash && !home ? <Onboarding onPick={setTravelMode} /> : <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: "slide_from_right" }} />}
+      {/* как <ErrorBoundary full> и <OfflineBanner /> в src/App.jsx */}
+      <ErrorBoundary full>
+        {travelMode === null && !splash && !home ? <Onboarding onPick={setTravelMode} /> : <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: "slide_from_right" }} />}
+      </ErrorBoundary>
+      <OfflineBanner />
+      <FlyLayer />
       {splash && <Splash bg={c.bg} onDone={() => setSplash(false)} />}
     </>
   );

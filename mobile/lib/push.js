@@ -4,6 +4,8 @@
 import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import { supabase } from "./supabase";
+import { BASE_LANG, translate } from "../../src/i18n";
+import { C_TOUR as ACCENT } from "../../src/mapStyle"; // терракота — общий цвет акцента
 
 const CHANNEL = "bookings"; // = channel_id в push-send (android)
 
@@ -17,15 +19,19 @@ Notifications.setNotificationHandler({
   }),
 });
 
+// канал android называется как переключатель в профиле, на языке приложения; язык сменился — имя обновится
 let channelReady = null;
-function ensureChannel() {
+let channelLang = null;
+function ensureChannel(lang = channelLang || BASE_LANG) {
   if (Platform.OS !== "android") return Promise.resolve();
-  channelReady ??= Notifications.setNotificationChannelAsync(CHANNEL, {
-    name: "Брони и сообщения",
+  if (channelReady && lang === channelLang) return channelReady;
+  channelLang = lang;
+  channelReady = Notifications.setNotificationChannelAsync(CHANNEL, {
+    name: translate(lang, "profile.notifs"),
     importance: Notifications.AndroidImportance.HIGH,
     sound: "default",
     vibrationPattern: [0, 250, 150, 250],
-    lightColor: "#D4532B",
+    lightColor: ACCENT,
   }).catch(() => (channelReady = null));
   return channelReady;
 }
@@ -41,8 +47,8 @@ export async function pushPermission() {
 }
 
 // спросить разрешение (только по нажатию на переключатель)
-export async function askPushPermission() {
-  await ensureChannel(); // android 13+: канал до запроса, иначе система не покажет диалог
+export async function askPushPermission(lang) {
+  await ensureChannel(lang); // android 13+: канал до запроса, иначе система не покажет диалог
   try {
     const p = await Notifications.requestPermissionsAsync();
     return p.granted ? "granted" : "denied";
@@ -56,7 +62,7 @@ let lastToken = null;
 // записать токен этого телефона на текущий аккаунт (повтор только обновит язык)
 export async function subscribePush(lang) {
   if (!supabase || (await pushPermission()) !== "granted") return false;
-  await ensureChannel();
+  await ensureChannel(lang);
   const { data: token } = await Notifications.getDevicePushTokenAsync();
   if (!token || typeof token !== "string") return false;
   const { error } = await supabase.rpc("save_native_push", { p_token: token, p_platform: Platform.OS, p_lang: lang });

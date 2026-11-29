@@ -18,9 +18,9 @@ export function Weather({ weather, now }) {
   const kind = wx ? weatherKind(wx.code, wx.isDay) : null;
   const nextText = wx ? t(isDay ? "wx.sunsetIn" : "wx.sunriseIn", { t: fmtDuration(Math.max(1, untilMin)) }) : "";
   const night = !isDay;
-  const ink = night ? "#FFFFFF" : c.ink;
+  const ink = night ? c.onDark : c.ink;
   const icon = night ? c.gold : c.accent;
-  const grad = night ? ["#2a3350", "#1E2638", "#141a28"] : c.dark ? ["#2b2420", "#3a2a22", "#4a2e21"] : ["#fff7ef", "#fbe3d3", "#f6c9ae"];
+  const grad = night ? c.skyNight : c.skyDay;
   const txt = (size, weight, extra) => ({ fontFamily: weight === 800 ? FONT.heavy : weight === 700 ? FONT.bold : FONT.ui, fontSize: size, color: ink, ...extra });
   const Icon = kind?.Icon || Cloud;
 
@@ -65,7 +65,7 @@ export function Weather({ weather, now }) {
                   strokeLinecap="round"
                 />
               )}
-              {wx && isDay && <Circle cx={sx} cy={sy} r={6} fill={c.gold} stroke="#FFFFFF" strokeWidth={2} />}
+              {wx && isDay && <Circle cx={sx} cy={sy} r={6} fill={c.gold} stroke={c.onDark} strokeWidth={2} />}
               {wx && night && (
                 <G transform={`translate(${sx.toFixed(1)} ${sy.toFixed(1)})`}>
                   <Path d="M1 -6 A6 6 0 1 0 1 6 A4.5 4.5 0 1 1 1 -6 Z" fill={c.gold} />

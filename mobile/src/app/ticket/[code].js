@@ -1,68 +1,95 @@
-import { useEffect, useState } from "react";
-import { Linking, Pressable, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { KeyboardAvoidingView, Linking, Platform, ScrollView, Text, View } from "react-native";
+import Animated, { withDelay, withTiming } from "react-native-reanimated";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { Calendar, Check, Clock, MapPin, MessageCircle, Phone, Send, Ticket, User, UserRound, X } from "lucide-react-native";
+import { Calendar, Check, Clock, CreditCard, MapPin, Ticket, User, X } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
-import { useAuth } from "../../../../src/auth-context";
-import { cancelBookingRequest } from "../../../../src/api";
-import { fetchTrip } from "../../../../src/booking/booking-api";
+import { cancelBookingRequest, paymentsOn, startPayment } from "../../../../src/api";
 import { useStore } from "../../../lib/store";
-import { Screen } from "../../../lib/Screen";
-import { Button } from "../../../lib/ui";
-import { BookingChat } from "../../../lib/BookingChat";
+import { BackButton, Button, PressScale } from "../../../lib/ui";
+import { OrnBand, Reveal, FormError } from "../../../lib/booking/parts";
+import { TripBlock } from "../../../lib/booking/TripBlock";
+import { fadeIn, spring } from "../../../lib/motion";
 import { FONT, RADIUS, useColors } from "../../../lib/theme";
 
-const TZ = "Asia/Bishkek";
-const digits = (p) => (p || "").replace(/[^\d+]/g, "");
-const tgLink = (tg) => {
-  const v = (tg || "").trim().replace(/^(?:https?:\/\/)?t\.me\//i, "").replace(/^@/, "").replace(/\/+$/, "");
-  return /^[A-Za-z0-9_]{5,32}$/.test(v) ? `https://t.me/${v}` : null; // только имя пользователя Telegram (как src/booking/TripBlock.jsx)
+// билет въезжает пружиной: прозрачность 0→1, сдвиг 28→0, масштаб 0.96→1, задержка 0.1 с, 0.42 с
+const ticketIn = () => {
+  "worklet";
+  const a = (v) => withDelay(100, withTiming(v, spring(420)));
+  return { initialValues: { opacity: 0, transform: [{ translateY: 28 }, { scale: 0.96 }] }, animations: { opacity: a(1), transform: [{ translateY: a(0) }, { scale: a(1) }] } };
+};
+// галочка статуса: масштаб 0→1, пружина 0.3 с, задержка 0.35 с
+const checkIn = () => {
+  "worklet";
+  return { initialValues: { transform: [{ scale: 0 }] }, animations: { transform: [{ scale: withDelay(350, withTiming(1, spring(300))) }] } };
 };
 
 // билет и «поездка» — как src/views/TicketView.jsx + src/booking/TripBlock.jsx
 export default function TicketScreen() {
-  const { code } = useLocalSearchParams();
-  const { t, loc, money, plural, fmtDate, locale } = useSettings();
-  const { user } = useAuth();
+  const { code, chat } = useLocalSearchParams();
+  const { t, loc, money, plural, fmtDate } = useSettings();
   const { bookings, setBookings } = useStore();
   const c = useColors();
   const booking = bookings.find((b) => b.code === code);
-  const [trip, setTrip] = useState(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState(false);
-  const canTrip = Boolean(user && booking?.id);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState(false);
 
+  // chat=1 — сразу к чату (вкладка «Маршрут»): первые секунды докручиваем, пока над чатом подгружаются карточки
+  const scroll = useRef(null);
+  const tripY = useRef(0);
+  const until = useRef(0);
   useEffect(() => {
-    if (!canTrip) return;
-    let off = false;
-    fetchTrip(booking.id).then((d) => !off && setTrip(d)).catch(() => {});
-    return () => {
-      off = true;
-    };
-  }, [booking?.id, canTrip, booking?.status]);
+    until.current = Date.now() + 4000;
+  }, []);
+  const [chatY, setChatY] = useState(null);
+  useEffect(() => {
+    if (chat === "1" && chatY != null && Date.now() < until.current) scroll.current?.scrollTo({ y: tripY.current + chatY, animated: true });
+  }, [chat, chatY]);
 
-  if (!booking) return <Screen title={t("common.nothing")} />;
+  const page = (title, body) => (
+    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: c.bg }}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <BackButton />
+            <Text style={{ flex: 1, fontFamily: FONT.heavy, fontSize: 18, color: c.ink }}>{title}</Text>
+          </View>
+          {body}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+
+  if (!booking) return page(t("common.nothing"), null);
   const exp = loc(booking.exp);
-  const status = trip?.status || booking.status;
-  const meetAt = trip?.meet_at || booking.meetAt;
-  const note = trip?.note || booking.note;
-  const guide = trip?.guide;
-  const agency = trip?.agency;
-  const plan = booking.exp.itinerary || [];
-  const phone = guide?.phone || agency?.phone;
-  const tg = tgLink(agency?.telegram);
-  const meetLabel = meetAt
-    ? new Intl.DateTimeFormat(locale, { timeZone: TZ, weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(meetAt))
-    : null;
+  const status = booking.status;
+  // платить можно после подтверждения агентством, если цена известна и бронь уже в базе
+  const canPay = paymentsOn && status === "confirmed" && !booking.paidAt && booking.total > 0 && booking.id;
+
+  async function pay() {
+    setPaying(true);
+    setPayError(false);
+    try {
+      await Linking.openURL(await startPayment(booking.id)); // страница оплаты Freedom Pay
+      setPaying(false);
+    } catch (err) {
+      console.warn("Оплата не началась", err);
+      setPayError(true);
+      setPaying(false);
+    }
+  }
 
   async function doCancel() {
     setCancelling(true);
     setCancelError(false);
     try {
-      if (booking.synced && !(await cancelBookingRequest(booking.code))) throw new Error("not cancellable");
-      setBookings((b) => b.filter((x) => x.code !== booking.code));
+      if (booking.synced && !(await cancelBookingRequest(booking.code))) throw new Error("not cancellable"); // уже сгорела или отклонена
+      setBookings((b) => b.filter((x) => x.code !== booking.code)); // как cancelBooking в src/App.jsx
       router.back();
     } catch (err) {
       console.warn("Отмена не прошла", err);
@@ -71,126 +98,93 @@ export default function TicketScreen() {
     }
   }
 
-  const card = { padding: 16, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, gap: 8 };
-  const h = { fontFamily: FONT.heavy, fontSize: 16, color: c.ink };
-  const line = (Icon, text) => (
+  const line = (Icon, text, extra) => (
     <View style={{ flexDirection: "row", gap: 8 }}>
       <Icon color={c.muted} size={15} style={{ marginTop: 2 }} />
-      <Text style={{ flex: 1, fontFamily: FONT.ui, fontSize: 14, lineHeight: 20, color: c.muted }}>{text}</Text>
+      <Text style={{ flex: 1, fontFamily: FONT.ui, fontSize: 14, lineHeight: 20, color: c.muted }}>
+        {text}
+        {extra}
+      </Text>
     </View>
-  );
-  const pill = (Icon, text, url) => (
-    <Pressable key={text} onPress={() => Linking.openURL(url)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: RADIUS.chip, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
-      <Icon color={c.ink} size={14} />
-      <Text style={{ fontFamily: FONT.bold, color: c.ink }}>{text}</Text>
-    </Pressable>
   );
   const ok = status === "confirmed" || status === "done";
   const closed = ["declined", "cancelled", "expired", "done"].includes(status);
-  const StatusIcon = ok ? Check : closed ? X : Clock;
   const statusText = status === "confirmed" ? t("ticket.confirmed") : closed ? t(`ticket.${status}`) : t("ticket.pending");
+  const statusColor = ok ? c.success : closed ? c.muted : c.accent;
+  const StatusIcon = ok ? Check : closed ? X : Clock;
+  const bold = { fontFamily: FONT.heavy, color: c.ink };
 
-  return (
-    <Screen title={t("ticket.title")}>
-      <View style={{ borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: "hidden" }}>
-        <Image source={exp.image} style={{ height: 150, backgroundColor: c.bg2 }} contentFit="cover" />
-        <View style={{ padding: 16, gap: 8 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <StatusIcon color={ok ? c.success : c.muted} size={16} />
-            <Text style={{ flex: 1, fontFamily: FONT.bold, color: ok ? c.success : c.muted }}>{statusText}</Text>
+  return page(
+    t("ticket.title"),
+    <>
+      <Animated.View entering={ticketIn} style={{ borderRadius: RADIUS.card, backgroundColor: c.card, overflow: "hidden", borderWidth: 1, borderColor: c.line }}>
+        <Image source={exp.image} style={{ height: 140, backgroundColor: c.bg2 }} contentFit="cover" />
+        <OrnBand style={{ marginTop: 10, marginBottom: -4 }} />
+        <View style={{ padding: 16, gap: 4 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 }}>
+            {status === "confirmed" ? (
+              <Animated.View entering={checkIn}><StatusIcon color={statusColor} size={16} /></Animated.View>
+            ) : (
+              <StatusIcon color={statusColor} size={16} />
+            )}
+            <Text style={{ flex: 1, fontFamily: FONT.heavy, color: statusColor }}>{statusText}</Text>
           </View>
-          <Text style={{ fontFamily: FONT.display, fontSize: 22, color: c.ink }}>{exp.title}</Text>
-          {line(Calendar, `${fmtDate(booking.date)} · ${plural("pl.guests", booking.guests)}`)}
-          {exp.meeting ? line(MapPin, exp.meeting) : null}
-          {booking.name ? line(User, `${booking.name} · ${booking.contact}`) : null}
-          {line(Ticket, `${t("ticket.payOnSite")} ${booking.total == null ? t("price.request") : money(booking.total)}`)}
+          {status === "confirmed" && <Text style={{ fontFamily: FONT.display, fontStyle: "italic", fontSize: 15, color: c.accentDark, marginTop: 2, marginBottom: 6 }}>{t("trip.akjol")}</Text>}
+          <Text style={{ fontFamily: FONT.heavy, fontSize: 18, lineHeight: 23, color: c.ink, marginBottom: 6 }}>{exp.title}</Text>
+          <View style={{ gap: 6 }}>
+            {line(Calendar, `${fmtDate(booking.date)} · ${plural("pl.guests", booking.guests)}`)}
+            {exp.meeting ? line(MapPin, exp.meeting) : null}
+            {booking.name ? line(User, `${booking.name} · ${booking.contact}`) : null}
+            {booking.paidAt
+              ? line(CreditCard, `${t("ticket.paid")} `, <Text style={bold}>{money(booking.total)}</Text>)
+              : line(Ticket, `${t("ticket.payOnSite")} `, <Text style={bold}>{booking.total == null ? t("price.request") : money(booking.total)}</Text>)}
+          </View>
         </View>
-        <View style={{ borderTopWidth: 1, borderStyle: "dashed", borderColor: c.line, padding: 16, alignItems: "center", gap: 4 }}>
+        {/* перфорация (.ticket-cut): пунктир и вырезы по краям цвета фона */}
+        <View style={{ height: 22, justifyContent: "center" }}>
+          <View style={{ marginHorizontal: 18, height: 2, overflow: "hidden" }}>
+            <View style={{ height: 6, borderWidth: 2, borderStyle: "dashed", borderColor: c.line, borderRadius: 1 }} />
+          </View>
+          <View style={{ position: "absolute", left: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: c.bg }} />
+          <View style={{ position: "absolute", right: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: c.bg }} />
+        </View>
+        <View style={{ paddingTop: 14, paddingHorizontal: 16, paddingBottom: 18, alignItems: "center" }}>
           <Text style={{ fontFamily: FONT.ui, fontSize: 12, color: c.muted }}>{t("ticket.code")}</Text>
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 26, letterSpacing: 4, color: c.ink }}>{booking.code}</Text>
+          <View style={{ alignSelf: "stretch", marginTop: 6, padding: 12, borderRadius: 12, backgroundColor: c.indigo, alignItems: "center" }}>
+            <Text style={{ fontFamily: FONT.heavy, fontSize: 18, letterSpacing: 3, color: c.onDark }}>{booking.code}</Text>
+          </View>
         </View>
-      </View>
+      </Animated.View>
 
       {status === "declined" && booking.declineReason ? (
-        <View style={card}><Text style={{ fontFamily: FONT.ui, color: c.ink }}>{t("bell.reason", { reason: booking.declineReason })}</Text></View>
-      ) : null}
-
-      {status === "confirmed" && meetLabel ? (
-        <View style={card}>
-          <Text style={h}>{t("trip.meet")}</Text>
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 18, color: c.ink }}>{meetLabel}</Text>
-          {exp.meeting ? <Text style={{ fontFamily: FONT.ui, color: c.muted }}>{exp.meeting}</Text> : null}
+        <View style={{ padding: 16, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+          <Text style={{ fontFamily: FONT.ui, fontSize: 14, color: c.ink }}>{t("bell.reason", { reason: booking.declineReason })}</Text>
         </View>
       ) : null}
 
-      {guide ? (
-        <View style={card}>
-          <Text style={h}>{t("trip.guide")}</Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-            {guide.photo_url ? (
-              <Image source={guide.photo_url} style={{ width: 48, height: 48, borderRadius: 24 }} />
-            ) : (
-              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.bg2, alignItems: "center", justifyContent: "center" }}><UserRound color={c.muted} size={24} /></View>
-            )}
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{guide.name}</Text>
-              {guide.langs?.length > 0 && <Text style={{ fontFamily: FONT.ui, color: c.muted }}>{guide.langs.join(", ")}</Text>}
-            </View>
-          </View>
-        </View>
-      ) : null}
+      {canPay ? <Button disabled={paying} onPress={pay} icon={<CreditCard size={18} color={c.onDark} />} title={paying ? t("ticket.paying") : t("ticket.pay", { total: money(booking.total) })} /> : null}
+      <Reveal show={payError}><FormError>{t("ticket.payError")}</FormError></Reveal>
 
-      {note && status === "confirmed" ? (
-        <View style={card}>
-          <Text style={h}>{t("trip.note")}</Text>
-          <Text style={{ fontFamily: FONT.ui, lineHeight: 20, color: c.ink }}>{note}</Text>
-        </View>
-      ) : null}
+      <View onLayout={(e) => (tripY.current = e.nativeEvent.layout.y)}>
+        <TripBlock booking={booking} onChatY={setChatY} />
+      </View>
 
-      {plan.length > 0 ? (
-        <View style={card}>
-          <Text style={h}>{t("trip.plan")}</Text>
-          {plan.map((p, i) => (
-            <View key={i} style={{ flexDirection: "row", gap: 12 }}>
-              <Text style={{ width: 48, fontFamily: FONT.bold, color: c.accent }}>{p.time}</Text>
-              <Text style={{ flex: 1, fontFamily: FONT.ui, color: c.ink }}>{p.title}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
+      <Reveal show={cancelError}><FormError>{t("ticket.cancelError")}</FormError></Reveal>
 
-      {phone || tg ? (
-        <View style={card}>
-          <Text style={h}>{t("trip.contact", { name: agency?.name || "" })}</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {phone && pill(MessageCircle, "WhatsApp", `https://wa.me/${digits(phone).replace("+", "")}`)}
-            {tg && pill(Send, "Telegram", tg)}
-            {phone && pill(Phone, t("trip.call"), `tel:${digits(phone)}`)}
-          </View>
-        </View>
-      ) : null}
-
-      {canTrip ? (
-        <View style={card}>
-          <Text style={h}>{t("chat.title")}</Text>
-          <BookingChat bookingId={booking.id} side="tourist" closed={["declined", "cancelled", "expired"].includes(status)} />
-        </View>
-      ) : booking.synced ? (
-        <Text style={{ fontFamily: FONT.ui, fontSize: 12, color: c.muted, textAlign: "center" }}>{t("trip.loginForChat")}</Text>
-      ) : null}
-
-      {cancelError && <Text style={{ fontFamily: FONT.bold, color: c.accent }}>{t("ticket.cancelError")}</Text>}
-      {["pending", "confirmed"].includes(status) &&
+      {booking.paidAt && status === "confirmed" ? <Text style={{ fontFamily: FONT.ui, fontSize: 12, color: c.muted }}>{t("ticket.paidCancel")}</Text> : null}
+      {!booking.paidAt && ["pending", "confirmed"].includes(status) &&
         (confirmCancel ? (
-          <View style={{ flexDirection: "row", gap: 8 }}>
+          <Animated.View key="confirm" entering={fadeIn(180)} style={{ flexDirection: "row", gap: 8 }}>
             <View style={{ flex: 1 }}><Button secondary title={t("ticket.keep")} disabled={cancelling} onPress={() => setConfirmCancel(false)} /></View>
             <View style={{ flex: 1 }}><Button title={t("ticket.confirmCancel")} disabled={cancelling} onPress={doCancel} /></View>
-          </View>
+          </Animated.View>
         ) : (
-          <Pressable onPress={() => setConfirmCancel(true)} style={{ alignItems: "center", padding: 12 }}>
-            <Text style={{ fontFamily: FONT.bold, color: c.muted }}>{t("ticket.cancel")}</Text>
-          </Pressable>
+          <Animated.View key="ask" entering={fadeIn(150)}>
+            <PressScale accessibilityRole="button" onPress={() => setConfirmCancel(true)} style={{ alignItems: "center", padding: 12 }}>
+              <Text style={{ fontFamily: FONT.bold, color: c.muted }}>{t("ticket.cancel")}</Text>
+            </PressScale>
+          </Animated.View>
         ))}
-    </Screen>
+    </>
   );
 }

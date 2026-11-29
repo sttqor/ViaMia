@@ -8,10 +8,12 @@ import { ChevronDown, ChevronUp, Clock, Compass, MapPin, MoreHorizontal, Route a
 import { useSettings } from "../../../../src/settings-context";
 import { planRoute } from "../../../../src/route-plan";
 import { TABBAR_SPACE } from "../../../lib/TabBar";
+import { tabScroll } from "../../../lib/fly";
 import { useStore } from "../../../lib/store";
-import { Button, Ticker } from "../../../lib/ui";
+import { Button, Segmented, Ticker } from "../../../lib/ui";
+import { GuidedRoute } from "../../../lib/route/GuidedRoute";
 import { FONT, RADIUS, useColors } from "../../../lib/theme";
-import { EASE_IN_OUT } from "../../../lib/motion";
+import { EASE_IN_OUT, fadeIn } from "../../../lib/motion";
 
 const SPRING_LAYOUT = LinearTransition.duration(280).easing(EASE_IN_OUT); // перестановка — ease-in-out, без отскока
 
@@ -74,7 +76,8 @@ function PlaceMenu({ open, onToggle, canUp, canDown, onUp, onDown, onRemove }) {
 
 // маршрут дня — как src/views/RouteView.jsx: итоги, таймлайн со временем, меню «…», навигация
 export default function RouteScreen() {
-  const { t, loc, plural, fmtDuration, locale } = useSettings();
+  const { t, loc, plural, fmtDuration, locale, travelMode, setTravelMode } = useSettings();
+  const guided = travelMode === "guided";
   const { routeItems: items, routeIds, setRouteIds } = useStore();
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -114,13 +117,29 @@ export default function RouteScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView ref={scroll} onScrollBeginDrag={() => setMenuId(null)} contentContainerStyle={{ paddingBottom: TABBAR_SPACE + 16 }}>
-        <View style={{ paddingTop: insets.top + 18, paddingHorizontal: 16, paddingBottom: 12, backgroundColor: c.card, borderBottomWidth: 1, borderColor: c.line }}>
-          <Text style={{ fontFamily: FONT.bold, fontSize: 11, letterSpacing: 0.22, color: c.muted, marginBottom: 4 }}>{t("route.kicker")}</Text>
-          <Text style={{ fontFamily: FONT.display, fontSize: 22, lineHeight: 26.4, color: c.ink, marginTop: 2, marginBottom: 8 }}>{t("route.title")}</Text>
-          <Text style={{ fontFamily: FONT.ui, fontSize: 13, lineHeight: 18, color: c.muted }}>{t("route.subtitle")}</Text>
+      <ScrollView ref={scroll} onScroll={tabScroll} scrollEventThrottle={16} onScrollBeginDrag={() => setMenuId(null)} contentContainerStyle={{ paddingBottom: TABBAR_SPACE + 16 }}>
+        <View style={{ paddingTop: insets.top + 10, paddingBottom: 10, paddingHorizontal: 16, backgroundColor: c.bg, borderBottomWidth: 1, borderColor: c.line }}>
+          <Segmented
+            label={t("mode.label")}
+            value={travelMode}
+            onChange={setTravelMode}
+            options={[
+              { value: "self", label: t("mode.self") },
+              { value: "guided", label: t("mode.guided") },
+            ]}
+          />
         </View>
 
+        {/* смена режима — плавное появление нового содержимого */}
+        <Animated.View key={travelMode} entering={fadeIn()}>
+        <View style={{ paddingTop: 18, paddingHorizontal: 16, paddingBottom: 12, backgroundColor: c.card, borderBottomWidth: 1, borderColor: c.line }}>
+          <Text style={{ fontFamily: FONT.bold, fontSize: 11, letterSpacing: 0.22, color: c.muted, marginBottom: 4 }}>{guided ? t("mode.guided") : t("route.kicker")}</Text>
+          <Text style={{ fontFamily: FONT.display, fontSize: 22, lineHeight: 26.4, color: c.ink, marginTop: 2, marginBottom: guided ? 0 : 8 }}>{guided ? t("gr.title") : t("route.title")}</Text>
+          {!guided && <Text style={{ fontFamily: FONT.ui, fontSize: 13, lineHeight: 18, color: c.muted }}>{t("route.subtitle")}</Text>}
+        </View>
+
+        {guided ? <GuidedRoute /> : (
+        <>
         <View style={{ paddingVertical: 12, paddingHorizontal: 16 }}>
           <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: 14, paddingHorizontal: 6, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
             {stat(MapPin, items.length === 0 ? t("unit.km", { n: 0 }) : fmtKm(totalKm), t("route.walk"))}
@@ -216,6 +235,9 @@ export default function RouteScreen() {
             </>
           )}
         </View>
+        </>
+        )}
+        </Animated.View>
       </ScrollView>
     </View>
   );

@@ -10,6 +10,9 @@ import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
 import { durationMinutes } from "../../../../src/i18n";
 import { twoGisPlace } from "../../../../src/twogis";
+import { safeHttp } from "../../../../src/components/shared";
+import { MiniMap } from "../../../lib/map/MiniMap";
+import { flyToRoute } from "../../../lib/fly";
 import { FONT, RADIUS, useColors } from "../../../lib/theme";
 import { useStore } from "../../../lib/store";
 import { Screen } from "../../../lib/Screen";
@@ -139,10 +142,15 @@ export default function TourScreen() {
           </View>
           <Text style={[muted, { marginBottom: 12 }]}>{exp.meeting}</Text>
           {exp.lat != null && exp.lng != null && (
-            <Button secondary icon={<MapIcon color={c.ink} size={16} />} title={t("map.poi.open2gis")} onPress={() => Linking.openURL(twoGisPlace(exp.lat, exp.lng))} />
+            <>
+              <MiniMap lat={exp.lat} lng={exp.lng} label={exp.place} />
+              <View style={{ marginTop: 12 }}>
+                <Button secondary icon={<MapIcon color={c.ink} size={16} />} title={t("map.poi.open2gis")} onPress={() => Linking.openURL(twoGisPlace(exp.lat, exp.lng))} />
+              </View>
+            </>
           )}
-          {!self && exp.url ? (
-            <Pressable onPress={() => Linking.openURL(exp.url)} hitSlop={8} style={{ marginTop: 12 }}>
+          {!self && safeHttp(exp.url) ? (
+            <Pressable onPress={() => Linking.openURL(safeHttp(exp.url))} hitSlop={8} style={{ marginTop: 12 }}>
               <Text style={{ fontFamily: FONT.heavy, fontSize: 13, color: c.accentDark }}>{`${t("detail.agencySite", { name: exp.agencyName || "" })} →`}</Text>
             </Pressable>
           ) : null}
@@ -174,7 +182,10 @@ export default function TourScreen() {
           </View>
           <View style={{ flex: 1 }}>
             {self ? (
-              <Button ticker title={t(inRoute ? "card.inRoute" : "card.addRoute")} onPress={() => toggleRoute(raw.id)} />
+              <Button ticker title={t(inRoute ? "card.inRoute" : "card.addRoute")} onPress={(e) => {
+                  if (!inRoute) flyToRoute({ from: { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }, image: raw.image });
+                  toggleRoute(raw.id);
+                }} />
             ) : (
               <Button title={t("detail.pickDate")} onPress={() => router.push(`/book/${encodeURIComponent(raw.id)}`)} />
             )}

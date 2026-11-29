@@ -62,14 +62,14 @@ function TopPhrase({ phrase, onGone, speaking, onSpeak }) {
   return (
     <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
       <Animated.View style={[styles.card, { zIndex: STACK }, card]} onLayout={(e) => size.set({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-        <LinearGradient colors={["#1E2638", "#2f3754"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[c.indigo, c.indigoSoft]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         <Animated.View style={[StyleSheet.absoluteFill, glow]}>
-          <LinearGradient colors={["#2f3754", c.accent, c.gold]} locations={[0, 0.6, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={[c.indigoSoft, c.accent, c.gold]} locations={[0, 0.6, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         </Animated.View>
         <View style={{ flex: 1, padding: 16, paddingRight: 72, justifyContent: "space-between" }}>
           <Text style={{ fontFamily: FONT.heavy, fontSize: 11, letterSpacing: 1, color: c.gold }}>{t("phrase.kicker")}</Text>
           <Animated.View key={String(flipped)} entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
-            <Text style={{ fontFamily: FONT.display, fontSize: 28, lineHeight: 32, color: "#FFFFFF" }}>{flipped ? translation : phrase.ky}</Text>
+            <Text style={{ fontFamily: FONT.display, fontSize: 28, lineHeight: 32, color: c.onDark }}>{flipped ? translation : phrase.ky}</Text>
             <Text style={{ marginTop: 6, fontFamily: FONT.bold, fontSize: 15, color: "rgba(255,255,255,0.88)" }}>{flipped ? `${phrase.ky} ${sound}` : sound}</Text>
             <Text style={{ marginTop: 6, fontFamily: FONT.ui, fontSize: 13, color: "rgba(255,255,255,0.7)" }}>{flipped ? t("phrase.tapBack") : t("phrase.tap")}</Text>
           </Animated.View>
@@ -80,7 +80,7 @@ function TopPhrase({ phrase, onGone, speaking, onSpeak }) {
           accessibilityLabel={t("phrase.listen")}
           style={{ position: "absolute", right: 16, bottom: 16, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: speaking ? c.accent : "rgba(255,255,255,0.3)", backgroundColor: speaking ? c.accent : "rgba(255,255,255,0.12)" }}
         >
-          <Volume2 color="#FFFFFF" size={20} />
+          <Volume2 color={c.onDark} size={20} />
         </Pressable>
       </Animated.View>
     </GestureDetector>
@@ -107,7 +107,7 @@ export function PhraseStack({ speaking, speak }) {
             ) : (
               <Animated.View
                 key={idx}
-                style={[styles.card, { zIndex: STACK - pos, backgroundColor: "#1E2638", opacity: 1 - pos * 0.25, transform: [{ translateY: pos * 12 }, { scale: 1 - pos * 0.05 }] }]}
+                style={[styles.card, { zIndex: STACK - pos, backgroundColor: c.indigo, opacity: 1 - pos * 0.25, transform: [{ translateY: pos * 12 }, { scale: 1 - pos * 0.05 }] }]}
               />
             )
           )

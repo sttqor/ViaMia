@@ -1,0 +1,349 @@
+// «Советы» в телефоне 1-в-1 с src/TipsParts.jsx: стол / мечеть / базар смахиваются по кругу,
+// предмет по нажатию вылетает в центр, растёт и крутится пальцем на 360°, снизу — совет.
+// Рисунки, поворот и цифры сцены — общие (src/table-models.jsx, src/tips-rotation.js, src/tips-scene.js).
+import { memo, useEffect, useState } from "react";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
+import Svg, { G, Path, Rect, Text as SvgText } from "react-native-svg";
+import Animated, { Easing, runOnJS, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { useSettings } from "../../../src/settings-context";
+import { TIP_PLACES, TIPS } from "../../../src/tips-data";
+import { TableModel } from "../../../src/table-models";
+import { Q0, qTurn } from "../../../src/quat";
+import { useRotation } from "../../../src/tips-rotation";
+import { BACKDROP, BIG, FLICK, FOCUS, HIT_R, ITEM_POS, LABEL_DY, SCENE_H, SCENE_W, SWIPE, TURN } from "../../../src/tips-scene";
+import { ArtClasses, artBase, useArtClasses } from "./art";
+import { FONT, useColors } from "../theme";
+import { EASE_OUT, spring } from "../motion";
+
+const FLY = spring(600); // { type: "spring", bounce: 0, duration: 0.6 }
+const FADE = { duration: 300, easing: EASE_OUT }; // как у motion по умолчанию для прозрачности
+const CSS_EASE = { duration: 250, easing: Easing.bezier(0.25, 0.1, 0.25, 1) }; // transition: 0.25s ease
+const N = TIP_PLACES.length;
+const tipById = (id) => TIPS.find((x) => x.id === id);
+const wrap = (i) => {
+  "worklet";
+  return ((i % N) + N) % N;
+};
+
+const AnimatedG = Animated.createAnimatedComponent(G);
+
+// фон сцены: скатерть, михраб, навес с прилавком
+export const Backdrop = memo(function Backdrop({ id, cls }) {
+  return BACKDROP[id].map(([tag, k, attrs], i) => {
+    const El = tag === "rect" ? Rect : Path;
+    return <El key={i} {...cls[k]} {...attrs} />;
+  });
+});
+
+// предмет на сцене: сдвиг и прозрачность — снаружи, рост — внутри (центр роста в самом предмете), подпись не растёт
+const Item = memo(function Item({ it, on, hidden, pressed, q, c }) {
+  const [x, y] = ITEM_POS[it.id];
+  const big = BIG[it.id];
+  const p = useSharedValue(0);
+  const o = useSharedValue(1);
+  const lo = useSharedValue(1);
+  const tap = useSharedValue(1);
+  useEffect(() => {
+    p.set(withTiming(on ? 1 : 0, FLY));
+    o.set(withTiming(hidden ? 0 : 1, FLY));
+    lo.set(withTiming(on ? 0 : 1, FADE));
+  }, [on, hidden, p, o, lo]);
+  useEffect(() => {
+    tap.set(withTiming(pressed ? 0.95 : 1, FLY));
+  }, [pressed, tap]);
+  const move = useAnimatedProps(() => ({
+    matrix: [1, 0, 0, 1, x + (FOCUS.x - x) * p.value, y + (FOCUS.y - y) * p.value],
+    opacity: o.value,
+  }));
+  const grow = useAnimatedProps(() => {
+    const s = (1 + (big - 1) * p.value) * tap.value;
+    return { matrix: [s, 0, 0, s, 0, 0] };
+  });
+  const label = useAnimatedProps(() => ({ opacity: lo.value }));
+  return (
+    <AnimatedG animatedProps={move} transform={on ? `translate(${FOCUS.x} ${FOCUS.y})` : `translate(${x} ${y})`}>
+      <AnimatedG animatedProps={grow}>
+        <G {...artBase(c)}>
+          <TableModel id={it.id} q={q} />
+        </G>
+      </AnimatedG>
+      <AnimatedG animatedProps={label}>
+        <SvgText y={LABEL_DY[it.id]} textAnchor="middle" fontFamily={FONT.bold} fontSize={11} fill={c.muted}>
+          {it.word}
+        </SvgText>
+      </AnimatedG>
+    </AnimatedG>
+  );
+});
+
+// неподвижная сцена (карточка «Советы» на главной)
+export function SceneArt({ place, width }) {
+  const c = useColors();
+  const cls = useArtClasses();
+  return (
+    <ArtClasses.Provider value={cls}>
+      <Svg width={width} height={(width * SCENE_H) / SCENE_W} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} style={{ overflow: "visible" }}>
+        <Backdrop id={place.id} cls={cls} />
+        {place.items.map((it) => (
+          <Item key={it.id} it={it} c={c} q={Q0} />
+        ))}
+      </Svg>
+    </ArtClasses.Provider>
+  );
+}
+
+// совет снизу: появляется после того, как ушла подсказка (как AnimatePresence mode="wait")
+const tipIn = () => {
+  "worklet";
+  return {
+    initialValues: { opacity: 0, transform: [{ translateY: 28 }] },
+    animations: { opacity: withDelay(380, withTiming(1, FLY)), transform: [{ translateY: withDelay(380, withTiming(0, FLY)) }] },
+  };
+};
+const tipOut = () => {
+  "worklet";
+  return {
+    initialValues: { opacity: 1, transform: [{ translateY: 0 }] },
+    animations: { opacity: withTiming(0, FLY), transform: [{ translateY: withTiming(12, FLY) }] },
+  };
+};
+const hintIn = () => {
+  "worklet";
+  return { initialValues: { opacity: 0 }, animations: { opacity: withDelay(600, withTiming(1, FADE)) } };
+};
+const hintOut = () => {
+  "worklet";
+  return { initialValues: { opacity: 1 }, animations: { opacity: withTiming(0, FADE) } };
+};
+
+function Place({ place, width, cls, onFocus }) {
+  const { t, loc } = useSettings();
+  const c = useColors();
+  const reduce = useReducedMotion();
+  const [sel, setSel] = useState(null);
+  const [pressed, setPressed] = useState(null);
+  const { q, cur, put, stop, spin, coast, home } = useRotation();
+  const [touched, setTouched] = useState(false); // первая подсказка — без анимации (initial={false})
+  const item = place.items.find((x) => x.id === sel);
+  const tip = item ? loc(tipById(item.tip)) : null;
+  const k = width / SCENE_W;
+
+  const close = () => {
+    setSel(null);
+    onFocus(false);
+    home();
+  };
+  const pick = (it) => {
+    if (sel === it.id) return close();
+    setTouched(true);
+    setSel(it.id);
+    onFocus(true);
+    stop();
+    put(Q0);
+    if (!reduce) spin(350);
+  };
+  // какой предмет под пальцем (круг нажатия r=34 вокруг каждого)
+  const hit = (e) => {
+    let best = null;
+    let bd = HIT_R;
+    for (const it of place.items) {
+      const [x, y] = ITEM_POS[it.id];
+      const d = Math.hypot(e.x / k - x, e.y / k - y);
+      if (d <= bd) [best, bd] = [it, d];
+    }
+    return best;
+  };
+
+  const tapG = Gesture.Tap()
+    .runOnJS(true)
+    .onBegin((e) => !sel && setPressed(hit(e)?.id ?? null))
+    .onEnd((e) => {
+      if (sel) return close(); // тап по столу или по предмету — назад
+      const it = hit(e);
+      if (it) pick(it);
+    })
+    .onFinalize(() => setPressed(null));
+  // открытый предмет крутится пальцем во все стороны
+  const turnG = Gesture.Pan()
+    .runOnJS(true)
+    .enabled(!!sel)
+    .minDistance(6)
+    .onStart(() => stop())
+    .onChange((e) => put(qTurn(cur.current, e.changeX * TURN, e.changeY * TURN)))
+    .onEnd((e) => {
+      const vx = (e.velocityX / 1000) * 16 * TURN;
+      const vy = (e.velocityY / 1000) * 16 * TURN;
+      if (Math.abs(vx) + Math.abs(vy) > 0.01) coast(vx, vy);
+    });
+
+  const backdrop = useAnimatedProps(() => ({ opacity: withTiming(sel ? 0 : 1, FLY) }), [sel]);
+
+  return (
+    <View>
+      <GestureDetector gesture={Gesture.Exclusive(turnG, tapG)}>
+        <View
+          accessible
+          accessibilityLabel={t(place.title)}
+          accessibilityHint={sel ? undefined : t(place.hint)}
+          accessibilityActions={
+            sel ? [{ name: "close", label: t("common.back") }] : place.items.map((it) => ({ name: it.id, label: `${it.word} — ${loc(tipById(it.tip)).title}` }))
+          }
+          onAccessibilityAction={(e) => {
+            const name = e.nativeEvent.actionName;
+            if (name === "close") close();
+            else if (place.items.find((x) => x.id === name)) pick(place.items.find((x) => x.id === name));
+          }}
+        >
+          <ArtClasses.Provider value={cls}>
+            <Svg width={width} height={SCENE_H * k} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} style={{ overflow: "visible" }}>
+              <AnimatedG animatedProps={backdrop}>
+                <Backdrop id={place.id} cls={cls} />
+              </AnimatedG>
+              {place.items.map((it) => (
+                <Item key={it.id} it={it} c={c} on={sel === it.id} hidden={!!sel && sel !== it.id} pressed={pressed === it.id} q={sel === it.id ? q : Q0} />
+              ))}
+            </Svg>
+          </ArtClasses.Provider>
+        </View>
+      </GestureDetector>
+      <View style={{ minHeight: 132, marginTop: 8, marginHorizontal: 4 }}>
+        {tip ? (
+          <Animated.View key={tip.id} entering={tipIn} exiting={tipOut} accessibilityLiveRegion="polite">
+            <Text style={{ fontFamily: FONT.display, fontSize: 28, lineHeight: 31, color: c.accentDark, marginBottom: 6 }}>{item.word}</Text>
+            <Text style={{ fontFamily: FONT.bold, fontSize: 15, color: c.ink, marginBottom: 4 }}>{tip.title}</Text>
+            <Text style={{ fontFamily: FONT.ui, fontSize: 13, lineHeight: 20, color: c.inkSoft }}>{tip.text}</Text>
+          </Animated.View>
+        ) : (
+          <Animated.Text
+            key="hint"
+            entering={touched ? hintIn : undefined}
+            exiting={hintOut}
+            style={{ textAlign: "center", paddingTop: 4, fontFamily: FONT.ui, fontSize: 13, color: c.muted }}
+          >
+            {t(place.hint)}
+          </Animated.Text>
+        )}
+      </View>
+    </View>
+  );
+}
+
+// сцена в кольце: соседи слева и справа — по кругу, pos — какая стоит в центре (дробная, пока тянут)
+function Slot({ i, pos, w, children }) {
+  const style = useAnimatedStyle(() => {
+    let off = wrap(i - pos.value);
+    if (off >= N / 2) off -= N;
+    return { transform: [{ translateX: off * w }] };
+  });
+  return <Animated.View style={[{ width: w, paddingHorizontal: 16 }, style]}>{children}</Animated.View>;
+}
+
+function Dot({ on, label, onPress }) {
+  const c = useColors();
+  const style = useAnimatedStyle(() => ({ width: withTiming(on ? 20 : 8, CSS_EASE), backgroundColor: withTiming(on ? c.accent : c.line, CSS_EASE) }), [on, c]);
+  return (
+    <Pressable onPress={onPress} hitSlop={12} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }}>
+      <Animated.View style={[{ height: 8, borderRadius: 999 }, style]} />
+    </Pressable>
+  );
+}
+
+const titleIn = () => {
+  "worklet";
+  return {
+    initialValues: { opacity: 0, transform: [{ translateY: 6 }] },
+    animations: { opacity: withDelay(200, withTiming(1, { duration: 200, easing: EASE_OUT })), transform: [{ translateY: withDelay(200, withTiming(0, { duration: 200, easing: EASE_OUT })) }] },
+  };
+};
+const titleOut = () => {
+  "worklet";
+  return {
+    initialValues: { opacity: 1, transform: [{ translateY: 0 }] },
+    animations: { opacity: withTiming(0, { duration: 200, easing: EASE_OUT }), transform: [{ translateY: withTiming(-6, { duration: 200, easing: EASE_OUT }) }] },
+  };
+};
+
+// onLock(true) — предмет открыт: экран не прокручивается, сцены не листаются
+export function TipPlaces({ onLock }) {
+  const { t } = useSettings();
+  const c = useColors();
+  const cls = useArtClasses();
+  const reduce = useReducedMotion();
+  const w = useWindowDimensions().width; // сцены — во всю ширину экрана (поля Screen компенсирует marginHorizontal: -16)
+  const [at, setAt] = useState(0); // какая сцена стоит в центре
+  const [head, setHead] = useState(0); // заголовок и точки — сразу на ту, куда едем
+  const [locked, setLocked] = useState(false);
+  const pos = useSharedValue(0);
+  const from = useSharedValue(0);
+  const [moved, setMoved] = useState(false); // первый заголовок — без анимации
+
+  const lock = (v) => {
+    setLocked(v);
+    onLock?.(v);
+  };
+  // доехать до сцены target (номер в кольце, может быть любым целым)
+  const slide = (target) => {
+    "worklet";
+    runOnJS(setMoved)(true);
+    runOnJS(setHead)(wrap(target));
+    pos.set(withTiming(target, { duration: reduce ? 0 : 340, easing: EASE_OUT }, (done) => done && runOnJS(setAt)(wrap(target))));
+  };
+
+  const swipe = Gesture.Pan()
+    .enabled(!locked)
+    .activeOffsetX([-8, 8])
+    .failOffsetY([-10, 10]) // вертикально — это прокрутка страницы
+    .onStart(() => from.set(Math.round(pos.value)))
+    .onUpdate((e) => pos.set(from.value - e.translationX / w))
+    .onEnd((e) => {
+      const v = e.velocityX / 1000;
+      const dx = e.translationX;
+      if (dx < -w * SWIPE || v < -FLICK) slide(from.value + 1);
+      else if (dx > w * SWIPE || v > FLICK) slide(from.value - 1);
+      else pos.set(withTiming(from.value, spring(300)));
+    });
+
+  const go = (i) => {
+    if (i === head || locked) return;
+    const now = Math.round(pos.get());
+    slide(now + (wrap(i - wrap(now)) === 1 ? 1 : -1));
+  };
+
+  return (
+    <View>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <Animated.Text
+          key={head}
+          entering={moved ? titleIn : undefined}
+          exiting={titleOut}
+          style={{ marginTop: 28, marginBottom: 12, fontFamily: FONT.display, fontSize: 17, color: c.ink }}
+        >
+          {t(TIP_PLACES[head].title)}
+        </Animated.Text>
+        <View style={{ flexDirection: "row", gap: 6, marginTop: 16 }}>
+          {TIP_PLACES.map((p, i) => (
+            <Dot key={p.id} on={i === head} label={t(p.title)} onPress={() => go(i)} />
+          ))}
+        </View>
+      </View>
+      <GestureDetector gesture={swipe}>
+        <View style={{ marginHorizontal: -16, overflow: "hidden" }}>
+          {TIP_PLACES.map((p, i) => (
+              <View
+                key={p.id}
+                style={i === at ? null : { position: "absolute", top: 0, left: 0 }}
+                pointerEvents={i === at ? "auto" : "none"}
+                importantForAccessibility={i === at ? "auto" : "no-hide-descendants"}
+                accessibilityElementsHidden={i !== at}
+              >
+                <Slot i={i} pos={pos} w={w}>
+                  <Place place={p} width={w - 32} cls={cls} onFocus={lock} />
+                </Slot>
+              </View>
+            ))}
+        </View>
+      </GestureDetector>
+    </View>
+  );
+}

@@ -27,7 +27,7 @@ export function StoreProvider({ children }) {
   const [routeIds, setRouteIds] = useState(() => initial?.route || DEFAULT_ROUTE);
   const [bookings, setBookings] = useState(() => initial?.bookings || []);
 
-  const { account, rememberContact } = useAccountSync({
+  const { account, rememberContact, updateAccount } = useAccountSync({
     byId,
     saved,
     setSaved,
@@ -56,6 +56,7 @@ export function StoreProvider({ children }) {
       setBookings,
       account,
       rememberContact,
+      updateAccount,
       toggleSave: (id) =>
         setSaved((prev) => {
           const next = new Set(prev);
@@ -64,7 +65,7 @@ export function StoreProvider({ children }) {
         }),
       toggleRoute: (id) => setRouteIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id])),
     }),
-    [saved, routeIds, bookings, byId, account, rememberContact]
+    [saved, routeIds, bookings, byId, account, rememberContact, updateAccount]
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

@@ -9,6 +9,16 @@ export const EASE_IN = Easing.bezier(0.55, 0, 1, 0.45);
 export const DUR = { fast: 180, base: 280, slow: 420 };
 export const STAGGER = 30;
 
+// пружина без отскока, как { type: "spring", bounce: 0, duration } в motion на сайте:
+// критическое затухание x = 1 − (1 + ωt)·e^(−ωt), за duration доходит до 0.1% от конца
+const W = 9.23;
+const W_END = 1 - (1 + W) * Math.exp(-W);
+export const SPRING_EASE = (t) => {
+  "worklet";
+  return (1 - (1 + W * t) * Math.exp(-W * t)) / W_END;
+};
+export const spring = (duration) => ({ duration, easing: SPRING_EASE });
+
 // появление снизу (ease-out, без отскока); delay — для лесенки
 export const enter = (delay = 0, duration = DUR.base) =>
   FadeInDown.duration(duration).delay(delay).easing(EASE_OUT);

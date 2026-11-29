@@ -1,0 +1,34 @@
+// Чистая часть вкладки «Маршрут» с гидом (без JSX): её берёт и сайт, и телефон.
+import { durationMinutes } from "./i18n";
+
+export const TZ = "Asia/Bishkek";
+export const ACTIVE = ["pending", "confirmed", undefined];
+export const dayKey = (d) => d.toLocaleDateString("en-CA", { timeZone: TZ });
+
+// какой пункт программы идёт сейчас (только в день тура): последний, чьё время уже наступило
+export function nowIndex(plan) {
+  const hm = new Date().toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+  let at = -1;
+  plan.forEach((p, i) => {
+    if (/^\d{1,2}:\d{2}$/.test(p.time || "") && p.time.padStart(5, "0") <= hm) at = i;
+  });
+  return at;
+}
+
+// сколько длится тур: от первого до последнего пункта программы, а без времени в программе — из карточки тура
+export function tourMinutes(exp, plan) {
+  const ts = plan
+    .map((p) => /^(\d{1,2}):(\d{2})$/.exec(p.time || ""))
+    .filter(Boolean)
+    .map((m) => Number(m[1]) * 60 + Number(m[2]));
+  if (ts.length > 1 && ts[ts.length - 1] > ts[0]) return ts[ts.length - 1] - ts[0];
+  return exp.duration ? durationMinutes(exp.duration) : 0;
+}
+
+// предстоящие брони (ждут ответа или подтверждены, дата не прошла), ближайшая — первой; wanted — туры маршрута без брони
+export function splitTrips(bookings, routeItems) {
+  const today = dayKey(new Date());
+  const upcoming = bookings.filter((b) => ACTIVE.includes(b.status) && !(b.date < today)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const booked = new Set(upcoming.map((b) => b.exp?.id));
+  return { next: upcoming[0], rest: upcoming.slice(1), wanted: routeItems.filter((e) => !e.selfGuided && !booked.has(e.id)) };
+}
