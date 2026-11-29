@@ -4,9 +4,6 @@ import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "
 import {
   ChevronRight,
   Cloud,
-  Languages,
-  Lightbulb,
-  Map as MapIcon,
   Phone,
   Volume2,
   X,
@@ -14,7 +11,6 @@ import {
 import { fallbackOf } from "./i18n";
 import { OSH, PHRASES, SOS, deg, toRussianSounds, useOshWeather, weatherKind } from "./home-data";
 import { useSettings } from "./settings-context";
-import { Toast } from "./Toast";
 import "./HomeBlocks.css";
 
 const SPRING = { type: "spring", bounce: 0, duration: 0.32 };
@@ -90,46 +86,6 @@ export function OshHeader() {
 // ── быстрые кнопки ──────────────────────────────────────────────
 
 // Переводчик пока «скоро», советы и карта работают
-export function QuickActions({ onGoTo, onOpenTips }) {
-  const { t } = useSettings();
-  const [soon, setSoon] = useState(false);
-  const hideSoon = useCallback(() => setSoon(false), []);
-
-  const items = [
-    { id: "translator", Icon: Languages, label: t("quick.translator"), soon: true, onClick: () => setSoon(true) },
-    { id: "tips", Icon: Lightbulb, label: t("quick.tips"), onClick: onOpenTips },
-    { id: "map", Icon: MapIcon, label: t("quick.map"), onClick: () => onGoTo("map") },
-  ];
-
-  return (
-    <section className="quick">
-      {items.map((it, i) => (
-        <motion.button
-          key={it.id}
-          type="button"
-          className="quick-item"
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.3, delay: i * 0.03, ease: "easeOut" }}
-          whileTap={{ scale: 0.94 }}
-          onClick={it.onClick}
-        >
-          <span className="quick-circle">
-            <it.Icon size={22} />
-            {it.soon && <span className="quick-soon">{t("quick.soonBadge")}</span>}
-          </span>
-          <span className="quick-label">{it.label}</span>
-        </motion.button>
-      ))}
-
-      <Toast show={soon} onHide={hideSoon} ms={2200}>
-        {t("quick.soon")}
-      </Toast>
-    </section>
-  );
-}
-
 // ── SOS ─────────────────────────────────────────────────────────
 
 // Экстренные номера Кыргызстана

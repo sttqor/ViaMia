@@ -1,66 +1,17 @@
-// Части экрана «Советы»: дастархан, пиала-прогресс, ситуации по шагам, знаки орнамента.
+// Экран «Советы»: сцены стол / мечеть / базар с предметами и карточка «Советы» на главной.
 // Рисунки — тонкая линия одной толщины, цвета только токенами (тёмная тема — сама).
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import { ChevronRight } from "lucide-react";
 import { useSettings } from "./settings-context";
 import { TIP_PLACES, TIPS } from "./tips-data.js";
 import { TableModel } from "./table-models.jsx";
 import { Q0, qHome, qTurn } from "./quat.js";
+import "./Tips.css";
 
 const EASE_OUT = [0.22, 1, 0.36, 1];
 const FLY = { type: "spring", bounce: 0, duration: 0.6 };
 const tipById = (id) => TIPS.find((x) => x.id === id);
-
-// ── знаки вида совета: көз (ромб с точкой) — обязательно, кочкор мүйүз — принято, перечёркнутый ромб — не принято
-export function KindGlyph({ kind }) {
-  return (
-    <svg className="kind-glyph" viewBox="0 0 10 10" aria-hidden="true">
-      {kind === "do" ? (
-        <path d="M1.2 9C1.2 4.6 3.6 1.4 6.4 2.2c2.4.7 2.2 4.2-.2 4.4-1.3.1-1.6-1.5-.4-1.8" />
-      ) : (
-        <>
-          <path d="M5 .9 9.1 5 5 9.1.9 5Z" />
-          {kind === "must" ? <circle cx="5" cy="5" r="1" className="fill" /> : <path d="M2.6 7.4 7.4 2.6" />}
-        </>
-      )}
-    </svg>
-  );
-}
-
-// ── пиала в шапке: наполняется по мере прочитанного
-export function PialaProgress({ done, total }) {
-  const { t } = useSettings();
-  const clip = `piala${useId().replace(/[^w-]/g, "")}`; // в id из useId есть «:», url(#…) с ними не работает
-  const pct = total ? Math.min(1, done / total) : 0;
-  const top = 6 + 14 * (1 - pct);
-  const full = pct >= 1;
-  return (
-    <div className={`piala-progress ${full ? "is-full" : ""}`} title={t("tips.progress", { n: done, total })}>
-      <svg viewBox="0 0 30 24" aria-hidden="true">
-        <defs>
-          <clipPath id={clip}>
-            <path d="M2 6h26c-1 9-7 14-13 14S3 15 2 6Z" />
-          </clipPath>
-        </defs>
-        {/* маска на группе: motion двигает чай через transform, и маска на самом rect уехала бы вместе с ним */}
-        <g clipPath={`url(#${clip})`}>
-          <motion.rect
-            className="piala-tea"
-            x="0"
-            width="30"
-            height="24"
-            initial={false}
-            animate={{ y: top }}
-            transition={{ duration: 0.6, ease: EASE_OUT }}
-          />
-        </g>
-        <path className="piala-line" d="M2 6h26c-1 9-7 14-13 14S3 15 2 6Zm8 14 1 3h8l1-3" />
-      </svg>
-      <span className="t-xs">{full ? t("tips.ready") : `${done}/${total}`}</span>
-    </div>
-  );
-}
 
 // ── места (стол, мечеть, базар): фон-сцена, предметы — кнопки, совет появляется снизу
 const ITEM_POS = {
@@ -184,7 +135,7 @@ function useRotation() {
   return { q, cur, put, stop, spin, coast, home };
 }
 
-function Place({ place, onRead, onFocus }) {
+function Place({ place, onFocus }) {
   const { t, loc } = useSettings();
   const reduce = useReducedMotion();
   const [sel, setSel] = useState(null);
@@ -203,7 +154,6 @@ function Place({ place, onRead, onFocus }) {
     if (sel === it.id) return close();
     setSel(it.id);
     onFocus(true);
-    onRead(it.tip);
     stop();
     put(Q0);
     if (!reduce) spin(350);
@@ -333,7 +283,7 @@ const SWIPE = 0.2; // доля ширины, после которой сцен�
 const FLICK = 0.5; // или быстрый мах, px/мс
 const wrap = (i) => ((i % TIP_PLACES.length) + TIP_PLACES.length) % TIP_PLACES.length;
 
-export function TipPlaces({ onRead }) {
+export function TipPlaces() {
   const { t } = useSettings();
   const reduce = useReducedMotion();
   const [at, setAt] = useState(0); // какая сцена стоит в центре
@@ -439,7 +389,7 @@ export function TipPlaces({ onRead }) {
           if (off > TIP_PLACES.length / 2) off -= TIP_PLACES.length; // соседи слева и справа — по кругу
           return (
             <motion.div key={p.id} className="place" style={{ x, left: `${off * 100}%` }} inert={off !== 0}>
-              <Place place={p} onRead={onRead} onFocus={setLocked} />
+              <Place place={p} onFocus={setLocked} />
             </motion.div>
           );
         })}
@@ -448,72 +398,44 @@ export function TipPlaces({ onRead }) {
   );
 }
 
-// ── ситуации: список и история по шагам
-export function SceneList({ scenes, read, onOpen }) {
-  const { loc } = useSettings();
+// ── карточка на главной: стол с предметами, тап — экран «Советы»
+export function TipsCard({ onOpen }) {
+  const { t } = useSettings();
+  const place = TIP_PLACES[0];
   return (
-    <div className="card scene-list">
-      {scenes.map((raw) => {
-        const s = loc(raw);
-        return (
-          <button key={s.id} type="button" className="scene-row" onClick={() => onOpen(raw)}>
-            <s.Icon size={18} color="var(--terracotta)" />
-            <span className="grow">{s.title}</span>
-            {read.has(`scene:${s.id}`) && <KindGlyph kind="must" />}
-            <ChevronRight size={16} color="var(--muted-2)" />
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-export function SceneView({ scene, onDone }) {
-  const { t, loc } = useSettings();
-  const [i, setI] = useState(0);
-  const [dir, setDir] = useState(1);
-  const steps = scene.steps.map((s) => loc(s));
-  const last = i === steps.length - 1;
-  const go = (d) => {
-    setDir(d);
-    setI((n) => n + d);
-  };
-
-  return (
-    <section className="scene">
-      <h2 className="scene-title">{loc(scene).title}</h2>
-      <div className="scene-bars" aria-hidden="true">
-        {steps.map((_, k) => (
-          <span key={k} className={k <= i ? "is-on" : ""} />
-        ))}
-      </div>
-      {/* без кнопок: тап — дальше, тап по левому краю — назад */}
-      <button
-        type="button"
-        className="scene-step-wrap"
-        aria-label={last ? t("tips.done") : t("tips.next")}
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          if (e.clientX - r.left < r.width * 0.3 && i > 0) go(-1);
-          else if (last) onDone();
-          else go(1);
-        }}
-      >
-        <AnimatePresence mode="wait" initial={false} custom={dir}>
-          <motion.div
-            key={i}
-            className="scene-step"
-            initial={{ opacity: 0, x: 20 * dir }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 * dir }}
-            transition={{ duration: 0.22, ease: EASE_OUT }}
-          >
-            <span className="muted t-xs">{t("tips.step", { i: i + 1, n: steps.length })}</span>
-            <h3>{steps[i].title}</h3>
-            <p>{steps[i].text}</p>
-          </motion.div>
-        </AnimatePresence>
-      </button>
-    </section>
+    <motion.button
+      type="button"
+      className="tips-card"
+      onClick={onOpen}
+      whileTap={{ scale: 0.98 }}
+      initial={{ opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.3, ease: EASE_OUT }}
+    >
+      <span className="tips-card-head">
+        <b>{t("tips.title")}</b>
+        <span className="muted t-sm">{t("tips.subtitle")}</span>
+      </span>
+      <svg className="dastarkhan-art" viewBox="0 0 320 214" aria-hidden="true">
+        <Backdrop id={place.id} />
+        {place.items.map((it) => {
+          const [x, y] = ITEM_POS[it.id];
+          return (
+            <g key={it.id} className="table-item" transform={`translate(${x} ${y})`}>
+              <g className="art">
+                <TableModel id={it.id} />
+              </g>
+              <text className="word" y={LABEL_DY[it.id]} textAnchor="middle">
+                {it.word}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <span className="tips-card-go">
+        {t(place.hint)} <ChevronRight size={16} />
+      </span>
+    </motion.button>
   );
 }

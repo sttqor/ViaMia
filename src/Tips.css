@@ -8,215 +8,6 @@
   gap: 1px;
 }
 
-/* ── совет дня ─────────────────────────────────────────── */
-.tip-hero {
-  position: relative;
-  overflow: hidden;
-  padding: 16px;
-  border-radius: var(--radius-card);
-  background: linear-gradient(135deg, var(--indigo) 0%, #2f3754 100%);
-  color: var(--on-dark);
-  box-shadow: 0 10px 24px rgba(30, 38, 56, 0.18);
-}
-
-/* мягкое тёплое пятно, медленно плывёт */
-.tip-hero-glow {
-  position: absolute;
-  width: 220px;
-  height: 220px;
-  right: -80px;
-  top: -90px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(212, 83, 43, 0.55) 0%, rgba(212, 83, 43, 0) 70%);
-  animation: tip-float 9s ease-in-out infinite alternate;
-  pointer-events: none;
-}
-
-@keyframes tip-float {
-  from { transform: translate(0, 0); }
-  to { transform: translate(-40px, 30px); }
-}
-
-.tip-hero > * {
-  position: relative;
-}
-
-.tip-hero-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: -6px -6px 4px 0;
-}
-
-.tip-hero-kicker {
-  font-size: var(--fs-xs);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--gold);
-}
-
-.tip-hero-next {
-  width: var(--size-icon-btn);
-  height: var(--size-icon-btn);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: var(--card);
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.tip-hero-icon {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--terracotta);
-  color: var(--on-dark);
-}
-
-.tip-hero-title {
-  margin: 12px 0 6px;
-  font-family: var(--display);
-  font-size: var(--fs-xl);
-  line-height: 1.2;
-}
-
-.tip-hero-text {
-  margin: 0;
-  font-size: var(--fs-md);
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.82);
-}
-
-/* ── фильтры и список ─────────────────────────────────── */
-.tip-chips {
-  margin: 14px -16px 0;
-}
-
-.tip-count {
-  margin: 0 0 10px;
-  font-weight: 700;
-}
-
-.tip-list {
-  position: relative;
-  display: grid;
-  gap: 10px;
-}
-
-.tip-card {
-  overflow: hidden;
-}
-
-.tip-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 72px;
-  padding: 12px 14px;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.tip-icon {
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--sand-100);
-  color: var(--terracotta);
-  transition: background 0.2s ease, color 0.2s ease;
-}
-
-.tip-card.is-open .tip-icon {
-  background: var(--terracotta);
-  color: var(--on-dark);
-}
-
-.tip-head {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-
-.tip-title {
-  font-size: var(--fs-md);
-  font-weight: 800;
-  line-height: 1.3;
-}
-
-.tip-chev {
-  display: inline-flex;
-  color: var(--muted-2);
-}
-
-.tip-body {
-  overflow: hidden;
-}
-
-.tip-body p {
-  margin: 0;
-  padding: 0 14px 14px 70px;
-  font-size: var(--fs-md);
-  line-height: 1.5;
-  color: var(--ink-soft);
-}
-
-/* метка: обязательно / принято / не принято */
-.tip-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  font-size: var(--fs-xs);
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-
-.tip-tag.is-must {
-  background: var(--terracotta-glow);
-  color: var(--terracotta-dark);
-}
-
-.tip-tag.is-do {
-  background: var(--sand-100);
-  color: var(--ink);
-}
-
-.tip-tag.is-dont {
-  background: var(--solid);
-  color: var(--on-dark);
-}
-
-.tip-foot {
-  margin: 16px 2px 0;
-  line-height: 1.5;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tip-hero-glow {
-    animation: none;
-  }
-}
-
 /* ── разделы экрана ────────────────────────────────────── */
 .tips-section {
   margin: 28px 0 12px;
@@ -225,27 +16,6 @@
   font-weight: 700;
   color: var(--ink);
 }
-
-/* ── пиала в шапке ─────────────────────────────────────── */
-.piala-progress {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: var(--hit);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-}
-.piala-progress svg { width: 30px; height: 24px; overflow: visible; }
-.piala-line {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.piala-tea { fill: var(--gold); }
-.piala-progress.is-full { color: var(--terracotta-dark); }
 
 /* ── дастархан ─────────────────────────────────────────── */
 .dastarkhan-art {
@@ -361,74 +131,31 @@
 .dastarkhan-tip b { display: block; font-size: var(--fs-md); margin-bottom: 4px; }
 .dastarkhan-tip p { margin: 0; color: var(--ink-soft); font-size: var(--fs-sm); line-height: 1.55; }
 
-/* ── ситуации ──────────────────────────────────────────── */
-.scene-list { padding: 4px 16px; }
-.scene-row {
+/* ── карточка «Советы» на главной: стол с предметами ─────── */
+.tips-card {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 52px;
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: var(--fs-md);
+  flex-direction: column;
+  gap: 10px;
+  width: calc(100% - 32px);
+  margin: 20px 16px 0;
+  padding: 16px 16px 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
   color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-}
-.scene-row + .scene-row { border-top: 1px solid var(--line); }
-.scene-row .kind-glyph { color: var(--terracotta); }
-
-.scene { padding-top: 8px; }
-.scene-title {
-  margin: 0 0 14px;
-  font-family: var(--display);
-  font-size: var(--fs-2xl);
-  line-height: 1.15;
-  color: var(--ink);
-}
-.scene-bars { display: flex; gap: 4px; margin-bottom: 28px; }
-.scene-bars span {
-  flex: 1;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--line);
-  transition: background 0.3s ease;
-}
-.scene-bars span.is-on { background: var(--terracotta); }
-.scene-step-wrap {
-  display: block;
-  width: 100%;
-  min-height: 260px;
-  padding: 0;
-  border: none;
-  background: none;
   font: inherit;
   text-align: left;
-  color: inherit;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.scene-step h3 {
-  margin: 6px 0 10px;
-  font-family: var(--display);
-  font-size: var(--fs-xl);
-  line-height: 1.25;
-  color: var(--ink);
+.tips-card-head { display: flex; flex-direction: column; gap: 2px; }
+.tips-card-head b { font-family: var(--display); font-size: var(--fs-lg); }
+.tips-card .dastarkhan-art { pointer-events: none; }
+.tips-card-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--terracotta-dark);
 }
-.scene-step p { margin: 0; font-size: var(--fs-md); line-height: 1.6; color: var(--ink-soft); max-width: 60ch; }
-
-/* ── знак вида совета ─────────────────────────────────── */
-.kind-glyph {
-  width: 10px;
-  height: 10px;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.tip-tag { display: inline-flex; align-items: center; gap: 5px; }
