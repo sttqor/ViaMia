@@ -1,0 +1,13 @@
+/* Что добавится в booking.css вместе с вкладкой — всё на существующих токенах. */
+
+/* программа в день тура: пройденное бледнеет, текущий пункт — терракотой */
+.bk-plan li.is-past .bk-plan-time,
+.bk-plan li.is-past .bk-plan-title { color: var(--muted); }
+.bk-plan li.is-past .bk-plan-dot::before { background: var(--line); }
+.bk-plan li.is-now .bk-plan-time,
+.bk-plan li.is-now .bk-plan-title { color: var(--terracotta-dark); font-weight: 800; }
+.bk-plan li.is-now .bk-plan-dot::before { box-shadow: 0 0 0 4px var(--terracotta-glow); }
+
+/* только для макета: переключатель состояний и пустая плашка вместо фото тура */
+.demo-switch { display: flex; gap: 8px; padding: 12px 16px 0; }
+.route-place-card span.route-place-thumb { display: block; }

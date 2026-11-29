@@ -4,7 +4,8 @@ import { ChevronDown, ChevronUp, Clock, Compass, MapPin, MoreHorizontal, Route a
 import { planRoute } from "../route-plan";
 import { useSettings } from "../settings-context";
 import { SPRING, EASE_OUT, TAP } from "../components/shared";
-import { Reveal, Ticker } from "../components/ui.jsx";
+import { ModeSwitch, Reveal, Ticker } from "../components/ui.jsx";
+import { GuidedRouteView } from "./GuidedRouteView.jsx";
 
 // 2. МАРШРУТ: ЧИСТЫЙ ПЛАНИРОВЩИК (БЕЗ ВЫБОРА МЕСТ СНИЗУ)
 // Меню «…» у точки маршрута: выше / ниже / убрать.
@@ -66,8 +67,8 @@ function PlaceMenu({ open, onToggle, onClose, canUp, canDown, onUp, onDown, onRe
 }
 
 // onNavigate(stops) — открыть маршрут дня на карте приложения (не во внешних картах)
-export function RouteView({ items, setItems, onGoToTours, onNavigate }) {
-  const { t, plural, loc, fmtDuration, locale } = useSettings();
+export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, onOpenTicket, onOpenExp, onNavigateTo }) {
+  const { t, plural, loc, fmtDuration, locale, travelMode } = useSettings();
   const [expandedId, setExpandedId] = useState(null);
   const [menuId, setMenuId] = useState(null);
 
@@ -88,8 +89,34 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate }) {
     setItems(items.filter((x) => x.id !== id));
   };
 
+  // с гидом дорогу знает гид: вместо своего маршрута с картой — поездки (тот же переключатель, что во «Турах»)
+  if (travelMode === "guided") {
+    return (
+      <div className="gyg-scroll">
+        <div className="home-mode-bar">
+          <ModeSwitch />
+        </div>
+        <div className="page-head">
+          <div className="kicker">{t("mode.guided")}</div>
+          <h1 className="page-title">{t("gr.title")}</h1>
+        </div>
+        <GuidedRouteView
+          bookings={bookings}
+          routeItems={items}
+          onOpenTicket={onOpenTicket}
+          onOpenExp={onOpenExp}
+          onGoToTours={onGoToTours}
+          onNavigate={onNavigateTo}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="gyg-scroll">
+      <div className="home-mode-bar">
+        <ModeSwitch />
+      </div>
       <div className="page-head">
         <div className="kicker">{t("route.kicker")}</div>
         <h1 className="page-title">{t("route.title")}</h1>

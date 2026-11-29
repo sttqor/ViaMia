@@ -90,6 +90,19 @@
   background: var(--line);
 }
 .bk-plan-title { font-size: var(--fs-sm); color: var(--ink); padding-bottom: 12px; line-height: 1.4; }
+/* в день тура: пройденное бледнеет, текущий пункт — терракотой */
+.bk-plan li.is-past .bk-plan-time,
+.bk-plan li.is-past .bk-plan-title { color: var(--muted); }
+.bk-plan li.is-past .bk-plan-dot::before { background: var(--line); }
+.bk-plan li.is-now .bk-plan-time,
+.bk-plan li.is-now .bk-plan-title { color: var(--terracotta-dark); font-weight: 800; }
+.bk-plan li.is-now .bk-plan-dot::before { box-shadow: 0 0 0 4px var(--terracotta-glow); }
+
+/* «Маршрут» с гидом: строки поездок — кнопки в виде карточек мест маршрута */
+.gr-row { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gr-row .route-place-title,
+.gr-row .route-place-meta,
+.gr-row .route-link { display: block; }
 
 /* кнопки связи */
 .bk-contacts { display: flex; flex-wrap: wrap; gap: 8px; }

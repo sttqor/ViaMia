@@ -372,7 +372,7 @@ function AppScreens() {
     <div className="gyg-app ornament-bg">
       <OfflineBanner />
       {tab === "home" && (
-        <HomeView onGoTo={setTab} onOpenExp={setSelected} onOpenTips={() => setPage("tips")} onOpenBooking={openBookingById} />
+        <HomeView onOpenTips={() => setPage("tips")} onOpenBooking={openBookingById} />
       )}
 
       {tab === "map" && (
@@ -387,6 +387,13 @@ function AppScreens() {
           onNavigate={(stops) => {
             if (stops.length === 0) return;
             setNavPlan({ stops });
+            setTab("map");
+          }}
+          bookings={bookings}
+          onOpenTicket={setTicket}
+          onOpenExp={setSelected}
+          onNavigateTo={(exp) => {
+            setNavPlan({ stops: [{ lng: exp.lng, lat: exp.lat, label: exp.title }] });
             setTab("map");
           }}
         />
