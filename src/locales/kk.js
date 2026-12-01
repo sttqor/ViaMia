@@ -382,6 +382,12 @@ export default {
   "detail.includes": "Не кіреді",
   "detail.meeting": "Кездесу орны",
   "detail.start": "Қайдан бастау керек",
+
+  "detail.reviews": "Пікірлер",
+
+  "detail.noReviews": "Әзірге пікір жоқ — сапардан кейін мұнда саяхатшылардың әсерлері пайда болады.",
+
+  "detail.openMap": "Картада ашу",
   "detail.pickDate": "Күнді таңдаңыз",
 
   "booking.title": "Брондау",

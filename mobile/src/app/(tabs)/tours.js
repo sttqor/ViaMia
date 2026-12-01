@@ -15,6 +15,7 @@ import { ChipRow, Segmented, TourCard } from "../../../lib/ui";
 import { FONT, H, RADIUS, useColors } from "../../../lib/theme";
 import { EASE_OUT } from "../../../lib/motion";
 import { listLayout, tourExit } from "../../../lib/lists/listMotion";
+import { TundukBg } from "../../../lib/Status";
 
 // появление карточки: лёгкий подъём, задержка по кругу из 6 (inView в src/components/shared.js)
 const rise = (i) => FadeInDown.duration(300).delay((i % 6) * 30).easing(EASE_OUT);
@@ -90,6 +91,7 @@ export default function ToursScreen() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
+      <TundukBg />
       <ScrollView ref={scroll} onScroll={tabScroll} scrollEventThrottle={16} stickyHeaderIndices={[1]} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: TABBAR_SPACE + 16 }}>
         <View style={{ paddingTop: 14, paddingHorizontal: 16 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>

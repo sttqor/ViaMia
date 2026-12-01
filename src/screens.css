@@ -741,6 +741,12 @@ a.row-btn { color: inherit; text-decoration: none; }
 /* кнопки 2ГИС под картой точки встречи */
 .gis-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .gis-actions .cta { font-size: var(--fs-sm); padding: 0 10px; text-decoration: none; }
+.detail-gallery { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 4px -16px 0; padding: 0 16px; scrollbar-width: none; }
+.detail-gallery::-webkit-scrollbar { display: none; }
+.detail-gallery img { flex: 0 0 86%; height: 220px; object-fit: cover; border-radius: 20px; background: var(--sand-100); scroll-snap-align: center; }
+.detail-gallery img:only-child { flex-basis: 100%; }
+.detail-open-map { width: 100%; margin-top: 12px; text-decoration: none; }
+.detail-reviews { padding: 16px; margin-bottom: 16px; }
 
 /* узор на билете — тонкая полоса под фото */
 .ticket-orn { width: 100%; margin: 10px 0 -4px; opacity: 0.7; }

@@ -917,6 +917,14 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
                     <Navigation size={18} /> {t("nav.demo")}
                   </button>
                 )}
+                <a
+                  className="map-sheet-btn"
+                  href={twoGisPlace(route.stops[route.stops.length - 1].lat, route.stops[route.stops.length - 1].lng)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <MapIcon size={16} /> {t("map.poi.open2gis")}
+                </a>
               </div>
             )}
           </motion.div>

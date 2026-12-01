@@ -382,6 +382,12 @@ export default {
   "detail.includes": "Эмнелер кирет",
   "detail.meeting": "Жолугушуу жери",
   "detail.start": "Кайдан баштоо керек",
+
+  "detail.reviews": "Пикирлер",
+
+  "detail.noReviews": "Азырынча пикир жок — саякаттан кийин бул жерде саякатчылардын таасирлери чыгат.",
+
+  "detail.openMap": "Картада ачуу",
   "detail.pickDate": "Датаны тандаңыз",
 
   "booking.title": "Брондоо",

@@ -15,6 +15,7 @@ import { TipsCard } from "../../../lib/tips/TipsCard";
 import { tabScroll } from "../../../lib/fly";
 import { FONT, RADIUS, useColors } from "../../../lib/theme";
 import { EASE_OUT, enter } from "../../../lib/motion";
+import { TundukBg } from "../../../lib/Status";
 
 // голос для кыргызской фразы: ky → kk → ru (как useSpeak в src/HomeBlocks.jsx)
 let voicePick = null;
@@ -71,16 +72,18 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
+      <TundukBg />
       <ScrollView ref={scroll} onScroll={tabScroll} scrollEventThrottle={16} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: TABBAR_SPACE + 16 }}>
-        <Animated.View entering={FadeInDown.duration(350)} style={{ flexDirection: "row", alignItems: "center" }}>
-          <View style={{ flex: 1 }}>
+        <Animated.View entering={FadeInDown.duration(350)} style={{ flexDirection: "row", alignItems: "flex-end", gap: 12 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={{ fontFamily: FONT.display, fontSize: 40, lineHeight: 46, color: c.ink }}>{t("home.city")}</Text>
             <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.muted }}>{`${dateText.charAt(0).toUpperCase()}${dateText.slice(1)} · ${timeText}`}</Text>
           </View>
-          <BellButton />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Weather weather={weather} />
+            <BellButton />
+          </View>
         </Animated.View>
-
-        <Weather weather={weather} now={now} />
 
         {/* советы: стол с предметами — как TipsCard на сайте (факты и кружки убраны 29.11) */}
         <TipsCard onOpen={() => router.push("/tips")} />

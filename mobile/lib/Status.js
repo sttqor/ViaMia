@@ -1,6 +1,6 @@
 // Загрузка, ошибки и «нет интернета» — как src/Status.jsx: түндүк крутится при загрузке, полоска «кочкор мүйүз».
 import { Component, useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { Text, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, G, Path } from "react-native-svg";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -23,6 +23,19 @@ export function Tunduk({ size = 56, color, opacity = 1 }) {
         <Path d={TUNDUK.lines.d} strokeWidth={TUNDUK.lines.width} />
       </G>
     </Svg>
+  );
+}
+
+// фон экрана — как .ornament-bg::before в src/index.css: один тонкий түндүк чуть выше центра,
+// терракота 9 % (в тёмной теме золото). Ставится первым ребёнком корня экрана — остальное рисуется поверх
+export function TundukBg() {
+  const c = useColors();
+  const { width, height } = useWindowDimensions();
+  const size = Math.min(width * 0.78, 336);
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", left: (width - size) / 2, top: height * 0.45 - size / 2 }}>
+      <Tunduk size={size} color={c.dark ? c.gold : c.accent} opacity={0.09} />
+    </View>
   );
 }
 

@@ -382,6 +382,12 @@ export default {
   "detail.includes": "포함 사항",
   "detail.meeting": "만남 장소",
   "detail.start": "출발 지점",
+
+  "detail.reviews": "리뷰",
+
+  "detail.noReviews": "아직 리뷰가 없습니다. 투어 후 여행자들의 후기가 여기에 표시됩니다.",
+
+  "detail.openMap": "지도에서 열기",
   "detail.pickDate": "날짜 선택",
 
   "booking.title": "예약",

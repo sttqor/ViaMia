@@ -372,6 +372,12 @@ export default {
   "detail.includes": "Qué incluye",
   "detail.meeting": "Punto de encuentro",
   "detail.start": "Dónde empezar",
+
+  "detail.reviews": "Reseñas",
+
+  "detail.noReviews": "Aún no hay reseñas: aquí aparecerán las impresiones de los viajeros tras sus visitas.",
+
+  "detail.openMap": "Abrir en el mapa",
   "detail.pickDate": "Elegir fecha",
   "booking.title": "Reserva",
   "booking.when": "Cuándo",

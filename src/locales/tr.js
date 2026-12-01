@@ -382,6 +382,12 @@ export default {
   "detail.includes": "Neler dahil",
   "detail.meeting": "Buluşma noktası",
   "detail.start": "Nereden başlanır",
+
+  "detail.reviews": "Yorumlar",
+
+  "detail.noReviews": "Henüz yorum yok — gezilerden sonra gezginlerin izlenimleri burada görünecek.",
+
+  "detail.openMap": "Haritada aç",
   "detail.pickDate": "Tarih seçin",
 
   "booking.title": "Rezervasyon",

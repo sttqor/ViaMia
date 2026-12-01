@@ -382,6 +382,12 @@ export default {
   "detail.includes": "Nimalar kiritilgan",
   "detail.meeting": "Uchrashuv joyi",
   "detail.start": "Qayerdan boshlash",
+
+  "detail.reviews": "Sharhlar",
+
+  "detail.noReviews": "Hozircha sharhlar yo'q — sayohatdan keyin bu yerda sayohatchilar taassurotlari paydo bo'ladi.",
+
+  "detail.openMap": "Xaritada ochish",
   "detail.pickDate": "Sanani tanlang",
 
   "booking.title": "Bron qilish",

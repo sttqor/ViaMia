@@ -1,17 +1,17 @@
 import { motion } from "motion/react";
-import { BadgeCheck, Check, ChevronLeft, Clock, Globe, Map as MapIcon, MapPin, Users } from "lucide-react";
+import { BadgeCheck, Check, ChevronLeft, Clock, Globe, MapPin, MessageSquare, Navigation, Users } from "lucide-react";
 import { durationMinutes } from "../i18n";
 import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
-import { twoGisPlace } from "../twogis";
 import { SPRING, SCREEN_IN, STAGGER, RISE, HERO_IMG, TAP, safeHttp } from "../components/shared";
-import { MiniMap, SaveHeart, Ticker, StarRow } from "../components/ui.jsx";
+import { SaveHeart, Ticker, StarRow } from "../components/ui.jsx";
 
 // 5. ДЕТАЛЬНЫЙ ЭКРАН И БРОНИРОВАНИЕ
-export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggleRoute, onBook }) {
+export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggleRoute, onBook, onOpenMap }) {
   const { t, loc, money, plural, fmtDuration } = useSettings();
   const exp = loc(raw);
   const self = !!raw.selfGuided;
+  const photos = raw.images?.length ? raw.images : [exp.image].filter(Boolean);
   return (
     <motion.div className="gyg-scroll screen" {...SCREEN_IN}>
       <div className="detail-media">
@@ -84,14 +84,21 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
         )}
         <div className="row mb-8"><MapPin size={16} /> <b>{t(self ? "detail.start" : "detail.meeting")}</b></div>
         <div className="muted mb-12">{exp.meeting}</div>
-        <MiniMap lat={exp.lat} lng={exp.lng} label={exp.place} />
-        {exp.lat != null && exp.lng != null && (
-          <div className="gis-actions mt-12">
-            <a className="cta ghost" href={twoGisPlace(exp.lat, exp.lng)} target="_blank" rel="noreferrer">
-              <MapIcon size={16} /> {t("map.poi.open2gis")}
-            </a>
+        {photos.length > 0 && (
+          <div className="detail-gallery">
+            {photos.map((src, i) => (
+              <img key={src} src={src} alt={`${exp.place} ${i + 1}/${photos.length}`} loading="lazy" />
+            ))}
           </div>
         )}
+        {exp.lat != null && exp.lng != null && (
+          <motion.button className="cta ghost detail-open-map" whileTap={TAP} onClick={() => onOpenMap(raw)}>
+            <Navigation size={16} /> {t("detail.openMap")}
+          </motion.button>
+        )}
+        <div className="row mt-12 mb-8"><MessageSquare size={16} /> <b>{t("detail.reviews")}</b></div>
+        {/* shortcut: отзывов в базе пока нет — только место под них; появится таблица — выводить здесь */}
+        <div className="card detail-reviews muted t-sm">{t("detail.noReviews")}</div>
         {!self && safeHttp(exp.url) && (
           <a className="route-link mt-12" href={safeHttp(exp.url)} target="_blank" rel="noopener noreferrer">
             {t("detail.agencySite", { name: exp.agencyName || "" })} →

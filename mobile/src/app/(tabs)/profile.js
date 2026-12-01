@@ -25,6 +25,7 @@ import { EASE_IN_OUT, STAGGER, enter } from "../../../lib/motion";
 import { askPushPermission, pushPermission } from "../../../lib/push";
 import { downloadOshMap, offlineMapSaved } from "../../../lib/map/offline";
 import { tabScroll } from "../../../lib/fly";
+import { TundukBg } from "../../../lib/Status";
 
 // строка-кнопка: значок, подпись (и подпись мельче), справа значение и стрелка
 function Row({ Icon, title, sub, value, onPress, danger, right }) {
@@ -304,6 +305,7 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
+      <TundukBg />
       <ScrollView ref={scroll} onScroll={tabScroll} scrollEventThrottle={16} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: TABBAR_SPACE + 16 }}>
         <View style={{ flexDirection: "row", alignItems: "center", minHeight: 44 }}>
           <Text style={{ flex: 1, fontFamily: FONT.display, fontSize: 30, color: c.ink }}>{t("profile.title")}</Text>

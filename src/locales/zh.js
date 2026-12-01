@@ -372,6 +372,12 @@ export default {
   "detail.includes": "费用包含",
   "detail.meeting": "集合地点",
   "detail.start": "起点",
+
+  "detail.reviews": "评价",
+
+  "detail.noReviews": "暂无评价——旅行结束后，这里会显示旅行者的感受。",
+
+  "detail.openMap": "在地图上打开",
   "detail.pickDate": "选择日期",
   "booking.title": "预订",
   "booking.when": "日期",

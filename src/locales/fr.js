@@ -388,6 +388,12 @@ export default {
   "detail.includes": "Ce qui est inclus",
   "detail.meeting": "Point de rendez-vous",
   "detail.start": "Point de départ",
+
+  "detail.reviews": "Avis",
+
+  "detail.noReviews": "Pas encore d'avis — les impressions des voyageurs apparaîtront ici après leurs visites.",
+
+  "detail.openMap": "Ouvrir sur la carte",
   "detail.pickDate": "Choisir une date",
   "booking.title": "Réservation",
   "booking.when": "Quand",

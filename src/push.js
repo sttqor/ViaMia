@@ -4,7 +4,7 @@
 import { supabase } from "./supabase";
 import { isNative } from "./native";
 
-const VAPID = import.meta.env.VITE_VAPID_PUBLIC_KEY;
+const VAPID = import.meta.env?.VITE_VAPID_PUBLIC_KEY;
 const SW_WAIT_MS = 4000; // в dev сервис-воркера нет — не ждём вечно
 
 export function pushSupported() {

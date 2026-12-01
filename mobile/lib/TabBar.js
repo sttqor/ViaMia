@@ -45,7 +45,7 @@ function Bump({ children }) {
 // линзу можно тянуть пальцем, повторный тап — наверх (tabPress → useScrollToTop), при прокрутке вниз
 // сворачивается в кружок с текущей вкладкой (lib/fly.js tabScroll), «Маршрут» — цель «полёта».
 // tabs: { [routeName]: { Icon, accent } }
-export function TabBar({ state, descriptors, navigation, tabs }) {
+export function TabBar({ state, descriptors, emitter, navigateToTab, navigation, tabs }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const dock = useWindowDimensions().width - 28; // место под капсулу: экран минус поля 14 + 14
@@ -93,9 +93,12 @@ export function TabBar({ state, descriptors, navigation, tabs }) {
 
   const go = (i) => {
     const route = state.routes[i];
-    const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+    // expo-router 58 отдаёт в tabBar emitter и navigateToTab вместо navigation (с navigation.emit приложение падало)
+    const event = (emitter || navigation).emit({ type: "tabPress", target: route.key, canPreventDefault: true });
     if (state.index !== i) Haptics.selectionAsync().catch(() => {});
-    if (state.index !== i && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+    if (state.index === i || event.defaultPrevented) return;
+    if (navigateToTab) navigateToTab(route.key);
+    else navigation.navigate(route.name, route.params);
   };
 
   const clampIdx = (px) => {

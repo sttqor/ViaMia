@@ -522,6 +522,12 @@ export const DICT = {
     "detail.includes": "Что включено",
     "detail.meeting": "Точка встречи",
     "detail.start": "Откуда начать",
+
+    "detail.reviews": "Отзывы",
+
+    "detail.noReviews": "Отзывов пока нет — после поездки здесь появятся впечатления путешественников.",
+
+    "detail.openMap": "Открыть на карте",
     "detail.pickDate": "Выбрать дату",
 
     "booking.title": "Бронирование",
@@ -1017,6 +1023,12 @@ export const DICT = {
     "detail.includes": "What's included",
     "detail.meeting": "Meeting point",
     "detail.start": "Where to start",
+
+    "detail.reviews": "Reviews",
+
+    "detail.noReviews": "No reviews yet — travellers' impressions will appear here after their trips.",
+
+    "detail.openMap": "Open on map",
     "detail.pickDate": "Choose a date",
 
     "booking.title": "Booking",

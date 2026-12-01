@@ -1,7 +1,7 @@
 // «Советы» в телефоне 1-в-1 с src/TipsParts.jsx: стол / мечеть / базар смахиваются по кругу,
 // предмет по нажатию вылетает в центр, растёт и крутится пальцем на 360°, снизу — совет.
 // Рисунки, поворот и цифры сцены — общие (src/table-models.jsx, src/tips-rotation.js, src/tips-scene.js).
-import { memo, useEffect, useState } from "react";
+import { memo, useContext, useEffect, useMemo, useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import Svg, { G, Path, Rect, Text as SvgText } from "react-native-svg";
 import Animated, { Easing, runOnJS, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
@@ -27,6 +27,10 @@ const wrap = (i) => {
 };
 
 const AnimatedG = Animated.createAnimatedComponent(G);
+
+// линии открытого предмета делим на его увеличение — на экране они той же толщины, что на столе
+// (на сайте это делает vector-effect: non-scaling-stroke)
+const thinner = (cls, k) => Object.fromEntries(Object.entries(cls).map(([name, v]) => [name, v.strokeWidth ? { ...v, strokeWidth: v.strokeWidth * k } : v]));
 
 // фон сцены: скатерть, михраб, навес с прилавком
 export const Backdrop = memo(function Backdrop({ id, cls }) {
@@ -61,11 +65,17 @@ const Item = memo(function Item({ it, on, hidden, pressed, q, c }) {
     return { matrix: [s, 0, 0, s, 0, 0] };
   });
   const label = useAnimatedProps(() => ({ opacity: lo.value }));
+  const cls = useContext(ArtClasses);
+  const k = on ? 1 / big : 1;
+  const own = useMemo(() => (k === 1 ? cls : thinner(cls, k)), [cls, k]);
+  const base = artBase(c);
   return (
     <AnimatedG animatedProps={move} transform={on ? `translate(${FOCUS.x} ${FOCUS.y})` : `translate(${x} ${y})`}>
       <AnimatedG animatedProps={grow}>
-        <G {...artBase(c)}>
-          <TableModel id={it.id} q={q} />
+        <G {...base} strokeWidth={base.strokeWidth * k}>
+          <ArtClasses.Provider value={own}>
+            <TableModel id={it.id} q={q} />
+          </ArtClasses.Provider>
         </G>
       </AnimatedG>
       <AnimatedG animatedProps={label}>
@@ -155,7 +165,10 @@ function Place({ place, width, cls, onFocus }) {
     return best;
   };
 
-  const tapG = Gesture.Tap()
+  // жесты собираем заново только при смене открытого предмета: пока предмет крутится, Place
+  // перерисовывается каждый кадр, и новый Gesture на каждом кадре перенастраивал бы распознаватель
+  const gesture = useMemo(() => {
+    const tapG = Gesture.Tap()
     .runOnJS(true)
     .onBegin((e) => !sel && setPressed(hit(e)?.id ?? null))
     .onEnd((e) => {
@@ -165,7 +178,7 @@ function Place({ place, width, cls, onFocus }) {
     })
     .onFinalize(() => setPressed(null));
   // открытый предмет крутится пальцем во все стороны
-  const turnG = Gesture.Pan()
+    const turnG = Gesture.Pan()
     .runOnJS(true)
     .enabled(!!sel)
     .minDistance(6)
@@ -176,12 +189,16 @@ function Place({ place, width, cls, onFocus }) {
       const vy = (e.velocityY / 1000) * 16 * TURN;
       if (Math.abs(vx) + Math.abs(vy) > 0.01) coast(vx, vy);
     });
+    return Gesture.Exclusive(turnG, tapG);
+    // put/stop/coast/close/pick держат только рефы и сеттеры — старые копии работают так же
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel, k, place]);
 
   const backdrop = useAnimatedProps(() => ({ opacity: withTiming(sel ? 0 : 1, FLY) }), [sel]);
 
   return (
     <View>
-      <GestureDetector gesture={Gesture.Exclusive(turnG, tapG)}>
+      <GestureDetector gesture={gesture}>
         <View
           accessible
           accessibilityLabel={t(place.title)}

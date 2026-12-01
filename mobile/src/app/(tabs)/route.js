@@ -14,6 +14,7 @@ import { Button, Segmented, Ticker } from "../../../lib/ui";
 import { GuidedRoute } from "../../../lib/route/GuidedRoute";
 import { FONT, RADIUS, useColors } from "../../../lib/theme";
 import { EASE_IN_OUT, fadeIn } from "../../../lib/motion";
+import { TundukBg } from "../../../lib/Status";
 
 const SPRING_LAYOUT = LinearTransition.duration(280).easing(EASE_IN_OUT); // перестановка — ease-in-out, без отскока
 
@@ -117,6 +118,7 @@ export default function RouteScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <TundukBg />
       <ScrollView ref={scroll} onScroll={tabScroll} scrollEventThrottle={16} onScrollBeginDrag={() => setMenuId(null)} contentContainerStyle={{ paddingBottom: TABBAR_SPACE + 16 }}>
         <View style={{ paddingTop: insets.top + 10, paddingBottom: 10, paddingHorizontal: 16, backgroundColor: c.bg, borderBottomWidth: 1, borderColor: c.line }}>
           <Segmented

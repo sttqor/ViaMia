@@ -382,6 +382,12 @@ export default {
   "detail.includes": "含まれるもの",
   "detail.meeting": "集合場所",
   "detail.start": "出発地点",
+
+  "detail.reviews": "レビュー",
+
+  "detail.noReviews": "まだレビューはありません。ツアー後に旅行者の感想がここに表示されます。",
+
+  "detail.openMap": "地図で開く",
   "detail.pickDate": "日付を選ぶ",
 
   "booking.title": "予約",

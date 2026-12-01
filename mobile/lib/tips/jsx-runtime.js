@@ -13,9 +13,9 @@ function SvgNode({ tag, className, ...rest }) {
   const cls = useContext(ArtClasses);
   const El = TAGS[tag];
   if (!El) throw new Error(`svg: нет тега <${tag}>`);
-  // как .table-item .art * { vector-effect: non-scaling-stroke } — линия не толстеет, когда предмет растёт
-  const shape = tag === "g" ? null : { vectorEffect: "non-scaling-stroke" };
-  return createElement(El, { ...shape, ...(className ? cls[className] : null), ...rest });
+  // vector-effect: non-scaling-stroke тут нельзя: на Android react-native-svg тогда сбрасывает матрицу холста
+  // и каждая деталь рисуется не на своём месте. Толщину у выросшего предмета правит Item (lib/tips/TipPlaces.js)
+  return createElement(El, { ...(className ? cls[className] : null), ...rest });
 }
 
 const wrap = (fn) => (type, props, key) => (typeof type === "string" ? fn(SvgNode, { ...props, tag: type }, key) : fn(type, props, key));

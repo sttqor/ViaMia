@@ -43,10 +43,12 @@ function TopPhrase({ phrase, onGone, speaking, onSpeak }) {
     });
   // кнопка озвучки (44 + отступ 16 справа и снизу) — её Pressable сам ловит нажатие, карточку не переворачиваем
   const size = useSharedValue({ w: 0, h: 0 });
+  // функция-апдейтер из worklet в JS не передаётся — переворачиваем отдельной JS-функцией
+  const toggle = () => setFlipped((f) => !f);
   const tap = Gesture.Tap().onEnd((e) => {
     const { w, h } = size.value;
     if (e.x > w - 68 && e.y > h - 68) return;
-    runOnJS(setFlipped)((f) => !f);
+    runOnJS(toggle)();
   });
 
   const card = useAnimatedStyle(() => ({

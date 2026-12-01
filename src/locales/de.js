@@ -384,6 +384,12 @@ export default {
   "detail.includes": "Inbegriffen",
   "detail.meeting": "Treffpunkt",
   "detail.start": "Startpunkt",
+
+  "detail.reviews": "Bewertungen",
+
+  "detail.noReviews": "Noch keine Bewertungen — nach den Touren erscheinen hier Eindrücke von Reisenden.",
+
+  "detail.openMap": "Auf der Karte öffnen",
   "detail.pickDate": "Datum wählen",
   "booking.title": "Buchung",
   "booking.when": "Wann",
