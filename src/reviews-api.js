@@ -1,7 +1,7 @@
 import { supabase } from "./supabase";
 
 // Отзывы о турах (таблица tour_reviews, playbooks/reviews/toolbox/01-reviews.sql). Общие для сайта и телефона.
-// Нет таблицы / нет Supabase — { list: [], ready: false }: экран говорит «отзывы скоро».
+// Нет Supabase — { list: [], ready: false }: экран говорит «отзывы скоро».
 const COLS = "id, tour_id, user_id, author_name, rating, body, created_at";
 
 const readyOf = (error) => !error || !/tour_reviews|relation|schema cache/i.test(error.message || "");
