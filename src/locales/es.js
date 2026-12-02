@@ -366,6 +366,8 @@ export default {
   "profile.help": "Ayuda y soporte",
   "profile.privacy": "Política de privacidad",
   "profile.terms": "Condiciones de uso",
+
+  "profile.payment": "Pago, reembolsos y contacto",
   "profile.helpSoon": "El soporte llegará pronto. Añadiremos un contacto más adelante.",
   "detail.freeCancel": "✓ Cancelación gratuita hasta 24 h antes",
   "detail.whatsOn": "Qué harás",
@@ -376,6 +378,19 @@ export default {
   "detail.reviews": "Reseñas",
 
   "detail.noReviews": "Aún no hay reseñas: aquí aparecerán las impresiones de los viajeros tras sus visitas.",
+  "rev.write": "Escribir una reseña",
+  "rev.placeholder": "Cuenta cómo fue",
+  "rev.send": "Publicar",
+  "rev.delete": "Eliminar",
+  "rev.login": "Inicia sesión para dejar una reseña",
+  "rev.soon": "Las reseñas llegarán pronto",
+  "rev.err": "No se pudo enviar — inténtalo de nuevo",
+  "rev.anon": "Viajero",
+  "rev.mine": "Mis reseñas",
+  "rev.mineEmpty": "Aún no has escrito reseñas — puedes hacerlo en la página del tour",
+  "rev.yours": "Tu reseña",
+  "rev.rate": "Valoración",
+  "rev.edit": "Editar",
 
   "detail.openMap": "Abrir en el mapa",
   "detail.pickDate": "Elegir fecha",

@@ -1,13 +1,13 @@
 // Условия использования — для App Store / Google Play и экрана в профиле.
 // Адрес для магазинов: https://osh-explorer2.vercel.app/terms
 // Места с пометкой [ТРЕБУЕТ ПРОВЕРКИ ЮРИСТОМ] — заглушки: заполнить и проверить до выпуска.
-export const TERMS_UPDATED = "2026-11-28";
+export const TERMS_UPDATED = "2026-12-01";
 
 export const TERMS = {
   ru: {
-    title: "Условия использования",
+    title: "Условия использования и публичная оферта",
     intro:
-      "ViaMia — бесплатный путеводитель по Ошу и витрина туров местных агентств. Пользуясь приложением, вы соглашаетесь с этими условиями. Коротко и по делу.",
+      "ViaMia — бесплатный путеводитель по Ошу и витрина туров местных агентств. Этот документ — публичная оферта: пользуясь приложением или оплачивая тур, вы принимаете эти условия (ст. 398 Гражданского кодекса КР) [ТРЕБУЕТ ПРОВЕРКИ ЮРИСТОМ]. Оплата и возврат денег описаны в разделе «Оплата, возврат и контакты» (osh-explorer2.vercel.app/payment).",
     sections: [
       {
         h: "Кто мы и что делаем",
@@ -80,9 +80,9 @@ export const TERMS = {
     ],
   },
   en: {
-    title: "Terms of use",
+    title: "Terms of use and public offer",
     intro:
-      "ViaMia is a free guide to Osh and a showcase of tours by local agencies. By using the app you agree to these terms. Short and to the point.",
+      "ViaMia is a free guide to Osh and a showcase of tours by local agencies. This document is a public offer: by using the app or paying for a tour you accept these terms (Art. 398 of the Civil Code of the Kyrgyz Republic) [PENDING LEGAL REVIEW]. Payment and refunds are described in “Payment, refunds and contacts” (osh-explorer2.vercel.app/payment).",
     sections: [
       {
         h: "Who we are and what we do",

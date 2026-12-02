@@ -139,7 +139,13 @@ export function SettingsProvider({ children }) {
       t: (key, vars) => translate(lang, key, vars),
       plural: (key, n) => pluralize(lang, key, n),
       loc: (item) => localize(item, lang),
-      money: (usd) => formatMoney(usd, currency, lang, rates),
+      // сом показываем всегда (требование платёжки для КР), выбранная валюта — рядом
+      money: (usd) => {
+        const som = formatMoney(usd, "KGS", lang, rates);
+        return currency === "KGS" ? som : `${som} · ${formatMoney(usd, currency, lang, rates)}`;
+      },
+      // для крупной цены: сом отдельно, выбранная валюта (или null) — мелкой строкой
+      moneyParts: (usd) => [formatMoney(usd, "KGS", lang, rates), currency === "KGS" ? null : formatMoney(usd, currency, lang, rates)],
       // «87,45 сом» за 1 USD; ratesDate — дата курса ("2026-11-17") или null, если курс примерный
       fmtRate: (code) => formatRate(code, rates, lang),
       ratesDate: rates ? live.date : null,

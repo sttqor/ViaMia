@@ -375,6 +375,8 @@ export default {
   "profile.help": "Yordam va qoʻllab-quvvatlash",
   "profile.privacy": "Maxfiylik siyosati",
   "profile.terms": "Foydalanish shartlari",
+
+  "profile.payment": "To'lov, qaytarish va aloqa",
   "profile.helpSoon": "Qoʻllab-quvvatlash tez orada ishga tushadi. Aloqa maʼlumotlari keyinroq qoʻshiladi.",
 
   "detail.freeCancel": "✓ 24 soatgacha bepul bekor qilish",
@@ -386,6 +388,19 @@ export default {
   "detail.reviews": "Sharhlar",
 
   "detail.noReviews": "Hozircha sharhlar yo'q — sayohatdan keyin bu yerda sayohatchilar taassurotlari paydo bo'ladi.",
+  "rev.write": "Sharh qoldirish",
+  "rev.placeholder": "Hammasi qanday o'tganini aytib bering",
+  "rev.send": "E'lon qilish",
+  "rev.delete": "O'chirish",
+  "rev.login": "Sharh qoldirish uchun kiring",
+  "rev.soon": "Sharhlar tez orada paydo bo'ladi",
+  "rev.err": "Yuborilmadi — qayta urinib ko'ring",
+  "rev.anon": "Sayohatchi",
+  "rev.mine": "Mening sharhlarim",
+  "rev.mineEmpty": "Siz hali sharh qoldirmagansiz — uni tur sahifasida yozish mumkin",
+  "rev.yours": "Sizning sharhingiz",
+  "rev.rate": "Baho",
+  "rev.edit": "O'zgartirish",
 
   "detail.openMap": "Xaritada ochish",
   "detail.pickDate": "Sanani tanlang",

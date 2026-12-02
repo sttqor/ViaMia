@@ -130,7 +130,7 @@ export function StarRow({ rating }) {
 }
 
 export function ExperienceCard({ exp: raw, saved, inRoute, onOpen, onToggleSave, onToggleRoute }) {
-  const { t, loc, money, fmtDuration } = useSettings();
+  const { t, loc, moneyParts, fmtDuration } = useSettings();
   const exp = loc(raw);
   return (
     <article className="card exp-card">
@@ -173,7 +173,8 @@ export function ExperienceCard({ exp: raw, saved, inRoute, onOpen, onToggleSave,
           ) : (
             <>
               <span className="muted t-xs">{t("common.from")}</span>
-              <b>{money(exp.price)}</b>
+              <b>{moneyParts(exp.price)[0]}</b>
+              {moneyParts(exp.price)[1] && <span className="muted t-xs">{moneyParts(exp.price)[1]}</span>}
             </>
           )}
         </div>

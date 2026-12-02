@@ -366,6 +366,8 @@ export default {
   "profile.help": "帮助与支持",
   "profile.privacy": "隐私政策",
   "profile.terms": "使用条款",
+
+  "profile.payment": "支付、退款与联系方式",
   "profile.helpSoon": "客服即将上线，联系方式稍后添加。",
   "detail.freeCancel": "✓ 出行前 24 小时可免费取消",
   "detail.whatsOn": "行程内容",
@@ -376,6 +378,19 @@ export default {
   "detail.reviews": "评价",
 
   "detail.noReviews": "暂无评价——旅行结束后，这里会显示旅行者的感受。",
+  "rev.write": "写评价",
+  "rev.placeholder": "说说这次体验如何",
+  "rev.send": "发布",
+  "rev.delete": "删除",
+  "rev.login": "登录后即可写评价",
+  "rev.soon": "评价功能即将上线",
+  "rev.err": "发送失败，请重试",
+  "rev.anon": "旅行者",
+  "rev.mine": "我的评价",
+  "rev.mineEmpty": "你还没有写过评价——可以在行程页面撰写",
+  "rev.yours": "你的评价",
+  "rev.rate": "评分",
+  "rev.edit": "编辑",
 
   "detail.openMap": "在地图上打开",
   "detail.pickDate": "选择日期",

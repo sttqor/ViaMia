@@ -1,0 +1,136 @@
+import { useEffect, useState } from "react";
+import { Pressable, Text, TextInput, View } from "react-native";
+import { router } from "expo-router";
+import { Star } from "lucide-react-native";
+import { useSettings } from "../../src/settings-context";
+import { useAuth } from "../../src/auth-context";
+import { avgRating, deleteReview, fetchReviews, saveReview } from "../../src/reviews-api";
+import { FONT, RADIUS, useColors } from "./theme";
+import { Button } from "./ui";
+
+// отзывы о туре — как TourReviews в src/Reviews.jsx (данные — общий src/reviews-api.js)
+export function Stars({ value, onPick, size = 14 }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: "row", gap: onPick ? 4 : 2 }}>
+      {[1, 2, 3, 4, 5].map((n) => {
+        const icon = <Star size={size} color={n <= value ? c.gold : c.muted2} fill={n <= value ? c.gold : "transparent"} />;
+        return onPick ? (
+          <Pressable key={n} onPress={() => onPick(n)} hitSlop={6} accessibilityRole="radio" accessibilityState={{ checked: n === value }} accessibilityLabel={`${n}/5`} style={{ padding: 4 }}>
+            {icon}
+          </Pressable>
+        ) : (
+          <View key={n}>{icon}</View>
+        );
+      })}
+    </View>
+  );
+}
+
+export function ReviewItem({ r, title, onPress }) {
+  const { t, fmtDate } = useSettings();
+  const c = useColors();
+  return (
+    <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ padding: 14, gap: 6, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, opacity: pressed ? 0.8 : 1 })}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Text numberOfLines={1} style={{ flex: 1, fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{title || r.author_name || t("rev.anon")}</Text>
+        <Stars value={r.rating} size={12} />
+      </View>
+      <Text style={{ fontFamily: FONT.ui, fontSize: 14, lineHeight: 20, color: c.inkSoft }}>{r.body}</Text>
+      <Text style={{ fontFamily: FONT.ui, fontSize: 11, color: c.muted }}>{fmtDate(String(r.created_at).slice(0, 10))}</Text>
+    </Pressable>
+  );
+}
+
+export function TourReviews({ tourId, authorName }) {
+  const { t } = useSettings();
+  const { user } = useAuth();
+  const c = useColors();
+  const [state, setState] = useState({ list: [], ready: true, loading: true });
+  const [form, setForm] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetchReviews(tourId).then((s) => alive && setState({ ...s, loading: false }));
+    return () => {
+      alive = false;
+    };
+  }, [tourId]);
+
+  const mine = user ? state.list.find((r) => r.user_id === user.id) : null;
+  const others = state.list.filter((r) => r !== mine);
+  const avg = avgRating(state.list);
+  const muted = { fontFamily: FONT.ui, fontSize: 13, color: c.muted };
+
+  const send = async () => {
+    setBusy(true);
+    setErr(false);
+    try {
+      const saved = await saveReview({ tourId, rating: form.rating, body: form.body, authorName });
+      setState((s) => ({ ...s, list: [saved, ...s.list.filter((r) => r.id !== saved.id)] }));
+      setForm(null);
+    } catch {
+      setErr(true);
+    }
+    setBusy(false);
+  };
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await deleteReview(mine.id);
+      setState((s) => ({ ...s, list: s.list.filter((r) => r.id !== mine.id) }));
+    } catch {
+      setErr(true);
+    }
+    setBusy(false);
+  };
+
+  if (state.loading) return <Text style={muted}>…</Text>;
+
+  const box = { gap: 10, padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg2 };
+  return (
+    <View style={{ gap: 10 }}>
+      {avg != null && (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Text style={{ fontFamily: FONT.heavy, fontSize: 18, color: c.ink }}>{avg.toFixed(1)}</Text>
+          <Stars value={Math.round(avg)} />
+        </View>
+      )}
+      {form ? (
+        <View style={box}>
+          <Stars value={form.rating} onPick={(rating) => setForm((f) => ({ ...f, rating }))} size={26} />
+          <TextInput
+            value={form.body}
+            onChangeText={(body) => setForm((f) => ({ ...f, body }))}
+            multiline
+            maxLength={1000}
+            placeholder={t("rev.placeholder")}
+            placeholderTextColor={c.muted}
+            accessibilityLabel={t("rev.placeholder")}
+            style={{ minHeight: 96, padding: 12, textAlignVertical: "top", borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, fontFamily: FONT.ui, fontSize: 15, color: c.ink }}
+          />
+          {err && <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.danger }}>{t("rev.err")}</Text>}
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <View style={{ flex: 1 }}><Button secondary title={t("common.cancel")} onPress={() => setForm(null)} disabled={busy} /></View>
+            <View style={{ flex: 1 }}><Button title={t("rev.send")} onPress={send} disabled={busy || !form.rating || form.body.trim().length < 3} /></View>
+          </View>
+        </View>
+      ) : mine ? (
+        <View style={box}>
+          <Text style={muted}>{t("rev.yours")}</Text>
+          <ReviewItem r={mine} />
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <View style={{ flex: 1 }}><Button secondary title={t("rev.edit")} onPress={() => setForm({ rating: mine.rating, body: mine.body })} /></View>
+            <View style={{ flex: 1 }}><Button secondary title={t("rev.delete")} onPress={remove} disabled={busy} /></View>
+          </View>
+        </View>
+      ) : (
+        <Button secondary title={t(user ? "rev.write" : "rev.login")} onPress={() => (user ? setForm({ rating: 0, body: "" }) : router.push("/login"))} />
+      )}
+      {others.length === 0 && !mine && <Text style={muted}>{t("detail.noReviews")}</Text>}
+      {others.map((r) => <ReviewItem key={r.id} r={r} />)}
+    </View>
+  );
+}

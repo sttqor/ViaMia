@@ -1,17 +1,16 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { BlurView } from "expo-blur";
 import { router, useLocalSearchParams } from "expo-router";
-import Animated, { FadeInDown, SlideInDown, useAnimatedStyle, useSharedValue, withTiming, Easing } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInDown, SlideInDown, useAnimatedStyle, useSharedValue, withTiming, Easing } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { Check, Clock, Globe, Map as MapIcon, MapPin, Users } from "lucide-react-native";
+import { Check, ChevronDown, Clock, Globe, ListChecks, MapPin, MessageSquare, Navigation, Package, Sparkles, Users } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
 import { durationMinutes } from "../../../../src/i18n";
-import { twoGisPlace } from "../../../../src/twogis";
 import { safeHttp } from "../../../../src/components/shared";
-import { MiniMap } from "../../../lib/map/MiniMap";
+import { TourReviews } from "../../../lib/Reviews";
 import { flyToRoute } from "../../../lib/fly";
 import { FONT, RADIUS, useColors } from "../../../lib/theme";
 import { useStore } from "../../../lib/store";
@@ -22,14 +21,31 @@ const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
 // текст появляется по очереди (STAGGER / RISE в src/components/shared.js)
 const rise = (i) => FadeInDown.duration(320).delay(80 + i * 30).easing(EASE_OUT);
 
-// экран тура — как src/views/Detail.jsx; мини-карту заменяет кнопка «Открыть в 2ГИС»
+// раскрывающаяся строка «иконка · заголовок · стрелка» (Fold в src/views/Detail.jsx)
+function Fold({ Icon, title, open, onToggle, children }) {
+  const c = useColors();
+  return (
+    <View style={{ borderBottomWidth: 1, borderColor: c.line }}>
+      <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54 }}>
+        <Icon color={c.accent} size={18} />
+        <Text style={{ flex: 1, fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{title}</Text>
+        <ChevronDown color={c.muted2} size={18} style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }} />
+      </Pressable>
+      {open && <Animated.View entering={FadeIn.duration(180)} style={{ paddingLeft: 30, paddingBottom: 16 }}>{children}</Animated.View>}
+    </View>
+  );
+}
+
+// экран тура — как src/views/Detail.jsx: фото, описание, раскрывашки, отзывы
 export default function TourScreen() {
   const { id } = useLocalSearchParams();
   const { byId } = useContent();
   const { t, loc, money, plural, fmtDuration } = useSettings();
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { saved, routeIds, toggleSave, toggleRoute } = useStore();
+  const { saved, routeIds, toggleSave, toggleRoute, account } = useStore();
+  const [open, setOpen] = useState("whats");
+  const fold = (key) => ({ open: open === key, onToggle: () => setOpen((o) => (o === key ? null : key)) });
   // фото обложки чуть «оседает» при открытии (HERO_IMG)
   const zoom = useSharedValue(1.08);
   useEffect(() => {
@@ -42,6 +58,7 @@ export default function TourScreen() {
   const exp = loc(raw);
   const self = !!raw.selfGuided;
   const inRoute = routeIds.includes(raw.id);
+  const photos = raw.images?.length ? raw.images : [exp.image].filter(Boolean);
 
   const bold = { fontFamily: FONT.heavy, fontSize: 16, color: c.ink };
   const soft = { fontFamily: FONT.ui, fontSize: 15, lineHeight: 22.5, color: c.inkSoft };
@@ -83,27 +100,52 @@ export default function TourScreen() {
             {exp.lang && chip(Globe, exp.lang)}
           </Animated.View>
           <Animated.Text entering={rise(n++)} style={[soft, { marginBottom: 16 }]}>{exp.description}</Animated.Text>
-          {exp.highlights?.length > 0 && (
-            <>
-              <Text style={bold}>{t("detail.whatsOn")}</Text>
-              <View style={{ marginTop: 8, marginBottom: 16, gap: 8 }}>
-                {exp.highlights.map((x) => (
-                  <View key={x} style={{ flexDirection: "row", gap: 8 }}>
-                    <Check color={c.accent} size={15} style={{ marginTop: 3 }} />
-                    <Text style={{ flex: 1, fontFamily: FONT.ui, fontSize: 16, lineHeight: 22.4, color: c.ink }}>{x}</Text>
+          {photos.length > 1 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+              {photos.map((src) => <Image key={src} source={src} style={{ width: 280, height: 200, borderRadius: RADIUS.card, backgroundColor: c.bg2 }} contentFit="cover" />)}
+            </ScrollView>
+          )}
+          <View style={{ borderTopWidth: 1, borderColor: c.line, marginBottom: 16 }}>
+            {exp.highlights?.length > 0 && (
+              <Fold Icon={Sparkles} title={t("detail.whatsOn")} {...fold("whats")}>
+                <View style={{ gap: 8 }}>
+                  {exp.highlights.map((x) => (
+                    <View key={x} style={{ flexDirection: "row", gap: 8 }}>
+                      <Check color={c.accent} size={15} style={{ marginTop: 3 }} />
+                      <Text style={{ flex: 1, fontFamily: FONT.ui, fontSize: 15, lineHeight: 21, color: c.ink }}>{x}</Text>
+                    </View>
+                  ))}
+                </View>
+              </Fold>
+            )}
+            {exp.includes?.length > 0 && (
+              <Fold Icon={Package} title={t("detail.includes")} {...fold("inc")}>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{exp.includes.map((x) => chip(null, x))}</View>
+              </Fold>
+            )}
+            <Fold Icon={MapPin} title={t(self ? "detail.start" : "detail.meeting")} {...fold("meet")}>
+              <Text style={[muted, { marginBottom: 12 }]}>{exp.meeting}</Text>
+              {exp.lat != null && exp.lng != null && (
+                <Button secondary icon={<Navigation color={c.ink} size={16} />} title={t("detail.openMap")} onPress={() => router.push(`/map?to=${exp.lat},${exp.lng}&label=${encodeURIComponent(exp.title)}`)} />
+              )}
+            </Fold>
+            {!self && (
+              <Fold Icon={ListChecks} title={t("detail.howTitle")} {...fold("how")}>
+              <View style={{ gap: 8 }}>
+                {[t("detail.how1"), t("detail.how2"), t(exp.freeCancel ? "detail.how3cancel" : "detail.how3")].map((s, i) => (
+                  <View key={i} style={{ flexDirection: "row", gap: 10 }}>
+                    <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.accentGlow, alignItems: "center", justifyContent: "center" }}>
+                      <Text style={{ fontFamily: FONT.heavy, fontSize: 11, color: c.accentDark }}>{i + 1}</Text>
+                    </View>
+                    <Text style={{ flex: 1, fontFamily: FONT.ui, fontSize: 13, lineHeight: 18.85, color: c.inkSoft }}>{s}</Text>
                   </View>
                 ))}
               </View>
-            </>
-          )}
-          {exp.includes?.length > 0 && (
-            <>
-              <Text style={bold}>{t("detail.includes")}</Text>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8, marginBottom: 16 }}>{exp.includes.map((x) => chip(null, x))}</View>
-            </>
-          )}
+              </Fold>
+            )}
+          </View>
           {!self && exp.agencyName ? (
-            <Animated.View entering={rise(n++)} style={{ marginBottom: 16, padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+            <Animated.View entering={rise(n)} style={{ marginBottom: 16, padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 {raw.agencyLogo ? (
                   <Image source={raw.agencyLogo} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
@@ -121,34 +163,11 @@ export default function TourScreen() {
               <Text style={[muted, { marginTop: 8 }]}>{t(raw.agencyVerified ? "detail.verifiedText" : "detail.fromSite")}</Text>
             </Animated.View>
           ) : null}
-          {!self && (
-            <Animated.View entering={rise(n)} style={{ marginBottom: 16 }}>
-              <Text style={bold}>{t("detail.howTitle")}</Text>
-              <View style={{ marginTop: 8, gap: 8 }}>
-                {[t("detail.how1"), t("detail.how2"), t(exp.freeCancel ? "detail.how3cancel" : "detail.how3")].map((s, i) => (
-                  <View key={i} style={{ flexDirection: "row", gap: 10 }}>
-                    <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.accentGlow, alignItems: "center", justifyContent: "center" }}>
-                      <Text style={{ fontFamily: FONT.heavy, fontSize: 11, color: c.accentDark }}>{i + 1}</Text>
-                    </View>
-                    <Text style={{ flex: 1, fontFamily: FONT.ui, fontSize: 13, lineHeight: 18.85, color: c.inkSoft }}>{s}</Text>
-                  </View>
-                ))}
-              </View>
-            </Animated.View>
-          )}
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 }}>
-            <MapPin color={c.ink} size={16} />
-            <Text style={bold}>{t(self ? "detail.start" : "detail.meeting")}</Text>
+            <MessageSquare color={c.ink} size={16} />
+            <Text style={bold}>{t("detail.reviews")}</Text>
           </View>
-          <Text style={[muted, { marginBottom: 12 }]}>{exp.meeting}</Text>
-          {exp.lat != null && exp.lng != null && (
-            <>
-              <MiniMap lat={exp.lat} lng={exp.lng} label={exp.place} />
-              <View style={{ marginTop: 12 }}>
-                <Button secondary icon={<MapIcon color={c.ink} size={16} />} title={t("map.poi.open2gis")} onPress={() => Linking.openURL(twoGisPlace(exp.lat, exp.lng))} />
-              </View>
-            </>
-          )}
+          <TourReviews tourId={raw.id} authorName={account?.name} />
           {!self && safeHttp(exp.url) ? (
             <Pressable onPress={() => Linking.openURL(safeHttp(exp.url))} hitSlop={8} style={{ marginTop: 12 }}>
               <Text style={{ fontFamily: FONT.heavy, fontSize: 13, color: c.accentDark }}>{`${t("detail.agencySite", { name: exp.agencyName || "" })} →`}</Text>

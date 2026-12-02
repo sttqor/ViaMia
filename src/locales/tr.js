@@ -375,6 +375,8 @@ export default {
   "profile.help": "Yardım ve destek",
   "profile.privacy": "Gizlilik politikası",
   "profile.terms": "Kullanım koşulları",
+
+  "profile.payment": "Ödeme, iade ve iletişim",
   "profile.helpSoon": "Destek yakında geliyor. İletişim bilgisi daha sonra eklenecek.",
 
   "detail.freeCancel": "✓ 24 saate kadar ücretsiz iptal",
@@ -386,6 +388,19 @@ export default {
   "detail.reviews": "Yorumlar",
 
   "detail.noReviews": "Henüz yorum yok — gezilerden sonra gezginlerin izlenimleri burada görünecek.",
+  "rev.write": "Yorum yaz",
+  "rev.placeholder": "Nasıl geçtiğini anlatın",
+  "rev.send": "Yayınla",
+  "rev.delete": "Sil",
+  "rev.login": "Yorum bırakmak için giriş yapın",
+  "rev.soon": "Yorumlar yakında",
+  "rev.err": "Gönderilemedi — tekrar deneyin",
+  "rev.anon": "Gezgin",
+  "rev.mine": "Yorumlarım",
+  "rev.mineEmpty": "Henüz yorum yazmadınız — tur sayfasında yazabilirsiniz",
+  "rev.yours": "Yorumunuz",
+  "rev.rate": "Puan",
+  "rev.edit": "Düzenle",
 
   "detail.openMap": "Haritada aç",
   "detail.pickDate": "Tarih seçin",

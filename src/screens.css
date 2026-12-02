@@ -753,6 +753,8 @@ a.row-btn { color: inherit; text-decoration: none; }
 
 /* политика конфиденциальности */
 .privacy-intro { margin: 0 0 16px; font-size: var(--fs-md); line-height: 1.5; color: var(--ink); }
+.pay-logos { display: flex; gap: 8px; margin: 0 0 20px; }
+.pay-logos svg { width: 64px; height: 40px; }
 .privacy-sec { margin-bottom: 18px; }
 .privacy-sec h2 { margin: 0 0 8px; font-family: var(--display); font-size: var(--fs-lg); color: var(--ink); }
 .privacy-sec p { margin: 0 0 8px; font-size: var(--fs-sm); line-height: 1.55; color: var(--ink-soft); }
@@ -923,3 +925,29 @@ a.row-btn { color: inherit; text-decoration: none; }
 }
 .ticket-akjol { margin: 2px 0 6px; }
 .trip-akjol { margin: -2px 0 4px; }
+
+/* экран тура: раскрывающиеся строки (Detail.jsx, Fold) */
+.folds { border-top: 1px solid var(--line); }
+.fold { border-bottom: 1px solid var(--line); }
+.fold-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 0 2px; background: none; border: 0; color: var(--ink); font: inherit; font-size: var(--fs-md); font-weight: 700; text-align: left; cursor: pointer; }
+.fold-head > svg:first-child { color: var(--terracotta); flex: none; }
+.fold-chev { color: var(--muted-2); transition: transform 0.22s ease; flex: none; }
+.fold-chev.open { transform: rotate(180deg); }
+.fold-body { overflow: hidden; }
+.fold-inner { padding: 0 2px 16px 32px; }
+.fold-inner .check-list { margin: 0; }
+
+/* отзывы (src/Reviews.jsx) */
+.rev-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.rev-avg { align-items: center; }
+.rev-stars { display: inline-flex; gap: 2px; align-items: center; }
+.rev-stars button { background: none; border: 0; padding: 4px; min-width: var(--hit); min-height: var(--hit); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.rev-item { display: block; width: 100%; text-align: left; font: inherit; color: var(--ink); padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--card); }
+button.rev-item { cursor: pointer; }
+.rev-body { margin: 6px 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-soft); }
+.rev-form, .rev-mine { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--sand-50); }
+.rev-mine .rev-item { background: var(--card); }
+.rev-input { width: 100%; min-height: 100px; resize: vertical; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-btn); background: var(--card); color: var(--ink); font: inherit; line-height: 1.45; }
+.rev-input:focus { outline: none; border-color: var(--terracotta); }
+.rev-err { color: var(--danger); }
+.rev-mine-list { display: flex; flex-direction: column; gap: 10px; }

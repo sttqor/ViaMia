@@ -375,6 +375,8 @@ export default {
   "profile.help": "도움말 및 지원",
   "profile.privacy": "개인정보 처리방침",
   "profile.terms": "이용약관",
+
+  "profile.payment": "결제, 환불 및 연락처",
   "profile.helpSoon": "고객 지원은 곧 시작돼요. 연락처는 나중에 추가할게요.",
 
   "detail.freeCancel": "✓ 24시간 전까지 무료 취소",
@@ -386,6 +388,19 @@ export default {
   "detail.reviews": "리뷰",
 
   "detail.noReviews": "아직 리뷰가 없습니다. 투어 후 여행자들의 후기가 여기에 표시됩니다.",
+  "rev.write": "리뷰 쓰기",
+  "rev.placeholder": "어땠는지 알려 주세요",
+  "rev.send": "게시",
+  "rev.delete": "삭제",
+  "rev.login": "리뷰를 남기려면 로그인하세요",
+  "rev.soon": "리뷰 기능이 곧 제공됩니다",
+  "rev.err": "보내지 못했습니다. 다시 시도하세요",
+  "rev.anon": "여행자",
+  "rev.mine": "내 리뷰",
+  "rev.mineEmpty": "아직 작성한 리뷰가 없습니다. 투어 페이지에서 쓸 수 있어요",
+  "rev.yours": "내 리뷰",
+  "rev.rate": "평점",
+  "rev.edit": "수정",
 
   "detail.openMap": "지도에서 열기",
   "detail.pickDate": "날짜 선택",

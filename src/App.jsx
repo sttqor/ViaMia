@@ -15,6 +15,7 @@ import { TipsScreen } from "./Tips.jsx";
 import { LoginScreen } from "./Login.jsx";
 import { ErrorBoundary, Loader, OfflineBanner } from "./Status.jsx";
 import { PrivacyScreen } from "./Privacy.jsx";
+import { MyReviewsScreen } from "./Reviews.jsx";
 import splashVideo from "./splash.mp4";
 import { ExploreMap } from "./components/ui.jsx";
 import { HomeView } from "./views/HomeView.jsx";
@@ -334,6 +335,7 @@ function AppScreens() {
         onBook={setBookingExp}
         inRoute={routeIds.includes(selected.id)}
         onToggleRoute={toggleRoute}
+        authorName={account?.name}
         onOpenMap={(exp) => {
           setSelected(null);
           setNavPlan({ stops: [{ lng: exp.lng, lat: exp.lat, label: exp.title }] });
@@ -361,6 +363,8 @@ function AppScreens() {
   if (page === "tips") return <TipsScreen onBack={closeScreen} />;
   if (page === "privacy") return <PrivacyScreen onBack={closeScreen} />;
   if (page === "terms") return <PrivacyScreen kind="terms" onBack={closeScreen} />;
+  if (page === "reviews") return <MyReviewsScreen onBack={closeScreen} onOpenTour={setSelected} />;
+  if (page === "payment") return <PrivacyScreen kind="payment" onBack={closeScreen} />;
   if (page === "login") return <LoginScreen onBack={closeScreen} />;
   if (page === "agency" || page === "admin") {
     const Screen = page === "agency" ? AgencyScreen : AdminScreen;
@@ -433,6 +437,8 @@ function AppScreens() {
           onOpenAdmin={() => setPage("admin")}
           onOpenPrivacy={() => setPage("privacy")}
           onOpenTerms={() => setPage("terms")}
+          onOpenPayment={() => setPage("payment")}
+          onOpenReviews={() => setPage("reviews")}
           onGoToTours={() => setTab("tours")}
         />
       )}

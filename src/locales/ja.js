@@ -375,6 +375,8 @@ export default {
   "profile.help": "ヘルプとサポート",
   "profile.privacy": "プライバシーポリシー",
   "profile.terms": "利用規約",
+
+  "profile.payment": "支払い・返金・連絡先",
   "profile.helpSoon": "サポートは近日開始予定です。連絡先は後日追加します。",
 
   "detail.freeCancel": "✓ 24時間前まで無料でキャンセル可能",
@@ -386,6 +388,19 @@ export default {
   "detail.reviews": "レビュー",
 
   "detail.noReviews": "まだレビューはありません。ツアー後に旅行者の感想がここに表示されます。",
+  "rev.write": "レビューを書く",
+  "rev.placeholder": "体験の感想を教えてください",
+  "rev.send": "投稿する",
+  "rev.delete": "削除",
+  "rev.login": "レビューを書くにはログインしてください",
+  "rev.soon": "レビューは近日公開",
+  "rev.err": "送信できませんでした。もう一度お試しください",
+  "rev.anon": "旅行者",
+  "rev.mine": "自分のレビュー",
+  "rev.mineEmpty": "まだレビューはありません。ツアーページから書けます",
+  "rev.yours": "あなたのレビュー",
+  "rev.rate": "評価",
+  "rev.edit": "編集",
 
   "detail.openMap": "地図で開く",
   "detail.pickDate": "日付を選ぶ",

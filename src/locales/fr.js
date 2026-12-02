@@ -382,6 +382,8 @@ export default {
   "profile.help": "Aide et assistance",
   "profile.privacy": "Politique de confidentialité",
   "profile.terms": "Conditions d'utilisation",
+
+  "profile.payment": "Paiement, remboursement et contacts",
   "profile.helpSoon": "L’assistance arrive bientôt. Un contact sera ajouté plus tard.",
   "detail.freeCancel": "✓ Annulation gratuite jusqu’à 24 h avant",
   "detail.whatsOn": "Au programme",
@@ -392,6 +394,19 @@ export default {
   "detail.reviews": "Avis",
 
   "detail.noReviews": "Pas encore d'avis — les impressions des voyageurs apparaîtront ici après leurs visites.",
+  "rev.write": "Laisser un avis",
+  "rev.placeholder": "Racontez comment ça s'est passé",
+  "rev.send": "Publier",
+  "rev.delete": "Supprimer",
+  "rev.login": "Connectez-vous pour laisser un avis",
+  "rev.soon": "Les avis arrivent bientôt",
+  "rev.err": "Envoi impossible — réessayez",
+  "rev.anon": "Voyageur",
+  "rev.mine": "Mes avis",
+  "rev.mineEmpty": "Vous n'avez encore laissé aucun avis — vous pouvez le faire sur la page d'une visite",
+  "rev.yours": "Votre avis",
+  "rev.rate": "Note",
+  "rev.edit": "Modifier",
 
   "detail.openMap": "Ouvrir sur la carte",
   "detail.pickDate": "Choisir une date",

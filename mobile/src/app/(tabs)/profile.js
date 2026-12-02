@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { router, useScrollToTop } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { LinearTransition } from "react-native-reanimated";
-import { Bell, Building2, Check, ChevronRight, CloudDownload, DollarSign, FileText, Globe, Heart, HelpCircle, LogOut, Moon, Pencil, ShieldCheck, Ticket, Trash2, User } from "lucide-react-native";
+import { Bell, Building2, Check, ChevronRight, CloudDownload, DollarSign, FileText, Globe, Heart, HelpCircle, LogOut, MessageSquare, Moon, Pencil, ShieldCheck, Ticket, Trash2, User } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
 import { useAuth } from "../../../../src/auth-context";
 import { useContent } from "../../../../src/content-context";
@@ -135,6 +135,8 @@ export default function ProfileScreen() {
       </View>
       {user && (
         <>
+          {divider}
+          <Row Icon={MessageSquare} title={t("rev.mine")} onPress={() => router.push("/my-reviews")} />
           {divider}
           <Row Icon={LogOut} title={t("login.out")} onPress={signOut} />
         </>

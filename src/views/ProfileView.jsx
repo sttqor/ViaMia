@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Building2, Check, FileText, ChevronLeft, ChevronRight, DollarSign, Globe, Heart, HelpCircle, LogOut, Moon, Pencil, Search, ShieldCheck, Ticket, Trash2, User } from "lucide-react";
+import { Building2, Check, CreditCard, FileText, ChevronLeft, ChevronRight, DollarSign, Globe, Heart, HelpCircle, LogOut, MessageSquare, Moon, Pencil, Search, ShieldCheck, Ticket, Trash2, User } from "lucide-react";
 import { useContent } from "../content-context";
 import { deleteMyAccount, fetchAccountRoles } from "../api";
 import { CURRENCIES, LANGUAGES, currencySymbol, displayName } from "../i18n";
@@ -65,7 +65,7 @@ function PickerScreen({ title, items, activeCode, onSelect, onBack }) {
   );
 }
 
-export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, onOpenBooking, saved, onOpenSaved, onOpenSavedList, onOpenLogin, onGoToTours, onOpenAgency, onOpenAdmin, onOpenPrivacy, onOpenTerms }) {
+export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, onOpenBooking, saved, onOpenSaved, onOpenSavedList, onOpenLogin, onGoToTours, onOpenAgency, onOpenAdmin, onOpenPrivacy, onOpenTerms, onOpenPayment, onOpenReviews }) {
   const {
     t,
     loc,
@@ -219,6 +219,15 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
               </button>
             ))}
         </div>
+        {authUser && (
+          <button className="row-btn row-btn-divided" onClick={onOpenReviews}>
+            <span className="row">
+              <MessageSquare size={16} color="var(--terracotta)" />
+              <span>{t("rev.mine")}</span>
+            </span>
+            <ChevronRight size={16} color="var(--muted-2)" />
+          </button>
+        )}
         {authUser && (
           <button className="row-btn row-btn-divided" onClick={signOut}>
             <span className="row">
@@ -395,6 +404,13 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
           <span className="row">
             <FileText size={16} color="var(--terracotta)" />
             <span>{t("profile.terms")}</span>
+          </span>
+          <ChevronRight size={16} color="var(--muted-2)" />
+        </button>
+        <button className="row-btn row-btn-divided" onClick={onOpenPayment}>
+          <span className="row">
+            <CreditCard size={16} color="var(--terracotta)" />
+            <span>{t("profile.payment")}</span>
           </span>
           <ChevronRight size={16} color="var(--muted-2)" />
         </button>

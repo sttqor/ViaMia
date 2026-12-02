@@ -378,6 +378,8 @@ export default {
   "profile.help": "Hilfe & Support",
   "profile.privacy": "Datenschutzerklärung",
   "profile.terms": "Nutzungsbedingungen",
+
+  "profile.payment": "Zahlung, Erstattung und Kontakt",
   "profile.helpSoon": "Der Support folgt in Kürze. Ein Kontakt wird später ergänzt.",
   "detail.freeCancel": "✓ Kostenlose Stornierung bis 24 Std. vorher",
   "detail.whatsOn": "Was Sie erleben",
@@ -388,6 +390,19 @@ export default {
   "detail.reviews": "Bewertungen",
 
   "detail.noReviews": "Noch keine Bewertungen — nach den Touren erscheinen hier Eindrücke von Reisenden.",
+  "rev.write": "Bewertung schreiben",
+  "rev.placeholder": "Erzählen Sie, wie es war",
+  "rev.send": "Veröffentlichen",
+  "rev.delete": "Löschen",
+  "rev.login": "Melden Sie sich an, um eine Bewertung zu schreiben",
+  "rev.soon": "Bewertungen folgen bald",
+  "rev.err": "Senden fehlgeschlagen — bitte erneut versuchen",
+  "rev.anon": "Reisende(r)",
+  "rev.mine": "Meine Bewertungen",
+  "rev.mineEmpty": "Sie haben noch keine Bewertungen geschrieben — das geht auf der Tourseite",
+  "rev.yours": "Ihre Bewertung",
+  "rev.rate": "Bewertung",
+  "rev.edit": "Bearbeiten",
 
   "detail.openMap": "Auf der Karte öffnen",
   "detail.pickDate": "Datum wählen",

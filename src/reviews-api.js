@@ -1,0 +1,44 @@
+import { supabase } from "./supabase";
+
+// Отзывы о турах (таблица tour_reviews, playbooks/reviews/toolbox/01-reviews.sql). Общие для сайта и телефона.
+// Нет таблицы / нет Supabase — { list: [], ready: false }: экран говорит «отзывы скоро».
+const COLS = "id, tour_id, user_id, author_name, rating, body, created_at";
+
+const readyOf = (error) => !error || !/tour_reviews|relation|schema cache/i.test(error.message || "");
+
+export async function fetchReviews(tourId) {
+  if (!supabase) return { list: [], ready: false };
+  const { data, error } = await supabase.from("tour_reviews").select(COLS).eq("tour_id", tourId).order("created_at", { ascending: false }).limit(100);
+  if (error) return { list: [], ready: readyOf(error), error };
+  return { list: data, ready: true };
+}
+
+export async function fetchMyReviews(userId) {
+  if (!supabase || !userId) return { list: [], ready: false };
+  const { data, error } = await supabase.from("tour_reviews").select(COLS).eq("user_id", userId).order("created_at", { ascending: false });
+  if (error) return { list: [], ready: readyOf(error), error };
+  return { list: data, ready: true };
+}
+
+// свой отзыв: новый или правка (один на тур)
+export async function saveReview({ tourId, rating, body, authorName }) {
+  const text = String(body || "").trim();
+  const stars = Math.round(Number(rating));
+  if (!supabase) throw new Error("offline");
+  if (!(stars >= 1 && stars <= 5) || text.length < 3 || text.length > 1000) throw new Error("invalid");
+  const { data, error } = await supabase
+    .from("tour_reviews")
+    .upsert({ tour_id: tourId, rating: stars, body: text, author_name: String(authorName || "").trim().slice(0, 60) || null }, { onConflict: "tour_id,user_id" })
+    .select(COLS)
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteReview(id) {
+  if (!supabase) throw new Error("offline");
+  const { error } = await supabase.from("tour_reviews").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export const avgRating = (list) => (list.length ? Math.round((list.reduce((s, r) => s + r.rating, 0) / list.length) * 10) / 10 : null);
