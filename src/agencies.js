@@ -1,6 +1,8 @@
+import { supabase } from "./supabase";
+
 // Агентства из списка туров: имя, число туров, сайт, логотип; проверенные — первыми.
 // Общее для веба (ToursView) и телефона (mobile).
-function siteOf(url) {
+export function siteOf(url) {
   try {
     const u = new URL(url);
     return /^https?:$/.test(u.protocol) ? u.origin : null; // javascript: и прочее — не ссылка
@@ -20,4 +22,15 @@ export function agenciesOf(tours) {
     map.set(x.agencyName, a);
   }
   return [...map.values()].sort((x, y) => Number(!!y.verified) - Number(!!x.verified));
+}
+
+// туры одного агентства: с аккаунтом — по id, туры с сайтов — по имени
+export const agencyToursOf = (tours, { id, name }) => tours.filter((x) => (id ? x.agencyId === id : !x.agencyId && x.agencyName === name));
+
+// открытая карточка агентства (anon видит только эти колонки — 04-hardening.sql)
+export async function fetchAgencyPublic(id) {
+  if (!supabase || !id) return null;
+  const { data, error } = await supabase.from("agencies").select("id, name, verified, logo_url, about, website").eq("id", id).maybeSingle();
+  if (error) return null;
+  return data ? { ...data, website: siteOf(data.website) } : null;
 }

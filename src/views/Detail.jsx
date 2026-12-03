@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Check, ChevronDown, ChevronLeft, Clock, Globe, ListChecks, MapPin, MessageSquare, Navigation, Package, Sparkles, Users } from "lucide-react";
+import { BadgeCheck, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Globe, ListChecks, MapPin, MessageSquare, Navigation, Package, Sparkles, Users } from "lucide-react";
 import { useAuth } from "../auth-context";
 import { LoginScreen } from "../Login.jsx";
 import { TourReviews } from "../Reviews.jsx";
+import { AgencyProfile } from "../AgencyProfile.jsx";
 import { durationMinutes } from "../i18n";
 import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
@@ -31,9 +32,10 @@ function Fold({ icon: Icon, title, open, onToggle, children }) {
 }
 
 // 5. ДЕТАЛЬНЫЙ ЭКРАН И БРОНИРОВАНИЕ
-export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggleRoute, onBook, onOpenMap, authorName }) {
+export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggleRoute, onBook, onOpenMap, onOpenTour, authorName }) {
   const { user, enabled: authOn } = useAuth();
   const [askLogin, setAskLogin] = useState(false);
+  const [showAgency, setShowAgency] = useState(false);
   const [open, setOpen] = useState("whats");
   const fold = (key) => ({ open: open === key, onToggle: () => setOpen((o) => (o === key ? null : key)) });
   const { t, loc, moneyParts, plural, fmtDuration } = useSettings();
@@ -41,6 +43,17 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
   const self = !!raw.selfGuided;
   const photos = raw.images?.length ? raw.images : [exp.image].filter(Boolean);
   if (askLogin && authOn && !user) return <LoginScreen onBack={() => setAskLogin(false)} />;
+  if (showAgency)
+    return (
+      <AgencyProfile
+        tour={raw}
+        onBack={() => setShowAgency(false)}
+        onOpenTour={(x) => {
+          setShowAgency(false);
+          if (x.id !== raw.id) onOpenTour?.(x);
+        }}
+      />
+    );
   return (
     <motion.div className="gyg-scroll screen" {...SCREEN_IN}>
       <div className="detail-media">
@@ -107,7 +120,7 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
           )}
         </div>
         {!self && exp.agencyName && (
-          <motion.div variants={RISE} className="card organizer mb-16">
+          <motion.button variants={RISE} className="card organizer mb-16" onClick={() => setShowAgency(true)} aria-label={t("org.open", { name: exp.agencyName })}>
             <div className="row gap-12">
               {raw.agencyLogo ? (
                 <img className="agency-logo" src={raw.agencyLogo} alt="" />
@@ -121,9 +134,11 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
               {raw.agencyVerified && (
                 <span className="mode-label self"><BadgeCheck size={13} /> {t("label.verified")}</span>
               )}
+              <ChevronRight size={18} className="muted" />
             </div>
             <div className="muted t-sm mt-8">{t(raw.agencyVerified ? "detail.verifiedText" : "detail.fromSite")}</div>
-          </motion.div>
+            <div className="org-more mt-8">{t("org.more")} →</div>
+          </motion.button>
         )}
         <div className="row mb-8"><MessageSquare size={16} /> <b>{t("detail.reviews")}</b></div>
         <TourReviews tourId={raw.id} authorName={authorName} onLogin={() => setAskLogin(true)} />

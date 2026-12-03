@@ -20,6 +20,14 @@ export async function fetchMyReviews(userId) {
   return { list: data, ready: true };
 }
 
+// отзывы обо всех турах агентства
+export async function fetchReviewsForTours(tourIds) {
+  if (!supabase || !tourIds.length) return { list: [], ready: !!supabase };
+  const { data, error } = await supabase.from("tour_reviews").select(COLS).in("tour_id", tourIds).order("created_at", { ascending: false }).limit(200);
+  if (error) return { list: [], ready: readyOf(error), error };
+  return { list: data, ready: true };
+}
+
 // свой отзыв: новый или правка (один на тур)
 export async function saveReview({ tourId, rating, body, authorName }) {
   const text = String(body || "").trim();

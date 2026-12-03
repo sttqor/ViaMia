@@ -7,10 +7,15 @@ import { supabase } from "../supabase";
 // Правка профиля: имя и фото сохраняет updateAccount из общего src/useAccountSync.js (через useStore).
 export const useAccount = () => useStore().account;
 
-// фото из галереи → квадрат 512 px, JPEG → бакет avatars/<userId>/<время>.jpg → публичная ссылка.
+// фото из галереи или с камеры (source = "camera") → квадрат 512 px, JPEG → бакет avatars/<userId>/<время>.jpg → публичная ссылка.
 // null — передумал; ошибку бросает наверх
-export async function pickAndUploadAvatar(userId) {
-  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 1 });
+export async function pickAndUploadAvatar(userId, source = "library") {
+  const opts = { mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 1 };
+  if (source === "camera") {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) throw new Error("camera-denied");
+  }
+  const res = await (source === "camera" ? ImagePicker.launchCameraAsync(opts) : ImagePicker.launchImageLibraryAsync(opts));
   if (res.canceled) return null;
   const a = res.assets[0];
   const ctx = ImageManipulator.manipulate(a.uri);

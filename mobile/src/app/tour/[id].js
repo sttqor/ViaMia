@@ -5,7 +5,7 @@ import { BlurView } from "expo-blur";
 import { router, useLocalSearchParams } from "expo-router";
 import Animated, { FadeIn, FadeInDown, SlideInDown, useAnimatedStyle, useSharedValue, withTiming, Easing } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { Check, ChevronDown, Clock, Globe, ListChecks, MapPin, MessageSquare, Navigation, Package, Sparkles, Users } from "lucide-react-native";
+import { Check, ChevronDown, ChevronRight, Clock, Globe, ListChecks, MapPin, MessageSquare, Navigation, Package, Sparkles, Users } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
 import { durationMinutes } from "../../../../src/i18n";
@@ -145,7 +145,8 @@ export default function TourScreen() {
             )}
           </View>
           {!self && exp.agencyName ? (
-            <Animated.View entering={rise(n)} style={{ marginBottom: 16, padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+            <Animated.View entering={rise(n)} style={{ marginBottom: 16 }}>
+              <Pressable onPress={() => router.push(`/org?tour=${encodeURIComponent(raw.id)}`)} accessibilityRole="button" accessibilityLabel={t("org.open", { name: exp.agencyName })} style={({ pressed }) => ({ padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, opacity: pressed ? 0.85 : 1 })}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 {raw.agencyLogo ? (
                   <Image source={raw.agencyLogo} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
@@ -159,8 +160,11 @@ export default function TourScreen() {
                   <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{exp.agencyName}</Text>
                 </View>
                 {raw.agencyVerified && <ModeLabel self verified>{t("label.verified")}</ModeLabel>}
+                <ChevronRight color={c.muted} size={18} />
               </View>
               <Text style={[muted, { marginTop: 8 }]}>{t(raw.agencyVerified ? "detail.verifiedText" : "detail.fromSite")}</Text>
+              <Text style={{ marginTop: 8, fontFamily: FONT.heavy, fontSize: 13, color: c.accentDark }}>{`${t("org.more")} →`}</Text>
+              </Pressable>
             </Animated.View>
           ) : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 }}>

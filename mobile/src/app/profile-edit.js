@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Camera, Trash2, User } from "lucide-react-native";
+import { Camera, Image as ImageIcon, Trash2, User } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
 import { avatarPath, clearAvatars } from "../../../src/api";
@@ -40,16 +40,16 @@ export default function ProfileEditScreen() {
     [user, before]
   );
 
-  async function pick() {
+  async function pick(source) {
     if (!user || busy) return;
     setBusy("photo");
     setError(null);
     try {
-      const url = await pickAndUploadAvatar(user.id);
+      const url = await pickAndUploadAvatar(user.id, source);
       if (url) setAvatar(url);
     } catch (err) {
       console.warn("Фото профиля не загрузилось", err);
-      setError("profile.errPhoto");
+      setError(err?.message === "camera-denied" ? "profile.errCamera" : "profile.errPhoto");
     } finally {
       setBusy(null);
     }
@@ -76,7 +76,7 @@ export default function ProfileEditScreen() {
   return (
     <Screen title={t("profile.edit")}>
       <View style={{ alignItems: "center", gap: 12, paddingTop: 8 }}>
-        <PressScale onPress={pick} disabled={!!busy} accessibilityRole="button" accessibilityLabel={t("profile.photoChange")} style={{ width: 96, height: 96 }}>
+        <PressScale onPress={() => pick("library")} disabled={!!busy} accessibilityRole="button" accessibilityLabel={t("profile.photoChange")} style={{ width: 96, height: 96 }}>
           <View style={{ width: 96, height: 96, borderRadius: 48, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.accentGlow }}>
             {avatar ? <Image source={avatar} style={{ width: 96, height: 96 }} contentFit="cover" transition={200} /> : <User color={c.accent} size={40} />}
           </View>
@@ -84,9 +84,14 @@ export default function ProfileEditScreen() {
             <Camera color={c.onDark} size={16} />
           </View>
         </PressScale>
-        <View style={{ flexDirection: "row", gap: 6 }}>
-          <Pressable onPress={pick} disabled={!!busy} accessibilityRole="button" style={pill}>
-            <Text style={pillText}>{t(busy === "photo" ? "profile.photoLoading" : "profile.photoChange")}</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6 }}>
+          <Pressable onPress={() => pick("library")} disabled={!!busy} accessibilityRole="button" style={pill}>
+            <ImageIcon color={c.ink} size={14} />
+            <Text style={pillText}>{t(busy === "photo" ? "profile.photoLoading" : "profile.photoGallery")}</Text>
+          </Pressable>
+          <Pressable onPress={() => pick("camera")} disabled={!!busy} accessibilityRole="button" style={pill}>
+            <Camera color={c.ink} size={14} />
+            <Text style={pillText}>{t("profile.photoCamera")}</Text>
           </Pressable>
           {avatar ? (
             <Pressable onPress={() => setAvatar("")} disabled={!!busy} accessibilityRole="button" style={pill}>

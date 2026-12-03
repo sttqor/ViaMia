@@ -951,3 +951,18 @@ button.rev-item { cursor: pointer; }
 .rev-input:focus { outline: none; border-color: var(--terracotta); }
 .rev-err { color: var(--danger); }
 .rev-mine-list { display: flex; flex-direction: column; gap: 10px; }
+
+/* профиль агентства (src/AgencyProfile.jsx) */
+button.organizer { display: block; width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.org-more { font-weight: 800; font-size: 13px; color: var(--terracotta); }
+.org-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; margin-bottom: 16px; }
+.org-logo { width: 80px; height: 80px; border-radius: var(--radius-card); font-size: 34px; object-fit: cover; }
+.org-name { margin: 4px 0 0; }
+.org-stats { justify-content: center; align-items: center; }
+.org-h { font-size: 17px; font-weight: 800; margin: 8px 0 10px; }
+.org-tours { display: flex; flex-direction: column; gap: 8px; }
+.org-tour { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; text-align: left; font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--card); cursor: pointer; }
+.org-tour img, .org-tour-ph { width: 64px; height: 64px; flex-shrink: 0; border-radius: var(--radius-thumb); object-fit: cover; background: var(--sand-50); }
+.org-tour .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.org-tour b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.org-site { display: inline-flex; align-items: center; gap: 6px; }

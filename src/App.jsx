@@ -328,7 +328,9 @@ function AppScreens() {
   if (selected) {
     return (
       <Detail
+        key={selected.id}
         exp={selected}
+        onOpenTour={setSelected}
         saved={saved.has(selected.id)}
         onBack={closeScreen}
         onToggleSave={toggleSave}

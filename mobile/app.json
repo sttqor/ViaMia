@@ -35,6 +35,13 @@
           "locationWhenInUsePermission": "ViaMia показывает, где вы на карте Оша, и ведёт по маршруту."
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ViaMia берёт фото из галереи для вашего профиля.",
+          "cameraPermission": "ViaMia снимает фото для вашего профиля."
+        }
+      ],
       "expo-video",
       "expo-localization",
       "expo-web-browser",
