@@ -25,6 +25,56 @@ export default {
   "map.search": "Xaritadan joy qidiring…",
   "map.ideas": "Nimani ko‘rish kerak",
   "map.locate": "Mening joylashuvim",
+
+  "near.button": "Yaqindagi sayyohlar",
+
+  "near.title": "Yaqindagi sayyohlar",
+
+  "near.sub": "Boshqa sayyohlarga ko‘rining",
+
+  "near.onNow": "O‘chirmaguningizcha ko‘rinasiz",
+
+  "near.explain": "Boshqa sayyohlar o‘chirmaguningizcha rasmingiz va joyingizni taxminan 100 m aniqlikda ko‘radi. Siz ham yoqqanlarni ko‘rasiz.",
+
+  "near.seeing": "Xaritada yoqqan sayyohlar. Doirachani bosing.",
+
+  "near.nobody": "Hozircha yaqinda hech kim yo‘q. Siz xaritadasiz — boshqalar yoqqanda ko‘radi.",
+
+  "near.on": "Meni ko‘rsatish",
+
+  "near.off": "Meni yashirish",
+
+  "near.anon": "Sayyoh",
+
+  "near.away": "Sizdan ~{n} m",
+
+  "near.approx": "Joy taxminiy, 100 m atrofida",
+
+  "near.walkTo": "Uning oldiga borish",
+
+  "near.error": "Yangilanmadi — tarmoqni tekshiring",
+
+  "near.chat": "Xabarlar",
+
+  "near.chatEmpty": "Hozircha xabar yo‘q. Xaritada sayyoh doirachasini bosing va unga yozing.",
+
+  "near.chatHint": "Qayerda va qachon uchrashishni kelishib oling. Xabarlar bir kun saqlanadi.",
+
+  "near.chatError": "Yuborilmadi — internetni tekshiring",
+
+  "near.needGeo": "Geolokatsiyaga ruxsat bering — usiz sizni hech kim ko‘rmaydi va siz ham hech kimni ko‘rmaysiz",
+
+  "near.offline": "Hozir xaritada yo‘q — qaytib kelganda yozasiz",
+
+  "near.photoTip": "Profilga rasm va ism qo‘shing — uchrashuvda tanish osonroq bo‘ladi",
+
+  "near.unblockAll": "Hammasini blokdan chiqarish ({n})",
+
+  "near.write": "Yozish",
+
+  "near.block": "Bloklash",
+
+  "near.blockSure": "Aniqmi? Yana bosing",
   "map.locateError": "Joylashuvingizni aniqlab boʻlmadi",
   "map.failedTitle": "Xarita vaqtincha ishlamayapti",
   "map.failedText": "Internetni tekshiring va ilovani qayta oching.",

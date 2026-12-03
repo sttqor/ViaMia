@@ -1,7 +1,7 @@
 // Политика конфиденциальности — для App Store / Google Play и экрана в профиле.
 // Меняете, что собираем (новый сервис, аналитика, push) — обновите текст и дату.
 // Адрес для магазинов: https://osh-explorer2.vercel.app/privacy
-export const PRIVACY_UPDATED = "2026-11-28";
+export const PRIVACY_UPDATED = "2026-12-03";
 export const SUPPORT_EMAIL = "viamiasupp@gmail.com";
 
 export const PRIVACY = {
@@ -15,14 +15,15 @@ export const PRIVACY = {
         p: [
           "Почту или телефон — только если вы входите в аккаунт. Нужны, чтобы прислать код входа.",
           "Если входите через Apple или Google — получаем от них только имя и почту (Apple может дать скрытый адрес вместо настоящего). Пароль от Apple или Google мы не видим.",
-          "Имя и фото профиля — если вы их добавили (Профиль → нажать на имя). Имя видит агентство в вашей заявке на бронь, фото — только вы. При удалении аккаунта фото удаляется.",
+          "Имя и фото профиля — если вы их добавили (Профиль → нажать на имя). Имя видит агентство в вашей заявке на бронь, фото — только вы (и туристы рядом, если вы включили «Туристов рядом»). При удалении аккаунта фото удаляется.",
           "Избранное и маршрут дня — хранятся на телефоне, а после входа ещё и в аккаунте, чтобы не потерялись.",
           "Заявку на бронь: имя, контакт для связи, дату и число гостей. Её видит агентство, которое проводит тур, — чтобы подтвердить и связаться с вами.",
           "Переписку по брони — сообщения в чате с агентством. Их видите вы и агентство, которое проводит тур.",
           "Для турагентств: данные организации и документы для проверки (их видят только само агентство и модератор ViaMia), фото туров (видны всем) и данные гидов — имя, телефон, фото (их видит турист после подтверждения брони).",
           "Push-уведомления — только если вы разрешили их в браузере. Храним адрес подписки вашего браузера и язык, чтобы сообщать о брони и сообщениях агентства. В уведомлении — название тура, дата и начало сообщения; их доставляет push-сервис браузера (Google, Apple, Mozilla). Выключить — Профиль → «Уведомления о турах» или выйти из аккаунта.",
           "Оплату картой — только если для тура она включена. Данные карты вы вводите на странице Freedom Pay, мы их не видим и не храним; у брони сохраняются только сумма, валюта, время и номер платежа — для сверки и возврата.",
-          "Геолокацию — только когда вы нажимаете «Где я», строите маршрут или включаете навигатор. На наш сервер она не отправляется; чтобы построить путь, координаты точек уходят в сервис маршрутов (см. ниже).",
+          "Геолокацию — только когда вы нажимаете «Где я», строите маршрут или включаете навигатор. На наш сервер она не отправляется, кроме «Туристов рядом»; чтобы построить путь, координаты точек уходят в сервис маршрутов (см. ниже).",
+          "«Туристы рядом» — только если вы сами включили их на карте. Пока включено и приложение открыто, на наш сервер уходит ваше место, округлённое до ~100 м; другие туристы, которые тоже включили, видят его вместе с вашим именем и фото профиля. Точные координаты не хранятся. Закрыли приложение — метка пропадает через 15 минут; «Скрыть меня» удаляет её сразу. Там же можно написать другому туристу: сообщения видите только вы двое, они хранятся сутки и потом удаляются. Любого можно заблокировать — тогда он не напишет вам, и вы не увидите друг друга на карте.",
         ],
       },
       {
@@ -78,14 +79,15 @@ export const PRIVACY = {
         p: [
           "Your email or phone — only if you sign in. We use it to send you a sign-in code.",
           "If you sign in with Apple or Google, we only get your name and email from them (Apple may give us a private relay address instead). We never see your Apple or Google password.",
-          "Profile name and photo — if you added them (Profile → tap your name). The agency sees your name in your booking request; only you see the photo. The photo is deleted when you delete your account.",
+          "Profile name and photo — if you added them (Profile → tap your name). The agency sees your name in your booking request; only you see the photo (and travellers nearby, if you turned on “Travellers nearby”). The photo is deleted when you delete your account.",
           "Saved places and your day route — stored on your phone and, once you sign in, in your account so they don't get lost.",
           "Booking requests: name, contact, date and number of guests. The agency running the tour sees them to confirm and contact you.",
           "Booking chat — messages with the agency. Only you and the agency running the tour can see them.",
           "For tour agencies: company details and documents for verification (only the agency and the ViaMia moderator see them), tour photos (public) and guide details — name, phone, photo (shown to the tourist after a booking is confirmed).",
           "Push notifications — only if you allow them in the browser. We store your browser's subscription address and language to tell you about bookings and agency messages. A notification contains the tour name, date and the start of a message; it is delivered by your browser's push service (Google, Apple, Mozilla). Turn off — Profile → “Tour notifications”, or sign out.",
           "Card payment — only if it is enabled for a tour. You enter card details on the Freedom Pay page; we never see or store them. The booking keeps only the amount, currency, time and payment number — for reconciliation and refunds.",
-          "Location — only when you tap “My location”, build a route or start the navigator. It is never sent to our server; to build a route, the route points are sent to a routing service (see below).",
+          "Location — only when you tap “My location”, build a route or start the navigator. It is never sent to our server, except for “Travellers nearby”; to build a route, the route points are sent to a routing service (see below).",
+          "“Travellers nearby” — only if you turn it on in the map. While it is on and the app is open, your location rounded to ~100 m is sent to our server; other travellers who turned it on too see it together with your name and profile photo. Exact coordinates are not stored. Close the app and the mark disappears in 15 minutes; “Hide me” removes it at once. You can also message another traveller there: only the two of you see the messages; they are kept for a day and then deleted. You can block anyone — then they can’t message you and you won’t see each other on the map.",
         ],
       },
       {

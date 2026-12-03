@@ -22,6 +22,56 @@ export default {
   "map.search": "Buscar un lugar en el mapa…",
   "map.ideas": "Qué ver",
   "map.locate": "Mi ubicación",
+
+  "near.button": "Viajeros cerca",
+
+  "near.title": "Viajeros cerca",
+
+  "near.sub": "Mostrarte a otros viajeros",
+
+  "near.onNow": "Te ven hasta que lo desactives",
+
+  "near.explain": "Otros viajeros verán tu foto y tu ubicación con una precisión de unos 100 m hasta que lo desactives. Verás a quienes también lo activaron.",
+
+  "near.seeing": "En el mapa están los viajeros que lo activaron. Toca un círculo.",
+
+  "near.nobody": "Aún no hay nadie cerca. Estás en el mapa: te verán cuando lo activen.",
+
+  "near.on": "Mostrarme",
+
+  "near.off": "Ocultarme",
+
+  "near.anon": "Viajero",
+
+  "near.away": "a ~{n} m",
+
+  "near.approx": "Ubicación aproximada, unos 100 m",
+
+  "near.walkTo": "Ir hasta allí",
+
+  "near.error": "No se pudo actualizar: revisa la conexión",
+
+  "near.chat": "Mensajes",
+
+  "near.chatEmpty": "Aún no hay mensajes. Toca el círculo de un viajero en el mapa y escríbele.",
+
+  "near.chatHint": "Acordad dónde y cuándo veros. Los mensajes se guardan un día.",
+
+  "near.chatError": "No se envió: revisa la conexión",
+
+  "near.needGeo": "Permite la ubicación: sin ella nadie te ve y tú no ves a nadie",
+
+  "near.offline": "Ahora no está en el mapa; podrás escribir cuando vuelva",
+
+  "near.photoTip": "Añade foto y nombre en tu perfil: así te reconocerán más fácil",
+
+  "near.unblockAll": "Desbloquear a todos ({n})",
+
+  "near.write": "Escribir",
+
+  "near.block": "Bloquear",
+
+  "near.blockSure": "¿Seguro? Toca otra vez",
   "map.locateError": "No se pudo obtener la ubicación",
   "map.failedTitle": "Mapa no disponible por ahora",
   "map.failedText": "Revisa la conexión y vuelve a abrir la pestaña.",

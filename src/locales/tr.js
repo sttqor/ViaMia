@@ -25,6 +25,56 @@ export default {
   "map.search": "Haritada yer bul…",
   "map.ideas": "Görülmeye değer",
   "map.locate": "Konumum",
+
+  "near.button": "Yakındaki gezginler",
+
+  "near.title": "Yakındaki gezginler",
+
+  "near.sub": "Diğer gezginlere görünün",
+
+  "near.onNow": "Kapatana kadar görünürsünüz",
+
+  "near.explain": "Diğer gezginler, siz kapatana kadar fotoğrafınızı ve yaklaşık 100 m doğrulukla konumunuzu görür. Siz de açanları görürsünüz.",
+
+  "near.seeing": "Haritada açan gezginler var. Bir daireye dokunun.",
+
+  "near.nobody": "Yakında henüz kimse yok. Haritadasınız — başkaları açınca sizi görecek.",
+
+  "near.on": "Beni göster",
+
+  "near.off": "Beni gizle",
+
+  "near.anon": "Gezgin",
+
+  "near.away": "~{n} m uzakta",
+
+  "near.approx": "Konum yaklaşık, 100 m civarı",
+
+  "near.walkTo": "Yanına git",
+
+  "near.error": "Güncellenemedi — bağlantıyı kontrol edin",
+
+  "near.chat": "Mesajlar",
+
+  "near.chatEmpty": "Henüz mesaj yok. Haritada bir gezginin dairesine dokunup ona yazın.",
+
+  "near.chatHint": "Nerede ve ne zaman buluşacağınızı ayarlayın. Mesajlar bir gün saklanır.",
+
+  "near.chatError": "Gönderilmedi — bağlantınızı kontrol edin",
+
+  "near.needGeo": "Konum iznini verin — o olmadan kimse sizi görmez, siz de kimseyi görmezsiniz",
+
+  "near.offline": "Şu an haritada değil — tekrar görününce yazabilirsiniz",
+
+  "near.photoTip": "Profilinize fotoğraf ve ad ekleyin — buluşmada tanınmanız kolaylaşır",
+
+  "near.unblockAll": "Herkesin engelini kaldır ({n})",
+
+  "near.write": "Yaz",
+
+  "near.block": "Engelle",
+
+  "near.blockSure": "Emin misiniz? Tekrar dokunun",
   "map.locateError": "Konumunuz alınamadı",
   "map.failedTitle": "Harita geçici olarak kullanılamıyor",
   "map.failedText": "Bağlantınızı kontrol edip sekmeyi yeniden açın.",

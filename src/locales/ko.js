@@ -25,6 +25,56 @@ export default {
   "map.search": "지도에서 장소 찾기…",
   "map.ideas": "볼거리",
   "map.locate": "내 위치",
+
+  "near.button": "근처 여행자",
+
+  "near.title": "근처 여행자",
+
+  "near.sub": "다른 여행자에게 내 위치 보이기",
+
+  "near.onNow": "끌 때까지 표시됩니다",
+
+  "near.explain": "끌 때까지 다른 여행자가 내 사진과 약 100m 정확도의 위치를 봅니다. 나도 켠 사람들을 볼 수 있습니다.",
+
+  "near.seeing": "켠 여행자들이 지도에 있습니다. 원을 누르세요.",
+
+  "near.nobody": "아직 근처에 아무도 없습니다. 지도에 표시 중이며, 다른 사람이 켜면 보입니다.",
+
+  "near.on": "나 보이기",
+
+  "near.off": "나 숨기기",
+
+  "near.anon": "여행자",
+
+  "near.away": "약 {n}m",
+
+  "near.approx": "위치는 대략적입니다(약 100m)",
+
+  "near.walkTo": "그쪽으로 걷기",
+
+  "near.error": "업데이트하지 못했습니다. 연결을 확인하세요",
+
+  "near.chat": "메시지",
+
+  "near.chatEmpty": "아직 메시지가 없습니다. 지도에서 여행자의 원을 눌러 메시지를 보내세요.",
+
+  "near.chatHint": "어디서 언제 만날지 정하세요. 메시지는 하루 동안 보관됩니다.",
+
+  "near.chatError": "전송되지 않았습니다. 연결을 확인하세요",
+
+  "near.needGeo": "위치 권한을 허용하세요. 없으면 아무도 나를 볼 수 없고 나도 아무도 볼 수 없습니다",
+
+  "near.offline": "지금 지도에 없습니다. 다시 나타나면 보낼 수 있습니다",
+
+  "near.photoTip": "프로필에 사진과 이름을 추가하면 만날 때 알아보기 쉽습니다",
+
+  "near.unblockAll": "모두 차단 해제 ({n})",
+
+  "near.write": "메시지 보내기",
+
+  "near.block": "차단",
+
+  "near.blockSure": "정말요? 한 번 더 누르세요",
   "map.locateError": "위치를 가져오지 못했어요",
   "map.failedTitle": "지도를 일시적으로 사용할 수 없어요",
   "map.failedText": "연결 상태를 확인하고 탭을 다시 열어 주세요.",

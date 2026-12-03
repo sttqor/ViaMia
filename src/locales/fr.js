@@ -22,6 +22,56 @@ export default {
   "map.search": "Trouver un lieu sur la carte…",
   "map.ideas": "À voir",
   "map.locate": "Ma position",
+
+  "near.button": "Voyageurs à proximité",
+
+  "near.title": "Voyageurs à proximité",
+
+  "near.sub": "Se montrer aux autres voyageurs",
+
+  "near.onNow": "Visible jusqu’à ce que vous désactiviez",
+
+  "near.explain": "Les autres voyageurs verront votre photo et votre position à environ 100 m près jusqu’à ce que vous désactiviez. Vous verrez ceux qui l’ont activé aussi.",
+
+  "near.seeing": "Les voyageurs qui l’ont activé sont sur la carte. Touchez un cercle.",
+
+  "near.nobody": "Personne à proximité pour l’instant. Vous êtes sur la carte — on vous verra dès que d’autres l’activeront.",
+
+  "near.on": "Me montrer",
+
+  "near.off": "Me masquer",
+
+  "near.anon": "Voyageur",
+
+  "near.away": "à ~{n} m",
+
+  "near.approx": "Position approximative, environ 100 m",
+
+  "near.walkTo": "Y aller",
+
+  "near.error": "Mise à jour impossible — vérifiez la connexion",
+
+  "near.chat": "Messages",
+
+  "near.chatEmpty": "Pas encore de messages. Touchez le cercle d’un voyageur sur la carte et écrivez-lui.",
+
+  "near.chatHint": "Convenez du lieu et de l’heure. Les messages sont gardés un jour.",
+
+  "near.chatError": "Non envoyé — vérifiez la connexion",
+
+  "near.needGeo": "Autorisez la localisation — sans elle personne ne vous voit et vous ne voyez personne",
+
+  "near.offline": "Pas sur la carte en ce moment — vous pourrez écrire à son retour",
+
+  "near.photoTip": "Ajoutez une photo et un nom dans votre profil — on vous reconnaîtra plus facilement",
+
+  "near.unblockAll": "Tout débloquer ({n})",
+
+  "near.write": "Écrire",
+
+  "near.block": "Bloquer",
+
+  "near.blockSure": "Sûr ? Touchez encore",
   "map.locateError": "Impossible d’obtenir votre position",
   "map.failedTitle": "Carte temporairement indisponible",
   "map.failedText": "Vérifiez votre connexion et rouvrez l’onglet.",

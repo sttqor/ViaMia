@@ -263,3 +263,185 @@
 
 /* совет к месту (мечеть, базар) — тёплая строка над часами работы */
 .map-sheet-tip { color: var(--terracotta-dark); }
+
+/* «Туристы рядом» (NearbyLayer.jsx): кнопка над «моё место» и кружки с фото */
+.map-nearby-btn {
+  position: absolute;
+  right: 14px;
+  bottom: calc(var(--nav-h) + 84px);
+  z-index: 1250;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.map-nearby-btn.is-on {
+  background: var(--terracotta);
+  border-color: var(--terracotta);
+  color: var(--on-dark);
+}
+.map-nearby-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--solid);
+  color: var(--on-dark);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+}
+.nearby-pin {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 999px;
+  border: 3px solid var(--terracotta);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 16px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+.nearby-pin img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nearby-pin.is-static {
+  flex: none;
+  cursor: default;
+}
+.map-login {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+/* чат «туристов рядом» (NearbyChat.jsx): кнопка в стопке над «рядом» (под большим пальцем) и окно поверх карты */
+.map-chat-btn {
+  position: absolute;
+  right: 14px;
+  bottom: calc(var(--nav-h) + 138px);
+  z-index: 1250;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.near-chat {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: calc(max(14px, env(safe-area-inset-top)) + 106px);
+  bottom: calc(var(--nav-h) + 30px);
+  z-index: 1270;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+}
+.near-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.near-chat-head .nearby-pin {
+  width: 36px;
+  height: 36px;
+  border-width: 2px;
+  font-size: 14px;
+}
+.near-chat-block {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+.near-chat-block.is-sure {
+  border-color: var(--terracotta);
+  color: var(--terracotta);
+}
+.near-chat-threads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  display: grid;
+  gap: 4px;
+}
+.near-chat-threads button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+.near-chat-threads button:active {
+  background: var(--sand-100);
+}
+.near-chat-threads .grow {
+  min-width: 0;
+  display: grid;
+}
+.near-chat-threads small {
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.near-chat-unread {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--terracotta);
+  color: var(--on-dark);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+.near-chat-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.near-chat-body .bk-chat-list {
+  flex: 1;
+  max-height: none;
+  overflow-y: auto;
+}
+
+.near-chat-unblock {
+  align-self: center;
+}
+.near-warn {
+  color: var(--terracotta);
+  font-weight: 700;
+}

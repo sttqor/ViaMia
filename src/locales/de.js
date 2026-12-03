@@ -22,6 +22,56 @@ export default {
   "map.search": "Ort auf der Karte finden…",
   "map.ideas": "Sehenswert",
   "map.locate": "Mein Standort",
+
+  "near.button": "Reisende in der Nähe",
+
+  "near.title": "Reisende in der Nähe",
+
+  "near.sub": "Für andere Reisende sichtbar sein",
+
+  "near.onNow": "Sichtbar, bis Sie es ausschalten",
+
+  "near.explain": "Andere Reisende sehen Ihr Foto und Ihren Standort auf etwa 100 m genau, bis Sie es ausschalten. Sie sehen alle, die es auch eingeschaltet haben.",
+
+  "near.seeing": "Reisende, die es eingeschaltet haben, sind auf der Karte. Tippen Sie auf einen Kreis.",
+
+  "near.nobody": "Noch niemand in der Nähe. Sie sind auf der Karte — andere sehen Sie, sobald sie es einschalten.",
+
+  "near.on": "Mich zeigen",
+
+  "near.off": "Mich verbergen",
+
+  "near.anon": "Reisende(r)",
+
+  "near.away": "~{n} m entfernt",
+
+  "near.approx": "Standort ungefähr, etwa 100 m",
+
+  "near.walkTo": "Hingehen",
+
+  "near.error": "Aktualisierung fehlgeschlagen — Verbindung prüfen",
+
+  "near.chat": "Nachrichten",
+
+  "near.chatEmpty": "Noch keine Nachrichten. Tippen Sie auf der Karte auf den Kreis eines Reisenden und schreiben Sie ihm.",
+
+  "near.chatHint": "Verabreden Sie Ort und Zeit. Nachrichten werden einen Tag gespeichert.",
+
+  "near.chatError": "Nicht gesendet — Verbindung prüfen",
+
+  "near.needGeo": "Standortzugriff erlauben — sonst sieht Sie niemand und Sie sehen niemanden",
+
+  "near.offline": "Gerade nicht auf der Karte — Sie können schreiben, wenn die Person zurück ist",
+
+  "near.photoTip": "Fügen Sie im Profil ein Foto und Ihren Namen hinzu — so erkennt man Sie leichter",
+
+  "near.unblockAll": "Alle entsperren ({n})",
+
+  "near.write": "Schreiben",
+
+  "near.block": "Blockieren",
+
+  "near.blockSure": "Sicher? Noch einmal tippen",
   "map.locateError": "Standort nicht ermittelbar",
   "map.failedTitle": "Karte vorübergehend nicht verfügbar",
   "map.failedText": "Prüfen Sie Ihre Verbindung und öffnen Sie den Tab erneut.",

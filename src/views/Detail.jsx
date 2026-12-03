@@ -42,14 +42,19 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
   const exp = loc(raw);
   const self = !!raw.selfGuided;
   const photos = raw.images?.length ? raw.images : [exp.image].filter(Boolean);
+  // профиль и тур — в одном окне прокрутки: без этого профиль открывается с середины списка
+  const toggleAgency = (on) => {
+    setShowAgency(on);
+    window.scrollTo(0, 0);
+  };
   if (askLogin && authOn && !user) return <LoginScreen onBack={() => setAskLogin(false)} />;
   if (showAgency)
     return (
       <AgencyProfile
         tour={raw}
-        onBack={() => setShowAgency(false)}
+        onBack={() => toggleAgency(false)}
         onOpenTour={(x) => {
-          setShowAgency(false);
+          toggleAgency(false);
           if (x.id !== raw.id) onOpenTour?.(x);
         }}
       />
@@ -120,7 +125,7 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
           )}
         </div>
         {!self && exp.agencyName && (
-          <motion.button variants={RISE} className="card organizer mb-16" onClick={() => setShowAgency(true)} aria-label={t("org.open", { name: exp.agencyName })}>
+          <motion.button variants={RISE} className="card organizer mb-16" onClick={() => toggleAgency(true)} aria-label={t("org.open", { name: exp.agencyName })}>
             <div className="row gap-12">
               {raw.agencyLogo ? (
                 <img className="agency-logo" src={raw.agencyLogo} alt="" />

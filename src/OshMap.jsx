@@ -28,6 +28,7 @@ import { fallbackOf } from "./i18n";
 import { distKm, fetchRoute, getPosition } from "./routing";
 import { primeSpeech } from "./navigation";
 import { Navigator } from "./Navigator";
+import { NearbyLayer } from "./NearbyLayer.jsx";
 import { Loader } from "./Status";
 import { useSettings } from "./settings-context";
 import { TIPS } from "./tips-data.js";
@@ -853,6 +854,17 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
       <button className="icon-btn map-locate-btn" onClick={locateMe} aria-label={t("map.locate")} disabled={locating}>
         <Navigation size={18} color={locating ? "var(--muted-2)" : "var(--terracotta)"} />
       </button>
+
+      <NearbyLayer
+        mapRef={mapRef}
+        ready={ready}
+        me={me}
+        onLocate={locateMe}
+        locateError={locateError}
+        otherSheet={Boolean(picked || route)}
+        onClaim={() => setPicked(null)}
+        onRoute={(p) => startRoute([{ lng: p.lng, lat: p.lat, label: p.name || t("near.anon") }], t("near.walkTo"))}
+      />
 
       <AnimatePresence>
         {route && (

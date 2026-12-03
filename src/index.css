@@ -430,7 +430,7 @@ img {
 .map-locate-toast {
   position: absolute;
   left: 14px;
-  right: 14px;
+  right: 70px; /* справа — стопка круглых кнопок карты, не перекрываем */
   bottom: calc(var(--nav-h) + 84px);
   z-index: 1250;
   background: rgba(20, 15, 12, 0.86);

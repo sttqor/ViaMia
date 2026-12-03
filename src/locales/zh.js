@@ -22,6 +22,56 @@ export default {
   "map.search": "在地图上查找地点…",
   "map.ideas": "值得一看",
   "map.locate": "我的位置",
+
+  "near.button": "附近的游客",
+
+  "near.title": "附近的游客",
+
+  "near.sub": "让其他游客看到你",
+
+  "near.onNow": "在你关闭之前一直可见",
+
+  "near.explain": "在你关闭之前，其他游客会看到你的照片和大约 100 米精度的位置。你也会看到同样开启的人。",
+
+  "near.seeing": "地图上是同样开启的游客。点按圆圈。",
+
+  "near.nobody": "附近暂时没有人。你已在地图上——其他人开启后就能看到你。",
+
+  "near.on": "显示我",
+
+  "near.off": "隐藏我",
+
+  "near.anon": "游客",
+
+  "near.away": "距你约 {n} 米",
+
+  "near.approx": "位置为大致位置，约 100 米",
+
+  "near.walkTo": "走过去",
+
+  "near.error": "无法更新——请检查网络",
+
+  "near.chat": "消息",
+
+  "near.chatEmpty": "还没有消息。点按地图上游客的圆圈给他写信。",
+
+  "near.chatHint": "约好见面的地点和时间。消息保留一天。",
+
+  "near.chatError": "未发送——请检查网络",
+
+  "near.needGeo": "请允许定位——否则没人能看到你，你也看不到别人",
+
+  "near.offline": "现在不在地图上——对方回来后可以再写",
+
+  "near.photoTip": "在个人资料中添加照片和名字——见面时更容易认出你",
+
+  "near.unblockAll": "全部解除屏蔽（{n}）",
+
+  "near.write": "写消息",
+
+  "near.block": "屏蔽",
+
+  "near.blockSure": "确定吗？再点一次",
   "map.locateError": "无法获取您的位置",
   "map.failedTitle": "地图暂时无法使用",
   "map.failedText": "请检查网络后重新打开此页面。",

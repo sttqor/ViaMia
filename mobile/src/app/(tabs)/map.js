@@ -17,6 +17,9 @@ import { TIPS } from "../../../../src/tips-data";
 import { distanceM, twoGisPlace, walkMinutes } from "../../../../src/twogis";
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
+import { useAuth } from "../../../../src/auth-context";
+import { useNearby } from "../../../../src/useNearby";
+import { useNearbyChat } from "../../../../src/useNearbyChat";
 import { safeHttp } from "../../../../src/components/shared";
 import { Button, IconButton } from "../../../lib/ui";
 import { Loader } from "../../../lib/Status";
@@ -27,6 +30,7 @@ import { MapPins } from "../../../lib/map/pins";
 import { getPosition, watchPosition } from "../../../lib/map/position";
 import { useAboveTabBar } from "../../../lib/map/layout";
 import { Navigator } from "../../../lib/map/Navigator";
+import { NearbyButton, NearbyChatButton, NearbyMarkers, NearbySheet } from "../../../lib/map/Nearby";
 
 const SPRING = spring(320);
 const PLACE_TIP = { mosque: "mosque-shoes", market: "bazaar-haggle" }; // у места — один совет к случаю
@@ -95,6 +99,18 @@ export default function MapScreen() {
     routeRef.current = route;
   });
   useEffect(() => () => stopWatch.current?.(), []);
+  // «туристы рядом» (src/useNearby.js): включил — виден, пока не выключишь
+  const { user } = useAuth();
+  const near = useNearby(user?.id, me);
+  const nearChat = useNearbyChat(user?.id, near.on);
+  const [nearAskState, setNearAsk] = useState(false);
+  const [nearWant, setNearWant] = useState(false); // ушёл на вход из «рядом» — вернулся вошедшим: сразу карточка
+  const [nearGeoErr, setNearGeoErr] = useState(false);
+  const [nearChecking, setNearChecking] = useState(false);
+  const nearAsk = nearAskState || (nearWant && !!user);
+  const [nearPick, setNearPick] = useState(null);
+  const nearPerson = nearPick && near.people.find((p) => p.user_id === nearPick.user_id);
+  const locateRef = useRef(null);
   useEffect(() => {
     if (!locateError) return;
     const id = setTimeout(() => setLocateError(false), 3000);
@@ -267,11 +283,25 @@ export default function MapScreen() {
       () => {
         stopWatch.current = null;
         setLocating(false);
+        // «рядом» включено, а геолокацию запретили — не делаем вид, что человека видно
+        if (near.on) {
+          near.stop();
+          setNearGeoErr(true);
+          setNearAsk(true);
+        }
         setLocateError(true);
       },
       { timeInterval: 5000 },
     );
   }
+
+  useEffect(() => {
+    locateRef.current = locateMe;
+  });
+  // включено с прошлого раза — сразу геолокация, иначе себя не отправить и других не увидеть
+  useEffect(() => {
+    if (near.on && !me) locateRef.current?.();
+  }, [near.on, me]);
 
   function onPlacePress(e) {
     e.stopPropagation?.();
@@ -374,6 +404,7 @@ export default function MapScreen() {
             <Layer id="route-stops" type="circle" paint={{ "circle-radius": 11, "circle-color": c.indigo, "circle-stroke-color": c.onDark, "circle-stroke-width": 2.5 }} />
             <Layer id="route-stops-num" type="symbol" layout={{ "text-field": ["get", "n"], "text-font": font, "text-size": 12, "text-allow-overlap": true }} paint={{ "text-color": c.onDark }} />
           </GeoJSONSource>
+          {near.on && <NearbyMarkers people={near.people} onPick={(p) => (setPicked(null), setNearAsk(false), setNearWant(false), setNearPick(p))} />}
         </Map>
       )}
 
@@ -446,8 +477,12 @@ export default function MapScreen() {
           </SafeAreaView>
 
           {/* под карточкой места или маршрута кнопку не видно (на сайте карточка лежит поверх) */}
-          {!picked && !route && (
-          <View style={{ position: "absolute", right: 14, bottom: above(16) }}>
+          {!picked && !route && !nearAsk && !nearPerson && (
+          <View style={{ position: "absolute", right: 14, bottom: above(16), gap: 10 }}>
+            {near.on && <NearbyChatButton unread={nearChat.unread} onPress={() => router.push("/near-chat")} />}
+            <View style={{ borderRadius: H.iconBtn / 2, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
+              <NearbyButton on={near.on} count={near.people.length} onPress={() => (user ? setNearAsk(true) : (setNearWant(true), router.push("/login")))} />
+            </View>
             <View style={{ borderRadius: H.iconBtn / 2, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
               <IconButton label={t("map.locate")} onPress={locateMe}>
                 <Navigation color={locating ? c.muted2 : c.accent} size={18} />
@@ -512,6 +547,45 @@ export default function MapScreen() {
                 </Pressable>
               )}
             </Animated.View>
+          ) : nearAsk || nearPerson ? (
+            <NearbySheet
+              ask={nearAsk}
+              person={nearPerson}
+              on={near.on}
+              count={near.people.length}
+              me={me}
+              style={sheet}
+              btn={sheetBtn}
+              entering={sheetIn}
+              exiting={sheetOut}
+              onClose={() => (setNearAsk(false), setNearWant(false), setNearPick(null))}
+              geoErr={nearGeoErr}
+              checking={nearChecking}
+              onStart={async () => {
+                // включаем только с геолокацией: без своей точки тебя не видно и ты никого не видишь
+                setNearChecking(true);
+                const pos = await getPosition();
+                setNearChecking(false);
+                if (!pos) return setNearGeoErr(true);
+                setNearGeoErr(false);
+                setMe(pos);
+                near.start();
+                setNearAsk(false);
+                setNearWant(false);
+                locateMe();
+              }}
+              onStop={() => (near.stop(), setNearAsk(false), setNearWant(false), setNearPick(null))}
+              onWrite={() => {
+                const p = nearPerson;
+                setNearPick(null);
+                router.push({ pathname: "/near-chat", params: { to: p.user_id, name: p.name || "", avatar: p.avatar_url || "" } });
+              }}
+              onRoute={() => {
+                const p = nearPerson;
+                setNearPick(null);
+                startRoute([{ lng: p.lng, lat: p.lat, label: p.name || t("near.anon") }], t("near.walkTo"));
+              }}
+            />
           ) : picked && pickedCat ? (
             <Animated.View key={picked.id} entering={sheetIn} exiting={sheetOut} style={sheet}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -552,6 +626,11 @@ export default function MapScreen() {
             </Animated.View>
           ) : null}
 
+          {near.on && near.error && !locateError && (
+            <Animated.Text entering={sheetIn} exiting={sheetOut} style={{ position: "absolute", left: 14, right: 14, bottom: above(70), paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden", backgroundColor: c.toast, color: c.onDark, fontFamily: FONT.bold, fontSize: 13, textAlign: "center" }}>
+              {t("near.error")}
+            </Animated.Text>
+          )}
           {locateError && (
             <Animated.Text entering={sheetIn} exiting={sheetOut} style={{ position: "absolute", left: 14, right: 14, bottom: above(70), paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden", backgroundColor: c.toast, color: c.onDark, fontFamily: FONT.bold, fontSize: 13, textAlign: "center" }}>
               {t("map.locateError")}
