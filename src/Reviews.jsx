@@ -1,18 +1,32 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { ChevronLeft, Star } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
+import { RATE_YURT } from "./ornaments";
 import { useSettings } from "./settings-context";
 import { useAuth } from "./auth-context";
 import { useContent } from "./content-context";
 import { avgRating, deleteReview, fetchMyReviews, fetchReviews, saveReview } from "./reviews-api";
 import { SCREEN_IN, TAP } from "./components/shared";
 
-export function Stars({ value, onPick, size = 14 }) {
+// одна «звезда» — маленькая юрта: золотая с терракотовой дверью и поясом, пустая — контур
+export function Yurt({ on, size }) {
+  const main = on ? "var(--gold)" : "var(--muted-2)";
+  const accent = on ? "var(--terracotta)" : main;
+  return (
+    <svg width={size} height={size} viewBox={RATE_YURT.viewBox} aria-hidden="true">
+      <path d={RATE_YURT.body} fill={on ? main : "none"} stroke={main} strokeWidth="5" strokeLinejoin="round" />
+      <path d={RATE_YURT.band} fill="none" stroke={accent} strokeWidth="4" strokeLinecap="round" />
+      <path d={RATE_YURT.door} fill={on ? accent : "none"} stroke={accent} strokeWidth="4" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function Stars({ value, onPick, size = 16 }) {
   const { t } = useSettings();
   return (
     <span className="rev-stars" role={onPick ? "radiogroup" : undefined} aria-label={onPick ? t("rev.rate") : `${value}/5`}>
       {[1, 2, 3, 4, 5].map((n) => {
-        const icon = <Star size={size} fill={n <= value ? "var(--gold)" : "none"} color={n <= value ? "var(--gold)" : "var(--muted-2)"} />;
+        const icon = <Yurt on={n <= value} size={size} />;
         return onPick ? (
           <button key={n} type="button" role="radio" aria-checked={n === value} aria-label={`${n}/5`} onClick={() => onPick(n)}>{icon}</button>
         ) : (
@@ -30,7 +44,7 @@ export function ReviewItem({ r, title, onOpen }) {
     <Tag className="rev-item" onClick={onOpen}>
       <div className="row gap-8">
         <b className="grow">{title || r.author_name || t("rev.anon")}</b>
-        <Stars value={r.rating} size={12} />
+        <Stars value={r.rating} size={15} />
       </div>
       <p className="rev-body">{r.body}</p>
       <span className="muted t-xs">{fmtDate(String(r.created_at).slice(0, 10))}</span>
@@ -94,7 +108,7 @@ export function TourReviews({ tourId, authorName, onLogin }) {
       )}
       {form ? (
         <div className="rev-form">
-          <Stars value={form.rating} onPick={(rating) => setForm((f) => ({ ...f, rating }))} size={26} />
+          <Stars value={form.rating} onPick={(rating) => setForm((f) => ({ ...f, rating }))} size={32} />
           <textarea
             className="rev-input"
             rows={4}

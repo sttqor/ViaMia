@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
-import { Star } from "lucide-react-native";
+import Svg, { Path } from "react-native-svg";
+import { RATE_YURT } from "../../src/ornaments";
 import { useSettings } from "../../src/settings-context";
 import { useAuth } from "../../src/auth-context";
 import { avgRating, deleteReview, fetchReviews, saveReview } from "../../src/reviews-api";
@@ -9,12 +10,25 @@ import { FONT, RADIUS, useColors } from "./theme";
 import { Button } from "./ui";
 
 // отзывы о туре — как TourReviews в src/Reviews.jsx (данные — общий src/reviews-api.js)
-export function Stars({ value, onPick, size = 14 }) {
+// одна «звезда» — маленькая юрта (Yurt в src/Reviews.jsx)
+export function Yurt({ on, size }) {
   const c = useColors();
+  const main = on ? c.gold : c.muted2;
+  const accent = on ? c.accent : main;
+  return (
+    <Svg width={size} height={size} viewBox={RATE_YURT.viewBox}>
+      <Path d={RATE_YURT.body} fill={on ? main : "none"} stroke={main} strokeWidth={5} strokeLinejoin="round" />
+      <Path d={RATE_YURT.band} fill="none" stroke={accent} strokeWidth={4} strokeLinecap="round" />
+      <Path d={RATE_YURT.door} fill={on ? accent : "none"} stroke={accent} strokeWidth={4} strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function Stars({ value, onPick, size = 16 }) {
   return (
     <View style={{ flexDirection: "row", gap: onPick ? 4 : 2 }}>
       {[1, 2, 3, 4, 5].map((n) => {
-        const icon = <Star size={size} color={n <= value ? c.gold : c.muted2} fill={n <= value ? c.gold : "transparent"} />;
+        const icon = <Yurt on={n <= value} size={size} />;
         return onPick ? (
           <Pressable key={n} onPress={() => onPick(n)} hitSlop={6} accessibilityRole="radio" accessibilityState={{ checked: n === value }} accessibilityLabel={`${n}/5`} style={{ padding: 4 }}>
             {icon}
@@ -34,7 +48,7 @@ export function ReviewItem({ r, title, onPress }) {
     <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ padding: 14, gap: 6, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Text numberOfLines={1} style={{ flex: 1, fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{title || r.author_name || t("rev.anon")}</Text>
-        <Stars value={r.rating} size={12} />
+        <Stars value={r.rating} size={15} />
       </View>
       <Text style={{ fontFamily: FONT.ui, fontSize: 14, lineHeight: 20, color: c.inkSoft }}>{r.body}</Text>
       <Text style={{ fontFamily: FONT.ui, fontSize: 11, color: c.muted }}>{fmtDate(String(r.created_at).slice(0, 10))}</Text>
@@ -100,7 +114,7 @@ export function TourReviews({ tourId, authorName }) {
       )}
       {form ? (
         <View style={box}>
-          <Stars value={form.rating} onPick={(rating) => setForm((f) => ({ ...f, rating }))} size={26} />
+          <Stars value={form.rating} onPick={(rating) => setForm((f) => ({ ...f, rating }))} size={32} />
           <TextInput
             value={form.body}
             onChangeText={(body) => setForm((f) => ({ ...f, body }))}
