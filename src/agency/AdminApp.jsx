@@ -149,7 +149,9 @@ function AgenciesReview() {
     }
   }
 
-  const shown = (list || []).filter((a) => filter === "all" || a.status === filter);
+  // одобренное, но сменившее название или логотип — снова ждёт проверки
+  const recheck = (a) => a.status === "approved" && !a.verified;
+  const shown = (list || []).filter((a) => filter === "all" || a.status === filter || (filter === "pending" && recheck(a)));
   return (
     <>
       <Segmented
@@ -198,8 +200,9 @@ function AgenciesReview() {
             ))}
           </div>
           {a.reject_reason && <span className="ag-reason">{t("ag.reason")}: {a.reject_reason}</span>}
+          {recheck(a) && <span className="ag-reason">{t("adm.recheck")}</span>}
           <div className="row wrap gap-6">
-            {a.status !== "approved" && (
+            {(a.status !== "approved" || recheck(a)) && (
               <button className="pill on" onClick={() => act(a, "approved")}><BadgeCheck size={14} /> {t("adm.approve")}</button>
             )}
             {a.status !== "rejected" && (
@@ -227,11 +230,12 @@ function ToursReview() {
       if (!reason) return;
     }
     try {
-      await reviewTour(row.id, status, reason);
+      await reviewTour(row.id, status, reason, row.updated_at);
       load();
     } catch (err) {
       console.warn(err);
-      window.alert(t("ag.loadError"));
+      window.alert(t(err.stale ? "adm.stale" : "ag.loadError"));
+      if (err.stale) load();
     }
   }
 
@@ -271,6 +275,13 @@ function ToursReview() {
           </div>
           {r.description && <p className="body-text t-sm">{r.description}</p>}
           {r.highlights.length > 0 && <ul className="t-sm">{r.highlights.map((h) => <li key={h}>{h}</li>)}</ul>}
+          {r.itinerary?.length > 0 && (
+            <div className="t-sm">
+              <b>{t("ag.t.plan")}:</b>
+              <ul>{r.itinerary.map((p, i) => <li key={i}>{p.time ? `${p.time} — ${p.title}` : p.title}</li>)}</ul>
+            </div>
+          )}
+          <div className="t-sm"><b>{t("ag.t.freeCancel")}:</b> {t(r.free_cancel ? "adm.yes" : "adm.no")}</div>
           {r.includes.length > 0 && (
             <div className="detail-chips">{r.includes.map((h) => <span key={h} className="detail-chip">{h}</span>)}</div>
           )}

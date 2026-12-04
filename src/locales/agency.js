@@ -189,6 +189,10 @@ export const AGENCY_RU = {
   "adm.unpublish": "Снять с публикации",
   "adm.agencyNotApproved": "Агентство ещё не проверено",
   "adm.onMap": "Место на карте",
+  "adm.stale": "Агентство только что изменило тур. Посмотрите новую версию.",
+  "adm.recheck": "Сменили название или логотип — проверьте и одобрите снова. Метка «проверено» снята.",
+  "adm.yes": "да",
+  "adm.no": "нет",
   "adm.reasonPrompt": "Причина отказа (её увидит агентство):",
   // бронь: гиды, детали заявки, программа, чат
   "ag.tab.guides": "Гиды",
@@ -449,6 +453,10 @@ export const AGENCY_EN = {
   "adm.unpublish": "Unpublish",
   "adm.agencyNotApproved": "Agency isn't verified yet",
   "adm.onMap": "Place on map",
+  "adm.stale": "The agency has just changed this tour. Review the new version.",
+  "adm.recheck": "Name or logo changed: check and approve again. The verified badge is removed.",
+  "adm.yes": "yes",
+  "adm.no": "no",
   "adm.reasonPrompt": "Reason for rejection (the agency will see it):",
   // booking: guides, request details, schedule, chat
   "ag.tab.guides": "Guides",

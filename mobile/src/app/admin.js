@@ -98,21 +98,26 @@ function useList(fetcher) {
 // отказ / блок / снятие — с причиной: агентство увидит её в кабинете (в вебе — window.prompt)
 function useReview(review, okStatus) {
   const { t } = useSettings();
-  const [asking, setAsking] = useState(null); // { id, status }
+  const [asking, setAsking] = useState(null); // { id, row, status }
   const [reason, setReason] = useState("");
-  async function act(id, status, why, done) {
+  // row — строка, которую видит админ (у тура — с updated_at: агентство успело поправить → не трогаем)
+  async function act(row, status, why, done) {
     if (status !== okStatus && !why) {
-      setAsking({ id, status });
+      setAsking({ id: row.id, row, status });
       setReason("");
       return;
     }
     try {
-      await review(id, status, why);
+      await review(row.id, status, why, row.updated_at);
       setAsking(null);
       done();
     } catch (err) {
       console.warn(err);
-      Alert.alert(t("ag.loadError"));
+      Alert.alert(t(err.stale ? "adm.stale" : "ag.loadError"));
+      if (err.stale) {
+        setAsking(null);
+        done();
+      }
     }
   }
   return { asking, reason, setReason, act, cancel: () => setAsking(null) };
@@ -126,7 +131,7 @@ function ReasonBox({ r, label, done }) {
         <Input multiline rows={2} value={r.reason} onChangeText={r.setReason} maxLength={300} />
       </Field>
       <Row style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
-        <Chip on label={label} disabled={!r.reason.trim()} onPress={() => r.act(r.asking.id, r.asking.status, r.reason.trim(), done)} />
+        <Chip on label={label} disabled={!r.reason.trim()} onPress={() => r.act(r.asking.row, r.asking.status, r.reason.trim(), done)} />
         <Chip label={t("common.cancel")} onPress={r.cancel} />
       </Row>
     </Card>
@@ -146,7 +151,9 @@ function AgenciesReview() {
   const { list, error, load } = useList(fetchAgencies);
   const [filter, setFilter] = useState("pending");
   const r = useReview(reviewAgency, "approved");
-  const shown = (list || []).filter((a) => filter === "all" || a.status === filter);
+  // одобренное, но сменившее название или логотип — снова ждёт проверки
+  const recheck = (a) => a.status === "approved" && !a.verified;
+  const shown = (list || []).filter((a) => filter === "all" || a.status === filter || (filter === "pending" && recheck(a)));
 
   return (
     <>
@@ -181,13 +188,14 @@ function AgenciesReview() {
             </Pressable>
           ))}
           {a.reject_reason ? <Txt kind="reason">{`${t("ag.reason")}: ${a.reject_reason}`}</Txt> : null}
+          {recheck(a) ? <Txt kind="reason">{t("adm.recheck")}</Txt> : null}
           {r.asking?.id === a.id ? (
             <ReasonBox r={r} label={t(r.asking.status === "blocked" ? "adm.block" : "adm.reject")} done={load} />
           ) : (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {a.status !== "approved" && <Chip on Icon={BadgeCheck} label={t("adm.approve")} onPress={() => r.act(a.id, "approved", null, load)} />}
-              {a.status !== "rejected" && <Chip Icon={X} label={t("adm.reject")} onPress={() => r.act(a.id, "rejected", null, load)} />}
-              {a.status !== "blocked" && <Chip Icon={Ban} label={t("adm.block")} onPress={() => r.act(a.id, "blocked", null, load)} />}
+              {a.status !== "approved" || recheck(a) ? <Chip on Icon={BadgeCheck} label={t("adm.approve")} onPress={() => r.act(a, "approved", null, load)} /> : null}
+              {a.status !== "rejected" && <Chip Icon={X} label={t("adm.reject")} onPress={() => r.act(a, "rejected", null, load)} />}
+              {a.status !== "blocked" && <Chip Icon={Ban} label={t("adm.block")} onPress={() => r.act(a, "blocked", null, load)} />}
             </View>
           )}
         </Card>
@@ -237,6 +245,9 @@ function ToursReview() {
           {x.description ? <Txt>{x.description}</Txt> : null}
           {x.highlights.map((h) => <Txt key={h}>{`• ${h}`}</Txt>)}
           {x.includes.length > 0 ? <Txt kind="small">{`✓ ${x.includes.join(" · ")}`}</Txt> : null}
+          {x.itinerary?.length > 0 ? <Txt kind="bold">{t("ag.t.plan")}</Txt> : null}
+          {(x.itinerary || []).map((p, i) => <Txt key={i}>{p.time ? `${p.time} — ${p.title}` : p.title}</Txt>)}
+          <Txt><Txt kind="bold">{`${t("ag.t.freeCancel")}: `}</Txt>{t(x.free_cancel ? "adm.yes" : "adm.no")}</Txt>
           <Txt><Txt kind="bold">{`${t("detail.meeting")}: `}</Txt>{x.meeting}</Txt>
           {link(`https://www.openstreetmap.org/?mlat=${x.lat}&mlon=${x.lng}#map=17/${x.lat}/${x.lng}`, `${t("adm.onMap")} ↗`)}
           {x.source_url ? link(x.source_url, x.source_url) : null}
@@ -245,8 +256,8 @@ function ToursReview() {
             <ReasonBox r={r} label={x.status === "published" ? t("adm.unpublish") : t("adm.reject")} done={load} />
           ) : (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {x.status !== "published" && <Chip on Icon={BadgeCheck} label={t("adm.publish")} onPress={() => r.act(x.id, "published", null, load)} />}
-              {x.status !== "rejected" && <Chip Icon={X} label={x.status === "published" ? t("adm.unpublish") : t("adm.reject")} onPress={() => r.act(x.id, "rejected", null, load)} />}
+              {x.status !== "published" && <Chip on Icon={BadgeCheck} label={t("adm.publish")} onPress={() => r.act(x, "published", null, load)} />}
+              {x.status !== "rejected" && <Chip Icon={X} label={x.status === "published" ? t("adm.unpublish") : t("adm.reject")} onPress={() => r.act(x, "rejected", null, load)} />}
             </View>
           )}
         </Card>

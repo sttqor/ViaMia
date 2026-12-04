@@ -207,11 +207,15 @@ export async function fetchToursForReview() {
   );
 }
 
-export async function reviewTour(id, status, reason) {
-  check(
+// updatedAt — версия, которую видел админ: агентство успело поправить тур → ничего не меняем
+export async function reviewTour(id, status, reason, updatedAt) {
+  const rows = check(
     await supabase
       .from("tours")
       .update({ status, reject_reason: status === "published" ? null : reason || null })
       .eq("id", id)
+      .eq("updated_at", updatedAt)
+      .select("id")
   );
+  if (!rows?.length) throw Object.assign(new Error("tour changed"), { stale: true });
 }

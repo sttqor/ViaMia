@@ -1,5 +1,8 @@
 import { supabase } from "./supabase";
 
+// включено ли «рядом» — флаг на устройстве (useNearby), сбрасывается при выходе (AuthProvider)
+export const NEARBY_KEY = "osh-nearby-on";
+
 // «Туристы рядом» (таблица nearby_presence, playbooks/nearby/toolbox/01-nearby.sql). Общий для сайта и телефона.
 // База сама округляет место до ~100 м, берёт имя и фото из профиля и убирает метку через 15 мин без обновлений.
 // Других видно, только пока виден ты сам.

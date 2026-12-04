@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { NEARBY_POLL_MS, NEARBY_SEND_MS, fetchNearby, shareNearby, stopNearby } from "./nearby-api";
+import { NEARBY_KEY, NEARBY_POLL_MS, NEARBY_SEND_MS, fetchNearby, shareNearby, stopNearby } from "./nearby-api";
 
 // включено ли — на этом устройстве, до выключения (в телефоне localStorage — expo-sqlite)
-const KEY = "osh-nearby-on";
+const KEY = NEARBY_KEY;
 const readOn = () => {
   try {
     return localStorage.getItem(KEY) === "1";
@@ -30,6 +30,15 @@ export function useNearby(userId, pos) {
   useEffect(() => {
     posRef.current = pos;
   });
+  // вышли из аккаунта (в том числе сессия протухла) — выключаем: согласие было того, кто входил
+  const prevUser = useRef(userId);
+  useEffect(() => {
+    if (prevUser.current && !userId) {
+      writeOn(false);
+      setOn(false);
+    }
+    prevUser.current = userId;
+  }, [userId]);
   const active = on && !!userId;
   const hasPos = !!pos;
 

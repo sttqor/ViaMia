@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AuthContext } from "./auth-context";
 import { supabase } from "./supabase";
+import { NEARBY_KEY, stopNearby } from "./nearby-api";
 
 // Вход по почте или кыргызскому номеру одноразовым кодом (OTP); пароль — по желанию.
 // Аккаунта нет — Supabase создаёт его при первом верном коде (регистрация без форм),
@@ -86,6 +87,14 @@ export function AuthProvider({ children, oauth = webOAuth, beforeSignOut }) {
       await beforeSignOut?.();
     } catch {
       /* не мешаем выходу */
+    }
+    // «туристы рядом» — согласие этого человека: убираем метку, пока сессия ещё жива, и сбрасываем флаг,
+    // иначе следующий вошедший на этом устройстве светил бы место без согласия
+    try {
+      localStorage.removeItem(NEARBY_KEY);
+      await stopNearby();
+    } catch {
+      /* метка сама уйдёт через 15 мин */
     }
     try {
       await supabase.auth.signOut();

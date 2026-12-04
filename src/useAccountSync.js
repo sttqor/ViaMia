@@ -21,6 +21,8 @@ export function useAccountSync({ byId, saved, setSaved, routeIds, setRouteIds, s
   const pulledFor = useRef(null); // чьи данные начали тянуть
   const readyFor = useRef(null); // чьи данные уже слиты — только после этого можно писать
   const [pullTry, setPullTry] = useState(0); // не загрузилось (нет сети) — пробуем снова
+  // что лежит в аккаунте по нашим сведениям — от этого считаем свои добавления и удаления
+  const base = useRef({ saved: [], route: [] });
 
   // свежие значения для async-слияния (без них в замыкании остались бы старые)
   const latest = useRef(null);
@@ -73,6 +75,7 @@ export function useAccountSync({ byId, saved, setSaved, routeIds, setRouteIds, s
         setBookings((prev) => mergeBookings(prev, remote));
         applySynced(mergedSettings);
         clearTouched();
+        base.current = { saved: [...mergedSaved], route: mergedRoute };
         readyFor.current = uid; // слияние прошло — теперь можно писать в базу
 
         // гостевое сразу уезжает в облако, даже если на экране ничего не поменялось
@@ -101,12 +104,14 @@ export function useAccountSync({ byId, saved, setSaved, routeIds, setRouteIds, s
   useEffect(() => {
     const uid = user?.id;
     if (!uid) return;
-    return subscribeEvents(`sync-${uid}`, () => {
+    const refresh = () => {
       if (readyFor.current !== uid) return;
       fetchMyBookings(uid, byId)
         .then((remote) => setBookings((prev) => mergeBookings(prev, remote)))
         .catch(() => {});
-    });
+    };
+    refresh(); // пришёл свежий каталог — брони на новые туры теперь тоже найдутся
+    return subscribeEvents(`sync-${uid}`, refresh);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, byId]);
 
@@ -114,14 +119,26 @@ export function useAccountSync({ byId, saved, setSaved, routeIds, setRouteIds, s
   useEffect(() => {
     const uid = user?.id;
     if (!uid || readyFor.current !== uid) return;
-    const id = setTimeout(() => {
-      saveProfile(uid, {
-        saved: [...saved],
-        route: routeIds,
-        settings: cleanSettings(JSON.parse(settingsKey)),
-      }).catch((err) => console.warn("Не удалось сохранить данные в аккаунт", err));
+    let cancelled = false;
+    const id = setTimeout(async () => {
+      try {
+        // другое устройство могло успеть дописать — накладываем на свежий профиль только свои изменения
+        const profile = await fetchProfile(uid);
+        if (cancelled) return;
+        const next = applyDelta(base.current, { saved: [...saved], route: routeIds }, profile);
+        base.current = next;
+        await saveProfile(uid, { saved: next.saved, route: next.route, settings: cleanSettings(JSON.parse(settingsKey)) });
+        if (!sameList([...saved], next.saved)) setSaved(new Set(next.saved));
+        if (!sameList(routeIds, next.route)) setRouteIds(next.route);
+      } catch (err) {
+        console.warn("Не удалось сохранить данные в аккаунт", err);
+      }
     }, 800);
-    return () => clearTimeout(id);
+    return () => {
+      cancelled = true;
+      clearTimeout(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saved, routeIds, settingsKey, user]);
 
   // контакты из брони запоминаются в аккаунте — в следующий раз не вводить заново
@@ -142,6 +159,24 @@ export function useAccountSync({ byId, saved, setSaved, routeIds, setRouteIds, s
   return { account, rememberContact, updateAccount };
 }
 
+const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+// свои добавления и удаления (local против base) поверх того, что сейчас в аккаунте
+function applyDelta(base, local, profile) {
+  if (!profile) return local; // профиля ещё нет — записываем своё как есть
+  const server = { saved: profile?.saved || [], route: profile?.route || [] };
+  const pick = (key) => {
+    const added = local[key].filter((x) => !base[key].includes(x));
+    const removed = base[key].filter((x) => !local[key].includes(x));
+    // своё оставляем, если добавили здесь или оно ещё есть в аккаунте (удалили на другом устройстве — убираем);
+    // свой порядок главнее, чужое дописываем в конец
+    const kept = local[key].filter((x) => added.includes(x) || server[key].includes(x));
+    const fromServer = server[key].filter((x) => !removed.includes(x) && !kept.includes(x));
+    return [...kept, ...fromServer];
+  };
+  return { saved: pick("saved"), route: pick("route") };
+}
+
 // маршрут не трогали — берём свой из аккаунта, иначе — свой + чего не хватает из аккаунта
 function mergeRoute(serverRoute, localRoute, defaultRoute) {
   const local = localRoute || [];
@@ -155,6 +190,11 @@ function mergeRoute(serverRoute, localRoute, defaultRoute) {
 function mergeBookings(local, remote) {
   const byCode = new Map((local || []).map((b) => [b.code, b]));
   // с сервера приходит актуальный статус — он главнее сохранённого на устройстве
-  for (const r of remote) byCode.set(r.code, { ...byCode.get(r.code), ...r });
+  for (const r of remote) {
+    const prev = byCode.get(r.code);
+    const exp = r.exp || prev?.exp; // тура нет в каталоге — остаётся копия с устройства
+    if (!exp) continue; // ни там, ни там — показать нечего
+    byCode.set(r.code, { ...prev, ...r, exp });
+  }
   return [...byCode.values()].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
 }

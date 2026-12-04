@@ -115,8 +115,8 @@ export async function cancelBookingRequest(code) {
 // ── Аккаунт: свои брони и профиль ──────────────────────────────
 // В базе у заявки только id тура — сам тур берём из каталога.
 export function bookingFromRow(r, byId) {
-  const exp = byId(r.tour_id);
-  if (!exp) return null; // тур сняли с публикации — останется локальная копия брони
+  // тур сняли с публикации (или он на перепроверке) — exp: null, копию тура возьмёт mergeBookings с устройства
+  const exp = byId(r.tour_id) || null;
   return {
     id: r.id, // для чата и «поездки»
     code: r.code,
@@ -146,7 +146,7 @@ export async function fetchMyBookings(userId, byId) {
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return data.map((r) => bookingFromRow(r, byId)).filter(Boolean);
+  return data.map((r) => bookingFromRow(r, byId));
 }
 
 export async function fetchProfile(userId) {
