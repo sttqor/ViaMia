@@ -476,6 +476,25 @@
 
 .form-fields { margin: 12px 0 8px; }
 
+/* бронь маршрута (BookAll.jsx): карточка тура с галочкой и своей датой */
+.ba-card { padding: 10px 10px 0; transition: opacity 0.2s; }
+.ba-card.is-off { opacity: 0.6; padding-bottom: 10px; }
+.ba-head { margin: 0; padding: 0; background: none; border: 0; }
+.ba-info { flex: 1; min-width: 0; }
+.ba-check {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--on-dark);
+}
+.ba-check.on { background: var(--orange); border-color: var(--orange); }
+.ba-total { display: flex; flex-direction: column; align-items: flex-end; }
+
 .form-hint {
   margin-bottom: 12px;
   font-size: var(--fs-sm);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Building2, Check, CreditCard, FileText, ChevronLeft, ChevronRight, DollarSign, Globe, Heart, HelpCircle, LogOut, MessageSquare, Moon, Pencil, Search, ShieldCheck, Ticket, Trash2, User } from "lucide-react";
 import { useContent } from "../content-context";
-import { deleteMyAccount, fetchAccountRoles } from "../api";
+import { deleteMyAccount, fetchAccountRoles, paymentsOn } from "../api";
 import { CURRENCIES, LANGUAGES, currencySymbol, displayName } from "../i18n";
 import { useSettings } from "../settings-context";
 import { Toast } from "../Toast";
@@ -407,13 +407,16 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
           </span>
           <ChevronRight size={16} color="var(--muted-2)" />
         </button>
-        <button className="row-btn row-btn-divided" onClick={onOpenPayment}>
-          <span className="row">
-            <CreditCard size={16} color="var(--terracotta)" />
-            <span>{t("profile.payment")}</span>
-          </span>
-          <ChevronRight size={16} color="var(--muted-2)" />
-        </button>
+        {/* страница оплаты картой — только когда оплата подключена (данные ИП появятся вместе с ней) */}
+        {paymentsOn && (
+          <button className="row-btn row-btn-divided" onClick={onOpenPayment}>
+            <span className="row">
+              <CreditCard size={16} color="var(--terracotta)" />
+              <span>{t("profile.payment")}</span>
+            </span>
+            <ChevronRight size={16} color="var(--muted-2)" />
+          </button>
+        )}
       </motion.div>
 
       {/* для партнёров: кабинет агентства внизу профиля; модерация видна только админам (права всё равно проверяет база) */}

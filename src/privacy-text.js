@@ -63,7 +63,7 @@ export const PRIVACY = {
       {
         h: "Связь",
         p: [
-          "Оператор данных: [ФИО / ЮРЛИЦО, АДРЕС — ТРЕБУЕТ ПРОВЕРКИ ЮРИСТОМ].",
+          "Оператор данных: Рахматов Амир Русланович, Кыргызская Республика, г. Ош, проспект А. Масалиева, д. 118, кв. 129.",
           "Вопросы и запросы на удаление — на почту поддержки ниже. Если политика изменится, мы обновим дату вверху.",
         ],
       },
@@ -127,7 +127,7 @@ export const PRIVACY = {
       {
         h: "Contact",
         p: [
-          "Data controller: [NAME / LEGAL ENTITY, ADDRESS — REQUIRES LEGAL REVIEW].",
+          "Data controller: Amir Ruslanovich Rakhmatov, 118 A. Masaliev Ave., apt. 129, Osh, Kyrgyz Republic.",
           "Questions and deletion requests — email support below. If this policy changes, we'll update the date at the top.",
         ],
       },

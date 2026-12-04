@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronDown, ChevronUp, Clock, Compass, MapPin, MoreHorizontal, Route as RouteIcon, Trash2 } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
 import { planRoute } from "../../../../src/route-plan";
+import { bookableInRoute } from "../../../../src/guided-route";
 import { TABBAR_SPACE } from "../../../lib/TabBar";
 import { tabScroll } from "../../../lib/fly";
 import { useStore } from "../../../lib/store";
@@ -79,7 +80,8 @@ function PlaceMenu({ open, onToggle, canUp, canDown, onUp, onDown, onRemove }) {
 export default function RouteScreen() {
   const { t, loc, plural, fmtDuration, locale, travelMode, setTravelMode } = useSettings();
   const guided = travelMode === "guided";
-  const { routeItems: items, routeIds, setRouteIds } = useStore();
+  const { routeItems: items, routeIds, setRouteIds, bookings } = useStore();
+  const toBook = bookableInRoute(bookings, items).length; // 2 и больше — одна кнопка на все (book-all.js)
   const c = useColors();
   const insets = useSafeAreaInsets();
   const scroll = useRef(null);
@@ -233,6 +235,11 @@ export default function RouteScreen() {
                   title={t("route.navigate", { stops: plural("pl.stops", items.length) })}
                   onPress={() => router.navigate({ pathname: "/map", params: { nav: "1", ids: items.map((x) => x.id).join(",") } })}
                 />
+                {toBook > 1 && (
+                  <View style={{ marginTop: 12 }}>
+                    <Button secondary title={t("ba.open", { n: toBook })} onPress={() => router.push("/book-all")} />
+                  </View>
+                )}
               </Animated.View>
             </>
           )}

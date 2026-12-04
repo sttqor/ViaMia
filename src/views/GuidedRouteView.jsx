@@ -10,6 +10,7 @@ import { fetchTrip } from "../booking/booking-api";
 import { EASE_OUT, TAP } from "../components/shared";
 import { MiniMap } from "../components/ui.jsx";
 import { durationMinutes } from "../i18n";
+import { bookableInRoute } from "../guided-route";
 import "../booking/booking.css";
 
 const TZ = "Asia/Bishkek";
@@ -165,7 +166,7 @@ function NextTrip({ booking, onOpenTicket, onNavigate }) {
   );
 }
 
-export function GuidedRouteView({ bookings, routeItems, onOpenTicket, onOpenExp, onGoToTours, onNavigate }) {
+export function GuidedRouteView({ bookings, routeItems, onBookAll, onOpenTicket, onOpenExp, onGoToTours, onNavigate }) {
   const { t, loc, fmtDate } = useSettings();
   const today = dayKey(new Date());
   // предстоящие — ждут ответа или подтверждены и дата не прошла; ближайшая — первой
@@ -239,6 +240,11 @@ export function GuidedRouteView({ bookings, routeItems, onOpenTicket, onOpenExp,
               </motion.button>
             );
           })}
+          {onBookAll && (
+            <motion.button className="cta mt-12" whileTap={TAP} onClick={onBookAll}>
+              {t("ba.open", { n: bookableInRoute(bookings, routeItems).length })}
+            </motion.button>
+          )}
         </div>
       )}
     </>

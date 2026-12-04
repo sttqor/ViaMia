@@ -3,6 +3,7 @@ import { Compass, Map as MapIcon, Route as RouteIcon, Sparkles, User } from "luc
 import { EXPERIENCES } from "./data";
 import { useContent } from "./content-context";
 import { cancelBookingRequest, submitBookingRequest } from "./api";
+import { cancelLocal } from "./account-merge";
 import { useAccountSync } from "./useAccountSync";
 import { onPushOpen } from "./push";
 import { useSettings } from "./settings-context";
@@ -25,6 +26,8 @@ import { SavedView } from "./views/SavedView.jsx";
 import { ProfileView } from "./views/ProfileView.jsx";
 import { Detail } from "./views/Detail.jsx";
 import { Booking } from "./views/Booking.jsx";
+import { BookAll } from "./views/BookAll.jsx";
+import { bookableInRoute } from "./guided-route";
 import { TicketView } from "./views/TicketView.jsx";
 
 // Заставка при запуске: ролик с иконкой-дорогой — дорога идёт быстро, сборка логотипа в обычном темпе. Лежит поверх приложения,
@@ -161,6 +164,7 @@ function AppScreens() {
   const [navMin, setNavMin] = useMinimizeOnScroll();
   // экран поверх вкладок без своего тура: "saved" | "tips" | null
   const [page, setPage] = useState(null);
+  const [bookAllItems, setBookAllItems] = useState([]); // туры для экрана «бронь маршрута»
   // агентство и админ работают в своём кабинете, а не в туристическом приложении
   const roles = useRoles();
   const refreshRoles = roles.refresh;
@@ -279,9 +283,19 @@ function AppScreens() {
     else setTab("profile");
   }
 
+  // бронь маршрута (BookAll): каждая заявка добавляется сразу, по окончании — в профиль к броням
+  async function addBooking(entry) {
+    const { synced, id } = await submitBookingRequest(entry, lang);
+    setBookings((b) => [{ ...entry, synced, id }, ...b]);
+  }
+  function openBookAll() {
+    setBookAllItems(bookableInRoute(bookings, routeItems)); // снимок: отправленные не пропадут с экрана
+    setPage("bookAll");
+  }
+
   async function cancelBooking(entry) {
     if (entry.synced && !(await cancelBookingRequest(entry.code))) throw new Error("not cancellable"); // уже сгорела или отклонена
-    setBookings((b) => b.filter((x) => x.code !== entry.code));
+    setBookings((b) => cancelLocal(b, entry));
     setTicket(null);
   }
 
@@ -371,6 +385,21 @@ function AppScreens() {
   if (page === "reviews") return <MyReviewsScreen onBack={closeScreen} onOpenTour={setSelected} />;
   if (page === "payment") return <PrivacyScreen kind="payment" onBack={closeScreen} />;
   if (page === "login") return <LoginScreen onBack={closeScreen} />;
+  if (page === "bookAll") {
+    return (
+      <BookAll
+        items={bookAllItems}
+        defaults={account}
+        onBack={closeScreen}
+        onBooked={addBooking}
+        onDone={(contacts) => {
+          rememberContact(contacts);
+          setPage(null);
+          setTab("profile");
+        }}
+      />
+    );
+  }
   if (page === "agency" || page === "admin") {
     const Screen = page === "agency" ? AgencyScreen : AdminScreen;
     return (
@@ -404,6 +433,7 @@ function AppScreens() {
             setTab("map");
           }}
           bookings={bookings}
+          onBookAll={openBookAll}
           onOpenTicket={setTicket}
           onOpenExp={setSelected}
           onNavigateTo={(exp) => {

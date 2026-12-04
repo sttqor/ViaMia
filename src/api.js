@@ -74,8 +74,7 @@ export async function fetchContent() {
 
 export const isRemoteEnabled = () => Boolean(supabase);
 
-// Заявка на бронь. Сумму и агентство база берёт из тура сама (триггер booking_fill).
-// Ответ не читаем: у туриста нет права читать таблицу заявок.
+// Заявка на бронь (только из аккаунта). Сумму и агентство база берёт из тура сама (триггер booking_fill).
 export async function submitBookingRequest(entry, lang) {
   if (!supabase) return { synced: false };
   const row = {
@@ -87,22 +86,16 @@ export async function submitBookingRequest(entry, lang) {
     contact: entry.contact,
     lang,
   };
-  // вошедший турист читает свою заявку — берём id для чата и «поездки»; гостю читать нельзя
   const { data: sess } = await supabase.auth.getSession();
+  if (!sess?.session) throw new Error("not_signed_in");
+  const { data, error } = await supabase.from("booking_requests").insert(row).select("id").single();
   // 23505 — такой код уже есть: первая попытка дошла, а ответ потерялся (обрыв связи). Это не ошибка
-  const DUP = "23505";
-  if (sess?.session) {
-    const { data, error } = await supabase.from("booking_requests").insert(row).select("id").single();
-    if (error?.code === DUP) {
-      const { data: had } = await supabase.from("booking_requests").select("id").eq("code", row.code).eq("user_id", sess.session.user.id).maybeSingle();
-      if (had) return { synced: true, id: had.id };
-    }
-    if (error) throw error;
-    return { synced: true, id: data.id };
+  if (error?.code === "23505") {
+    const { data: had } = await supabase.from("booking_requests").select("id").eq("code", row.code).eq("user_id", sess.session.user.id).maybeSingle();
+    if (had) return { synced: true, id: had.id };
   }
-  const { error } = await supabase.from("booking_requests").insert(row);
-  if (error && error.code !== DUP) throw error;
-  return { synced: true };
+  if (error) throw error;
+  return { synced: true, id: data.id };
 }
 
 export async function cancelBookingRequest(code) {
@@ -115,8 +108,9 @@ export async function cancelBookingRequest(code) {
 // ── Аккаунт: свои брони и профиль ──────────────────────────────
 // В базе у заявки только id тура — сам тур берём из каталога.
 export function bookingFromRow(r, byId) {
-  // тур сняли с публикации (или он на перепроверке) — exp: null, копию тура возьмёт mergeBookings с устройства
-  const exp = byId(r.tour_id) || null;
+  // тура нет в каталоге (сняли с показа, перепроверка) — берём тот, что пришёл вместе с бронью
+  // (база отдаёт туристу тур его брони: tours_read, playbooks/full-review/toolbox/02-audit-fixes.sql)
+  const exp = byId(r.tour_id) || (r.tour ? tourFromRow(r.tour) : null);
   return {
     id: r.id, // для чата и «поездки»
     code: r.code,
@@ -142,7 +136,7 @@ export async function fetchMyBookings(userId, byId) {
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("booking_requests")
-    .select("*")
+    .select("*, tour:tours(*, agency:agencies(name, verified, logo_url))")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (error) throw error;

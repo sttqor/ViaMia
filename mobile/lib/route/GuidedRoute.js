@@ -7,7 +7,7 @@ import { Check, Clock, Compass, MapPin, MessageCircle, Navigation, Route as Rout
 import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
 import { fetchTrip } from "../../../src/booking/booking-api";
-import { dayKey, nowIndex, splitTrips, tourMinutes, TZ } from "../../../src/guided-route";
+import { bookableInRoute, dayKey, nowIndex, splitTrips, tourMinutes, TZ } from "../../../src/guided-route";
 import { useStore } from "../store";
 import { Button, PressScale } from "../ui";
 import { MiniMap } from "../map/MiniMap";
@@ -181,6 +181,7 @@ export function GuidedRoute() {
   const { bookings, routeItems } = useStore();
   const c = useColors();
   const { next, rest, wanted } = splitTrips(bookings, routeItems);
+  const toBook = bookableInRoute(bookings, routeItems).length;
   const goTours = () => router.navigate("/tours");
 
   if (!next && wanted.length === 0) {
@@ -226,6 +227,11 @@ export function GuidedRoute() {
               <Text style={{ fontFamily: FONT.heavy, fontSize: 12, color: c.accentDark }}>{t("detail.pickDate")}</Text>
             </Row>
           ))}
+          {toBook > 1 && (
+            <View style={{ marginTop: 4, marginBottom: 12 }}>
+              <Button title={t("ba.open", { n: toBook })} onPress={() => router.push("/book-all")} />
+            </View>
+          )}
         </View>
       )}
     </>

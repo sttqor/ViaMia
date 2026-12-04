@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { avatarPath, clearAvatars, fetchMyBookings, fetchProfile, saveProfile } from "./api";
+import { applyDelta, mergeBookings, mergeRoute, sameList } from "./account-merge";
 import { useAuth } from "./auth-context";
 import { subscribeEvents } from "./booking/booking-api";
 import { cleanSettings, mergeSettings, useSettings } from "./settings-context";
@@ -159,42 +160,3 @@ export function useAccountSync({ byId, saved, setSaved, routeIds, setRouteIds, s
   return { account, rememberContact, updateAccount };
 }
 
-const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-
-// свои добавления и удаления (local против base) поверх того, что сейчас в аккаунте
-function applyDelta(base, local, profile) {
-  if (!profile) return local; // профиля ещё нет — записываем своё как есть
-  const server = { saved: profile?.saved || [], route: profile?.route || [] };
-  const pick = (key) => {
-    const added = local[key].filter((x) => !base[key].includes(x));
-    const removed = base[key].filter((x) => !local[key].includes(x));
-    // своё оставляем, если добавили здесь или оно ещё есть в аккаунте (удалили на другом устройстве — убираем);
-    // свой порядок главнее, чужое дописываем в конец
-    const kept = local[key].filter((x) => added.includes(x) || server[key].includes(x));
-    const fromServer = server[key].filter((x) => !removed.includes(x) && !kept.includes(x));
-    return [...kept, ...fromServer];
-  };
-  return { saved: pick("saved"), route: pick("route") };
-}
-
-// маршрут не трогали — берём свой из аккаунта, иначе — свой + чего не хватает из аккаунта
-function mergeRoute(serverRoute, localRoute, defaultRoute) {
-  const local = localRoute || [];
-  const server = serverRoute || [];
-  if (server.length === 0) return local;
-  const untouched = local.length === defaultRoute.length && local.every((id, i) => id === defaultRoute[i]);
-  if (untouched) return server;
-  return [...local, ...server.filter((id) => !local.includes(id))];
-}
-
-function mergeBookings(local, remote) {
-  const byCode = new Map((local || []).map((b) => [b.code, b]));
-  // с сервера приходит актуальный статус — он главнее сохранённого на устройстве
-  for (const r of remote) {
-    const prev = byCode.get(r.code);
-    const exp = r.exp || prev?.exp; // тура нет в каталоге — остаётся копия с устройства
-    if (!exp) continue; // ни там, ни там — показать нечего
-    byCode.set(r.code, { ...prev, ...r, exp });
-  }
-  return [...byCode.values()].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
-}

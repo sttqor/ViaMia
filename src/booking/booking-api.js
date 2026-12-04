@@ -9,15 +9,17 @@ function check({ data, error }) {
 }
 
 // ── чат ────────────────────────────────────────────────────────
+// последние 500 (сначала новые, потом переворачиваем — иначе в длинном чате обрезались бы свежие)
 export async function fetchMessages(bookingId) {
-  return check(
+  const rows = check(
     await supabase
       .from("booking_messages")
       .select("id, body, from_agency, created_at")
       .eq("booking_id", bookingId)
-      .order("created_at", { ascending: true })
+      .order("created_at", { ascending: false })
       .limit(500)
   );
+  return rows.reverse();
 }
 
 // кто пишет (турист или агентство) — решает база по аккаунту

@@ -32,3 +32,6 @@ export function splitTrips(bookings, routeItems) {
   const booked = new Set(upcoming.map((b) => b.exp?.id));
   return { next: upcoming[0], rest: upcoming.slice(1), wanted: routeItems.filter((e) => !e.selfGuided && !booked.has(e.id)) };
 }
+
+// туры маршрута, которые можно забронировать в приложении разом (у тура есть агентство; туры с сайтов — только на сайте)
+export const bookableInRoute = (bookings, routeItems) => splitTrips(bookings, routeItems).wanted.filter((e) => e.agencyId);

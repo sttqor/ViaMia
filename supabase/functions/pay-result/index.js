@@ -30,11 +30,17 @@ Deno.serve(async (req) => {
   const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
   const { data: b } = await admin
     .from("booking_requests")
-    .select("id, user_id, agency_id, date, total_usd, paid_at, tour:tours(title)")
+    .select("id, user_id, agency_id, date, status, total_usd, paid_at, tour:tours(title)")
     .eq("id", params.pg_order_id)
     .maybeSingle();
   if (!b) return reply("rejected", "unknown order");
   if (b.paid_at) return reply("ok", "already paid"); // повтор от Freedom Pay
+  // пока турист был на странице оплаты, бронь отменили или она сгорела: если Freedom Pay разрешает
+  // отказ (pg_can_reject=1) — отказываем, деньги не спишутся; иначе пишем оплату и громко логируем для ручного возврата
+  if (b.status !== "confirmed") {
+    if (params.pg_can_reject === "1") return reply("rejected", "booking not active");
+    console.error("Freedom Pay: paid for inactive booking, refund by hand", b.id, b.status);
+  }
 
   // сумма должна совпасть с той, что мы выставили (курс мог смениться — допускаем 1%)
   const expected = Number(chargeAmount(b.total_usd, params.pg_currency, env("USD_TO_KGS")));

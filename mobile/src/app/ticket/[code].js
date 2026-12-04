@@ -7,6 +7,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Calendar, Check, Clock, CreditCard, MapPin, Ticket, User, X } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
 import { cancelBookingRequest, paymentsOn, startPayment } from "../../../../src/api";
+import { cancelLocal } from "../../../../src/account-merge";
 import { useStore } from "../../../lib/store";
 import { BackButton, Button, PressScale } from "../../../lib/ui";
 import { OrnBand, Reveal, FormError } from "../../../lib/booking/parts";
@@ -89,7 +90,7 @@ export default function TicketScreen() {
     setCancelError(false);
     try {
       if (booking.synced && !(await cancelBookingRequest(booking.code))) throw new Error("not cancellable"); // уже сгорела или отклонена
-      setBookings((b) => b.filter((x) => x.code !== booking.code)); // как cancelBooking в src/App.jsx
+      setBookings((b) => cancelLocal(b, booking)); // как cancelBooking в src/App.jsx
       router.back();
     } catch (err) {
       console.warn("Отмена не прошла", err);

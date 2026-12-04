@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, ChevronUp, Clock, Compass, MapPin, MoreHorizontal, Route as RouteIcon, Trash2 } from "lucide-react";
 import { planRoute } from "../route-plan";
+import { bookableInRoute } from "../guided-route";
 import { useSettings } from "../settings-context";
 import { SPRING, EASE_OUT, TAP } from "../components/shared";
 import { ModeSwitch, Reveal, Ticker } from "../components/ui.jsx";
@@ -67,10 +68,12 @@ function PlaceMenu({ open, onToggle, onClose, canUp, canDown, onUp, onDown, onRe
 }
 
 // onNavigate(stops) — открыть маршрут дня на карте приложения (не во внешних картах)
-export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, onOpenTicket, onOpenExp, onNavigateTo }) {
+export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, onBookAll, onOpenTicket, onOpenExp, onNavigateTo }) {
   const { t, plural, loc, fmtDuration, locale, travelMode } = useSettings();
   const [expandedId, setExpandedId] = useState(null);
   const [menuId, setMenuId] = useState(null);
+  // туры маршрута без брони, которые можно забронировать здесь: 2 и больше — одна кнопка на все
+  const toBook = bookableInRoute(bookings, items).length;
 
   const { legs, totalKm, totalMin, times } = useMemo(() => planRoute(items), [items]);
 
@@ -103,6 +106,7 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
         <GuidedRouteView
           bookings={bookings}
           routeItems={items}
+          onBookAll={toBook > 1 ? onBookAll : null}
           onOpenTicket={onOpenTicket}
           onOpenExp={onOpenExp}
           onGoToTours={onGoToTours}
@@ -250,6 +254,11 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
             >
               {t("route.navigate", { stops: plural("pl.stops", items.length) })}
             </motion.button>
+            {toBook > 1 && (
+              <motion.button layout="position" className="cta ghost mt-12" whileTap={TAP} onClick={onBookAll}>
+                {t("ba.open", { n: toBook })}
+              </motion.button>
+            )}
           </>
         )}
       </div>

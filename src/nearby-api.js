@@ -39,9 +39,9 @@ const MSG = "id, from_id, to_id, from_name, from_avatar, to_name, to_avatar, bod
 
 export async function fetchNearbyMessages() {
   if (!supabase) return [];
-  const { data, error } = await supabase.from("nearby_messages").select(MSG).order("created_at").limit(500);
+  const { data, error } = await supabase.from("nearby_messages").select(MSG).order("created_at", { ascending: false }).limit(500);
   if (error) throw error;
-  return data;
+  return data.reverse(); // последние 500 по порядку
 }
 
 export async function sendNearbyMessage(toId, body) {

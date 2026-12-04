@@ -1,19 +1,19 @@
 // Условия использования — для App Store / Google Play и экрана в профиле.
 // Адрес для магазинов: https://osh-explorer2.vercel.app/terms
-// Места с пометкой [ТРЕБУЕТ ПРОВЕРКИ ЮРИСТОМ] — заглушки: заполнить и проверить до выпуска.
-export const TERMS_UPDATED = "2026-12-01";
+// Оператор — физлицо (юрлица нет). Появится ИП или оплата картой — обновить оператора и раздел «Оплата».
+export const TERMS_UPDATED = "2026-12-04";
 
 export const TERMS = {
   ru: {
     title: "Условия использования и публичная оферта",
     intro:
-      "ViaMia — бесплатный путеводитель по Ошу и витрина туров местных агентств. Этот документ — публичная оферта: пользуясь приложением или оплачивая тур, вы принимаете эти условия (ст. 398 Гражданского кодекса КР) [ТРЕБУЕТ ПРОВЕРКИ ЮРИСТОМ]. Оплата и возврат денег описаны в разделе «Оплата, возврат и контакты» (osh-explorer2.vercel.app/payment).",
+      "ViaMia — бесплатный путеводитель по Ошу и витрина туров местных агентств. Этот документ — публичная оферта: пользуясь приложением или оплачивая тур, вы принимаете эти условия (ст. 398 Гражданского кодекса КР).",
     sections: [
       {
         h: "Кто мы и что делаем",
         p: [
           "Мы показываем места, советы и туры, помогаем собрать маршрут и отправить заявку агентству. Сами туры мы не проводим и не являемся стороной договора на тур.",
-          "Оператор сервиса: [ФИО / ЮРЛИЦО, АДРЕС — ТРЕБУЕТ ПРОВЕРКИ ЮРИСТОМ].",
+          "Оператор сервиса: Рахматов Амир Русланович, Кыргызская Республика, г. Ош, проспект А. Масалиева, д. 118, кв. 129.",
         ],
       },
       {
@@ -28,8 +28,7 @@ export const TERMS = {
       {
         h: "Оплата",
         p: [
-          "Сейчас тур оплачивается на месте — гиду или агентству.",
-          "Если для тура включена оплата картой, она проходит на странице платёжного сервиса Freedom Pay; данные карты мы не видим и не храним. Порядок получения денег агентством: [ТРЕБУЕТ ПРОВЕРКИ ЮРИСТОМ].",
+          "Тур оплачивается на месте — гиду или агентству. Через приложение деньги не принимаются.",
         ],
       },
       {
@@ -37,7 +36,7 @@ export const TERMS = {
         p: [
           "Вы можете отменить заявку в билете, пока она ждёт ответа или подтверждена. Если у агентства свои правила отмены (например, для групповых туров), оно сообщает о них до подтверждения.",
           "Агентство может отклонить или отменить бронь — вы увидите причину в билете и получите уведомление.",
-          "Возврат денег за оплаченный картой тур — по правилам агентства: [ТРЕБУЕТ ПРОВЕРКИ ЮРИСТОМ].",
+          "Если вы заплатили агентству заранее, возврат — по правилам агентства, указанным в описании тура или сообщённым до подтверждения.",
         ],
       },
       {
@@ -67,7 +66,7 @@ export const TERMS = {
         h: "Ответственность",
         p: [
           "Приложение предоставляется «как есть». Мы стараемся, чтобы всё работало, но не отвечаем за действия агентств и перебои сторонних сервисов (карты, погода, платежи). Если что-то пошло не так с туром — напишите нам, поможем разобраться.",
-          "Применимое право и порядок споров: [ТРЕБУЕТ ПРОВЕРКИ ЮРИСТОМ].",
+          "К этим условиям применяется право Кыргызской Республики. Споры сначала решаем перепиской через поддержку, а если не договорились — в суде по месту нахождения оператора (г. Ош), если закон не даёт вам права обратиться в другой суд.",
         ],
       },
       {
@@ -82,13 +81,13 @@ export const TERMS = {
   en: {
     title: "Terms of use and public offer",
     intro:
-      "ViaMia is a free guide to Osh and a showcase of tours by local agencies. This document is a public offer: by using the app or paying for a tour you accept these terms (Art. 398 of the Civil Code of the Kyrgyz Republic) [PENDING LEGAL REVIEW]. Payment and refunds are described in “Payment, refunds and contacts” (osh-explorer2.vercel.app/payment).",
+      "ViaMia is a free guide to Osh and a showcase of tours by local agencies. This document is a public offer: by using the app or paying for a tour you accept these terms (Art. 398 of the Civil Code of the Kyrgyz Republic).",
     sections: [
       {
         h: "Who we are and what we do",
         p: [
           "We show places, tips and tours, help you plan a route and send a request to an agency. We don't run tours ourselves and are not a party to the tour contract.",
-          "Service operator: [NAME / LEGAL ENTITY, ADDRESS — REQUIRES LEGAL REVIEW].",
+          "Service operator: Amir Ruslanovich Rakhmatov, 118 A. Masaliev Ave., apt. 129, Osh, Kyrgyz Republic.",
         ],
       },
       {
@@ -103,8 +102,7 @@ export const TERMS = {
       {
         h: "Payment",
         p: [
-          "For now tours are paid on site — to the guide or the agency.",
-          "If card payment is enabled for a tour, it happens on the Freedom Pay payment page; we never see or store your card details. How the agency receives the money: [REQUIRES LEGAL REVIEW].",
+          "Tours are paid on site — to the guide or the agency. The app does not take any money.",
         ],
       },
       {
@@ -112,7 +110,7 @@ export const TERMS = {
         p: [
           "You can cancel a request in your ticket while it is pending or confirmed. If the agency has its own cancellation rules (for example, for group tours), it tells you before confirming.",
           "The agency may decline or cancel a booking — you'll see the reason in your ticket and get a notification.",
-          "Refunds for tours paid by card follow the agency's rules: [REQUIRES LEGAL REVIEW].",
+          "If you paid the agency in advance, refunds follow the agency's rules stated in the tour description or before confirmation.",
         ],
       },
       {
@@ -142,7 +140,7 @@ export const TERMS = {
         h: "Liability",
         p: [
           "The app is provided “as is”. We do our best to keep it working but aren't responsible for agencies' actions or outages of third-party services (maps, weather, payments). If something goes wrong with a tour, write to us and we'll help sort it out.",
-          "Governing law and disputes: [REQUIRES LEGAL REVIEW].",
+          "These terms are governed by the law of the Kyrgyz Republic. We first try to settle disputes by writing to support; if that fails, in the court at the operator's location (Osh), unless the law lets you go to another court.",
         ],
       },
       {
