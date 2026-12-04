@@ -93,7 +93,10 @@
   min-height: 32px;
   padding: 0 12px;
   font-size: var(--fs-sm);
+  position: relative;
 }
+/* на вид 32px, а пальцу — 44px */
+.pill-sm::after { content: ""; position: absolute; inset: -6px 0; }
 
 .icon-btn-ghost {
   background: transparent;

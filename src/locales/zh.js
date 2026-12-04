@@ -134,6 +134,10 @@ export default {
   "nav.arrival": "预计 {time} 到达",
   "nav.noGps": "正在搜索 GPS…",
   "nav.stop": "停止",
+
+  "nav.bgTitle": "ViaMia 正在导航",
+
+  "nav.bgBody": "转弯时会语音提示。点按打开地图。",
   "pl.meters": { other: "{n}米" },
   "pl.kilometers": { other: "{n}公里" },
   "home.heroAlt": "苏莱曼山，奥什",
@@ -464,6 +468,7 @@ export default {
   "booking.contact": "电话或 @telegram",
   "booking.note": "导游会联系您确认，现场付款。",
   "booking.fillHint": "请填写姓名和联系方式后提交申请",
+  "booking.contactHint": "联系方式：电话号码或 Telegram @用户名",
   "booking.submit": "提交申请 · {total}",
   "booking.submitRequest": "提交申请",
   "booking.sending": "发送中…",

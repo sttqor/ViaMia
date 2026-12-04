@@ -7,6 +7,7 @@ import { Bell, X } from "lucide-react";
 import { useSettings } from "../settings-context";
 import { useAuth } from "../auth-context";
 import { fetchEvents, markEventsRead, subscribeEvents } from "./booking-api";
+import { useBackClose } from "../useBackClose.js";
 import "./booking.css";
 
 export function EventsBell({ onOpen }) {
@@ -14,6 +15,16 @@ export function EventsBell({ onOpen }) {
   const { user } = useAuth();
   const [events, setEvents] = useState([]);
   const [open, setOpen] = useState(false);
+  useBackClose(open, () => setOpen(false)); // системная «назад» закрывает лист
+
+  // страница под листом не крутится
+  useEffect(() => {
+    if (!open) return undefined;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!user) return;

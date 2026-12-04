@@ -9,7 +9,10 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "kg.viamia.app",
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "UIBackgroundModes": ["audio"]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -32,9 +35,13 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "ViaMia показывает, где вы на карте Оша, и ведёт по маршруту."
+          "locationWhenInUsePermission": "ViaMia показывает, где вы на карте Оша, и ведёт по маршруту — в том числе когда приложение свёрнуто.",
+          "locationAlwaysAndWhenInUsePermission": "ViaMia ведёт по маршруту, пока он открыт, даже если приложение свёрнуто.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
+      "expo-task-manager",
       [
         "expo-image-picker",
         {

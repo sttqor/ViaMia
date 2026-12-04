@@ -14,12 +14,19 @@ export default defineConfig({
       manifest: false, // свой public/manifest.webmanifest
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
-        globIgnores: ['**/splash*.mp4'],
+        // карту (≈1,7 МБ) не качаем при первом заходе — она кэшируется, когда её впервые открыли (ниже osh-code)
+        globIgnores: ['**/splash*.mp4', '**/OshMap-*', '**/maplibre-gl-worker-*'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
         // push-уведомления (public/push-sw.js)
         importScripts: ['push-sw.js'],
         runtimeCaching: [
+          {
+            // код карты, не попавший в precache: имена с хэшем, поэтому раз скачали — берём из кэша
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/(OshMap|maplibre-gl-worker)-/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'osh-code', expiration: { maxEntries: 10, maxAgeSeconds: 90 * 24 * 3600 } },
+          },
           {
             // фото туров: с сайтов агентств и из хранилища supabase
             urlPattern: ({ request }) => request.destination === 'image',

@@ -121,6 +121,17 @@ body,
   background: var(--indigo-dark);
   font-family: var(--sans);
   color: var(--ink);
+  /* тексты агентств: длинное слово без пробелов не должно растягивать страницу вбок */
+  overflow-wrap: anywhere;
+}
+
+/* iOS Safari приближает страницу при фокусе на поле с шрифтом меньше 16px */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
 }
 
 #root {
@@ -873,10 +884,12 @@ img {
   gap: 12px;
   background: var(--glass);
   backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid var(--line);
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
 }
+/* цена не рвётся на «1 525 / сом» — кнопка сжимается под неё */
+.sticky-buy .price { white-space: nowrap; }
+.sticky-buy .cta { flex: 1; min-width: 0; width: auto; }
 
 /* бронирование */
 .booking-summary {
@@ -1219,6 +1232,13 @@ img {
   display: inline-flex;
   align-items: center;
   transition: color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+/* чип 36 по макету, а палец ловим на 42: зона нажатия шире видимой */
+.chip::after {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
 }
 
 .chip.is-on {

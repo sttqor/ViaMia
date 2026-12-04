@@ -12,4 +12,6 @@ try {
 } catch {
   /* язык по умолчанию — русский */
 }
+// фоновая задача GPS навигатора объявляется до первого рендера
+import "./lib/map/background";
 import "expo-router/entry";

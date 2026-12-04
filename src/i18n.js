@@ -1,27 +1,32 @@
 // Языки, валюты и форматирование.
 //
 // КАК ДОБАВИТЬ ЯЗЫК: положите словарь в src/locales/<код>.js (те же ключи, что в `en`)
-// и подключите его в DICT ниже — язык сам появится в профиле.
+// и добавьте его в LOADERS ниже — язык сам появится в профиле.
 // Недостающие ключи берутся из en (или ru для ky/kk/uz), потом из русского.
+// ru и en — в основном бандле, остальные грузятся, только когда язык выбран (loadLang).
 //
 // КАК ПЕРЕВЕСТИ КАРТОЧКУ (тур, факт, категорию) — см. data.js:
 // внутри карточки добавьте блок `en: { title: "...", ... }` (или `de: {...}`).
 // Нет блока на языке — показывается en, для ky/kk/uz — русский.
 import { AGENCY_EN, AGENCY_RU } from "./locales/agency.js";
-import de from "./locales/de.js";
-import es from "./locales/es.js";
-import fr from "./locales/fr.js";
-import ja from "./locales/ja.js";
-import kk from "./locales/kk.js";
-import ko from "./locales/ko.js";
-import ky from "./locales/ky.js";
-import tr from "./locales/tr.js";
-import uz from "./locales/uz.js";
-import zh from "./locales/zh.js";
+
+// явные import() — их понимают и Vite (отдельный файл на язык), и Metro в телефоне
+const LOADERS = {
+  ky: () => import("./locales/ky.js"),
+  kk: () => import("./locales/kk.js"),
+  uz: () => import("./locales/uz.js"),
+  tr: () => import("./locales/tr.js"),
+  de: () => import("./locales/de.js"),
+  fr: () => import("./locales/fr.js"),
+  es: () => import("./locales/es.js"),
+  zh: () => import("./locales/zh.js"),
+  ja: () => import("./locales/ja.js"),
+  ko: () => import("./locales/ko.js"),
+};
 
 export const BASE_LANG = "ru";
 
-// Все языки, которые можно включить. В профиле видны только те, у кого есть словарь в DICT.
+// Все языки, которые можно включить. В профиле видны только те, у кого есть словарь (DICT или LOADERS).
 const LANG_META = [
   { code: "ru", native: "Русский", locale: "ru-RU" },
   { code: "en", native: "English", locale: "en-US" },
@@ -186,6 +191,8 @@ export const DICT = {
     "nav.arrival": "прибытие {time}",
     "nav.noGps": "Ищем GPS…",
     "nav.stop": "Стоп",
+    "nav.bgTitle": "ViaMia ведёт по маршруту",
+    "nav.bgBody": "Голос подскажет повороты. Нажмите, чтобы открыть карту.",
     "pl.meters": { one: "{n} метр", few: "{n} метра", many: "{n} метров", other: "{n} метра" },
     "pl.kilometers": { one: "{n} километр", few: "{n} километра", many: "{n} километров", other: "{n} километра" },
 
@@ -590,6 +597,7 @@ export const DICT = {
     "booking.contact": "Телефон или @telegram",
     "booking.note": "Гид свяжется с вами для подтверждения. Оплата на месте.",
     "booking.fillHint": "Заполните имя и контакт, чтобы отправить заявку",
+    "booking.contactHint": "Контакт: номер телефона или @ник в Telegram",
     "booking.submit": "Отправить заявку · {total}",
     "booking.submitRequest": "Отправить заявку",
     "booking.sending": "Отправляем…",
@@ -735,6 +743,8 @@ export const DICT = {
     "nav.arrival": "arrive {time}",
     "nav.noGps": "Looking for GPS…",
     "nav.stop": "Stop",
+    "nav.bgTitle": "ViaMia is guiding you",
+    "nav.bgBody": "Voice will announce turns. Tap to open the map.",
     "pl.meters": { one: "{n} meter", other: "{n} meters" },
     "pl.kilometers": { one: "{n} kilometer", other: "{n} kilometers" },
 
@@ -1139,6 +1149,7 @@ export const DICT = {
     "booking.contact": "Phone or @telegram",
     "booking.note": "The guide will contact you to confirm. Pay on site.",
     "booking.fillHint": "Enter your name and contact to send the request",
+    "booking.contactHint": "Contact: a phone number or your Telegram @username",
     "booking.submit": "Send request · {total}",
     "booking.submitRequest": "Send request",
     "booking.sending": "Sending…",
@@ -1158,19 +1169,20 @@ export const DICT = {
     "pl.stops": { one: "{n} stop", other: "{n} stops" },
     "pl.reviews": { one: "{n} review", other: "{n} reviews" },
   },
-  ky,
-  kk,
-  uz,
-  tr,
-  de,
-  fr,
-  es,
-  zh,
-  ja,
-  ko,
 };
 
-export const LANGUAGES = LANG_META.filter((l) => DICT[l.code]);
+// язык есть в приложении (словарь загружен или его можно загрузить)
+export const hasLang = (code) => Boolean(DICT[code] || LOADERS[code]);
+
+// загрузить словарь языка; уже есть или такого нет — сразу
+export function loadLang(code) {
+  if (DICT[code] || !LOADERS[code]) return Promise.resolve();
+  return LOADERS[code]().then((m) => {
+    DICT[code] = m.default;
+  });
+}
+
+export const LANGUAGES = LANG_META.filter((l) => hasLang(l.code));
 
 const metaOf = (lang) => LANG_META.find((l) => l.code === lang) || LANG_META[0];
 export const localeOf = (lang) => metaOf(lang).locale;

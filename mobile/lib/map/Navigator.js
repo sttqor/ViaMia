@@ -1,6 +1,7 @@
 // Пошаговое ведение по маршруту поверх карты — как src/Navigator.jsx (сайт): плашка манёвра,
 // камера за человеком с наклоном и поворотом, голос (expo-speech), перестроение при сходе,
 // «вы прибыли» на каждой остановке, экран не гаснет (expo-keep-awake). demo — стрелка едет сама.
+// Свернули приложение или погас экран — GPS и голос продолжают (lib/map/background.js).
 // Геометрия и манёвры — общие: src/navigation.js, src/routing.js.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -14,7 +15,7 @@ import { fetchRoute } from "../../../src/routing";
 import { useSettings } from "../../../src/settings-context";
 import { spring } from "../motion";
 import { FONT, H, RADIUS, useColors } from "../theme";
-import { watchPosition } from "./position";
+import { watchNavPosition } from "./background";
 import { useAboveTabBar } from "./layout";
 
 const SPRING = spring(320);
@@ -91,7 +92,8 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
   function speak(text) {
     if (live.current.muted || !text) return;
     Speech.stop();
-    Speech.speak(text, { language: voice.current?.language || live.current.locale, voice: voice.current?.identifier });
+    // свой аудиосеанс синтезатора — iOS говорит и в фоне (UIBackgroundModes audio), музыку приглушает
+    Speech.speak(text, { language: voice.current?.language || live.current.locale, voice: voice.current?.identifier, useApplicationAudioSession: false });
   }
 
   const instruction = (step, tt) => {
@@ -213,7 +215,9 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
       }, 1000);
       return () => clearInterval(id);
     }
-    return watchPosition((p, h, sp) => fixRef.current(p, h, sp));
+    // ведём и в фоне: свернули приложение или погас экран — GPS и голос продолжают
+    const { t: tt, mode: m } = live.current;
+    return watchNavPosition((p, h, sp) => fixRef.current(p, h, sp), null, { mode: m, text: { title: tt("nav.bgTitle"), body: tt("nav.bgBody") } });
   }, [demo]);
 
   // выход: голос замолкает, карта ровно, стрелка снова точка

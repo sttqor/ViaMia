@@ -31,6 +31,7 @@ import { Navigator } from "./Navigator";
 import { NearbyLayer } from "./NearbyLayer.jsx";
 import { Loader } from "./Status";
 import { useSettings } from "./settings-context";
+import { useBackClose } from "./useBackClose.js";
 import { TIPS } from "./tips-data.js";
 
 // у места на карте — один совет к случаю (мечеть, базар)
@@ -187,7 +188,8 @@ function useMapLibre(ref, options, onStyle) {
         if (cancelled || !ref.current) return;
         let map = mapRef.current;
         if (!map) {
-          map = new maplibregl.Map({ container: ref.current, style, attributionControl: false, ...options });
+          const { memo, ...mapOptions } = options;
+          map = new maplibregl.Map({ container: ref.current, style, attributionControl: false, ...mapOptions, ...memo });
           map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
           mapRef.current = map;
         } else {
@@ -212,12 +214,16 @@ function useMapLibre(ref, options, onStyle) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme, lang]);
 
+  // memo — где была камера: вернулись с экрана тура — карта там же, а не снова в центре
+  const memo = options.memo;
   useEffect(
     () => () => {
-      mapRef.current?.remove();
+      const map = mapRef.current;
+      if (map && memo) Object.assign(memo, { center: map.getCenter().toArray(), zoom: map.getZoom() });
+      map?.remove();
       mapRef.current = null;
     },
-    [],
+    [memo],
   );
 
   return { mapRef, failed, ready };
@@ -315,7 +321,7 @@ export function PickMap({ lat, lng, onPick }) {
 
 // ── большая карта: туры + важные места ──────────────────────────
 
-const EXPLORE_OPTS = { center: [CITY.lng, CITY.lat], zoom: 14, maxZoom: 19, minZoom: 10 };
+const EXPLORE_OPTS = { center: [CITY.lng, CITY.lat], zoom: 14, maxZoom: 19, minZoom: 10, memo: {} };
 
 // линия маршрута и номера остановок для источников карты
 function routeLine(r) {
@@ -343,6 +349,8 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("all");
   const [picked, setPicked] = useState(null);
+  // системная «назад» закрывает карточку места, а не уводит с карты
+  const closePicked = useBackClose(Boolean(picked), () => setPicked(null));
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState(false);
   const [me, setMe] = useState(null); // [lng, lat] — для расстояний
@@ -360,6 +368,12 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
   useEffect(() => {
     routeRef.current = route;
     navModeRef.current = navMode;
+  });
+  // системная «назад»: из навигатора — к обзору маршрута, из обзора — закрыть маршрут (а не уйти с карты)
+  useBackClose(Boolean(route), () => {
+    if (!navModeRef.current) return endRoute();
+    stopNav();
+    return true;
   });
   const onOpenRef = useRef(onOpen);
   const itemsRef = useRef(items);
@@ -520,7 +534,12 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
     // обработчики вешаем один раз на карту (слои с этими id появляются после каждой смены стиля)
     if (!map.__oshHandlers) {
       map.__oshHandlers = true;
-      map.on("click", () => setSearchOpen(false));
+      // тап по пустой карте закрывает поиск и карточку места (тап по метке её тут же откроет снова)
+      map.on("click", (ev) => {
+        setSearchOpen(false);
+        const hit = map.queryRenderedFeatures(ev.point, { layers: ["tours", "places"].filter((l) => map.getLayer(l)) });
+        if (!hit.length) setPicked(null);
+      });
       map.on("dragstart", () => setSearchOpen(false));
       map.on("click", "tours", (ev) => {
         const id = ev.features?.[0]?.properties?.id;
@@ -954,7 +973,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
                   {me && ` · ${distLabel(picked.lat, picked.lng)}`}
                 </small>
               </span>
-              <button type="button" className="map-sheet-close" onClick={() => setPicked(null)} aria-label={t("map.poi.close")}>
+              <button type="button" className="map-sheet-close" onClick={closePicked} aria-label={t("map.poi.close")}>
                 <X size={18} />
               </button>
             </div>

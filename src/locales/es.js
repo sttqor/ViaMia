@@ -134,6 +134,10 @@ export default {
   "nav.arrival": "llegada {time}",
   "nav.noGps": "Buscando GPS…",
   "nav.stop": "Parar",
+
+  "nav.bgTitle": "ViaMia te está guiando",
+
+  "nav.bgBody": "La voz anunciará los giros. Toca para abrir el mapa.",
   "pl.meters": { one: "{n} metro", many: "{n} metros", other: "{n} metros" },
   "pl.kilometers": { one: "{n} kilómetro", many: "{n} kilómetros", other: "{n} kilómetros" },
   "home.heroAlt": "Sulaimán-Too, Osh",
@@ -464,6 +468,7 @@ export default {
   "booking.contact": "Teléfono o @telegram",
   "booking.note": "El guía se pondrá en contacto contigo para confirmar. Pago en el lugar.",
   "booking.fillHint": "Indica tu nombre y un contacto para enviar la solicitud",
+  "booking.contactHint": "Contacto: número de teléfono o @usuario de Telegram",
   "booking.submit": "Enviar solicitud · {total}",
   "booking.submitRequest": "Enviar solicitud",
   "booking.sending": "Enviando…",

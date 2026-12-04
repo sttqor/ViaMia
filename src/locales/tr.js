@@ -137,6 +137,10 @@ export default {
   "nav.arrival": "varış {time}",
   "nav.noGps": "GPS aranıyor…",
   "nav.stop": "Dur",
+
+  "nav.bgTitle": "ViaMia yol gösteriyor",
+
+  "nav.bgBody": "Dönüşler sesli bildirilecek. Haritayı açmak için dokunun.",
   "pl.meters": { one: "{n} metre", other: "{n} metre" },
   "pl.kilometers": { one: "{n} kilometre", other: "{n} kilometre" },
 
@@ -475,6 +479,7 @@ export default {
   "booking.contact": "Telefon veya @telegram",
   "booking.note": "Rehber onaylamak için sizinle iletişime geçecek. Ödeme yerinde yapılır.",
   "booking.fillHint": "Talebi göndermek için adınızı ve iletişim bilginizi girin",
+  "booking.contactHint": "İletişim: telefon numarası veya Telegram @kullanıcı adı",
   "booking.submit": "Talep gönder · {total}",
   "booking.submitRequest": "Talep gönder",
   "booking.sending": "Gönderiliyor…",

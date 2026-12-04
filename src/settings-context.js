@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { CURRENCIES, DICT } from "./i18n";
+import { CURRENCIES, hasLang } from "./i18n";
 
 export const SettingsContext = createContext(null);
 
@@ -15,7 +15,7 @@ export const THEMES = ["light", "dark", "system"];
 // Настройки, которые едут в аккаунт (profiles.settings). Чужие/битые значения отбрасываются.
 export const SYNC_KEYS = ["lang", "currency", "theme", "notifs", "travelMode"];
 const VALID = {
-  lang: (v) => !!DICT[v],
+  lang: (v) => hasLang(v),
   currency: (v) => CURRENCIES.some((c) => c.code === v),
   theme: (v) => THEMES.includes(v),
   notifs: (v) => typeof v === "boolean",

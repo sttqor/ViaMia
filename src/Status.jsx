@@ -41,8 +41,14 @@ export class ErrorBoundary extends Component {
   static getDerivedStateFromError(error) {
     return { error };
   }
-  componentDidCatch(error) {
+  componentDidCatch(error, info) {
     console.error(error);
+    // React 19 не пускает пойманные ошибки дальше — без этого Sentry их не видит
+    if (import.meta.env?.VITE_SENTRY_DSN) {
+      import("@sentry/react")
+        .then((Sentry) => Sentry.captureException(error, { contexts: { react: { componentStack: info?.componentStack } } }))
+        .catch(() => {});
+    }
   }
   render() {
     if (!this.state.error) return this.props.children;

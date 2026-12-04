@@ -134,6 +134,10 @@ export default {
   "nav.arrival": "Ankunft {time}",
   "nav.noGps": "GPS wird gesucht…",
   "nav.stop": "Stopp",
+
+  "nav.bgTitle": "ViaMia führt Sie",
+
+  "nav.bgBody": "Die Stimme sagt Abbiegungen an. Tippen, um die Karte zu öffnen.",
   "pl.meters": { one: "{n} Meter", other: "{n} Meter" },
   "pl.kilometers": { one: "{n} Kilometer", other: "{n} Kilometer" },
   "home.heroAlt": "Sulaiman-Too, Osch",
@@ -476,6 +480,7 @@ export default {
   "booking.contact": "Telefon oder @Telegram",
   "booking.note": "Der Guide meldet sich zur Bestätigung. Bezahlung vor Ort.",
   "booking.fillHint": "Geben Sie Name und Kontakt ein, um die Anfrage zu senden",
+  "booking.contactHint": "Kontakt: Telefonnummer oder @Name in Telegram",
   "booking.submit": "Anfrage senden · {total}",
   "booking.submitRequest": "Anfrage senden",
   "booking.sending": "Wird gesendet…",

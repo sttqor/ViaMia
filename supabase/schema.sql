@@ -241,7 +241,9 @@ create policy facts_read on public.facts for select using (published);
 
 -- Заявки: создать может кто угодно (анонимный турист); читать и менять статус — только агентство тура
 drop policy if exists booking_insert on public.booking_requests;
-create policy booking_insert on public.booking_requests for insert to anon, authenticated
+-- только вошедшим: бронь в приложении идёт из аккаунта, гость мог бы слать заявки агентствам без лимита
+-- (booking_rate_limit считает по auth.uid()); так же стоит в рабочей базе
+create policy booking_insert on public.booking_requests for insert to authenticated
   with check (true);
 
 -- Турист видит свои заявки на любом устройстве, где вошёл в аккаунт

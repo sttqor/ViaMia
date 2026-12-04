@@ -134,6 +134,10 @@ export default {
   "nav.arrival": "arrivée {time}",
   "nav.noGps": "Recherche du GPS…",
   "nav.stop": "Arrêter",
+
+  "nav.bgTitle": "ViaMia vous guide",
+
+  "nav.bgBody": "La voix annonce les virages. Touchez pour ouvrir la carte.",
   "pl.meters": { one: "{n} mètre", many: "{n} mètres", other: "{n} mètres" },
   "pl.kilometers": { one: "{n} kilomètre", many: "{n} kilomètres", other: "{n} kilomètres" },
   "home.heroAlt": "Souleïman-Too, Och",
@@ -480,6 +484,7 @@ export default {
   "booking.contact": "Téléphone ou @telegram",
   "booking.note": "Le guide vous contactera pour confirmer. Paiement sur place.",
   "booking.fillHint": "Indiquez votre nom et un contact pour envoyer la demande",
+  "booking.contactHint": "Contact : numéro de téléphone ou @pseudo Telegram",
   "booking.submit": "Envoyer la demande · {total}",
   "booking.submitRequest": "Envoyer la demande",
   "booking.sending": "Envoi…",

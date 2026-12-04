@@ -10,10 +10,12 @@ import { ModeSwitch, ChipRow, ExperienceCard } from "../components/ui.jsx";
 
 // 3. ТУРЫ: два списка. «Сам» — бесплатные самостоятельные туры (в маршрут),
 // «с гидом» — туры агентств с бронью и сами агентства. Поиск и фильтры общие.
-function AgencyBlock({ onPick }) {
+function AgencyBlock({ onPick, q, found }) {
   const { t, plural } = useSettings();
   const { tours } = useContent();
-  const agencies = useMemo(() => agenciesOf(tours), [tours]);
+  const all = useMemo(() => agenciesOf(tours), [tours]);
+  // при поиске — только агентства по запросу или с найденными турами, иначе «ничего не нашли» выглядит странно
+  const agencies = q ? all.filter((a) => a.name.toLowerCase().includes(q) || found.some((x) => x.agencyName === a.name)) : all;
   if (agencies.length === 0) return null;
   return (
     <div className="agency-block">
@@ -135,6 +137,8 @@ export function ToursView({
 
       {travelMode === "guided" && (
         <AgencyBlock
+          q={q}
+          found={filtered}
           onPick={(name) => {
             setCategory("all");
             setQuery(name);

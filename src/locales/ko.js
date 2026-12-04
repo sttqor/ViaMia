@@ -137,6 +137,10 @@ export default {
   "nav.arrival": "{time} 도착",
   "nav.noGps": "GPS 찾는 중…",
   "nav.stop": "중지",
+
+  "nav.bgTitle": "ViaMia 길안내 중",
+
+  "nav.bgBody": "회전 지점을 음성으로 안내합니다. 탭하여 지도를 여세요.",
   "pl.meters": { other: "{n}미터" },
   "pl.kilometers": { other: "{n}킬로미터" },
 
@@ -475,6 +479,7 @@ export default {
   "booking.contact": "전화번호 또는 @telegram",
   "booking.note": "가이드가 확인차 연락드려요. 결제는 현장에서 해요.",
   "booking.fillHint": "요청을 보내려면 이름과 연락처를 입력해 주세요",
+  "booking.contactHint": "연락처: 전화번호 또는 텔레그램 @아이디",
   "booking.submit": "요청 보내기 · {total}",
   "booking.submitRequest": "요청 보내기",
   "booking.sending": "보내는 중…",

@@ -69,7 +69,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 // Поле входа «почта или телефон» → { id: { email } | { phone } } или { error: ключ перевода }.
 // mode: "any" — что ввели, "email" / "phone" — только этот способ (привязка в профиле)
 // shortcut: SMS-шлюза нет (в supabase заглушка twilio) — по телефону входят только тестовые номера
-// (для проверки apple/google, код 123456). Подключите шлюз — поставьте VITE_SMS_ENABLED=1.
+// (для проверки apple/google; код — в настройках Supabase). Подключите шлюз — поставьте VITE_SMS_ENABLED=1.
 const SMS_READY = import.meta.env?.VITE_SMS_ENABLED === "1"; // ?. — в телефоне (Expo) import.meta.env нет
 const TEST_PHONES = ["+996700000001", "+996555000002"];
 

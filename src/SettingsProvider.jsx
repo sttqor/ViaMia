@@ -4,6 +4,8 @@ import {
   BASE_LANG,
   CURRENCIES,
   DICT,
+  hasLang,
+  loadLang,
   formatDate,
   formatDuration,
   formatMoney,
@@ -39,7 +41,7 @@ function loadSettings() {
 function detectLang() {
   try {
     const code = (navigator.language || "").slice(0, 2).toLowerCase();
-    return DICT[code] ? code : BASE_LANG;
+    return hasLang(code) ? code : BASE_LANG;
   } catch {
     return BASE_LANG;
   }
@@ -47,7 +49,20 @@ function detectLang() {
 
 export function SettingsProvider({ children }) {
   const [initial] = useState(loadSettings);
-  const [lang, setLangRaw] = useState(() => (DICT[initial.lang] ? initial.lang : detectLang()));
+  const [lang, setLangRaw] = useState(() => (hasLang(initial.lang) ? initial.lang : detectLang()));
+  // словарь языка грузится отдельно (кроме ru/en): до загрузки ничего не рисуем, чтобы не мелькал другой язык;
+  // не загрузился (нет сети при первом запуске) — рисуем с запасным языком
+  const [, setLoaded] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(null);
+  useEffect(() => {
+    if (DICT[lang]) return;
+    loadLang(lang)
+      .then(() => setLoaded((n) => n + 1))
+      .catch(() => setLoadFailed(lang));
+  }, [lang]);
+  const ready = Boolean(DICT[lang]) || loadFailed === lang;
+  // сменить язык: сначала словарь, потом переключение — экраны не пропадают на время загрузки
+  const setLangLoaded = useCallback((v) => loadLang(v).catch(() => {}).then(() => setLangRaw(v)), []);
   const [currency, setCurrencyRaw] = useState(() =>
     CURRENCIES.some((c) => c.code === initial.currency) ? initial.currency : "USD"
   );
@@ -63,7 +78,7 @@ export function SettingsProvider({ children }) {
   const [touched, setTouched] = useState(() => new Set(Array.isArray(initial.touched) ? initial.touched : []));
 
   const touch = useCallback((key) => setTouched((s) => (s.has(key) ? s : new Set(s).add(key))), []);
-  const setLang = useCallback((v) => (setLangRaw(v), touch("lang")), [touch]);
+  const setLang = useCallback((v) => (setLangLoaded(v), touch("lang")), [touch, setLangLoaded]);
   const setCurrency = useCallback((v) => (setCurrencyRaw(v), touch("currency")), [touch]);
   const setNotifs = useCallback((v) => (setNotifsRaw(v), touch("notifs")), [touch]);
   const setTheme = useCallback((v) => (setThemeRaw(v), touch("theme")), [touch]);
@@ -72,12 +87,12 @@ export function SettingsProvider({ children }) {
   // значения из аккаунта: ставятся без отметки «менял сам»
   const applySynced = useCallback((obj) => {
     const s = cleanSettings(obj);
-    if ("lang" in s) setLangRaw(s.lang);
+    if ("lang" in s) setLangLoaded(s.lang);
     if ("currency" in s) setCurrencyRaw(s.currency);
     if ("notifs" in s) setNotifsRaw(s.notifs);
     if ("theme" in s) setThemeRaw(s.theme);
     if ("travelMode" in s) setTravelModeRaw(s.travelMode);
-  }, []);
+  }, [setLangLoaded]);
   const clearTouched = useCallback(() => setTouched(new Set()), []);
 
   // живые курсы валют (null, пока не пришли — тогда примерные)
@@ -171,5 +186,5 @@ export function SettingsProvider({ children }) {
     ]
   );
 
-  return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
+  return <SettingsContext.Provider value={value}>{ready ? children : null}</SettingsContext.Provider>;
 }

@@ -11,6 +11,7 @@ import {
 import { fallbackOf } from "./i18n";
 import { OSH, PHRASES, SOS, deg, toRussianSounds, useOshWeather, weatherKind } from "./home-data";
 import { useSettings } from "./settings-context";
+import { useBackClose } from "./useBackClose.js";
 import "./HomeBlocks.css";
 
 const SPRING = { type: "spring", bounce: 0, duration: 0.32 };
@@ -92,6 +93,7 @@ export function OshHeader() {
 export function SosCard() {
   const { t } = useSettings();
   const [open, setOpen] = useState(false);
+  useBackClose(open, () => setOpen(false)); // системная «назад» закрывает лист, а не сайт
 
   // Лист SOS: Esc закрывает, страница под ним не крутится
   useEffect(() => {

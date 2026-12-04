@@ -8,6 +8,7 @@ import { SPRING, SCREEN_IN, TAP } from "../components/shared";
 import { Reveal, Ticker } from "../components/ui.jsx";
 import { useAuth } from "../auth-context";
 import { LoginScreen } from "../Login.jsx";
+import { useBackClose } from "../useBackClose.js";
 
 export function Booking({ exp: raw, defaults, onBack, onConfirm }) {
   const { t, loc, money, plural, fmtDuration, lang } = useSettings();
@@ -31,6 +32,8 @@ export function Booking({ exp: raw, defaults, onBack, onConfirm }) {
   const { enabled: authOn, user } = useAuth();
   const needLogin = authOn && !user;
   const [askLogin, setAskLogin] = useState(false);
+  // системная «назад» со входа — обратно в форму (поля целы), а не к туру
+  const closeLogin = useBackClose(askLogin && needLogin, () => setAskLogin(false));
 
   const inFlight = useRef(false); // двойной тап быстрее перерисовки: state ещё старый, ref — нет
   async function submit() {
@@ -69,7 +72,7 @@ export function Booking({ exp: raw, defaults, onBack, onConfirm }) {
     }
   }
 
-  if (askLogin && needLogin) return <LoginScreen onBack={() => setAskLogin(false)} />;
+  if (askLogin && needLogin) return <LoginScreen onBack={closeLogin} />;
 
   const dayLabel = (d, i) => (i === 0 ? t("booking.today") : i === 1 ? t("booking.tomorrow") : weekdayShort(d.date, lang));
 
@@ -144,6 +147,7 @@ export function Booking({ exp: raw, defaults, onBack, onConfirm }) {
               placeholder={t("booking.name")}
               aria-label={t("booking.name")}
               autoComplete="name"
+              maxLength={80}
               aria-invalid={tried && !nameOk}
             />
           </div>
@@ -156,6 +160,7 @@ export function Booking({ exp: raw, defaults, onBack, onConfirm }) {
               placeholder={t("booking.contact")}
               aria-label={t("booking.contact")}
               autoComplete="tel"
+              maxLength={120}
               aria-invalid={tried && !contactOk}
             />
           </div>
@@ -168,7 +173,8 @@ export function Booking({ exp: raw, defaults, onBack, onConfirm }) {
 
         <Reveal show={!canSubmit}>
           <div className={`form-hint ${tried ? "is-error" : ""}`} role={tried ? "alert" : undefined}>
-            {t("booking.fillHint")}
+            {/* имя есть, а контакт короткий — сказать, что именно не так */}
+            {t(tried && nameOk ? "booking.contactHint" : "booking.fillHint")}
           </div>
         </Reveal>
 

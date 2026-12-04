@@ -194,14 +194,14 @@ export default function BookScreen() {
       </View>
 
       {label(t("booking.contacts"))}
-      {field(nameRef, User, name, setName, t("booking.name"), tried && !nameOk, { autoComplete: "name", textContentType: "name" })}
+      {field(nameRef, User, name, setName, t("booking.name"), tried && !nameOk, { autoComplete: "name", textContentType: "name", maxLength: 80 })}
       {/* телефон — с маской (+996 (XXX) XX-XX-XX); @telegram и прочее остаётся как набрано */}
-      {field(contactRef, Phone, contact, (v) => setContact(looksLikePhone(v) ? formatPhone(v) : v), t("booking.contact"), tried && !contactOk, { autoComplete: "tel", textContentType: "telephoneNumber", autoCapitalize: "none" })}
+      {field(contactRef, Phone, contact, (v) => setContact(looksLikePhone(v) ? formatPhone(v) : v), t("booking.contact"), tried && !contactOk, { autoComplete: "tel", textContentType: "telephoneNumber", autoCapitalize: "none", maxLength: 120 })}
       <Text style={{ fontFamily: FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted }}>{t("booking.note")}</Text>
 
       <Reveal show={Boolean(sendError)}><FormError>{sendError || t("booking.error")}</FormError></Reveal>
       <Reveal show={!canSubmit}>
-        <Text accessibilityRole={tried ? "alert" : undefined} style={{ fontFamily: tried ? FONT.bold : FONT.ui, fontSize: 13, color: tried ? c.accentDark : c.muted }}>{t("booking.fillHint")}</Text>
+        <Text accessibilityRole={tried ? "alert" : undefined} style={{ fontFamily: tried ? FONT.bold : FONT.ui, fontSize: 13, color: tried ? c.accentDark : c.muted }}>{t(tried && nameOk ? "booking.contactHint" : "booking.fillHint")}</Text>
       </Reveal>
 
       <Slide style={{ gap: 8 }}>

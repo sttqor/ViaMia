@@ -137,6 +137,10 @@ export default {
   "nav.arrival": "yetib borish {time}",
   "nav.noGps": "GPS qidirilmoqda…",
   "nav.stop": "Stop",
+
+  "nav.bgTitle": "ViaMia yo‘l ko‘rsatmoqda",
+
+  "nav.bgBody": "Burilishlarni ovoz aytadi. Xaritani ochish uchun bosing.",
   "pl.meters": { one: "{n} metr", other: "{n} metr" },
   "pl.kilometers": { one: "{n} kilometr", other: "{n} kilometr" },
 
@@ -475,6 +479,7 @@ export default {
   "booking.contact": "Telefon yoki @telegram",
   "booking.note": "Gid tasdiqlash uchun siz bilan bogʻlanadi. Joyida toʻlanadi.",
   "booking.fillHint": "Soʻrovni yuborish uchun ismingiz va aloqa maʼlumotingizni kiriting",
+  "booking.contactHint": "Aloqa: telefon raqami yoki Telegramdagi @nom",
   "booking.submit": "Soʻrov yuborish · {total}",
   "booking.submitRequest": "Soʻrov yuborish",
   "booking.sending": "Yuborilmoqda…",

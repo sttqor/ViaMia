@@ -229,17 +229,20 @@ function AppScreens() {
     prevDepth.current = depth;
   }, [depth]);
   useEffect(() => {
-    function onPop() {
+    function onPop(e) {
+      const target = e.state?.screen ?? 0;
+      // экран уже закрыт кодом (бронь подтверждена/отменена) — запись лишняя, идём дальше назад
+      if (target > depth) return window.history.back();
+      // закрылось окно внутри верхнего экрана (useBackClose: вход в брони, карточка места) — экран остаётся
+      if (target === depth) return;
       if (ticket) setTicket(null);
       else if (bookingExp) setBookingExp(null);
       else if (selected) setSelected(null);
       else if (page) setPage(null);
-      // экран уже закрыт кодом (бронь подтверждена/отменена) — запись лишняя, идём дальше назад
-      else window.history.back();
     }
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [ticket, bookingExp, selected, page]);
+  }, [ticket, bookingExp, selected, page, depth]);
   // Кнопки «назад» в интерфейсе идут через history, чтобы стек не расходился
   const closeScreen = () => window.history.back();
 

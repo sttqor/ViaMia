@@ -137,6 +137,10 @@ export default {
   "nav.arrival": "жету {time}",
   "nav.noGps": "GPS ізделуде…",
   "nav.stop": "Тоқта",
+
+  "nav.bgTitle": "ViaMia бағыт бойынша бастап барады",
+
+  "nav.bgBody": "Бұрылыстарды дауыс айтады. Картаны ашу үшін басыңыз.",
   "pl.meters": { one: "{n} метр", other: "{n} метр" },
   "pl.kilometers": { one: "{n} километр", other: "{n} километр" },
 
@@ -475,6 +479,7 @@ export default {
   "booking.contact": "Телефон немесе @telegram",
   "booking.note": "Гид растау үшін сізбен байланысады. Төлем — орнында.",
   "booking.fillHint": "Өтінімді жіберу үшін атыңызды және байланысты жазыңыз",
+  "booking.contactHint": "Байланыс: телефон нөмірі немесе Telegram-дағы @атауы",
   "booking.submit": "Өтінім жіберу · {total}",
   "booking.submitRequest": "Өтінім жіберу",
   "booking.sending": "Жіберілуде…",

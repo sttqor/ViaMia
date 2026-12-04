@@ -137,6 +137,10 @@ export default {
   "nav.arrival": "{time}到着",
   "nav.noGps": "GPSを検索中…",
   "nav.stop": "停止",
+
+  "nav.bgTitle": "ViaMiaが案内中",
+
+  "nav.bgBody": "曲がる場所を音声でお知らせします。タップして地図を開きます。",
   "pl.meters": { other: "{n}メートル" },
   "pl.kilometers": { other: "{n}キロメートル" },
 
@@ -475,6 +479,7 @@ export default {
   "booking.contact": "電話番号または @telegram",
   "booking.note": "確認のためガイドからご連絡します。お支払いは現地で。",
   "booking.fillHint": "リクエストを送るには、お名前と連絡先を入力してください",
+  "booking.contactHint": "連絡先：電話番号またはTelegramの@ユーザー名",
   "booking.submit": "リクエスト送信 · {total}",
   "booking.submitRequest": "リクエスト送信",
   "booking.sending": "送信中…",

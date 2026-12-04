@@ -9,6 +9,7 @@ import { RolesProvider } from './RolesProvider.jsx'
 import { initNative, isNative, nativeOAuth } from './native.js'
 import { unsubscribePush } from './push.js'
 import { PushSync } from './PushSync.jsx'
+import { ErrorBoundary } from './Status.jsx'
 
 // фото не загрузилось (нет сети) — вместо значка битой картинки песочная плашка (.img-broken в index.css)
 window.addEventListener('error', (e) => {
@@ -18,12 +19,15 @@ window.addEventListener('error', (e) => {
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <SettingsProvider>
-      <AuthProvider oauth={isNative() ? nativeOAuth : undefined} beforeSignOut={unsubscribePush}>
-        <RolesProvider>
-          <PushSync />
-          <Root />
-        </RolesProvider>
-      </AuthProvider>
+      {/* падение во входе/ролях/push — экран «повторить», а не белый экран */}
+      <ErrorBoundary full>
+        <AuthProvider oauth={isNative() ? nativeOAuth : undefined} beforeSignOut={unsubscribePush}>
+          <RolesProvider>
+            <PushSync />
+            <Root />
+          </RolesProvider>
+        </AuthProvider>
+      </ErrorBoundary>
     </SettingsProvider>
   </StrictMode>,
 )
