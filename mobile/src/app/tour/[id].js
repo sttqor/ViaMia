@@ -209,10 +209,8 @@ export default function TourScreen() {
                   if (!inRoute) flyToRoute({ from: { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }, image: raw.image });
                   toggleRoute(raw.id);
                 }} />
-            ) : !raw.agencyId && safeHttp(exp.url) ? (
-              // у тура с сайта нет агентства в ViaMia — заявку некому принять, бронь на их сайте (как на сайте)
-              <Button title={t("detail.bookOnSite")} onPress={() => Linking.openURL(safeHttp(exp.url)).catch(() => {})} />
             ) : (
+              // своя страница брони у всех туров (как на сайте): есть кабинет — заявка агентству, нет — админу
               <Button title={t("detail.pickDate")} onPress={() => router.push(`/book/${encodeURIComponent(raw.id)}`)} />
             )}
           </View>

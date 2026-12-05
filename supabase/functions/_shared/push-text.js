@@ -4,6 +4,8 @@
 const TEXT = {
   ru: {
     new: ["Новая заявка", (p) => `${p.tour || "Тур"} · ${p.date || ""} · гостей: ${p.guests ?? 1}`],
+    // админу: у агентства нет кабинета — передать заявку агентству
+    lead: ["Заявка для агентства без кабинета", (p) => `${p.name || ""} ${p.contact || ""} → ${p.agency || "агентство"}: ${p.tour || "тур"} · ${p.date || ""} · гостей: ${p.guests ?? 1}`],
     cancelled: ["Заявку отменили", (p) => `${p.tour || "Тур"} · ${p.date || ""}`],
     confirmed: ["Бронь подтверждена", (p) => `${p.tour || "Тур"} · ${p.date || ""}. Детали — в билете`],
     declined: ["Агентство отклонило заявку", (p) => p.reason || p.tour || ""],
@@ -15,6 +17,7 @@ const TEXT = {
   },
   en: {
     new: ["New booking request", (p) => `${p.tour || "Tour"} · ${p.date || ""} · guests: ${p.guests ?? 1}`],
+    lead: ["Request for an agency without a cabinet", (p) => `${p.name || ""} ${p.contact || ""} → ${p.agency || "agency"}: ${p.tour || "tour"} · ${p.date || ""} · guests: ${p.guests ?? 1}`],
     cancelled: ["Booking cancelled", (p) => `${p.tour || "Tour"} · ${p.date || ""}`],
     confirmed: ["Booking confirmed", (p) => `${p.tour || "Tour"} · ${p.date || ""}. Details are in your ticket`],
     declined: ["The agency declined your request", (p) => p.reason || p.tour || ""],
@@ -42,6 +45,6 @@ export function pushText(kind, payload, lang) {
 
 // куда открыть приложение по нажатию
 export function pushUrl(event, code) {
-  if (event.to_agency) return "/";
+  if (event.to_agency || event.kind === "lead") return "/";
   return code ? `/?ticket=${encodeURIComponent(code)}` : "/";
 }

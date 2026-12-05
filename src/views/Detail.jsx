@@ -183,10 +183,8 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
           >
             <Ticker value={inRoute ? t("card.inRoute") : t("card.addRoute")} />
           </motion.button>
-        ) : !raw.agencyId && safeHttp(exp.url) ? (
-          // у тура с сайта нет агентства в ViaMia — заявку некому принять, бронь на их сайте
-          <a className="cta" href={safeHttp(exp.url)} target="_blank" rel="noopener noreferrer">{t("detail.bookOnSite")}</a>
         ) : (
+          // своя страница брони у всех туров: есть кабинет — заявка агентству, нет — админу (03-bookings-without-cabinet.sql)
           <motion.button className="cta" whileTap={TAP} onClick={() => onBook(raw)}>{t("detail.pickDate")}</motion.button>
         )}
       </motion.div>
