@@ -47,11 +47,11 @@ export function ReviewItem({ r, title, onPress }) {
   return (
     <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ padding: 14, gap: 6, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Text numberOfLines={1} style={{ flex: 1, fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{title || r.author_name || t("rev.anon")}</Text>
+        <Text numberOfLines={1} style={{ flex: 1, ...FONT.heavy, fontSize: 15, color: c.ink }}>{title || r.author_name || t("rev.anon")}</Text>
         <Stars value={r.rating} size={15} />
       </View>
-      <Text style={{ fontFamily: FONT.ui, fontSize: 14, lineHeight: 20, color: c.inkSoft }}>{r.body}</Text>
-      <Text style={{ fontFamily: FONT.ui, fontSize: 11, color: c.muted }}>{fmtDate(String(r.created_at).slice(0, 10))}</Text>
+      <Text style={{ ...FONT.ui, fontSize: 14, lineHeight: 20, color: c.inkSoft }}>{r.body}</Text>
+      <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{fmtDate(String(r.created_at).slice(0, 10))}</Text>
     </Pressable>
   );
 }
@@ -76,7 +76,7 @@ export function TourReviews({ tourId, authorName }) {
   const mine = user ? state.list.find((r) => r.user_id === user.id) : null;
   const others = state.list.filter((r) => r !== mine);
   const avg = avgRating(state.list);
-  const muted = { fontFamily: FONT.ui, fontSize: 13, color: c.muted };
+  const muted = { ...FONT.ui, fontSize: 13, color: c.muted };
 
   const send = async () => {
     setBusy(true);
@@ -108,7 +108,7 @@ export function TourReviews({ tourId, authorName }) {
     <View style={{ gap: 10 }}>
       {avg != null && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 18, color: c.ink }}>{avg.toFixed(1)}</Text>
+          <Text style={{ ...FONT.heavy, fontSize: 18, color: c.ink }}>{avg.toFixed(1)}</Text>
           <Stars value={Math.round(avg)} />
         </View>
       )}
@@ -123,9 +123,9 @@ export function TourReviews({ tourId, authorName }) {
             placeholder={t("rev.placeholder")}
             placeholderTextColor={c.muted}
             accessibilityLabel={t("rev.placeholder")}
-            style={{ minHeight: 96, padding: 12, textAlignVertical: "top", borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, fontFamily: FONT.ui, fontSize: 15, color: c.ink }}
+            style={{ minHeight: 96, padding: 12, textAlignVertical: "top", borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, ...FONT.ui, fontSize: 15, color: c.ink }}
           />
-          {err && <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.danger }}>{t("rev.err")}</Text>}
+          {err && <Text style={{ ...FONT.bold, fontSize: 13, color: c.danger }}>{t("rev.err")}</Text>}
           <View style={{ flexDirection: "row", gap: 8 }}>
             <View style={{ flex: 1 }}><Button secondary title={t("common.cancel")} onPress={() => setForm(null)} disabled={busy} /></View>
             <View style={{ flex: 1 }}><Button title={t("rev.send")} onPress={send} disabled={busy || !form.rating || form.body.trim().length < 3} /></View>

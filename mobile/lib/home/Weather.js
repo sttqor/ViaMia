@@ -40,8 +40,8 @@ export function Weather({ weather }) {
         })}
       >
         <Icon color={c.accent} size={20} strokeWidth={1.9} />
-        <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink, fontVariant: ["tabular-nums"] }}>{temp}</Text>
-        <Text numberOfLines={1} style={{ maxWidth: 96, fontFamily: FONT.bold, fontSize: 13, color: c.muted }}>
+        <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink, fontVariant: ["tabular-nums"] }}>{temp}</Text>
+        <Text numberOfLines={1} style={{ maxWidth: 96, ...FONT.bold, fontSize: 13, color: c.muted }}>
           {cond}
         </Text>
       </Pressable>

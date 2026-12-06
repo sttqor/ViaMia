@@ -20,12 +20,12 @@ export default function PrivacyScreen() {
   const doc = texts[lang] || texts[fallbackOf(lang)] || texts.en;
   return (
     <Screen title={doc.title} subtitle={t("privacy.updated", { date: fmtDate(updated) })}>
-      <Text style={{ fontFamily: FONT.ui, fontSize: 15, lineHeight: 23, color: c.ink }}>{doc.intro}</Text>
+      <Text style={{ ...FONT.ui, fontSize: 15, lineHeight: 23, color: c.ink }}>{doc.intro}</Text>
       {doc.sections.map((s) => (
         <View key={s.h} style={{ gap: 6 }}>
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 17, color: c.ink }}>{s.h}</Text>
+          <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink }}>{s.h}</Text>
           {s.p.map((x) => (
-            <Text key={x} style={{ fontFamily: FONT.ui, fontSize: 14, lineHeight: 21, color: c.inkSoft }}>{x}</Text>
+            <Text key={x} style={{ ...FONT.ui, fontSize: 14, lineHeight: 21, color: c.inkSoft }}>{x}</Text>
           ))}
         </View>
       ))}

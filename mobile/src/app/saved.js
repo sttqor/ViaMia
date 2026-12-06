@@ -51,8 +51,8 @@ export default function SavedScreen() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <BackButton />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: FONT.display, fontSize: 28, color: c.ink }}>{t("saved.title")}</Text>
-              <Text style={{ fontFamily: FONT.ui, fontSize: 12, color: c.muted }}>{plural("pl.places", items.length)}</Text>
+              <Text style={{ ...FONT.display, fontSize: 28, color: c.ink }}>{t("saved.title")}</Text>
+              <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{plural("pl.places", items.length)}</Text>
             </View>
           </View>
           {notInRoute.length > 0 && (
@@ -78,8 +78,8 @@ export default function SavedScreen() {
               {list.length === 0 && (
                 <View style={{ alignItems: "center", gap: 6, padding: 24, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
                   <Search color={c.ink} size={32} />
-                  <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{t("tours.emptyTitle")}</Text>
-                  <Text style={{ fontFamily: FONT.ui, fontSize: 13, color: c.muted, textAlign: "center" }}>{t("tours.emptyText")}</Text>
+                  <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("tours.emptyTitle")}</Text>
+                  <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, textAlign: "center" }}>{t("tours.emptyText")}</Text>
                 </View>
               )}
             </Animated.View>
@@ -89,7 +89,7 @@ export default function SavedScreen() {
 
       <Toast show={!!undoId} onHide={hideUndo} ms={3500}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <Text style={{ flexShrink: 1, fontFamily: FONT.bold, fontSize: 13, color: c.onDark }}>{t("saved.removed")}</Text>
+          <Text style={{ flexShrink: 1, ...FONT.bold, fontSize: 13, color: c.onDark }}>{t("saved.removed")}</Text>
           <Pressable
             onPress={() => {
               toggleSave(undoId);
@@ -99,7 +99,7 @@ export default function SavedScreen() {
             style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
           >
             <Undo2 color={c.onDark} size={14} />
-            <Text style={{ fontFamily: FONT.heavy, fontSize: 13, color: c.onDark }}>{t("saved.undo")}</Text>
+            <Text style={{ ...FONT.heavy, fontSize: 13, color: c.onDark }}>{t("saved.undo")}</Text>
           </Pressable>
         </View>
       </Toast>

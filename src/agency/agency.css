@@ -29,7 +29,7 @@
 
 /* поля формы */
 .ag-field { display: grid; gap: 6px; }
-.ag-label { font-size: var(--fs-sm); font-weight: 800; color: var(--ink); }
+.ag-label { font-size: var(--fs-sm); font-weight: 700; color: var(--ink); }
 .ag-label .req { color: var(--terracotta); }
 .ag-hint { font-size: var(--fs-xs); color: var(--muted); line-height: 1.4; }
 .ag-input,
@@ -66,7 +66,7 @@
   padding: 0 10px;
   border-radius: var(--radius-pill);
   font-size: var(--fs-xs);
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
   background: var(--sand-100);
   color: var(--ink-soft);
@@ -99,7 +99,7 @@
   border-radius: 50%;
   background: var(--terracotta-glow);
   color: var(--terracotta-dark);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--fs-sm);
 }
 .ag-steps b { color: var(--ink); }
@@ -140,7 +140,7 @@
   background: var(--gold);
   color: var(--indigo);
   font-size: var(--fs-xs);
-  font-weight: 800;
+  font-weight: 700;
 }
 .ag-add {
   aspect-ratio: 1;
@@ -185,7 +185,7 @@
 
 /* гиды и карточка заявки */
 .ag-thumb-round { border-radius: 50%; }
-.ag-initial { display: grid; place-items: center; color: var(--terracotta-dark); font-weight: 800; font-size: var(--fs-lg); }
+.ag-initial { display: grid; place-items: center; color: var(--terracotta-dark); font-weight: 700; font-size: var(--fs-lg); }
 .ag-bk-row { border: 1px solid var(--line); border-radius: var(--radius-card); }
 .ag-back { display: inline-flex; align-items: center; gap: 4px; justify-self: start; }
 .ag-actions-flat { padding: 0; }
@@ -197,6 +197,6 @@
   background: var(--green-bg);
   color: var(--green);
   font-size: var(--fs-xs);
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }

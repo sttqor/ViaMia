@@ -15,8 +15,8 @@ export function Screen({ title, subtitle, scrollEnabled = true, children }) {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <BackButton />
             <View style={{ flex: 1, gap: 1 }}>
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 18, color: c.ink }}>{title}</Text>
-              {subtitle ? <Text style={{ fontFamily: FONT.ui, fontSize: 11, color: c.muted }}>{subtitle}</Text> : null}
+              <Text style={{ ...FONT.heavy, fontSize: 18, color: c.ink }}>{title}</Text>
+              {subtitle ? <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{subtitle}</Text> : null}
             </View>
           </View>
           {children}

@@ -62,11 +62,11 @@ export function TripBlock({ booking, onChatY }) {
   const closed = ["declined", "cancelled", "expired"].includes(status);
 
   const card = { padding: 16, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, gap: 6 };
-  const h = { fontFamily: FONT.heavy, fontSize: 16, color: c.ink };
+  const h = { ...FONT.heavy, fontSize: 16, color: c.ink };
   const pill = (Icon, text, url) => (
     <Pressable key={text} onPress={() => Linking.openURL(url)} accessibilityRole="link" style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: RADIUS.chip, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
       <Icon color={c.ink} size={14} />
-      <Text style={{ fontFamily: FONT.bold, color: c.ink }}>{text}</Text>
+      <Text style={{ ...FONT.bold, color: c.ink }}>{text}</Text>
     </Pressable>
   );
 
@@ -78,9 +78,9 @@ export function TripBlock({ booking, onChatY }) {
             <Clock size={16} color={c.accent} />
             <Text style={h}>{t("trip.meet")}</Text>
           </View>
-          <Text style={{ fontFamily: FONT.display, fontStyle: "italic", fontSize: 15, color: c.accentDark }}>{t("trip.akjol")}</Text>
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 18, color: c.ink }}>{meetLabel}</Text>
-          {exp.meeting ? <Text style={{ fontFamily: FONT.ui, fontSize: 14, color: c.muted }}>{exp.meeting}</Text> : null}
+          <Text style={{ ...FONT.display, fontStyle: "italic", fontSize: 15, color: c.accentDark }}>{t("trip.akjol")}</Text>
+          <Text style={{ ...FONT.heavy, fontSize: 18, color: c.ink }}>{meetLabel}</Text>
+          {exp.meeting ? <Text style={{ ...FONT.ui, fontSize: 14, color: c.muted }}>{exp.meeting}</Text> : null}
           {raw.lat != null && raw.lng != null ? (
             <View style={{ gap: 8, marginTop: 8 }}>
               <MiniMap lat={raw.lat} lng={raw.lng} label={exp.meeting || exp.title} />
@@ -106,8 +106,8 @@ export function TripBlock({ booking, onChatY }) {
               <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.bg2, alignItems: "center", justifyContent: "center" }}><UserRound color={c.accentDark} size={24} /></View>
             )}
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{guide.name}</Text>
-              {guide.langs?.length > 0 && <Text style={{ fontFamily: FONT.ui, fontSize: 14, color: c.muted }}>{guide.langs.join(", ")}</Text>}
+              <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{guide.name}</Text>
+              {guide.langs?.length > 0 && <Text style={{ ...FONT.ui, fontSize: 14, color: c.muted }}>{guide.langs.join(", ")}</Text>}
             </View>
           </View>
         </View>
@@ -116,7 +116,7 @@ export function TripBlock({ booking, onChatY }) {
       {note && status === "confirmed" ? (
         <View style={card}>
           <Text style={h}>{t("trip.note")}</Text>
-          <Text style={{ fontFamily: FONT.ui, fontSize: 14, lineHeight: 21, color: c.inkSoft }}>{note}</Text>
+          <Text style={{ ...FONT.ui, fontSize: 14, lineHeight: 21, color: c.inkSoft }}>{note}</Text>
         </View>
       ) : null}
 
@@ -125,13 +125,13 @@ export function TripBlock({ booking, onChatY }) {
           <Text style={[h, { marginBottom: 4 }]}>{t("trip.plan")}</Text>
           {plan.map((p, i) => (
             <View key={i} style={{ flexDirection: "row", gap: 10 }}>
-              <Text style={{ width: 52, fontFamily: FONT.heavy, fontSize: 14, color: c.ink, paddingTop: 1 }}>{p.time}</Text>
+              <Text style={{ width: 52, ...FONT.heavy, fontSize: 14, color: c.ink, paddingTop: 1 }}>{p.time}</Text>
               {/* вертикальная линия с точками (.bk-plan-dot) */}
               <View style={{ width: 14, minHeight: 34 }}>
                 <View style={{ position: "absolute", left: 3, top: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: c.accent }} />
                 {i < plan.length - 1 && <View style={{ position: "absolute", left: 6, top: 15, bottom: 0, width: 2, backgroundColor: c.line }} />}
               </View>
-              <Text style={{ flex: 1, fontFamily: FONT.ui, fontSize: 14, lineHeight: 20, color: c.ink, paddingBottom: 12 }}>{p.title}</Text>
+              <Text style={{ flex: 1, ...FONT.ui, fontSize: 14, lineHeight: 20, color: c.ink, paddingBottom: 12 }}>{p.title}</Text>
             </View>
           ))}
         </View>
@@ -154,7 +154,7 @@ export function TripBlock({ booking, onChatY }) {
           <BookingChat bookingId={booking.id} side="tourist" closed={closed} />
         </View>
       ) : booking.synced ? (
-        <Text style={{ fontFamily: FONT.ui, fontSize: 12, color: c.muted, textAlign: "center", paddingHorizontal: 16 }}>{t("trip.loginForChat")}</Text>
+        <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted, textAlign: "center", paddingHorizontal: 16 }}>{t("trip.loginForChat")}</Text>
       ) : null}
     </Animated.View>
   );

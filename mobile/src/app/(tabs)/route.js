@@ -46,7 +46,7 @@ function PlaceMenu({ open, onToggle, canUp, canDown, onUp, onDown, onRemove }) {
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: pressed ? c.bg2 : "transparent", opacity: disabled ? 0.35 : 1 })}
     >
       <Icon color={danger ? c.accentDark : c.ink} size={16} />
-      <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: danger ? c.accentDark : c.ink }}>{label}</Text>
+      <Text style={{ ...FONT.bold, fontSize: 13, color: danger ? c.accentDark : c.ink }}>{label}</Text>
     </Pressable>
   );
   return (
@@ -111,9 +111,9 @@ export default function RouteScreen() {
     <View style={{ flex: 1, alignItems: "center", gap: 4 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 5, overflow: "hidden" }}>
         <Icon color={c.accent} size={16} />
-        <Ticker value={value} style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }} />
+        <Ticker value={value} style={{ ...FONT.heavy, fontSize: 15, color: c.ink }} />
       </View>
-      <Text style={{ fontFamily: FONT.bold, fontSize: 11, letterSpacing: 0.44, textTransform: "uppercase", color: c.muted }}>{label}</Text>
+      <Text style={{ ...FONT.bold, fontSize: 11, letterSpacing: 0.44, textTransform: "uppercase", color: c.muted }}>{label}</Text>
     </View>
   );
   const divider = <View style={{ width: 1, alignSelf: "stretch", marginVertical: 2, backgroundColor: c.line }} />;
@@ -137,9 +137,9 @@ export default function RouteScreen() {
         {/* смена режима — плавное появление нового содержимого */}
         <Animated.View key={travelMode} entering={fadeIn()}>
         <View style={{ paddingTop: 18, paddingHorizontal: 16, paddingBottom: 12, backgroundColor: c.card, borderBottomWidth: 1, borderColor: c.line }}>
-          <Text style={{ fontFamily: FONT.bold, fontSize: 11, letterSpacing: 0.22, color: c.muted, marginBottom: 4 }}>{guided ? t("mode.guided") : t("route.kicker")}</Text>
-          <Text style={{ fontFamily: FONT.display, fontSize: 22, lineHeight: 26.4, color: c.ink, marginTop: 2, marginBottom: guided ? 0 : 8 }}>{guided ? t("gr.title") : t("route.title")}</Text>
-          {!guided && <Text style={{ fontFamily: FONT.ui, fontSize: 13, lineHeight: 18, color: c.muted }}>{t("route.subtitle")}</Text>}
+          <Text style={{ ...FONT.bold, fontSize: 11, letterSpacing: 0.22, color: c.muted, marginBottom: 4 }}>{guided ? t("mode.guided") : t("route.kicker")}</Text>
+          <Text style={{ ...FONT.display, fontSize: 22, lineHeight: 26.4, color: c.ink, marginTop: 2, marginBottom: guided ? 0 : 8 }}>{guided ? t("gr.title") : t("route.title")}</Text>
+          {!guided && <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 18, color: c.muted }}>{t("route.subtitle")}</Text>}
         </View>
 
         {guided ? <GuidedRoute /> : (
@@ -156,9 +156,9 @@ export default function RouteScreen() {
 
         <View style={{ paddingHorizontal: 16, paddingBottom: 20 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-            <Text style={{ fontFamily: FONT.bold, fontSize: 17, color: c.ink }}>{t("route.listTitle")}</Text>
+            <Text style={{ ...FONT.bold, fontSize: 17, color: c.ink }}>{t("route.listTitle")}</Text>
             <Pressable onPress={goTours} style={{ minHeight: 44, paddingHorizontal: 4, justifyContent: "center" }}>
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 13, color: c.accentDark }}>{t("route.addPlace")}</Text>
+              <Text style={{ ...FONT.heavy, fontSize: 13, color: c.accentDark }}>{t("route.addPlace")}</Text>
             </Pressable>
           </View>
 
@@ -167,8 +167,8 @@ export default function RouteScreen() {
               <Animated.View entering={FadeIn.duration(280).delay(100)}>
                 <Compass color={c.accent} size={40} />
               </Animated.View>
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 17, color: c.ink, marginTop: 12, marginBottom: 6 }}>{t("route.emptyTitle")}</Text>
-              <Text style={{ fontFamily: FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted, textAlign: "center", marginBottom: 16 }}>{t("route.emptyText")}</Text>
+              <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink, marginTop: 12, marginBottom: 6 }}>{t("route.emptyTitle")}</Text>
+              <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted, textAlign: "center", marginBottom: 16 }}>{t("route.emptyText")}</Text>
               <View style={{ alignSelf: "stretch" }}>
                 <Button title={t("route.goTours")} onPress={goTours} />
               </View>
@@ -192,27 +192,27 @@ export default function RouteScreen() {
                       style={{ flexDirection: "row", gap: 10, zIndex: menuOpen ? 5 : 0, elevation: menuOpen ? 12 : 0 }}
                     >
                       <View style={{ width: 46, alignItems: "center", paddingTop: 4 }}>
-                        <Text style={{ fontFamily: FONT.heavy, fontSize: 11, color: c.inkSoft, marginBottom: 6 }}>{times[idx]}</Text>
+                        <Text style={{ ...FONT.heavy, fontSize: 11, color: c.inkSoft, marginBottom: 6 }}>{times[idx]}</Text>
                         <View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 3, borderColor: c.accent, backgroundColor: c.card }} />
                         {idx < items.length - 1 && <DashedLine color={c.line} />}
                       </View>
 
                       <View style={{ flex: 1, padding: 12, marginBottom: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
                         {idx > 0 && (
-                          <Text style={{ fontFamily: FONT.bold, fontSize: 11, color: c.accentDark, marginTop: -2, marginBottom: 8 }}>{t("route.leg", { dist: legText })}</Text>
+                          <Text style={{ ...FONT.bold, fontSize: 11, color: c.accentDark, marginTop: -2, marginBottom: 8 }}>{t("route.leg", { dist: legText })}</Text>
                         )}
                         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
                           <Image source={item.image} style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
                           <View style={{ flex: 1, minWidth: 0 }}>
-                            <Text style={{ fontFamily: FONT.heavy, fontSize: 15, lineHeight: 18.75, color: c.ink }}>{item.title}</Text>
-                            <Text style={{ fontFamily: FONT.ui, fontSize: 11, color: c.muted, marginTop: 2, marginBottom: 4 }}>{`${item.type} · ${item.place}`}</Text>
+                            <Text style={{ ...FONT.heavy, fontSize: 15, lineHeight: 18.75, color: c.ink }}>{item.title}</Text>
+                            <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted, marginTop: 2, marginBottom: 4 }}>{`${item.type} · ${item.place}`}</Text>
                             {isOpen && (
-                              <Animated.Text entering={FadeIn.duration(250)} exiting={FadeOut.duration(150)} style={{ fontFamily: FONT.ui, fontSize: 13, lineHeight: 19.5, color: c.inkSoft, marginBottom: 4 }}>
+                              <Animated.Text entering={FadeIn.duration(250)} exiting={FadeOut.duration(150)} style={{ ...FONT.ui, fontSize: 13, lineHeight: 19.5, color: c.inkSoft, marginBottom: 4 }}>
                                 {item.description}
                               </Animated.Text>
                             )}
                             <Pressable onPress={() => setExpandedId(isOpen ? null : raw.id)} hitSlop={8} style={{ alignSelf: "flex-start" }}>
-                              <Text style={{ fontFamily: FONT.heavy, fontSize: 13, color: c.accentDark }}>{isOpen ? t("route.hide") : t("common.details")}</Text>
+                              <Text style={{ ...FONT.heavy, fontSize: 13, color: c.accentDark }}>{isOpen ? t("route.hide") : t("common.details")}</Text>
                             </Pressable>
                           </View>
                           <PlaceMenu

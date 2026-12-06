@@ -17,7 +17,7 @@ export function Avatar({ p, size = 40 }) {
       {p.avatar_url ? (
         <Image source={p.avatar_url} style={{ width: "100%", height: "100%" }} contentFit="cover" />
       ) : (
-        <Text style={{ fontFamily: FONT.heavy, fontSize: 16, color: c.ink }}>{(p.name || "?").slice(0, 1).toUpperCase()}</Text>
+        <Text style={{ ...FONT.heavy, fontSize: 16, color: c.ink }}>{(p.name || "?").slice(0, 1).toUpperCase()}</Text>
       )}
     </View>
   );
@@ -46,7 +46,7 @@ export function NearbyChatButton({ unread, onPress }) {
       <MessageCircle color={c.ink} size={18} />
       {unread > 0 ? (
         <View style={{ position: "absolute", top: -4, right: -4, minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: c.accent }}>
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 11, color: c.onDark }}>{unread}</Text>
+          <Text style={{ ...FONT.heavy, fontSize: 11, color: c.onDark }}>{unread}</Text>
         </View>
       ) : null}
     </Pressable>
@@ -69,7 +69,7 @@ export function NearbyButton({ on, count, onPress }) {
       <Users color={on ? c.onDark : c.ink} size={18} />
       {on && count > 0 ? (
         <View style={{ position: "absolute", top: -4, right: -4, minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: c.solid }}>
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 11, color: c.onSolid }}>{count}</Text>
+          <Text style={{ ...FONT.heavy, fontSize: 11, color: c.onSolid }}>{count}</Text>
         </View>
       ) : null}
     </Pressable>
@@ -85,8 +85,8 @@ export function NearbySheet({ ask, person, on, count, me, geoErr, checking, onCl
       <X color={c.ink} size={18} />
     </Pressable>
   );
-  const title = { fontFamily: FONT.heavy, fontSize: 15, color: c.ink };
-  const sub = { fontFamily: FONT.bold, fontSize: 13, color: c.muted };
+  const title = { ...FONT.heavy, fontSize: 15, color: c.ink };
+  const sub = { ...FONT.bold, fontSize: 13, color: c.muted };
 
   if (ask) {
     return (
@@ -105,7 +105,7 @@ export function NearbySheet({ ask, person, on, count, me, geoErr, checking, onCl
         {!on && <Text style={sub}>{t("near.photoTip")}</Text>}
         {geoErr && !on && <Text accessibilityRole="alert" style={[sub, { color: c.accentDark }]}>{t("near.needGeo")}</Text>}
         <Pressable onPress={on ? onStop : onStart} disabled={checking} style={({ pressed }) => [btn(!on), { height: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: on ? c.ink : c.onDark }}>{t(on ? "near.off" : "near.on")}</Text>
+          <Text style={{ ...FONT.heavy, fontSize: 15, color: on ? c.ink : c.onDark }}>{t(on ? "near.off" : "near.on")}</Text>
         </Pressable>
       </Animated.View>
     );
@@ -126,11 +126,11 @@ export function NearbySheet({ ask, person, on, count, me, geoErr, checking, onCl
       <View style={{ flexDirection: "row", gap: 8 }}>
         <Pressable onPress={onWrite} style={({ pressed }) => [btn(true), pressed && { transform: [{ scale: 0.97 }] }]}>
           <MessageCircle color={c.onDark} size={16} />
-          <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.onDark }}>{t("near.write")}</Text>
+          <Text style={{ ...FONT.bold, fontSize: 13, color: c.onDark }}>{t("near.write")}</Text>
         </Pressable>
         <Pressable onPress={onRoute} style={({ pressed }) => [btn(false), pressed && { transform: [{ scale: 0.97 }] }]}>
           <Route color={c.ink} size={16} />
-          <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.ink }}>{t("near.walkTo")}</Text>
+          <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{t("near.walkTo")}</Text>
         </Pressable>
       </View>
     </Animated.View>

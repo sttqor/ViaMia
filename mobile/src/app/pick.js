@@ -35,7 +35,7 @@ export default function PickScreen() {
     <Screen title={t(isLang ? "profile.language" : "profile.currency")}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
         <Search color={c.muted} size={18} />
-        <TextInput value={q} onChangeText={setQ} placeholder={t("common.search")} placeholderTextColor={c.muted} style={{ flex: 1, fontFamily: FONT.ui, fontSize: 15, color: c.ink }} />
+        <TextInput value={q} onChangeText={setQ} placeholder={t("common.search")} placeholderTextColor={c.muted} style={{ flex: 1, ...FONT.ui, fontSize: 15, color: c.ink }} />
       </View>
       <View style={{ borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: "hidden" }}>
         {list.map((it, i) => (
@@ -46,11 +46,11 @@ export default function PickScreen() {
             style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, backgroundColor: pressed ? c.hover : "transparent" })}
           >
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: FONT.bold, fontSize: 15, color: c.ink }}>{it.label}</Text>
-              {it.sub && it.sub !== it.label ? <Text style={{ fontFamily: FONT.ui, fontSize: 12, color: c.muted }}>{it.sub}</Text> : null}
+              <Text style={{ ...FONT.bold, fontSize: 15, color: c.ink }}>{it.label}</Text>
+              {it.sub && it.sub !== it.label ? <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{it.sub}</Text> : null}
             </View>
-            {it.symbol && it.symbol !== it.code ? <Text style={{ fontFamily: FONT.ui, color: c.muted }}>{it.symbol}</Text> : null}
-            <Text style={{ fontFamily: FONT.heavy, color: c.muted }}>{it.code.toUpperCase()}</Text>
+            {it.symbol && it.symbol !== it.code ? <Text style={{ ...FONT.ui, color: c.muted }}>{it.symbol}</Text> : null}
+            <Text style={{ ...FONT.heavy, color: c.muted }}>{it.code.toUpperCase()}</Text>
             {active === it.code && (
               <Animated.View entering={FadeIn.duration(180)}>
                 <Check color={c.accent} size={18} />
@@ -58,7 +58,7 @@ export default function PickScreen() {
             )}
           </Pressable>
         ))}
-        {list.length === 0 && <Text style={{ padding: 16, fontFamily: FONT.ui, color: c.muted }}>{t("common.nothing")}</Text>}
+        {list.length === 0 && <Text style={{ padding: 16, ...FONT.ui, color: c.muted }}>{t("common.nothing")}</Text>}
       </View>
     </Screen>
   );

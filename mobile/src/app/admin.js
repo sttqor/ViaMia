@@ -184,7 +184,7 @@ function AgenciesReview() {
           {a.doc_paths.map((p, i) => (
             <Pressable key={p} onPress={() => openDoc(p)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 36 }}>
               <FileText color={c.muted} size={16} />
-              <Text style={{ fontFamily: FONT.bold, fontSize: 14, color: c.ink, textDecorationLine: "underline" }}>{t("ag.f.docN", { n: i + 1 })}</Text>
+              <Text style={{ ...FONT.bold, fontSize: 14, color: c.ink, textDecorationLine: "underline" }}>{t("ag.f.docN", { n: i + 1 })}</Text>
             </Pressable>
           ))}
           {a.reject_reason ? <Txt kind="reason">{`${t("ag.reason")}: ${a.reject_reason}`}</Txt> : null}
@@ -213,7 +213,7 @@ function ToursReview() {
   const shown = (list || []).filter((x) => filter === "all" || x.status === filter);
   const link = (url, label) => (
     <Pressable onPress={() => Linking.openURL(/^https?:/i.test(url) ? url : `https://${url}`).catch(() => {})}>
-      <Text style={{ fontFamily: FONT.bold, fontSize: 14, color: c.accent, textDecorationLine: "underline" }} numberOfLines={1}>{label}</Text>
+      <Text style={{ ...FONT.bold, fontSize: 14, color: c.accent, textDecorationLine: "underline" }} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 

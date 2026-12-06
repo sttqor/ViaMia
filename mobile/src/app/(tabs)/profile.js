@@ -35,10 +35,10 @@ function Row({ Icon, title, sub, value, onPress, danger, right }) {
     <PressScale onPress={onPress} disabled={!onPress} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
       <Icon color={color} size={16} />
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: sub ? FONT.bold : FONT.heavy, fontSize: 15, color: danger ? c.danger : c.ink }}>{title}</Text>
-        {sub ? <Text style={{ fontFamily: FONT.ui, fontSize: 12, lineHeight: 17, color: c.muted }}>{sub}</Text> : null}
+        <Text style={{ ...(sub ? FONT.bold : FONT.heavy), fontSize: 15, color: danger ? c.danger : c.ink }}>{title}</Text>
+        {sub ? <Text style={{ ...FONT.ui, fontSize: 12, lineHeight: 17, color: c.muted }}>{sub}</Text> : null}
       </View>
-      {value ? <Text style={{ fontFamily: FONT.ui, fontSize: 14, color: c.muted }}>{value}</Text> : null}
+      {value ? <Text style={{ ...FONT.ui, fontSize: 14, color: c.muted }}>{value}</Text> : null}
       {right || (onPress && <ChevronRight color={c.muted} size={16} />)}
     </PressScale>
   );
@@ -95,8 +95,8 @@ export default function ProfileScreen() {
   };
 
   const card = { padding: 16, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, gap: 12 };
-  const muted = { fontFamily: FONT.ui, fontSize: 12, lineHeight: 17, color: c.muted };
-  const label = { fontFamily: FONT.heavy, fontSize: 15, color: c.ink };
+  const muted = { ...FONT.ui, fontSize: 12, lineHeight: 17, color: c.muted };
+  const label = { ...FONT.heavy, fontSize: 15, color: c.ink };
   const divider = <View style={{ height: 1, backgroundColor: c.line }} />;
   const blocks = [];
   // RISE + STAGGER сайта: снизу на 12, 350 мс, шаг 30 мс, старт через 80 мс
@@ -129,7 +129,7 @@ export default function ProfileScreen() {
             onPress={() => router.push("/login")}
             style={{ height: 36, paddingHorizontal: 16, borderRadius: 999, justifyContent: "center", borderWidth: 1, borderColor: c.line, backgroundColor: c.card, opacity: enabled ? 1 : 0.5 }}
           >
-            <Text style={{ fontFamily: FONT.heavy, fontSize: 13, color: c.ink }}>{t(enabled ? "login.cta" : "profile.soon")}</Text>
+            <Text style={{ ...FONT.heavy, fontSize: 13, color: c.ink }}>{t(enabled ? "login.cta" : "profile.soon")}</Text>
           </Pressable>
         )}
       </View>
@@ -168,9 +168,9 @@ export default function ProfileScreen() {
             <PressScale key={b.code} layout={LinearTransition.duration(280).easing(EASE_IN_OUT)} onPress={() => router.push(`/ticket/${b.code}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <Image source={e.image} style={{ width: 52, height: 52, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }} numberOfLines={1}>{e.title}</Text>
+                <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }} numberOfLines={1}>{e.title}</Text>
                 <Text style={muted}>{`${fmtDate(b.date)} · ${plural("pl.guests", b.guests)} · ${b.code}`}</Text>
-                <Text style={{ fontFamily: FONT.bold, fontSize: 12, color: st === "confirmed" || st === "done" ? c.success : c.muted }}>{t(`trip.status.${st}`)}</Text>
+                <Text style={{ ...FONT.bold, fontSize: 12, color: st === "confirmed" || st === "done" ? c.success : c.muted }}>{t(`trip.status.${st}`)}</Text>
               </View>
               <ChevronRight color={c.muted} size={16} />
             </PressScale>
@@ -195,7 +195,7 @@ export default function ProfileScreen() {
       <Pressable onPress={() => router.push("/saved")} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Heart color={c.accent} size={16} />
         <Text style={[label, { flex: 1 }]}>{t("profile.saved", { n: savedRaw.length })}</Text>
-        <Text style={{ fontFamily: FONT.heavy, fontSize: 14, color: c.accent }}>{t("saved.all")}</Text>
+        <Text style={{ ...FONT.heavy, fontSize: 14, color: c.accent }}>{t("saved.all")}</Text>
         <ChevronRight color={c.accent} size={18} />
       </Pressable>
       {savedRaw.length === 0 ? (
@@ -208,7 +208,7 @@ export default function ProfileScreen() {
               <Pressable key={e.id} onPress={() => router.push(`/tour/${encodeURIComponent(e.id)}`)} style={{ width: 150, borderRadius: 14, overflow: "hidden", borderWidth: 1, borderColor: c.line }}>
                 <Image source={e.image} style={{ height: 90, backgroundColor: c.bg2 }} contentFit="cover" />
                 <View style={{ padding: 8, gap: 2 }}>
-                  <Text numberOfLines={2} style={{ fontFamily: FONT.bold, fontSize: 13, color: c.ink }}>{e.title}</Text>
+                  <Text numberOfLines={2} style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{e.title}</Text>
                   <Text style={muted}>{priceText(e, t, money)}</Text>
                 </View>
               </Pressable>
@@ -310,7 +310,7 @@ export default function ProfileScreen() {
       <TundukBg />
       <ScrollView ref={scroll} onScroll={tabScroll} scrollEventThrottle={16} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: TABBAR_SPACE + 16 }}>
         <View style={{ flexDirection: "row", alignItems: "center", minHeight: 44 }}>
-          <Text style={{ flex: 1, fontFamily: FONT.display, fontSize: 30, color: c.ink }}>{t("profile.title")}</Text>
+          <Text style={{ flex: 1, ...FONT.display, fontSize: 30, color: c.ink }}>{t("profile.title")}</Text>
           <BellButton />
         </View>
         {blocks}

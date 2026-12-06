@@ -107,17 +107,17 @@ export default function BookAllScreen() {
       <Screen title={t("ba.title")}>
         <LoginForm note={t("booking.loginWhy")} />
         <Pressable onPress={() => setAskLogin(false)} accessibilityRole="button" style={{ alignItems: "center", padding: 12 }}>
-          <Text style={{ fontFamily: FONT.bold, color: c.muted }}>{t("common.back")}</Text>
+          <Text style={{ ...FONT.bold, color: c.muted }}>{t("common.back")}</Text>
         </Pressable>
       </Screen>
     );
   }
 
-  const label = (text) => <Text style={{ fontFamily: FONT.heavy, fontSize: 16, color: c.ink, marginTop: 4 }}>{text}</Text>;
+  const label = (text) => <Text style={{ ...FONT.heavy, fontSize: 16, color: c.ink, marginTop: 4 }}>{text}</Text>;
   const field = (ref, Icon, value, set, placeholder, bad, extra) => (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: bad ? c.accent : c.line, backgroundColor: c.card }}>
       <Icon color={c.muted2} size={18} />
-      <TextInput ref={ref} value={value} onChangeText={set} placeholder={placeholder} accessibilityLabel={placeholder} placeholderTextColor={c.muted} style={{ flex: 1, fontFamily: FONT.ui, fontSize: 16, color: c.ink }} {...extra} />
+      <TextInput ref={ref} value={value} onChangeText={set} placeholder={placeholder} accessibilityLabel={placeholder} placeholderTextColor={c.muted} style={{ flex: 1, ...FONT.ui, fontSize: 16, color: c.ink }} {...extra} />
     </View>
   );
   const step = (limit, delta, labelKey, Icon) => (
@@ -137,7 +137,7 @@ export default function BookAllScreen() {
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: RADIUS.btn, backgroundColor: c.bg2 }}>
         <Users color={c.ink} size={16} />
         <View style={{ flex: 1, overflow: "hidden" }}>
-          <Ticker value={plural("pl.guests", guests)} style={{ fontFamily: FONT.bold, fontSize: 15, color: c.ink }} />
+          <Ticker value={plural("pl.guests", guests)} style={{ ...FONT.bold, fontSize: 15, color: c.ink }} />
         </View>
         {step(guests <= 1, -1, "booking.fewer", Minus)}
         {step(guests >= 10, 1, "booking.more", Plus)}
@@ -153,13 +153,13 @@ export default function BookAllScreen() {
             <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
               <Image source={exp.image} style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{exp.title}</Text>
-                <Text style={{ fontFamily: FONT.ui, fontSize: 13, color: c.muted }}>
+                <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{exp.title}</Text>
+                <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>
                   {`${exp.agencyName ? `${exp.agencyName} · ` : ""}${raw.price == null ? t("price.request") : `${money(raw.price)} × ${guests}`}`}
                 </Text>
               </View>
               {done ? (
-                <Text style={{ fontFamily: FONT.heavy, fontSize: 12, color: c.success }}>{t("ba.sent")}</Text>
+                <Text style={{ ...FONT.heavy, fontSize: 12, color: c.success }}>{t("ba.sent")}</Text>
               ) : (
                 <Pressable
                   onPress={() => toggle(raw.id)}
@@ -178,27 +178,27 @@ export default function BookAllScreen() {
       })}
 
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <Text style={{ fontFamily: FONT.ui, color: c.muted }}>{t("ba.total")}</Text>
+        <Text style={{ ...FONT.ui, color: c.muted }}>{t("ba.total")}</Text>
         <View style={{ alignItems: "flex-end", overflow: "hidden" }}>
-          <Ticker value={money(total)} style={{ fontFamily: FONT.heavy, fontSize: 18, color: c.ink }} />
-          {known.length < chosen.length && <Text style={{ fontFamily: FONT.ui, fontSize: 12, color: c.muted }}>{t("ba.plusRequest")}</Text>}
+          <Ticker value={money(total)} style={{ ...FONT.heavy, fontSize: 18, color: c.ink }} />
+          {known.length < chosen.length && <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{t("ba.plusRequest")}</Text>}
         </View>
       </View>
 
       {label(t("booking.contacts"))}
       {field(nameRef, User, name, setName, t("booking.name"), tried && !nameOk, { autoComplete: "name", textContentType: "name", maxLength: 80 })}
       {field(contactRef, Phone, contact, (v) => setContact(looksLikePhone(v) ? formatPhone(v) : v), t("booking.contact"), tried && !contactOk, { autoComplete: "tel", textContentType: "telephoneNumber", autoCapitalize: "none", maxLength: 120 })}
-      <Text style={{ fontFamily: FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted }}>{t(paymentsOn ? "ba.notePay" : "ba.note")}</Text>
+      <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted }}>{t(paymentsOn ? "ba.notePay" : "ba.note")}</Text>
 
       <Reveal show={Boolean(sendError)}><FormError>{sendError}</FormError></Reveal>
       <Reveal show={!canSubmit}>
-        <Text accessibilityRole={tried ? "alert" : undefined} style={{ fontFamily: tried ? FONT.bold : FONT.ui, fontSize: 13, color: tried ? c.accentDark : c.muted }}>
+        <Text accessibilityRole={tried ? "alert" : undefined} style={{ ...(tried ? FONT.bold : FONT.ui), fontSize: 13, color: tried ? c.accentDark : c.muted }}>
           {chosen.length === 0 ? t("ba.pickOne") : t(tried && nameOk ? "booking.contactHint" : "booking.fillHint")}
         </Text>
       </Reveal>
 
       <Slide style={{ gap: 8 }}>
-        {needLogin && <Text style={{ fontFamily: FONT.ui, fontSize: 13, color: c.muted }}>{t("booking.loginWhy")}</Text>}
+        {needLogin && <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{t("booking.loginWhy")}</Text>}
         <Button disabled={sending} onPress={submit} title={sending ? t("booking.sending") : needLogin ? t("booking.loginFirst") : t("ba.submit", { n: chosen.length })} />
       </Slide>
     </Screen>

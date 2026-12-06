@@ -58,7 +58,7 @@ export default function TicketScreen() {
         <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <BackButton />
-            <Text style={{ flex: 1, fontFamily: FONT.heavy, fontSize: 18, color: c.ink }}>{title}</Text>
+            <Text style={{ flex: 1, ...FONT.heavy, fontSize: 18, color: c.ink }}>{title}</Text>
           </View>
           {body}
         </ScrollView>
@@ -102,7 +102,7 @@ export default function TicketScreen() {
   const line = (Icon, text, extra) => (
     <View style={{ flexDirection: "row", gap: 8 }}>
       <Icon color={c.muted} size={15} style={{ marginTop: 2 }} />
-      <Text style={{ flex: 1, fontFamily: FONT.ui, fontSize: 14, lineHeight: 20, color: c.muted }}>
+      <Text style={{ flex: 1, ...FONT.ui, fontSize: 14, lineHeight: 20, color: c.muted }}>
         {text}
         {extra}
       </Text>
@@ -113,7 +113,7 @@ export default function TicketScreen() {
   const statusText = status === "confirmed" ? t("ticket.confirmed") : closed ? t(`ticket.${status}`) : t("ticket.pending");
   const statusColor = ok ? c.success : closed ? c.muted : c.accent;
   const StatusIcon = ok ? Check : closed ? X : Clock;
-  const bold = { fontFamily: FONT.heavy, color: c.ink };
+  const bold = { ...FONT.heavy, color: c.ink };
 
   return page(
     t("ticket.title"),
@@ -128,10 +128,10 @@ export default function TicketScreen() {
             ) : (
               <StatusIcon color={statusColor} size={16} />
             )}
-            <Text style={{ flex: 1, fontFamily: FONT.heavy, color: statusColor }}>{statusText}</Text>
+            <Text style={{ flex: 1, ...FONT.heavy, color: statusColor }}>{statusText}</Text>
           </View>
-          {status === "confirmed" && <Text style={{ fontFamily: FONT.display, fontStyle: "italic", fontSize: 15, color: c.accentDark, marginTop: 2, marginBottom: 6 }}>{t("trip.akjol")}</Text>}
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 18, lineHeight: 23, color: c.ink, marginBottom: 6 }}>{exp.title}</Text>
+          {status === "confirmed" && <Text style={{ ...FONT.display, fontStyle: "italic", fontSize: 15, color: c.accentDark, marginTop: 2, marginBottom: 6 }}>{t("trip.akjol")}</Text>}
+          <Text style={{ ...FONT.heavy, fontSize: 18, lineHeight: 23, color: c.ink, marginBottom: 6 }}>{exp.title}</Text>
           <View style={{ gap: 6 }}>
             {line(Calendar, `${fmtDate(booking.date)} · ${plural("pl.guests", booking.guests)}`)}
             {exp.meeting ? line(MapPin, exp.meeting) : null}
@@ -150,16 +150,16 @@ export default function TicketScreen() {
           <View style={{ position: "absolute", right: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: c.bg }} />
         </View>
         <View style={{ paddingTop: 14, paddingHorizontal: 16, paddingBottom: 18, alignItems: "center" }}>
-          <Text style={{ fontFamily: FONT.ui, fontSize: 12, color: c.muted }}>{t("ticket.code")}</Text>
+          <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{t("ticket.code")}</Text>
           <View style={{ alignSelf: "stretch", marginTop: 6, padding: 12, borderRadius: 12, backgroundColor: c.indigo, alignItems: "center" }}>
-            <Text style={{ fontFamily: FONT.heavy, fontSize: 18, letterSpacing: 3, color: c.onDark }}>{booking.code}</Text>
+            <Text style={{ ...FONT.heavy, fontSize: 18, letterSpacing: 3, color: c.onDark }}>{booking.code}</Text>
           </View>
         </View>
       </Animated.View>
 
       {status === "declined" && booking.declineReason ? (
         <View style={{ padding: 16, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
-          <Text style={{ fontFamily: FONT.ui, fontSize: 14, color: c.ink }}>{t("bell.reason", { reason: booking.declineReason })}</Text>
+          <Text style={{ ...FONT.ui, fontSize: 14, color: c.ink }}>{t("bell.reason", { reason: booking.declineReason })}</Text>
         </View>
       ) : null}
 
@@ -172,7 +172,7 @@ export default function TicketScreen() {
 
       <Reveal show={cancelError}><FormError>{t("ticket.cancelError")}</FormError></Reveal>
 
-      {booking.paidAt && status === "confirmed" ? <Text style={{ fontFamily: FONT.ui, fontSize: 12, color: c.muted }}>{t("ticket.paidCancel")}</Text> : null}
+      {booking.paidAt && status === "confirmed" ? <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{t("ticket.paidCancel")}</Text> : null}
       {!booking.paidAt && ["pending", "confirmed"].includes(status) &&
         (confirmCancel ? (
           <Animated.View key="confirm" entering={fadeIn(180)} style={{ flexDirection: "row", gap: 8 }}>
@@ -182,7 +182,7 @@ export default function TicketScreen() {
         ) : (
           <Animated.View key="ask" entering={fadeIn(150)}>
             <PressScale accessibilityRole="button" onPress={() => setConfirmCancel(true)} style={{ alignItems: "center", padding: 12 }}>
-              <Text style={{ fontFamily: FONT.bold, color: c.muted }}>{t("ticket.cancel")}</Text>
+              <Text style={{ ...FONT.bold, color: c.muted }}>{t("ticket.cancel")}</Text>
             </PressScale>
           </Animated.View>
         ))}

@@ -36,8 +36,8 @@ export function DateRow({ dates, value, onChange, dayLabel }) {
             accessibilityState={{ selected: on }}
             style={{ width: 64, paddingVertical: 10, borderRadius: 12, alignItems: "center", borderWidth: 1, borderColor: on && box ? "transparent" : on ? c.accent : c.line, backgroundColor: on ? (box ? "transparent" : c.accentGlow) : c.card }}
           >
-            <Text style={{ fontFamily: FONT.bold, fontSize: 12, color: c.muted }}>{dayLabel(d, i)}</Text>
-            <Text style={{ fontFamily: FONT.heavy, fontSize: 20, color: c.ink }}>{d.date.getDate()}</Text>
+            <Text style={{ ...FONT.bold, fontSize: 12, color: c.muted }}>{dayLabel(d, i)}</Text>
+            <Text style={{ ...FONT.heavy, fontSize: 20, color: c.ink }}>{d.date.getDate()}</Text>
           </PressScale>
         );
       })}

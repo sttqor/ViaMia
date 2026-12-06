@@ -23,7 +23,7 @@ export default function MyReviews() {
       alive = false;
     };
   }, [user?.id]);
-  const muted = { fontFamily: FONT.ui, fontSize: 14, color: c.muted };
+  const muted = { ...FONT.ui, fontSize: 14, color: c.muted };
   return (
     <Screen title={t("rev.mine")}>
       {state.loading ? (

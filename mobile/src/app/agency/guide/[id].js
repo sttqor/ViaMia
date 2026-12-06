@@ -104,7 +104,7 @@ function GuideForm({ agency, guide }) {
             <Image source={f.photo_url} style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.bg2 }} contentFit="cover" />
           ) : (
             <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.bg2, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 22, color: c.muted }}>{(f.name || "?").slice(0, 1)}</Text>
+              <Text style={{ ...FONT.heavy, fontSize: 22, color: c.muted }}>{(f.name || "?").slice(0, 1)}</Text>
             </View>
           )}
           <Chip Icon={Upload} label={t("ag.g.photo")} onPress={pickPhoto} disabled={busy} />

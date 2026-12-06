@@ -96,7 +96,7 @@ export function AgencyForm({ userId, agency, onSaved }) {
     <View key={key} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
       <FileText color={c.muted} size={16} />
       <Pressable style={{ flex: 1 }} onPress={onOpen} disabled={!onOpen}>
-        <Text style={{ fontFamily: FONT.bold, fontSize: 14, color: c.ink, textDecorationLine: onOpen ? "underline" : "none" }} numberOfLines={1}>{label}</Text>
+        <Text style={{ ...FONT.bold, fontSize: 14, color: c.ink, textDecorationLine: onOpen ? "underline" : "none" }} numberOfLines={1}>{label}</Text>
       </Pressable>
       <IconButton label={t("ag.remove")} onPress={onRemove}><Trash2 color={c.ink} size={16} /></IconButton>
     </View>

@@ -40,7 +40,7 @@ export function Ticker({ value, style }) {
   );
 }
 
-// кнопка 48 / радиус 14 (.cta): основная — терракота, вторичная — белая с рамкой
+// кнопка-капсула 48 (.cta), как в iOS: основная — терракота, вторичная — серая заливка
 export function Button({ title, onPress, secondary, disabled, icon, ticker }) {
   const c = useColors();
   return (
@@ -50,24 +50,21 @@ export function Button({ title, onPress, secondary, disabled, icon, ticker }) {
       disabled={disabled}
       style={{
         height: H.btn,
-        borderRadius: RADIUS.btn,
+        borderRadius: H.btn / 2,
         flexDirection: "row",
         gap: 8,
         alignItems: "center",
         justifyContent: "center",
         paddingHorizontal: 18,
-        backgroundColor: secondary ? c.card : c.accent,
-        borderWidth: secondary ? 1.5 : 0,
-        borderColor: c.line,
+        backgroundColor: secondary ? c.fill : c.accent,
         opacity: disabled ? 0.5 : 1,
-        ...(secondary ? null : { shadowColor: c.accent, shadowOpacity: 0.28, shadowRadius: 8, shadowOffset: { width: 0, height: 6 } }),
       }}
     >
       {icon}
       {ticker ? (
-        <Ticker value={title} style={{ fontFamily: FONT.heavy, fontSize: 15, color: secondary ? c.ink : c.onDark }} />
+        <Ticker value={title} style={{ ...FONT.bold, fontSize: 17, color: secondary ? c.ink : c.onDark }} />
       ) : (
-        <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: secondary ? c.ink : c.onDark }}>{title}</Text>
+        <Text style={{ ...FONT.bold, fontSize: 17, color: secondary ? c.ink : c.onDark }}>{title}</Text>
       )}
     </PressScale>
   );
@@ -80,7 +77,7 @@ export function StarRow({ rating }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
       <Star color={c.gold} fill={c.gold} size={14} />
-      <Text style={{ fontFamily: FONT.heavy, fontSize: 13, color: c.ink }}>{rating.toFixed(1)}</Text>
+      <Text style={{ ...FONT.heavy, fontSize: 13, color: c.ink }}>{rating.toFixed(1)}</Text>
     </View>
   );
 }
@@ -92,7 +89,7 @@ export function ModeLabel({ self, verified, children }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 22, paddingHorizontal: 9, borderRadius: RADIUS.chip, backgroundColor: self ? c.successBg : c.accentGlow, flexShrink: 1 }}>
       {verified && <BadgeCheck color={color} size={13} />}
-      <Text numberOfLines={1} style={{ fontFamily: FONT.heavy, fontSize: 11, color, flexShrink: 1 }}>{children}</Text>
+      <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 11, color, flexShrink: 1 }}>{children}</Text>
     </View>
   );
 }
@@ -105,24 +102,25 @@ export function TourCard({ item: raw, onPress }) {
   const e = loc(raw);
   const inRoute = routeIds.includes(raw.id);
   return (
-    <View style={{ borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: "hidden" }}>
+    <View style={{ borderRadius: 22, backgroundColor: c.card, shadowColor: c.shadow, shadowOpacity: c.dark ? 0.35 : 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 2 }}>
+      <View style={{ borderRadius: 22, overflow: "hidden" }}>
       <Pressable onPress={onPress}>
         <Image source={e.image} style={{ height: 168, backgroundColor: c.bg2 }} contentFit="cover" transition={200} />
       </Pressable>
       {e.badge ? (
-        <View style={{ position: "absolute", top: 10, left: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADIUS.chip, backgroundColor: c.card }}>
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 11, color: c.ink }}>{e.badge}</Text>
+        <View style={{ position: "absolute", top: 10, left: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADIUS.chip, backgroundColor: c.glass }}>
+          <Text style={{ ...FONT.bold, fontSize: 12, color: c.ink }}>{e.badge}</Text>
         </View>
       ) : null}
       <View style={{ position: "absolute", top: 8, right: 8 }}>
         <SaveButton saved={saved.has(raw.id)} onPress={() => toggleSave(raw.id)} />
       </View>
       <View style={{ padding: 14 }}>
-        <Text style={{ fontFamily: FONT.bold, fontSize: 11, letterSpacing: 0.22, color: c.muted, marginBottom: 4 }}>
+        <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, marginBottom: 2 }}>
           {`${e.type} · ${fmtDuration(durationMinutes(e.duration))}`}
         </Text>
         <Pressable onPress={onPress}>
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 15, lineHeight: 19.5, color: c.ink, marginBottom: 8 }}>{e.title}</Text>
+          <Text style={{ ...FONT.bold, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: c.ink, marginBottom: 8 }}>{e.title}</Text>
         </Pressable>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 12 }}>
           {e.selfGuided ? <View /> : e.agencyName ? (
@@ -130,7 +128,7 @@ export function TourCard({ item: raw, onPress }) {
           ) : (
             <StarRow rating={e.rating} />
           )}
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{priceText(e, t, money)}</Text>
+          <Text style={{ ...FONT.bold, fontSize: 17, color: c.ink }}>{priceText(e, t, money)}</Text>
         </View>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <PressScale
@@ -139,24 +137,25 @@ export function TourCard({ item: raw, onPress }) {
               if (!inRoute) flyToRoute({ from: { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }, image: raw.image });
               toggleRoute(raw.id);
             }}
-            style={{ flex: 1, height: 44, borderRadius: RADIUS.chip, borderWidth: 1.5, borderColor: inRoute ? c.solid : c.line, backgroundColor: inRoute ? c.solid : c.card, alignItems: "center", justifyContent: "center", overflow: "hidden" }}
+            style={{ flex: 1, height: 44, borderRadius: RADIUS.chip, backgroundColor: inRoute ? c.solid : c.fill, alignItems: "center", justifyContent: "center", overflow: "hidden" }}
           >
-            <Ticker value={t(inRoute ? "card.inRoute" : "card.addRoute")} style={{ fontFamily: FONT.bold, fontSize: 13, color: inRoute ? c.onSolid : c.ink }} />
+            <Ticker value={t(inRoute ? "card.inRoute" : "card.addRoute")} style={{ ...FONT.bold, fontSize: 15, color: inRoute ? c.onSolid : c.ink }} />
           </PressScale>
           <PressScale
             accessibilityRole="button"
             onPress={onPress}
-            style={{ flex: 1.2, height: 44, borderRadius: RADIUS.btn, backgroundColor: c.accent, alignItems: "center", justifyContent: "center", shadowColor: c.accent, shadowOpacity: 0.28, shadowRadius: 8, shadowOffset: { width: 0, height: 6 } }}
+            style={{ flex: 1.2, height: 44, borderRadius: 22, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}
           >
-            <Text style={{ fontFamily: FONT.heavy, fontSize: 13, color: c.onDark }}>{t("common.details")}</Text>
+            <Text style={{ ...FONT.bold, fontSize: 15, color: c.onDark }}>{t("common.details")}</Text>
           </PressScale>
         </View>
+      </View>
       </View>
     </View>
   );
 }
 
-// круглая кнопка 44: белая с тонкой рамкой
+// круглая кнопка 44: серая заливка, как в iOS
 export function IconButton({ onPress, label, children }) {
   const c = useColors();
   return (
@@ -165,7 +164,7 @@ export function IconButton({ onPress, label, children }) {
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={6}
-      style={{ width: H.iconBtn, height: H.iconBtn, borderRadius: H.iconBtn / 2, alignItems: "center", justifyContent: "center", backgroundColor: c.card, borderWidth: 1, borderColor: c.line }}
+      style={{ width: H.iconBtn, height: H.iconBtn, borderRadius: H.iconBtn / 2, alignItems: "center", justifyContent: "center", backgroundColor: c.fill }}
     >
       {children}
     </Pressable>
@@ -187,7 +186,7 @@ export function SaveButton({ saved, onPress }) {
       accessibilityRole="button"
       accessibilityLabel={t(saved ? "common.unsave" : "common.save")}
       hitSlop={6}
-      style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: c.card, borderWidth: 1, borderColor: c.line, transform: [{ scale: pressed ? 0.9 : 1 }] })}
+      style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: c.glass, borderWidth: 0.5, borderColor: c.glassLens, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, transform: [{ scale: pressed ? 0.9 : 1 }] })}
     >
       <Animated.View style={anim}>
         <Heart color={saved ? c.accent : c.ink} fill={saved ? c.accent : "transparent"} size={18} />
@@ -211,8 +210,8 @@ export function Empty({ title, text, action, onAction }) {
   const c = useColors();
   return (
     <View style={{ alignItems: "center", paddingVertical: 40, gap: 8 }}>
-      <Text style={{ fontFamily: FONT.heavy, fontSize: 17, color: c.ink }}>{title}</Text>
-      <Text style={{ fontFamily: FONT.ui, color: c.muted, textAlign: "center", lineHeight: 20 }}>{text}</Text>
+      <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink }}>{title}</Text>
+      <Text style={{ ...FONT.ui, color: c.muted, textAlign: "center", lineHeight: 20 }}>{text}</Text>
       {action ? <View style={{ marginTop: 8 }}><Button title={action} onPress={onAction} /></View> : null}
     </View>
   );
@@ -254,14 +253,14 @@ export function BellButton() {
         <Bell color={c.ink} size={18} />
         {unread > 0 && (
           <View style={{ position: "absolute", top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ fontFamily: FONT.heavy, fontSize: 11, color: c.onDark }}>{unread}</Text>
+            <Text style={{ ...FONT.heavy, fontSize: 11, color: c.onDark }}>{unread}</Text>
           </View>
         )}
       </IconButton>
       {/* нижний лист с затемнением, как .bell-sheet на сайте; список живой (EventsList) */}
       <BellSheet open={open} onClose={() => setOpen(false)}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 18, color: c.ink }}>{t("bell.title")}</Text>
+          <Text style={{ ...FONT.heavy, fontSize: 18, color: c.ink }}>{t("bell.title")}</Text>
           <IconButton label={t("map.poi.close")} onPress={() => setOpen(false)}>
             <X color={c.ink} size={18} />
           </IconButton>
@@ -300,7 +299,7 @@ export function Segmented({ label, value, onChange, options }) {
           const on = value === o.value;
           return (
             <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="radio" accessibilityState={{ checked: on }} style={({ pressed }) => ({ flex: 1, height: H.chip, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
-              <Text numberOfLines={1} style={{ fontFamily: FONT.bold, fontSize: 13, color: on ? c.onSolid : c.muted }}>{o.label}</Text>
+              <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: on ? c.onSolid : c.muted }}>{o.label}</Text>
             </Pressable>
           );
         })}
@@ -342,7 +341,7 @@ export function ChipRow({ items, value, onChange }) {
             style={{ height: H.chip, borderRadius: RADIUS.chip, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: on ? c.solid : c.line, backgroundColor: on ? (box ? "transparent" : c.solid) : c.card }}
           >
             <cat.Icon color={on ? c.onSolid : c.ink} size={14} />
-            <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: on ? c.onSolid : c.ink }}>{loc(cat).label}</Text>
+            <Text style={{ ...FONT.bold, fontSize: 13, color: on ? c.onSolid : c.ink }}>{loc(cat).label}</Text>
           </PressScale>
         );
       })}

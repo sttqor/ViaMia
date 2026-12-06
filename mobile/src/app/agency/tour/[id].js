@@ -146,7 +146,7 @@ function Editor({ agency, tour }) {
               <Image source={url} style={{ flex: 1 }} contentFit="cover" />
               {i === 0 ? (
                 <View style={{ position: "absolute", left: 6, bottom: 6, paddingHorizontal: 8, paddingVertical: 2, borderRadius: RADIUS.chip, backgroundColor: c.gold }}>
-                  <Text style={{ fontFamily: FONT.bold, fontSize: 11, color: c.indigo }}>{t("ag.tour.cover")}</Text>
+                  <Text style={{ ...FONT.bold, fontSize: 11, color: c.indigo }}>{t("ag.tour.cover")}</Text>
                 </View>
               ) : null}
               <Pressable onPress={() => dropPhoto(url)} accessibilityLabel={t("ag.remove")} hitSlop={8} style={{ position: "absolute", top: 4, right: 4, width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.card }}>

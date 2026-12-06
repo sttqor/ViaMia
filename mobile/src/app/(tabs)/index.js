@@ -76,8 +76,8 @@ export default function HomeScreen() {
       <ScrollView ref={scroll} onScroll={tabScroll} scrollEventThrottle={16} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: TABBAR_SPACE + 16 }}>
         <Animated.View entering={FadeInDown.duration(350)} style={{ flexDirection: "row", alignItems: "flex-end", gap: 12 }}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ fontFamily: FONT.display, fontSize: 40, lineHeight: 46, color: c.ink }}>{t("home.city")}</Text>
-            <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.muted }}>{`${dateText.charAt(0).toUpperCase()}${dateText.slice(1)} · ${timeText}`}</Text>
+            <Text style={{ ...FONT.display, fontSize: 40, lineHeight: 46, color: c.ink }}>{t("home.city")}</Text>
+            <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{`${dateText.charAt(0).toUpperCase()}${dateText.slice(1)} · ${timeText}`}</Text>
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Weather weather={weather} />
@@ -106,12 +106,12 @@ export default function HomeScreen() {
         >
           <View style={{ width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.22)" }}>
             <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: c.onDark }}>
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 15, letterSpacing: 0.6, color: c.danger }}>SOS</Text>
+              <Text style={{ ...FONT.heavy, fontSize: 15, letterSpacing: 0.6, color: c.danger }}>SOS</Text>
             </View>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: FONT.heavy, fontSize: 16, color: c.onDark }}>{t("sos.cardTitle")}</Text>
-            <Text style={{ fontFamily: FONT.ui, fontSize: 13, color: "rgba(255,255,255,0.88)" }}>{t("sos.cardText")}</Text>
+            <Text style={{ ...FONT.heavy, fontSize: 16, color: c.onDark }}>{t("sos.cardTitle")}</Text>
+            <Text style={{ ...FONT.ui, fontSize: 13, color: "rgba(255,255,255,0.88)" }}>{t("sos.cardText")}</Text>
           </View>
           <ChevronRight color={c.onDark} size={20} />
         </Pressable>
@@ -123,7 +123,7 @@ export default function HomeScreen() {
           <Animated.View entering={SlideInDown.duration(280).easing(EASE_OUT)}>
             <Pressable onPress={() => {}} accessibilityViewIsModal style={{ padding: 16, paddingBottom: 32, gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.card }}>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text style={{ flex: 1, fontFamily: FONT.heavy, fontSize: 18, color: c.ink }}>{t("sos.title")}</Text>
+                <Text style={{ flex: 1, ...FONT.heavy, fontSize: 18, color: c.ink }}>{t("sos.title")}</Text>
                 <IconButton label={t("facts.close")} onPress={() => setSosOpen(false)}>
                   <X color={c.ink} size={18} />
                 </IconButton>
@@ -131,14 +131,14 @@ export default function HomeScreen() {
               <Pressable onPress={() => Linking.openURL("tel:112")} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: RADIUS.card, backgroundColor: c.danger }}>
                 <Phone color={c.onDark} size={22} />
                 <View>
-                  <Text style={{ fontFamily: FONT.heavy, fontSize: 22, color: c.onDark }}>112</Text>
-                  <Text style={{ fontFamily: FONT.ui, color: "rgba(255,255,255,0.88)" }}>{t("sos.112")}</Text>
+                  <Text style={{ ...FONT.heavy, fontSize: 22, color: c.onDark }}>112</Text>
+                  <Text style={{ ...FONT.ui, color: "rgba(255,255,255,0.88)" }}>{t("sos.112")}</Text>
                 </View>
               </Pressable>
               {SOS.slice(1).map((s) => (
                 <Pressable key={s.num} onPress={() => Linking.openURL(`tel:${s.num}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line }}>
-                  <Text style={{ width: 44, fontFamily: FONT.heavy, fontSize: 18, color: c.danger }}>{s.num}</Text>
-                  <Text style={{ flex: 1, fontFamily: FONT.ui, color: c.ink }}>{t(s.key)}</Text>
+                  <Text style={{ width: 44, ...FONT.heavy, fontSize: 18, color: c.danger }}>{s.num}</Text>
+                  <Text style={{ flex: 1, ...FONT.ui, color: c.ink }}>{t(s.key)}</Text>
                   <Phone color={c.ink} size={16} />
                 </Pressable>
               ))}

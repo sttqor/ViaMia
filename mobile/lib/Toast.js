@@ -36,7 +36,7 @@ export function Toast({ show, onHide, ms = 2400, children }) {
       pointerEvents="box-none"
       style={{ position: "absolute", left: 14, right: 14, bottom: insets.bottom + TABBAR_SPACE, zIndex: 1500, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.toast }}
     >
-      {typeof children === "string" ? <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.onDark, textAlign: "center" }}>{children}</Text> : children}
+      {typeof children === "string" ? <Text style={{ ...FONT.bold, fontSize: 13, color: c.onDark, textAlign: "center" }}>{children}</Text> : children}
     </Animated.View>
   );
 }

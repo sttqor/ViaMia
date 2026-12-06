@@ -30,14 +30,14 @@ export function TipsCard({ onOpen }) {
         style={{ gap: 10, paddingTop: 16, paddingHorizontal: 16, paddingBottom: 14, borderWidth: 1, borderColor: c.line, borderRadius: RADIUS.card, backgroundColor: c.card }}
       >
         <View style={{ gap: 2 }}>
-          <Text style={{ fontFamily: FONT.display, fontSize: 17, color: c.ink }}>{t("tips.title")}</Text>
-          <Text style={{ fontFamily: FONT.ui, fontSize: 13, color: c.muted }}>{t("tips.subtitle")}</Text>
+          <Text style={{ ...FONT.display, fontSize: 17, color: c.ink }}>{t("tips.title")}</Text>
+          <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{t("tips.subtitle")}</Text>
         </View>
         <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
           <SceneArt place={place} width={art} />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-          <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.accentDark }}>{t(place.hint)}</Text>
+          <Text style={{ ...FONT.bold, fontSize: 13, color: c.accentDark }}>{t(place.hint)}</Text>
           <ChevronRight color={c.accentDark} size={16} />
         </View>
       </PressScale>

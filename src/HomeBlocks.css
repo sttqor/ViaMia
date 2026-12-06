@@ -59,7 +59,7 @@
 
 .wx-temp {
   font-size: var(--fs-md);
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -132,7 +132,7 @@
 
 .phrase-kicker {
   font-size: var(--fs-xs);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--gold);
 }
@@ -146,7 +146,7 @@
   display: block;
   font-family: var(--display);
   font-size: var(--fs-2xl);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.15;
 }
 
@@ -263,7 +263,7 @@
   justify-content: center;
   background: #fff;
   color: var(--danger);
-  font-weight: 900;
+  font-weight: 800;
   font-size: var(--fs-md);
   letter-spacing: 0.04em;
   box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.22);
@@ -364,6 +364,6 @@
   width: 52px;
   font-family: var(--display);
   font-size: var(--fs-xl);
-  font-weight: 900;
+  font-weight: 800;
   color: var(--danger);
 }

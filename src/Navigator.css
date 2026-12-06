@@ -79,7 +79,7 @@
   background: var(--terracotta);
   color: var(--on-dark);
   font-size: var(--fs-sm);
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
   box-shadow: var(--shadow-float);
 }
@@ -101,7 +101,7 @@
   color: var(--ink);
   font: inherit;
   font-size: var(--fs-sm);
-  font-weight: 800;
+  font-weight: 700;
   box-shadow: var(--shadow-float);
   cursor: pointer;
 }
@@ -135,7 +135,7 @@
   align-items: center;
   gap: 6px;
   font-size: var(--fs-lg);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .nav-bottom-info small {
@@ -170,7 +170,7 @@
   color: var(--on-dark);
   font: inherit;
   font-size: var(--fs-md);
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 

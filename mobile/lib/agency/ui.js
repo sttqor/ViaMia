@@ -16,8 +16,8 @@ export function AgScreen({ title, sub, right, footer, children, root }) {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             {!root && <BackButton />}
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 18, color: c.ink }} numberOfLines={1}>{title}</Text>
-              {typeof sub === "string" ? <Text style={{ fontFamily: FONT.ui, fontSize: 12, color: c.muted }} numberOfLines={1}>{sub}</Text> : sub}
+              <Text style={{ ...FONT.heavy, fontSize: 18, color: c.ink }} numberOfLines={1}>{title}</Text>
+              {typeof sub === "string" ? <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }} numberOfLines={1}>{sub}</Text> : sub}
             </View>
             {right}
           </View>
@@ -36,7 +36,7 @@ export function Card({ children, style }) {
 
 export function Title({ children }) {
   const c = useColors();
-  return <Text style={{ flexShrink: 1, fontFamily: FONT.heavy, fontSize: 17, color: c.ink }}>{children}</Text>;
+  return <Text style={{ flexShrink: 1, ...FONT.heavy, fontSize: 17, color: c.ink }}>{children}</Text>;
 }
 
 // kind: "muted" | "small" | "bold" | "error" | "reason"
@@ -45,11 +45,11 @@ export function Txt({ kind, children, style }) {
   const s = {
     muted: { color: c.muted, fontSize: 14 },
     small: { color: c.muted, fontSize: 13 },
-    bold: { fontFamily: FONT.bold, color: c.ink },
-    error: { fontFamily: FONT.bold, color: c.accent },
-    reason: { fontFamily: FONT.bold, color: c.accent, fontSize: 13 },
+    bold: { ...FONT.bold, color: c.ink },
+    error: { ...FONT.bold, color: c.accent },
+    reason: { ...FONT.bold, color: c.accent, fontSize: 13 },
   }[kind];
-  return <Text style={[{ fontFamily: FONT.ui, fontSize: 15, lineHeight: 21, color: c.ink }, s, style]}>{children}</Text>;
+  return <Text style={[{ ...FONT.ui, fontSize: 15, lineHeight: 21, color: c.ink }, s, style]}>{children}</Text>;
 }
 
 // плашка статуса: bad — отказ/блок, ok — одобрено
@@ -58,7 +58,7 @@ export function Banner({ tone, title, children }) {
   const color = tone === "ok" ? c.success : tone === "bad" ? c.accent : c.ink;
   return (
     <View style={{ padding: 14, borderRadius: RADIUS.card, gap: 6, backgroundColor: tone === "ok" ? c.successBg : c.bg2 }}>
-      {title ? <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color }}>{title}</Text> : null}
+      {title ? <Text style={{ ...FONT.heavy, fontSize: 15, color }}>{title}</Text> : null}
       {children}
     </View>
   );
@@ -73,7 +73,7 @@ export function StatusBadge({ kind, status }) {
   const ok = GOOD.includes(status);
   return (
     <View style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 3, borderRadius: RADIUS.chip, backgroundColor: ok ? c.successBg : c.bg2 }}>
-      <Text style={{ fontFamily: FONT.bold, fontSize: 12, color: ok ? c.success : BAD.includes(status) ? c.accent : c.ink }}>{t(`ag.${kind}.${status}`)}</Text>
+      <Text style={{ ...FONT.bold, fontSize: 12, color: ok ? c.success : BAD.includes(status) ? c.accent : c.ink }}>{t(`ag.${kind}.${status}`)}</Text>
     </View>
   );
 }
@@ -82,12 +82,12 @@ export function Field({ label, hint, required, children }) {
   const c = useColors();
   return (
     <View style={{ gap: 6 }}>
-      <Text style={{ fontFamily: FONT.bold, fontSize: 14, color: c.ink }}>
+      <Text style={{ ...FONT.bold, fontSize: 14, color: c.ink }}>
         {label}
         {required ? <Text style={{ color: c.accent }}> *</Text> : null}
       </Text>
       {children}
-      {hint ? <Text style={{ fontFamily: FONT.ui, fontSize: 12, lineHeight: 17, color: c.muted }}>{hint}</Text> : null}
+      {hint ? <Text style={{ ...FONT.ui, fontSize: 12, lineHeight: 17, color: c.muted }}>{hint}</Text> : null}
     </View>
   );
 }
@@ -100,7 +100,7 @@ export function Input({ bad, multiline, rows = 4, style, ...rest }) {
       multiline={multiline}
       textAlignVertical={multiline ? "top" : "center"}
       style={[
-        { minHeight: multiline ? rows * 22 + 24 : H.btn, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: bad ? c.accent : c.line, backgroundColor: c.card, paddingHorizontal: 14, paddingVertical: multiline ? 12 : 0, fontFamily: FONT.ui, fontSize: 16, color: c.ink, opacity: rest.editable === false ? 0.5 : 1 },
+        { minHeight: multiline ? rows * 22 + 24 : H.btn, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: bad ? c.accent : c.line, backgroundColor: c.card, paddingHorizontal: 14, paddingVertical: multiline ? 12 : 0, ...FONT.ui, fontSize: 16, color: c.ink, opacity: rest.editable === false ? 0.5 : 1 },
         style,
       ]}
       {...rest}
@@ -121,7 +121,7 @@ export function Chip({ label, on, onPress, disabled, Icon, bad }) {
       style={({ pressed }) => ({ height: H.chip, paddingHorizontal: 14, borderRadius: RADIUS.chip, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: on ? c.solid : bad ? c.accent : c.line, backgroundColor: on ? c.solid : c.card, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 })}
     >
       {Icon ? <Icon color={fg} size={14} /> : null}
-      {label ? <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: fg }}>{label}</Text> : null}
+      {label ? <Text style={{ ...FONT.bold, fontSize: 13, color: fg }}>{label}</Text> : null}
     </Pressable>
   );
 }
@@ -138,7 +138,7 @@ export function Toggle({ label, value, onChange }) {
   const c = useColors();
   return (
     <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" accessibilityState={{ checked: value }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
-      <Text style={{ flex: 1, fontFamily: FONT.ui, fontSize: 15, color: c.ink }}>{label}</Text>
+      <Text style={{ flex: 1, ...FONT.ui, fontSize: 15, color: c.ink }}>{label}</Text>
       <Switch value={value} onValueChange={onChange} trackColor={{ true: c.accent, false: c.line }} />
     </Pressable>
   );
@@ -152,8 +152,8 @@ export function KV({ rows }) {
     <View style={{ gap: 8 }}>
       {rows.filter(([, v]) => v).map(([k, v]) => (
         <View key={k} style={{ flexDirection: "row", gap: 12 }}>
-          <Text style={{ width: 110, fontFamily: FONT.ui, fontSize: 13, color: c.muted }}>{t(k)}</Text>
-          {typeof v === "string" ? <Text style={{ flex: 1, fontFamily: FONT.bold, fontSize: 14, color: c.ink }}>{v}</Text> : <View style={{ flex: 1 }}>{v}</View>}
+          <Text style={{ width: 110, ...FONT.ui, fontSize: 13, color: c.muted }}>{t(k)}</Text>
+          {typeof v === "string" ? <Text style={{ flex: 1, ...FONT.bold, fontSize: 14, color: c.ink }}>{v}</Text> : <View style={{ flex: 1 }}>{v}</View>}
         </View>
       ))}
     </View>

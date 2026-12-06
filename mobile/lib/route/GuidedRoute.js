@@ -63,9 +63,9 @@ function NextTrip({ booking }) {
     <View style={{ flex: 1, alignItems: "center", gap: 4 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
         <Icon color={c.accent} size={16} />
-        <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{value}</Text>
+        <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{value}</Text>
       </View>
-      <Text style={{ fontFamily: FONT.bold, fontSize: 11, letterSpacing: 0.44, textTransform: "uppercase", color: c.muted }}>{label}</Text>
+      <Text style={{ ...FONT.bold, fontSize: 11, letterSpacing: 0.44, textTransform: "uppercase", color: c.muted }}>{label}</Text>
     </View>
   );
 
@@ -83,13 +83,13 @@ function NextTrip({ booking }) {
         <Card style={{ gap: 6 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             {ok ? <Check color={c.success} size={16} /> : <Clock color={c.muted} size={16} />}
-            <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: ok ? c.success : c.muted }}>
+            <Text style={{ ...FONT.bold, fontSize: 13, color: ok ? c.success : c.muted }}>
               {ok ? `${t("ticket.confirmed")}${soon ? ` · ${soon}` : ""}` : t("ticket.pending")}
             </Text>
           </View>
-          <Text style={{ fontFamily: FONT.display, fontSize: 20, lineHeight: 25, color: c.ink }}>{exp.title}</Text>
-          <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.ink }}>{when}</Text>
-          {exp.meeting ? <Text style={{ fontFamily: FONT.ui, fontSize: 13, color: c.muted }}>{exp.meeting}</Text> : null}
+          <Text style={{ ...FONT.display, fontSize: 20, lineHeight: 25, color: c.ink }}>{exp.title}</Text>
+          <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{when}</Text>
+          {exp.meeting ? <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{exp.meeting}</Text> : null}
 
           {guide && (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 6 }}>
@@ -101,8 +101,8 @@ function NextTrip({ booking }) {
                 </View>
               )}
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{guide.name}</Text>
-                {guide.langs?.length > 0 && <Text style={{ fontFamily: FONT.ui, fontSize: 13, color: c.muted }}>{guide.langs.join(", ")}</Text>}
+                <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{guide.name}</Text>
+                {guide.langs?.length > 0 && <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{guide.langs.join(", ")}</Text>}
               </View>
             </View>
           )}
@@ -123,20 +123,20 @@ function NextTrip({ booking }) {
       {plan.length > 0 && (
         <Animated.View entering={enterRow(2)}>
           <Card>
-            <Text style={{ fontFamily: FONT.bold, fontSize: 15, color: c.ink, marginBottom: 8 }}>{t("trip.plan")}</Text>
+            <Text style={{ ...FONT.bold, fontSize: 15, color: c.ink, marginBottom: 8 }}>{t("trip.plan")}</Text>
             {plan.map((p, i) => {
               const past = current >= 0 && i < current;
               const isNow = i === current;
               const tone = isNow ? c.accentDark : past ? c.muted : c.ink;
               return (
                 <View key={i} style={{ flexDirection: "row", gap: 10, minHeight: 34 }}>
-                  <Text style={{ width: 52, fontFamily: FONT.heavy, fontSize: 13, color: tone }}>{p.time}</Text>
+                  <Text style={{ width: 52, ...FONT.heavy, fontSize: 13, color: tone }}>{p.time}</Text>
                   <View style={{ width: 14, alignItems: "center" }}>
                     {/* «сейчас» — точка с ореолом */}
                     <View style={{ width: 8, height: 8, marginTop: 5, borderRadius: 4, backgroundColor: past ? c.line : c.accent, ...(isNow ? { borderWidth: 4, borderColor: c.accentGlow, width: 16, height: 16, borderRadius: 8, marginTop: 1 } : null) }} />
                     {i < plan.length - 1 && <View style={{ flex: 1, width: 2, marginTop: 2, backgroundColor: c.line }} />}
                   </View>
-                  <Text style={{ flex: 1, fontFamily: isNow ? FONT.heavy : FONT.ui, fontSize: 13, lineHeight: 18, color: tone, paddingBottom: 12 }}>{p.title}</Text>
+                  <Text style={{ flex: 1, ...(isNow ? FONT.heavy : FONT.ui), fontSize: 13, lineHeight: 18, color: tone, paddingBottom: 12 }}>{p.title}</Text>
                 </View>
               );
             })}
@@ -149,7 +149,7 @@ function NextTrip({ booking }) {
           <Card>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
               <MapPin color={c.accent} size={16} />
-              <Text style={{ fontFamily: FONT.bold, fontSize: 15, color: c.ink }}>{t("detail.meeting")}</Text>
+              <Text style={{ ...FONT.bold, fontSize: 15, color: c.ink }}>{t("detail.meeting")}</Text>
             </View>
             <MiniMap lat={exp.lat} lng={exp.lng} label={exp.place} />
           </Card>
@@ -166,8 +166,8 @@ function Row({ i, onPress, exp, meta, children }) {
       <PressScale accessibilityRole="button" onPress={onPress} style={{ flexDirection: "row", gap: 12, padding: 12, marginBottom: 10, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
         <Image source={exp.image} style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
         <View style={{ flex: 1, minWidth: 0, justifyContent: "center", gap: 2 }}>
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 15, lineHeight: 19, color: c.ink }}>{exp.title}</Text>
-          <Text style={{ fontFamily: FONT.ui, fontSize: 12, color: c.muted }}>{meta}</Text>
+          <Text style={{ ...FONT.heavy, fontSize: 15, lineHeight: 19, color: c.ink }}>{exp.title}</Text>
+          <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{meta}</Text>
           {children}
         </View>
       </PressScale>
@@ -191,8 +191,8 @@ export function GuidedRoute() {
           <Animated.View entering={fadeIn(280).delay(100)}>
             <Compass color={c.accent} size={40} />
           </Animated.View>
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 17, color: c.ink, marginTop: 12, marginBottom: 6 }}>{t("gr.emptyTitle")}</Text>
-          <Text style={{ fontFamily: FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted, textAlign: "center", marginBottom: 16 }}>{t("gr.emptyText")}</Text>
+          <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink, marginTop: 12, marginBottom: 6 }}>{t("gr.emptyTitle")}</Text>
+          <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted, textAlign: "center", marginBottom: 16 }}>{t("gr.emptyText")}</Text>
           <View style={{ alignSelf: "stretch" }}>
             <Button title={t("route.goTours")} onPress={goTours} />
           </View>
@@ -207,9 +207,9 @@ export function GuidedRoute() {
       {(rest.length > 0 || wanted.length > 0) && (
         <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-            <Text style={{ fontFamily: FONT.bold, fontSize: 17, color: c.ink }}>{t("gr.more")}</Text>
+            <Text style={{ ...FONT.bold, fontSize: 17, color: c.ink }}>{t("gr.more")}</Text>
             <PressScale onPress={goTours} style={{ minHeight: 44, paddingHorizontal: 4, justifyContent: "center" }}>
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 13, color: c.accentDark }}>{t("route.goTours")}</Text>
+              <Text style={{ ...FONT.heavy, fontSize: 13, color: c.accentDark }}>{t("route.goTours")}</Text>
             </PressScale>
           </View>
           {rest.map((b, i) => {
@@ -218,13 +218,13 @@ export function GuidedRoute() {
             const closed = ["declined", "cancelled", "expired"].includes(status);
             return (
               <Row key={b.code} i={i} exp={loc(b.exp)} meta={fmtDate(b.date)} onPress={() => openTicket(b.code)}>
-                <Text style={{ fontFamily: FONT.heavy, fontSize: 12, color: done ? c.success : closed ? c.muted : c.accentDark }}>{t(`trip.status.${status}`)}</Text>
+                <Text style={{ ...FONT.heavy, fontSize: 12, color: done ? c.success : closed ? c.muted : c.accentDark }}>{t(`trip.status.${status}`)}</Text>
               </Row>
             );
           })}
           {wanted.map((raw, i) => (
             <Row key={raw.id} i={rest.length + i} exp={loc(raw)} meta={t("gr.notBooked")} onPress={() => router.push(`/book/${encodeURIComponent(raw.id)}`)}>
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 12, color: c.accentDark }}>{t("detail.pickDate")}</Text>
+              <Text style={{ ...FONT.heavy, fontSize: 12, color: c.accentDark }}>{t("detail.pickDate")}</Text>
             </Row>
           ))}
           {toBook > 1 && (

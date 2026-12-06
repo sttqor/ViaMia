@@ -27,10 +27,10 @@ function AgencyBlock({ onPick }) {
   const c = useColors();
   const agencies = useMemo(() => agenciesOf(tours), [tours]);
   if (agencies.length === 0) return null;
-  const link = { fontFamily: FONT.heavy, fontSize: 13, color: c.accentDark };
+  const link = { ...FONT.heavy, fontSize: 13, color: c.accentDark };
   return (
     <View style={{ paddingTop: 4, paddingHorizontal: 16, paddingBottom: 24 }}>
-      <Text style={{ fontFamily: FONT.display, fontSize: 17, color: c.ink, marginBottom: 12 }}>{t("home.agencies")}</Text>
+      <Text style={{ ...FONT.display, fontSize: 17, color: c.ink, marginBottom: 12 }}>{t("home.agencies")}</Text>
       <View style={{ gap: 10 }}>
         {agencies.map((a, i) => (
           <Animated.View key={a.name} entering={rise(i)} style={{ flexDirection: "row", gap: 12, padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
@@ -38,15 +38,15 @@ function AgencyBlock({ onPick }) {
               <Image source={a.logo} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
             ) : (
               <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.solid, alignItems: "center", justifyContent: "center" }}>
-                <Text style={{ fontFamily: FONT.display, fontSize: 22, color: c.onSolid }}>{a.name.slice(0, 1)}</Text>
+                <Text style={{ ...FONT.display, fontSize: 22, color: c.onSolid }}>{a.name.slice(0, 1)}</Text>
               </View>
             )}
             <View style={{ flex: 1, minWidth: 0 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{a.name}</Text>
+                <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{a.name}</Text>
                 {a.verified && <BadgeCheck color={c.success} size={15} accessibilityLabel={t("label.verified")} />}
               </View>
-              <Text style={{ fontFamily: FONT.ui, fontSize: 13, color: c.muted }}>{t("home.agencyTours", { n: plural("pl.tours", a.count) })}</Text>
+              <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{t("home.agencyTours", { n: plural("pl.tours", a.count) })}</Text>
               <View style={{ flexDirection: "row", gap: 14, marginTop: 8, flexWrap: "wrap" }}>
                 <Pressable onPress={() => onPick(a.name)} hitSlop={8}>
                   <Text style={link}>{t("home.agencyOpen")}</Text>
@@ -102,7 +102,7 @@ export default function ToursScreen() {
               placeholder={t("tours.search")}
               placeholderTextColor={c.muted}
               returnKeyType="search"
-              style={{ flex: 1, fontFamily: FONT.ui, fontSize: 15, color: c.ink, padding: 0 }}
+              style={{ flex: 1, ...FONT.ui, fontSize: 15, color: c.ink, padding: 0 }}
             />
           </View>
         </View>
@@ -127,8 +127,8 @@ export default function ToursScreen() {
           {list.length === 0 && (
             <Animated.View entering={ZoomIn.duration(200).easing(EASE_OUT)} style={{ alignItems: "center", gap: 6, padding: 24, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
               <Search color={c.ink} size={32} />
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{t("tours.emptyTitle")}</Text>
-              <Text style={{ fontFamily: FONT.ui, fontSize: 13, color: c.muted, textAlign: "center" }}>{t("tours.emptyText")}</Text>
+              <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("tours.emptyTitle")}</Text>
+              <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, textAlign: "center" }}>{t("tours.emptyText")}</Text>
             </Animated.View>
           )}
           {list.map((item, i) => (

@@ -28,7 +28,7 @@ function Fold({ Icon, title, open, onToggle, children }) {
     <View style={{ borderBottomWidth: 1, borderColor: c.line }}>
       <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54 }}>
         <Icon color={c.accent} size={18} />
-        <Text style={{ flex: 1, fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{title}</Text>
+        <Text style={{ flex: 1, ...FONT.heavy, fontSize: 15, color: c.ink }}>{title}</Text>
         <ChevronDown color={c.muted2} size={18} style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }} />
       </Pressable>
       {open && <Animated.View entering={FadeIn.duration(180)} style={{ paddingLeft: 30, paddingBottom: 16 }}>{children}</Animated.View>}
@@ -60,13 +60,13 @@ export default function TourScreen() {
   const inRoute = routeIds.includes(raw.id);
   const photos = raw.images?.length ? raw.images : [exp.image].filter(Boolean);
 
-  const bold = { fontFamily: FONT.heavy, fontSize: 16, color: c.ink };
-  const soft = { fontFamily: FONT.ui, fontSize: 15, lineHeight: 22.5, color: c.inkSoft };
-  const muted = { fontFamily: FONT.ui, fontSize: 13, color: c.muted };
+  const bold = { ...FONT.heavy, fontSize: 16, color: c.ink };
+  const soft = { ...FONT.ui, fontSize: 15, lineHeight: 22.5, color: c.inkSoft };
+  const muted = { ...FONT.ui, fontSize: 13, color: c.muted };
   const chip = (Icon, text, green) => (
     <View key={text} style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.chip, backgroundColor: green ? c.successBg : c.bg2 }}>
       {Icon && <Icon color={green ? c.success : c.inkSoft} size={13} />}
-      <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: green ? c.success : c.inkSoft }}>{text}</Text>
+      <Text style={{ ...FONT.bold, fontSize: 13, color: green ? c.success : c.inkSoft }}>{text}</Text>
     </View>
   );
   let n = 0; // порядок появления блоков
@@ -80,10 +80,10 @@ export default function TourScreen() {
           </Animated.View>
         </View>
         <View style={{ padding: 16 }}>
-          <Animated.Text entering={rise(n++)} style={{ fontFamily: FONT.bold, fontSize: 11, letterSpacing: 0.22, color: c.muted, marginBottom: 4 }}>
+          <Animated.Text entering={rise(n++)} style={{ ...FONT.bold, fontSize: 11, letterSpacing: 0.22, color: c.muted, marginBottom: 4 }}>
             {`${exp.type} · ${exp.place}`}
           </Animated.Text>
-          <Animated.Text entering={rise(n++)} style={{ fontFamily: FONT.display, fontSize: 22, lineHeight: 27.5, color: c.ink, marginTop: 4, marginBottom: 10 }}>
+          <Animated.Text entering={rise(n++)} style={{ ...FONT.display, fontSize: 22, lineHeight: 27.5, color: c.ink, marginTop: 4, marginBottom: 10 }}>
             {exp.title}
           </Animated.Text>
           <Animated.View entering={rise(n++)} style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, marginBottom: 12, alignItems: "center" }}>
@@ -112,7 +112,7 @@ export default function TourScreen() {
                   {exp.highlights.map((x) => (
                     <View key={x} style={{ flexDirection: "row", gap: 8 }}>
                       <Check color={c.accent} size={15} style={{ marginTop: 3 }} />
-                      <Text style={{ flex: 1, fontFamily: FONT.ui, fontSize: 15, lineHeight: 21, color: c.ink }}>{x}</Text>
+                      <Text style={{ flex: 1, ...FONT.ui, fontSize: 15, lineHeight: 21, color: c.ink }}>{x}</Text>
                     </View>
                   ))}
                 </View>
@@ -135,9 +135,9 @@ export default function TourScreen() {
                 {[t("detail.how1"), t("detail.how2"), t(exp.freeCancel ? "detail.how3cancel" : "detail.how3")].map((s, i) => (
                   <View key={i} style={{ flexDirection: "row", gap: 10 }}>
                     <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.accentGlow, alignItems: "center", justifyContent: "center" }}>
-                      <Text style={{ fontFamily: FONT.heavy, fontSize: 11, color: c.accentDark }}>{i + 1}</Text>
+                      <Text style={{ ...FONT.heavy, fontSize: 11, color: c.accentDark }}>{i + 1}</Text>
                     </View>
-                    <Text style={{ flex: 1, fontFamily: FONT.ui, fontSize: 13, lineHeight: 18.85, color: c.inkSoft }}>{s}</Text>
+                    <Text style={{ flex: 1, ...FONT.ui, fontSize: 13, lineHeight: 18.85, color: c.inkSoft }}>{s}</Text>
                   </View>
                 ))}
               </View>
@@ -152,18 +152,18 @@ export default function TourScreen() {
                   <Image source={raw.agencyLogo} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
                 ) : (
                   <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.solid, alignItems: "center", justifyContent: "center" }}>
-                    <Text style={{ fontFamily: FONT.display, fontSize: 22, color: c.onSolid }}>{exp.agencyName.slice(0, 1)}</Text>
+                    <Text style={{ ...FONT.display, fontSize: 22, color: c.onSolid }}>{exp.agencyName.slice(0, 1)}</Text>
                   </View>
                 )}
                 <View style={{ flex: 1, gap: 1 }}>
-                  <Text style={{ fontFamily: FONT.ui, fontSize: 11, color: c.muted }}>{t("detail.organizer")}</Text>
-                  <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{exp.agencyName}</Text>
+                  <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{t("detail.organizer")}</Text>
+                  <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{exp.agencyName}</Text>
                 </View>
                 {raw.agencyVerified && <ModeLabel self verified>{t("label.verified")}</ModeLabel>}
                 <ChevronRight color={c.muted} size={18} />
               </View>
               <Text style={[muted, { marginTop: 8 }]}>{t(raw.agencyVerified ? "detail.verifiedText" : "detail.fromSite")}</Text>
-              <Text style={{ marginTop: 8, fontFamily: FONT.heavy, fontSize: 13, color: c.accentDark }}>{`${t("org.more")} →`}</Text>
+              <Text style={{ marginTop: 8, ...FONT.heavy, fontSize: 13, color: c.accentDark }}>{`${t("org.more")} →`}</Text>
               </Pressable>
             </Animated.View>
           ) : null}
@@ -174,7 +174,7 @@ export default function TourScreen() {
           <TourReviews tourId={raw.id} authorName={account?.name} />
           {!self && safeHttp(exp.url) ? (
             <Pressable onPress={() => Linking.openURL(safeHttp(exp.url))} hitSlop={8} style={{ marginTop: 12 }}>
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 13, color: c.accentDark }}>{`${t("detail.agencySite", { name: exp.agencyName || "" })} →`}</Text>
+              <Text style={{ ...FONT.heavy, fontSize: 13, color: c.accentDark }}>{`${t("detail.agencySite", { name: exp.agencyName || "" })} →`}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -187,19 +187,19 @@ export default function TourScreen() {
 
       <Animated.View
         entering={SlideInDown.duration(320).easing(EASE_OUT).delay(150)}
-        style={{ position: "absolute", left: 0, right: 0, bottom: 0, overflow: "hidden", borderTopWidth: 1, borderColor: c.line }}
+        style={{ position: "absolute", left: 12, right: 12, bottom: 8 + insets.bottom, overflow: "hidden", borderRadius: 32, borderWidth: 0.5, borderColor: c.glassLens }}
       >
         <BlurView intensity={40} tint={c.dark ? "dark" : "light"} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-        <View style={{ backgroundColor: c.glass, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12 + insets.bottom }}>
+        <View style={{ backgroundColor: c.glass, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 20, paddingRight: 8, paddingVertical: 8 }}>
           <View>
             {self ? (
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 22, color: c.ink }}>{t("price.free")}</Text>
+              <Text style={{ ...FONT.heavy, fontSize: 22, color: c.ink }}>{t("price.free")}</Text>
             ) : exp.price == null ? (
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{t("price.request")}</Text>
+              <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("price.request")}</Text>
             ) : (
               <>
-                <Text style={{ fontFamily: FONT.ui, fontSize: 11, color: c.muted }}>{t("common.from")}</Text>
-                <Text style={{ fontFamily: FONT.heavy, fontSize: 22, color: c.ink }}>{money(exp.price)}</Text>
+                <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{t("common.from")}</Text>
+                <Text style={{ ...FONT.heavy, fontSize: 22, color: c.ink }}>{money(exp.price)}</Text>
               </>
             )}
           </View>

@@ -258,7 +258,7 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
       {/* плашка манёвра — всегда тёмная, как у навигаторов */}
       <Animated.View entering={fromTop(-16)} style={[{ position: "absolute", top, left: 12, right: 12, gap: 8, paddingVertical: 14, paddingHorizontal: 16, borderRadius: RADIUS.card, backgroundColor: c.indigo }, shadow]}>
         {!view.hasFix ? (
-          <Text style={{ fontFamily: FONT.display, fontSize: 28, lineHeight: 31, color: c.onDark }}>{t("nav.noGps")}</Text>
+          <Text style={{ ...FONT.display, fontSize: 28, lineHeight: 31, color: c.onDark }}>{t("nav.noGps")}</Text>
         ) : (
           <>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
@@ -268,17 +268,17 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
                 </View>
               )}
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: FONT.display, fontSize: 28, lineHeight: 31, color: c.onDark }}>{next ? showDist(view.distTo) : ""}</Text>
-                <Text numberOfLines={2} style={{ fontFamily: FONT.bold, fontSize: 15, color: c.onDark, opacity: 0.92 }}>
+                <Text style={{ ...FONT.display, fontSize: 28, lineHeight: 31, color: c.onDark }}>{next ? showDist(view.distTo) : ""}</Text>
+                <Text numberOfLines={2} style={{ ...FONT.bold, fontSize: 15, color: c.onDark, opacity: 0.92 }}>
                   {instruction(next, t)}
                 </Text>
               </View>
             </View>
             {view.after && (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.18)", opacity: 0.8 }}>
-                <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.onDark }}>{t("nav.then")}</Text>
+                <Text style={{ ...FONT.bold, fontSize: 13, color: c.onDark }}>{t("nav.then")}</Text>
                 <AfterIcon color={c.onDark} size={14} />
-                <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.onDark }}>{t(view.after.key, view.after.vars)}</Text>
+                <Text style={{ ...FONT.bold, fontSize: 13, color: c.onDark }}>{t(view.after.key, view.after.vars)}</Text>
               </View>
             )}
           </>
@@ -287,7 +287,7 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
 
       {notice && !finished && (
         <View pointerEvents="none" style={{ position: "absolute", top: top + 150, left: 0, right: 0, alignItems: "center" }}>
-          <Animated.Text entering={fromTop(-8)} exiting={fadeOut} style={[{ paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, overflow: "hidden", backgroundColor: c.accent, color: c.onDark, fontFamily: FONT.heavy, fontSize: 13 }, shadow]}>
+          <Animated.Text entering={fromTop(-8)} exiting={fadeOut} style={[{ paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, overflow: "hidden", backgroundColor: c.accent, color: c.onDark, ...FONT.heavy, fontSize: 13 }, shadow]}>
             {notice}
           </Animated.Text>
         </View>
@@ -297,7 +297,7 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
         <View style={{ position: "absolute", bottom: above(98), left: 0, right: 0, alignItems: "center" }}>
           <Pressable onPress={() => setFollowing(true)} style={[{ flexDirection: "row", alignItems: "center", gap: 6, height: H.chip, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }, shadow]}>
             <Crosshair color={c.ink} size={16} />
-            <Text style={{ fontFamily: FONT.heavy, fontSize: 13, color: c.ink }}>{t("nav.recenter")}</Text>
+            <Text style={{ ...FONT.heavy, fontSize: 13, color: c.ink }}>{t("nav.recenter")}</Text>
           </Pressable>
         </View>
       )}
@@ -307,18 +307,18 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
           <>
             <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6 }}>
               <Flag color={c.ink} size={16} />
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 17, color: c.ink }}>{t("nav.finished")}</Text>
+              <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink }}>{t("nav.finished")}</Text>
             </View>
             <Pressable onPress={onExit} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: H.iconBtn, paddingHorizontal: 18, borderRadius: RADIUS.btn, backgroundColor: c.accent }}>
               <Check color={c.onDark} size={16} />
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.onDark }}>OK</Text>
+              <Text style={{ ...FONT.heavy, fontSize: 15, color: c.onDark }}>OK</Text>
             </Pressable>
           </>
         ) : (
           <>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 17, color: c.ink }}>{t("nav.arrival", { time: eta })}</Text>
-              <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.muted }}>
+              <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink }}>{t("nav.arrival", { time: eta })}</Text>
+              <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>
                 {showDist(remaining)} · {fmtDuration(Math.max(1, Math.round(remainingSec / 60)))}
                 {demo ? ` · ${t("nav.demo")}` : ""}
               </Text>
@@ -327,7 +327,7 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
               {muted ? <VolumeX color={c.ink} size={18} /> : <Volume2 color={c.ink} size={18} />}
             </Pressable>
             <Pressable onPress={onExit} style={{ height: H.iconBtn, paddingHorizontal: 18, justifyContent: "center", borderRadius: RADIUS.btn, backgroundColor: c.accent }}>
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.onDark }}>{t("nav.stop")}</Text>
+              <Text style={{ ...FONT.heavy, fontSize: 15, color: c.onDark }}>{t("nav.stop")}</Text>
             </Pressable>
           </>
         )}

@@ -97,7 +97,7 @@ function Thumb({ uri, round, letter }) {
   const c = useColors();
   const s = { width: 64, height: 64, borderRadius: round ? 32 : 14, backgroundColor: c.bg2 };
   if (uri) return <Image source={uri} style={s} contentFit="cover" />;
-  return <View style={[s, { alignItems: "center", justifyContent: "center" }]}><Text style={{ fontFamily: FONT.heavy, fontSize: 22, color: c.muted }}>{letter}</Text></View>;
+  return <View style={[s, { alignItems: "center", justifyContent: "center" }]}><Text style={{ ...FONT.heavy, fontSize: 22, color: c.muted }}>{letter}</Text></View>;
 }
 
 // ── туры ─────────────────────────────────────────────
@@ -234,7 +234,7 @@ function StatusBadgeText({ text }) {
   const c = useColors();
   return (
     <View style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 3, borderRadius: RADIUS.chip, backgroundColor: c.bg2 }}>
-      <Text style={{ fontFamily: FONT.bold, fontSize: 12, color: c.ink }}>{text}</Text>
+      <Text style={{ ...FONT.bold, fontSize: 12, color: c.ink }}>{text}</Text>
     </View>
   );
 }

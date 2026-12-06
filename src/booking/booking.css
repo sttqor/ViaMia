@@ -26,7 +26,7 @@
   background: var(--terracotta);
   color: var(--on-dark);
 }
-.bk-msg-who { font-size: var(--fs-xs); font-weight: 800; opacity: 0.75; }
+.bk-msg-who { font-size: var(--fs-xs); font-weight: 700; opacity: 0.75; }
 .bk-msg-body { font-size: var(--fs-sm); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bk-msg-time { font-size: 11px; opacity: 0.65; justify-self: end; }
 .bk-chat-form { display: flex; gap: 8px; align-items: flex-end; }
@@ -61,14 +61,14 @@
   display: grid;
   place-items: center;
   color: var(--terracotta-dark);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--fs-lg);
 }
 
 /* программа тура — таймлайн */
 .bk-plan { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .bk-plan li { display: grid; grid-template-columns: 52px 14px 1fr; gap: 10px; align-items: start; }
-.bk-plan-time { font-weight: 800; font-size: var(--fs-sm); color: var(--ink); padding-top: 1px; }
+.bk-plan-time { font-weight: 700; font-size: var(--fs-sm); color: var(--ink); padding-top: 1px; }
 .bk-plan-dot { position: relative; height: 100%; min-height: 34px; }
 .bk-plan-dot::before {
   content: "";
@@ -95,7 +95,7 @@
 .bk-plan li.is-past .bk-plan-title { color: var(--muted); }
 .bk-plan li.is-past .bk-plan-dot::before { background: var(--line); }
 .bk-plan li.is-now .bk-plan-time,
-.bk-plan li.is-now .bk-plan-title { color: var(--terracotta-dark); font-weight: 800; }
+.bk-plan li.is-now .bk-plan-title { color: var(--terracotta-dark); font-weight: 700; }
 .bk-plan li.is-now .bk-plan-dot::before { box-shadow: 0 0 0 4px var(--terracotta-glow); }
 
 /* «Маршрут» с гидом: строки поездок — кнопки в виде карточек мест маршрута */
@@ -117,7 +117,7 @@
   background: var(--terracotta);
   color: var(--on-dark);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   display: inline-grid;
   place-items: center;
 }
@@ -168,7 +168,7 @@
 .home-bell:empty { display: none; }
 
 /* статус поездки в профиле */
-.trip-status { display: inline-block; margin-top: 2px; font-size: var(--fs-xs); font-weight: 800; color: var(--terracotta-dark); }
+.trip-status { display: inline-block; margin-top: 2px; font-size: var(--fs-xs); font-weight: 700; color: var(--terracotta-dark); }
 .trip-status.is-confirmed,
 .trip-status.is-done { color: var(--green); }
 .trip-status.is-declined,

@@ -110,7 +110,7 @@ function Detail({ agency, booking: b, onChanged }) {
               "ag.bk.contactLabel",
               href ? (
                 <Pressable onPress={() => Linking.openURL(href)}>
-                  <Text style={{ fontFamily: FONT.bold, fontSize: 14, color: c.accent, textDecorationLine: "underline" }}>{b.contact}</Text>
+                  <Text style={{ ...FONT.bold, fontSize: 14, color: c.accent, textDecorationLine: "underline" }}>{b.contact}</Text>
                 </Pressable>
               ) : b.contact,
             ],

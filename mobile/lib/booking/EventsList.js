@@ -53,7 +53,7 @@ export function EventsList({ onPick }) {
     else router.navigate("/profile");
   };
 
-  const hint = { fontFamily: FONT.ui, color: c.muted, textAlign: "center", paddingVertical: 24 };
+  const hint = { ...FONT.ui, color: c.muted, textAlign: "center", paddingVertical: 24 };
   return (
     <View>
       {user && events === null && <Text style={hint}>{t("chat.loading")}</Text>}
@@ -61,8 +61,8 @@ export function EventsList({ onPick }) {
       {events?.map((e, i) => (
         <Animated.View key={e.id} entering={enterRow(i)}>
           <Pressable onPress={() => open(e.booking_id)} style={{ paddingVertical: 12, paddingHorizontal: 4, gap: 2, borderBottomWidth: 1, borderBottomColor: c.line }}>
-            <Text style={{ fontFamily: e.read_at ? FONT.ui : FONT.bold, fontSize: 14, lineHeight: 20, color: c.ink }}>{text(e)}</Text>
-            <Text style={{ fontFamily: FONT.ui, fontSize: 12, color: c.muted }}>{fmtDate(new Date(e.created_at).toLocaleDateString("en-CA"))}</Text>
+            <Text style={{ ...(e.read_at ? FONT.ui : FONT.bold), fontSize: 14, lineHeight: 20, color: c.ink }}>{text(e)}</Text>
+            <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{fmtDate(new Date(e.created_at).toLocaleDateString("en-CA"))}</Text>
           </Pressable>
         </Animated.View>
       ))}

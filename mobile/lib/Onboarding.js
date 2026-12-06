@@ -26,9 +26,9 @@ function Card({ o, i, picked, onPress }) {
         <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: c.bg2 }}>
           <o.Icon color={c.accent} size={24} />
         </View>
-        <Text style={{ fontFamily: FONT.heavy, fontSize: 19, color: c.ink }}>{o.title}</Text>
-        <Text style={{ fontFamily: FONT.ui, fontSize: 14, lineHeight: 20, color: c.muted }}>{o.text}</Text>
-        <Text style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, overflow: "hidden", backgroundColor: c.gold, fontFamily: FONT.bold, fontSize: 12, color: c.indigo }}>{o.tag}</Text>
+        <Text style={{ ...FONT.heavy, fontSize: 19, color: c.ink }}>{o.title}</Text>
+        <Text style={{ ...FONT.ui, fontSize: 14, lineHeight: 20, color: c.muted }}>{o.text}</Text>
+        <Text style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, overflow: "hidden", backgroundColor: c.gold, ...FONT.bold, fontSize: 12, color: c.indigo }}>{o.tag}</Text>
       </Pressable>
     </Animated.View>
   );
@@ -56,9 +56,9 @@ export function Onboarding({ onPick }) {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ flex: 1, padding: 20, justifyContent: "center", gap: 16 }} accessibilityRole="radiogroup" accessibilityLabel={t("mode.label")}>
         <Animated.View entering={FadeInDown.duration(300)} style={{ gap: 8, marginBottom: 8 }}>
-          <Text style={{ fontFamily: FONT.bold, fontSize: 12, letterSpacing: 1, color: c.accent }}>{t("onb.kicker")}</Text>
-          <Text style={{ fontFamily: FONT.display, fontSize: 34, lineHeight: 40, color: c.ink }}>{t("onb.title")}</Text>
-          <Text style={{ fontFamily: FONT.ui, fontSize: 15, lineHeight: 22, color: c.muted }}>{t("onb.text")}</Text>
+          <Text style={{ ...FONT.bold, fontSize: 12, letterSpacing: 1, color: c.accent }}>{t("onb.kicker")}</Text>
+          <Text style={{ ...FONT.display, fontSize: 34, lineHeight: 40, color: c.ink }}>{t("onb.title")}</Text>
+          <Text style={{ ...FONT.ui, fontSize: 15, lineHeight: 22, color: c.muted }}>{t("onb.text")}</Text>
         </Animated.View>
         {options.map((o, i) => (
           <Card key={o.id} o={o} i={i} picked={picked} onPress={() => pick(o.id)} />

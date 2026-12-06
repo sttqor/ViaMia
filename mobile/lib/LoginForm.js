@@ -150,7 +150,7 @@ export function LoginForm({ note, onDone }) {
       {error ? <ErrorNote text={t(error)} /> : null}
       <Button title={t(busy ? "login.sending" : "login.send")} onPress={submitId} disabled={busy || !raw.trim()} />
       <TextButton title={t("login.withPassword")} onPress={toPassword} disabled={busy || !raw.trim()} />
-      <Text style={{ fontFamily: FONT.ui, fontSize: 13, lineHeight: 18, color: c.muted, textAlign: "center" }}>{note || t("login.note")}</Text>
+      <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 18, color: c.muted, textAlign: "center" }}>{note || t("login.note")}</Text>
     </Animated.View>
   );
 }

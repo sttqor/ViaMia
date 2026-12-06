@@ -42,8 +42,8 @@ export function Heading({ title, text }) {
   const c = useColors();
   return (
     <>
-      <Text style={{ fontFamily: FONT.heavy, fontSize: 22, color: c.ink, textAlign: "center" }}>{title}</Text>
-      {text ? <Text style={{ fontFamily: FONT.ui, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: "center" }}>{text}</Text> : null}
+      <Text style={{ ...FONT.heavy, fontSize: 22, color: c.ink, textAlign: "center" }}>{title}</Text>
+      {text ? <Text style={{ ...FONT.ui, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: "center" }}>{text}</Text> : null}
     </>
   );
 }
@@ -51,7 +51,7 @@ export function Heading({ title, text }) {
 export function ErrorNote({ text }) {
   const c = useColors();
   return (
-    <Animated.Text entering={fadeIn(200)} accessibilityRole="alert" style={{ fontFamily: FONT.bold, fontSize: 14, color: c.accent, textAlign: "center" }}>
+    <Animated.Text entering={fadeIn(200)} accessibilityRole="alert" style={{ ...FONT.bold, fontSize: 14, color: c.accent, textAlign: "center" }}>
       {text}
     </Animated.Text>
   );
@@ -61,7 +61,7 @@ export function TextButton({ title, onPress, disabled }) {
   const c = useColors();
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" hitSlop={6} style={({ pressed }) => ({ minHeight: 36, justifyContent: "center", opacity: disabled ? 0.5 : pressed ? 0.6 : 1 })}>
-      <Text style={{ fontFamily: FONT.bold, fontSize: 14, color: c.ink, textAlign: "center" }}>{title}</Text>
+      <Text style={{ ...FONT.bold, fontSize: 14, color: c.ink, textAlign: "center" }}>{title}</Text>
     </Pressable>
   );
 }
@@ -88,7 +88,7 @@ function Box({ Icon, children, right }) {
     </Animated.View>
   );
 }
-const inputStyle = (c) => ({ flex: 1, height: "100%", fontFamily: FONT.ui, fontSize: 16, color: c.ink, padding: 0 });
+const inputStyle = (c) => ({ flex: 1, height: "100%", ...FONT.ui, fontSize: 16, color: c.ink, padding: 0 });
 
 // «почта или телефон»: цифры сразу оборачиваются в маску +996 (XXX) XX-XX-XX. mode: "any" | "email" | "phone"
 export function IdField({ value, onChange, mode = "any", placeholder }) {
@@ -226,18 +226,18 @@ export function CodeStep({ title, text, verify, resend, onChangeTarget, changeLa
           placeholder="••••••"
           placeholderTextColor={c.muted2}
           accessibilityLabel={title}
-          style={{ height: 56, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: error ? c.accent : c.line, backgroundColor: c.card, fontFamily: FONT.heavy, fontSize: 24, letterSpacing: 8, textAlign: "center", color: c.ink }}
+          style={{ height: 56, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: error ? c.accent : c.line, backgroundColor: c.card, ...FONT.heavy, fontSize: 24, letterSpacing: 8, textAlign: "center", color: c.ink }}
         />
       </Animated.View>
       {error ? <ErrorNote text={t(error)} /> : null}
-      {busy ? <Text style={{ fontFamily: FONT.ui, fontSize: 13, color: c.muted, textAlign: "center" }}>{t("login.checking")}</Text> : null}
+      {busy ? <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, textAlign: "center" }}>{t("login.checking")}</Text> : null}
       <Pressable
         onPress={again}
         disabled={busy || left > 0}
         accessibilityRole="button"
         style={{ height: H.btn, borderRadius: RADIUS.btn, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: c.line, backgroundColor: c.card, opacity: busy || left > 0 ? 0.5 : 1 }}
       >
-        <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{left > 0 ? t("login.resendIn", { s: left }) : t("login.resend")}</Text>
+        <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{left > 0 ? t("login.resendIn", { s: left }) : t("login.resend")}</Text>
       </Pressable>
       {onChangeTarget ? <TextButton title={changeLabel} onPress={onChangeTarget} /> : null}
     </>

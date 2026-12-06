@@ -30,7 +30,7 @@ export function LoginMethods() {
     <View style={{ padding: 16, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, gap: 4 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 28 }}>
         <ShieldCheck color={c.accent} size={16} />
-        <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{t("methods.title")}</Text>
+        <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("methods.title")}</Text>
       </View>
       {rows.map(({ key, Icon, label, value, empty, action, always }) => {
         const canOpen = !value || always;
@@ -44,12 +44,12 @@ export function LoginMethods() {
           >
             <Icon color={c.muted} size={16} />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: FONT.heavy, fontSize: 14, color: c.ink }}>{label}</Text>
-              <Text numberOfLines={1} style={{ fontFamily: FONT.ui, fontSize: 12, color: value ? c.ink : c.muted }}>{value || empty || t("methods.none")}</Text>
+              <Text style={{ ...FONT.heavy, fontSize: 14, color: c.ink }}>{label}</Text>
+              <Text numberOfLines={1} style={{ ...FONT.ui, fontSize: 12, color: value ? c.ink : c.muted }}>{value || empty || t("methods.none")}</Text>
             </View>
             {canOpen && (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.accent }}>{action}</Text>
+                <Text style={{ ...FONT.bold, fontSize: 13, color: c.accent }}>{action}</Text>
                 <ChevronRight color={c.accent} size={16} />
               </View>
             )}

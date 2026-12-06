@@ -72,7 +72,7 @@ export default function ProfileEditScreen() {
   }
 
   const pill = { height: H.chip, paddingHorizontal: 14, borderRadius: RADIUS.chip, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, opacity: busy ? 0.5 : 1 };
-  const pillText = { fontFamily: FONT.bold, fontSize: 13, color: c.ink };
+  const pillText = { ...FONT.bold, fontSize: 13, color: c.ink };
   return (
     <Screen title={t("profile.edit")}>
       <View style={{ alignItems: "center", gap: 12, paddingTop: 8 }}>
@@ -103,7 +103,7 @@ export default function ProfileEditScreen() {
       </View>
 
       <View style={{ gap: 8 }}>
-        <Text style={{ fontFamily: FONT.heavy, fontSize: 13, color: c.ink }}>{t("profile.name")}</Text>
+        <Text style={{ ...FONT.heavy, fontSize: 13, color: c.ink }}>{t("profile.name")}</Text>
         <View style={{ height: H.btn, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
           <User color={c.muted2} size={18} />
           <TextInput
@@ -117,10 +117,10 @@ export default function ProfileEditScreen() {
             autoComplete="name"
             textContentType="name"
             maxLength={80}
-            style={{ flex: 1, height: "100%", padding: 0, fontFamily: FONT.ui, fontSize: 16, color: c.ink }}
+            style={{ flex: 1, height: "100%", padding: 0, ...FONT.ui, fontSize: 16, color: c.ink }}
           />
         </View>
-        <Text style={{ fontFamily: FONT.ui, fontSize: 12, lineHeight: 17, color: c.muted }}>{t("profile.nameNote")}</Text>
+        <Text style={{ ...FONT.ui, fontSize: 12, lineHeight: 17, color: c.muted }}>{t("profile.nameNote")}</Text>
       </View>
 
       {error ? <ErrorNote text={t(error)} /> : null}

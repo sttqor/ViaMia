@@ -23,7 +23,7 @@ export function FormError({ children }) {
   const c = useColors();
   return (
     <View accessibilityRole="alert" style={{ paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.accentGlow }}>
-      <Text style={{ fontFamily: FONT.bold, fontSize: 14, color: c.accentDark }}>{children}</Text>
+      <Text style={{ ...FONT.bold, fontSize: 14, color: c.accentDark }}>{children}</Text>
     </View>
   );
 }

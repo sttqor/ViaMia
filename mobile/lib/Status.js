@@ -76,7 +76,7 @@ export function Loader({ full = false, label }) {
       <Spin>
         <Tunduk />
       </Spin>
-      <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.muted }}>{label || t("status.loading")}</Text>
+      <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{label || t("status.loading")}</Text>
     </View>
   );
 }
@@ -87,8 +87,8 @@ export function ErrorView({ title, text, onRetry, full = false, offline = false 
   return (
     <View accessibilityRole="alert" style={[{ alignItems: "center", justifyContent: "center", gap: 10, paddingVertical: 32, paddingHorizontal: 20 }, full && { flex: 1, backgroundColor: c.bg }]}>
       <Tunduk size={64} opacity={0.85} />
-      <Text style={{ fontFamily: FONT.display, fontSize: 17, color: c.ink, textAlign: "center" }}>{title || t(offline ? "status.offlineTitle" : "status.errorTitle")}</Text>
-      <Text style={{ maxWidth: 300, fontFamily: FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted, textAlign: "center" }}>{text || t(offline ? "status.offlineText" : "status.errorText")}</Text>
+      <Text style={{ ...FONT.display, fontSize: 17, color: c.ink, textAlign: "center" }}>{title || t(offline ? "status.offlineTitle" : "status.errorTitle")}</Text>
+      <Text style={{ maxWidth: 300, ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted, textAlign: "center" }}>{text || t(offline ? "status.offlineText" : "status.errorText")}</Text>
       <OrnBand />
       {onRetry && (
         <View style={{ marginTop: 6 }}>
@@ -140,7 +140,7 @@ export function OfflineBanner() {
         style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: c.solid, shadowColor: "#000", shadowOpacity: c.dark ? 0.45 : 0.12, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8 }}
       >
         <WifiOff color={c.onDark} size={14} />
-        <Text style={{ fontFamily: FONT.bold, fontSize: 11, color: c.onDark }}>{t("status.offlineBanner")}</Text>
+        <Text style={{ ...FONT.bold, fontSize: 11, color: c.onDark }}>{t("status.offlineBanner")}</Text>
       </Animated.View>
     </View>
   );

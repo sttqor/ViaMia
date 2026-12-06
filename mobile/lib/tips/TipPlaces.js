@@ -79,7 +79,7 @@ const Item = memo(function Item({ it, on, hidden, pressed, q, c }) {
         </G>
       </AnimatedG>
       <AnimatedG animatedProps={label}>
-        <SvgText y={LABEL_DY[it.id]} textAnchor="middle" fontFamily={FONT.bold} fontSize={11} fill={c.muted}>
+        <SvgText y={LABEL_DY[it.id]} textAnchor="middle" fontWeight="600" fontSize={11} fill={c.muted}>
           {it.word}
         </SvgText>
       </AnimatedG>
@@ -227,16 +227,16 @@ function Place({ place, width, cls, onFocus }) {
       <View style={{ minHeight: 132, marginTop: 8, marginHorizontal: 4 }}>
         {tip ? (
           <Animated.View key={tip.id} entering={tipIn} exiting={tipOut} accessibilityLiveRegion="polite">
-            <Text style={{ fontFamily: FONT.display, fontSize: 28, lineHeight: 31, color: c.accentDark, marginBottom: 6 }}>{item.word}</Text>
-            <Text style={{ fontFamily: FONT.bold, fontSize: 15, color: c.ink, marginBottom: 4 }}>{tip.title}</Text>
-            <Text style={{ fontFamily: FONT.ui, fontSize: 13, lineHeight: 20, color: c.inkSoft }}>{tip.text}</Text>
+            <Text style={{ ...FONT.display, fontSize: 28, lineHeight: 31, color: c.accentDark, marginBottom: 6 }}>{item.word}</Text>
+            <Text style={{ ...FONT.bold, fontSize: 15, color: c.ink, marginBottom: 4 }}>{tip.title}</Text>
+            <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 20, color: c.inkSoft }}>{tip.text}</Text>
           </Animated.View>
         ) : (
           <Animated.Text
             key="hint"
             entering={touched ? hintIn : undefined}
             exiting={hintOut}
-            style={{ textAlign: "center", paddingTop: 4, fontFamily: FONT.ui, fontSize: 13, color: c.muted }}
+            style={{ textAlign: "center", paddingTop: 4, ...FONT.ui, fontSize: 13, color: c.muted }}
           >
             {t(place.hint)}
           </Animated.Text>
@@ -334,7 +334,7 @@ export function TipPlaces({ onLock }) {
           key={head}
           entering={moved ? titleIn : undefined}
           exiting={titleOut}
-          style={{ marginTop: 28, marginBottom: 12, fontFamily: FONT.display, fontSize: 17, color: c.ink }}
+          style={{ marginTop: 28, marginBottom: 12, ...FONT.display, fontSize: 17, color: c.ink }}
         >
           {t(TIP_PLACES[head].title)}
         </Animated.Text>

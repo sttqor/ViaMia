@@ -69,11 +69,11 @@ function TopPhrase({ phrase, onGone, speaking, onSpeak }) {
           <LinearGradient colors={[c.indigoSoft, c.accent, c.gold]} locations={[0, 0.6, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         </Animated.View>
         <View style={{ flex: 1, padding: 16, paddingRight: 72, justifyContent: "space-between" }}>
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 11, letterSpacing: 1, color: c.gold }}>{t("phrase.kicker")}</Text>
+          <Text style={{ ...FONT.heavy, fontSize: 11, letterSpacing: 1, color: c.gold }}>{t("phrase.kicker")}</Text>
           <Animated.View key={String(flipped)} entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
-            <Text style={{ fontFamily: FONT.display, fontSize: 28, lineHeight: 32, color: c.onDark }}>{flipped ? translation : phrase.ky}</Text>
-            <Text style={{ marginTop: 6, fontFamily: FONT.bold, fontSize: 15, color: "rgba(255,255,255,0.88)" }}>{flipped ? `${phrase.ky} ${sound}` : sound}</Text>
-            <Text style={{ marginTop: 6, fontFamily: FONT.ui, fontSize: 13, color: "rgba(255,255,255,0.7)" }}>{flipped ? t("phrase.tapBack") : t("phrase.tap")}</Text>
+            <Text style={{ ...FONT.display, fontSize: 28, lineHeight: 32, color: c.onDark }}>{flipped ? translation : phrase.ky}</Text>
+            <Text style={{ marginTop: 6, ...FONT.bold, fontSize: 15, color: "rgba(255,255,255,0.88)" }}>{flipped ? `${phrase.ky} ${sound}` : sound}</Text>
+            <Text style={{ marginTop: 6, ...FONT.ui, fontSize: 13, color: "rgba(255,255,255,0.7)" }}>{flipped ? t("phrase.tapBack") : t("phrase.tap")}</Text>
           </Animated.View>
         </View>
         <Pressable
@@ -116,8 +116,8 @@ export function PhraseStack({ speaking, speak }) {
           .reverse()}
       </View>
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Text style={{ fontFamily: FONT.ui, fontSize: 13, color: c.muted }}>{t("phrase.swipe")}</Text>
-        <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.muted }}>{`${number}/${PHRASES.length}`}</Text>
+        <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{t("phrase.swipe")}</Text>
+        <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{`${number}/${PHRASES.length}`}</Text>
       </View>
     </View>
   );

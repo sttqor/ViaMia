@@ -434,7 +434,7 @@ export default function MapScreen() {
                   returnKeyType="search"
                   placeholder={t("map.search")}
                   placeholderTextColor={c.muted}
-                  style={{ flex: 1, fontFamily: FONT.ui, fontSize: 15, color: c.ink }}
+                  style={{ flex: 1, ...FONT.ui, fontSize: 15, color: c.ink }}
                 />
                 {query ? (
                   <Pressable onPress={() => setQuery("")} accessibilityLabel={t("map.poi.close")} hitSlop={8} style={{ width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: c.bg2 }}>
@@ -445,7 +445,7 @@ export default function MapScreen() {
               {searchOpen && (q || tourHits.length > 0) && (
                 <Animated.View entering={sheetIn} style={[{ marginTop: 8, padding: 4, maxHeight: 360, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }, shadow]}>
                   <ScrollView keyboardShouldPersistTaps="handled">
-                    {!q && <Text style={{ paddingTop: 8, paddingHorizontal: 10, paddingBottom: 4, fontFamily: FONT.bold, fontSize: 11, color: c.muted }}>{t("map.ideas")}</Text>}
+                    {!q && <Text style={{ paddingTop: 8, paddingHorizontal: 10, paddingBottom: 4, ...FONT.bold, fontSize: 11, color: c.muted }}>{t("map.ideas")}</Text>}
                     {tourHits.map((raw) => {
                       const e = loc(raw);
                       return (
@@ -453,7 +453,7 @@ export default function MapScreen() {
                       );
                     })}
                     {q && tourHits.length === 0 && placeHits.length === 0 && (
-                      <Text style={{ paddingVertical: 12, paddingHorizontal: 10, fontFamily: FONT.bold, fontSize: 13, color: c.muted }}>{t("common.nothing")}</Text>
+                      <Text style={{ paddingVertical: 12, paddingHorizontal: 10, ...FONT.bold, fontSize: 13, color: c.muted }}>{t("common.nothing")}</Text>
                     )}
                     {placeHits.map((p) => (
                       <ResultRow key={p.id} c={c} color={CAT[p.cat].color} Icon={CAT[p.cat].Icon} title={placeName(p)} sub={`${t(`map.cat.${p.cat}`)}${me ? ` · ${distLabel(p.lat, p.lng)}` : ""}`} onPress={() => openPlace(p)} />
@@ -468,7 +468,7 @@ export default function MapScreen() {
                     <Pressable key={x.id} onPress={() => pickCat(x.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={({ pressed }) => [chip(on), pressed && { transform: [{ scale: 0.96 }] }]}>
                       {/* тёмно-синий значок культуры на тёмном фоне не виден — тогда цвет текста */}
                       {x.Icon && <x.Icon color={on ? c.onSolid : x.color === C_CULTURE ? c.ink : x.color} size={14} />}
-                      <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: on ? c.onSolid : c.ink }}>{t(`map.cat.${x.id}`)}</Text>
+                      <Text style={{ ...FONT.bold, fontSize: 13, color: on ? c.onSolid : c.ink }}>{t(`map.cat.${x.id}`)}</Text>
                     </Pressable>
                   );
                 })}
@@ -498,8 +498,8 @@ export default function MapScreen() {
                   <Route color={c.onDark} size={18} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text numberOfLines={1} style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{route.title}</Text>
-                  <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.muted }}>
+                  <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{route.title}</Text>
+                  <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>
                     {route.loading || !route.data
                       ? t("map.nav.loading")
                       : `${fmtKm(route.data.distance, locale, t)} · ${fmtDuration(Math.max(1, Math.round(route.data.duration / 60)))}`}
@@ -517,7 +517,7 @@ export default function MapScreen() {
                   return (
                     <Pressable key={m.id} onPress={() => setMode(m.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={chip(on, true)}>
                       <m.Icon color={on ? c.onSolid : c.ink} size={14} />
-                      <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: on ? c.onSolid : c.ink }}>{m.label}</Text>
+                      <Text style={{ ...FONT.bold, fontSize: 13, color: on ? c.onSolid : c.ink }}>{m.label}</Text>
                     </Pressable>
                   );
                 })}
@@ -526,15 +526,15 @@ export default function MapScreen() {
                 {route.start && (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <View style={{ width: 12, height: 12, marginHorizontal: 5, borderRadius: 6, borderWidth: 3, borderColor: c.accent }} />
-                    <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.muted }}>{route.startIsMe ? t("map.nav.fromMe") : t("home.city")}</Text>
+                    <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{route.startIsMe ? t("map.nav.fromMe") : t("home.city")}</Text>
                   </View>
                 )}
                 {route.stops.map((s, i) => (
                   <View key={`${s.lng},${s.lat},${i}`} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: c.solid }}>
-                      <Text style={{ fontFamily: FONT.heavy, fontSize: 11, color: c.onDark }}>{i + 1}</Text>
+                      <Text style={{ ...FONT.heavy, fontSize: 11, color: c.onDark }}>{i + 1}</Text>
                     </View>
-                    <Text numberOfLines={1} style={{ flex: 1, fontFamily: FONT.bold, fontSize: 13, color: c.ink }}>{s.label}</Text>
+                    <Text numberOfLines={1} style={{ flex: 1, ...FONT.bold, fontSize: 13, color: c.ink }}>{s.label}</Text>
                   </View>
                 ))}
               </ScrollView>
@@ -543,7 +543,7 @@ export default function MapScreen() {
               {route.data && !route.loading && (
                 <Pressable onPress={() => setNavMode(route.startIsMe ? "live" : "demo")} style={({ pressed }) => [sheetBtn(true), { height: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
                   <Navigation color={c.onDark} size={18} />
-                  <Text style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.onDark }}>{route.startIsMe ? t("nav.start") : t("nav.demo")}</Text>
+                  <Text style={{ ...FONT.heavy, fontSize: 15, color: c.onDark }}>{route.startIsMe ? t("nav.start") : t("nav.demo")}</Text>
                 </Pressable>
               )}
             </Animated.View>
@@ -593,8 +593,8 @@ export default function MapScreen() {
                   <pickedCat.Icon color={c.onDark} size={18} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text numberOfLines={1} style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{placeName(picked)}</Text>
-                  <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.muted }}>
+                  <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{placeName(picked)}</Text>
+                  <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>
                     {t(`map.cat.${picked.cat}`)}
                     {me ? ` · ${distLabel(picked.lat, picked.lng)}` : ""}
                   </Text>
@@ -606,11 +606,11 @@ export default function MapScreen() {
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <Pressable onPress={() => startRoute([{ lng: picked.lng, lat: picked.lat, label: placeName(picked) }], t("map.nav.title"))} style={({ pressed }) => [sheetBtn(true), pressed && { transform: [{ scale: 0.97 }] }]}>
                   <Route color={c.onDark} size={16} />
-                  <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.onDark }}>{t("map.poi.route")}</Text>
+                  <Text style={{ ...FONT.bold, fontSize: 13, color: c.onDark }}>{t("map.poi.route")}</Text>
                 </Pressable>
                 <Pressable onPress={() => Linking.openURL(twoGisPlace(picked.lat, picked.lng))} style={sheetBtn(false)}>
                   <MapIcon color={c.ink} size={16} />
-                  <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.ink }}>{t("map.poi.open2gis")}</Text>
+                  <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{t("map.poi.open2gis")}</Text>
                 </Pressable>
                 {picked.phone ? (
                   <Pressable accessibilityLabel={t("map.poi.call")} onPress={() => Linking.openURL(`tel:${picked.phone.split(/[;,]/)[0].replace(/\s/g, "")}`)} style={sheetBtn(false)}>
@@ -627,18 +627,18 @@ export default function MapScreen() {
           ) : null}
 
           {near.on && near.error && !locateError && (
-            <Animated.Text entering={sheetIn} exiting={sheetOut} style={{ position: "absolute", left: 14, right: 14, bottom: above(70), paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden", backgroundColor: c.toast, color: c.onDark, fontFamily: FONT.bold, fontSize: 13, textAlign: "center" }}>
+            <Animated.Text entering={sheetIn} exiting={sheetOut} style={{ position: "absolute", left: 14, right: 14, bottom: above(70), paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden", backgroundColor: c.toast, color: c.onDark, ...FONT.bold, fontSize: 13, textAlign: "center" }}>
               {t("near.error")}
             </Animated.Text>
           )}
           {locateError && (
-            <Animated.Text entering={sheetIn} exiting={sheetOut} style={{ position: "absolute", left: 14, right: 14, bottom: above(70), paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden", backgroundColor: c.toast, color: c.onDark, fontFamily: FONT.bold, fontSize: 13, textAlign: "center" }}>
+            <Animated.Text entering={sheetIn} exiting={sheetOut} style={{ position: "absolute", left: 14, right: 14, bottom: above(70), paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden", backgroundColor: c.toast, color: c.onDark, ...FONT.bold, fontSize: 13, textAlign: "center" }}>
               {t("map.locateError")}
             </Animated.Text>
           )}
           {!failed && json && count === 0 && !(searchOpen && q) && (
             <SafeAreaView edges={["top"]} pointerEvents="none" style={{ position: "absolute", top: 120, left: 14, right: 14 }}>
-              <Animated.Text entering={sheetIn} exiting={sheetOut} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden", backgroundColor: c.toast, color: c.onDark, fontFamily: FONT.bold, fontSize: 13, textAlign: "center" }}>
+              <Animated.Text entering={sheetIn} exiting={sheetOut} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden", backgroundColor: c.toast, color: c.onDark, ...FONT.bold, fontSize: 13, textAlign: "center" }}>
                 {t("common.nothing")}
               </Animated.Text>
             </SafeAreaView>
@@ -657,8 +657,8 @@ export default function MapScreen() {
       {failed && (
         <Animated.View entering={failedIn} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", gap: 8, padding: 24, backgroundColor: c.bg }}>
           <MapIcon color={c.indigo} size={32} />
-          <Text style={{ fontFamily: FONT.heavy, fontSize: 17, color: c.ink }}>{t("map.failedTitle")}</Text>
-          <Text style={{ fontFamily: FONT.ui, color: c.muted, textAlign: "center" }}>{t("map.failedText")}</Text>
+          <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink }}>{t("map.failedTitle")}</Text>
+          <Text style={{ ...FONT.ui, color: c.muted, textAlign: "center" }}>{t("map.failedText")}</Text>
           <Button secondary title={t("map.poi.open2gis")} icon={<MapIcon color={c.ink} size={16} />} onPress={() => Linking.openURL(twoGisPlace(CITY.lat, CITY.lng))} />
         </Animated.View>
       )}
@@ -673,8 +673,8 @@ function ResultRow({ c, color, Icon, title, sub, onPress }) {
         <Icon color={c.onDark} size={14} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={1} style={{ fontFamily: FONT.bold, fontSize: 13, color: c.ink }}>{title}</Text>
-        <Text numberOfLines={1} style={{ fontFamily: FONT.bold, fontSize: 11, color: c.muted }}>{sub}</Text>
+        <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{title}</Text>
+        <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 11, color: c.muted }}>{sub}</Text>
       </View>
     </Pressable>
   );
@@ -684,7 +684,7 @@ function SheetRow({ c, Icon, text, color }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
       {Icon && <Icon color={color || c.muted} size={14} />}
-      <Text style={{ flex: 1, fontFamily: FONT.bold, fontSize: 13, color: color || c.muted }}>{text}</Text>
+      <Text style={{ flex: 1, ...FONT.bold, fontSize: 13, color: color || c.muted }}>{text}</Text>
     </View>
   );
 }

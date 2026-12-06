@@ -26,7 +26,7 @@ export default function NearChatScreen() {
   return (
     <Screen title={t("near.chat")}>
       {chat.threads.length === 0 ? (
-        <Text style={{ fontFamily: FONT.ui, fontSize: 14, color: c.muted, textAlign: "center", paddingVertical: 8 }}>{t("near.chatEmpty")}</Text>
+        <Text style={{ ...FONT.ui, fontSize: 14, color: c.muted, textAlign: "center", paddingVertical: 8 }}>{t("near.chatEmpty")}</Text>
       ) : (
         chat.threads.map((x) => (
           <Pressable
@@ -38,12 +38,12 @@ export default function NearChatScreen() {
           >
             <Avatar p={{ name: x.name, avatar_url: x.avatar }} />
             <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} style={{ fontFamily: FONT.heavy, fontSize: 15, color: c.ink }}>{x.name || t("near.anon")}</Text>
-              <Text numberOfLines={1} style={{ fontFamily: FONT.ui, fontSize: 13, color: c.muted }}>{x.msgs.at(-1).body}</Text>
+              <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{x.name || t("near.anon")}</Text>
+              <Text numberOfLines={1} style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{x.msgs.at(-1).body}</Text>
             </View>
             {x.unread > 0 ? (
               <View style={{ minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: c.accent }}>
-                <Text style={{ fontFamily: FONT.heavy, fontSize: 11, color: c.onDark }}>{x.unread}</Text>
+                <Text style={{ ...FONT.heavy, fontSize: 11, color: c.onDark }}>{x.unread}</Text>
               </View>
             ) : null}
           </Pressable>
@@ -59,7 +59,7 @@ export default function NearChatScreen() {
           }}
           style={{ alignSelf: "center", paddingVertical: 10, opacity: unblocking ? 0.5 : 1 }}
         >
-          <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: c.muted }}>{t("near.unblockAll", { n: chat.blockedCount })}</Text>
+          <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{t("near.unblockAll", { n: chat.blockedCount })}</Text>
         </Pressable>
       ) : null}
     </Screen>
@@ -119,10 +119,10 @@ function Thread({ chat, userId, peer, name, avatar }) {
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.line }}>
         <BackButton />
         <Avatar p={{ name: title, avatar_url: thread?.avatar || avatar || null }} />
-        <Text numberOfLines={1} style={{ flex: 1, fontFamily: FONT.heavy, fontSize: 17, color: c.ink }}>{title}</Text>
+        <Text numberOfLines={1} style={{ flex: 1, ...FONT.heavy, fontSize: 17, color: c.ink }}>{title}</Text>
         <Pressable onPress={block} hitSlop={6} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8 }}>
           <Ban color={sure ? c.accentDark : c.muted} size={14} />
-          <Text style={{ fontFamily: FONT.bold, fontSize: 13, color: sure ? c.accentDark : c.muted }}>{t(sure ? "near.blockSure" : "near.block")}</Text>
+          <Text style={{ ...FONT.bold, fontSize: 13, color: sure ? c.accentDark : c.muted }}>{t(sure ? "near.blockSure" : "near.block")}</Text>
         </Pressable>
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -133,19 +133,19 @@ function Thread({ chat, userId, peer, name, avatar }) {
           contentContainerStyle={{ padding: 16, gap: 8, flexGrow: 1, justifyContent: "flex-end" }}
           keyboardShouldPersistTaps="handled"
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
-          ListEmptyComponent={<Text style={{ fontFamily: FONT.ui, fontSize: 14, color: c.muted, textAlign: "center" }}>{t("near.chatHint")}</Text>}
+          ListEmptyComponent={<Text style={{ ...FONT.ui, fontSize: 14, color: c.muted, textAlign: "center" }}>{t("near.chatHint")}</Text>}
           renderItem={({ item: m }) => {
             const mine = m.to_id === peer;
             return (
               <View style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "85%", padding: 10, borderRadius: 16, backgroundColor: mine ? c.solid : c.bg2, gap: 2 }}>
-                <Text style={{ fontFamily: FONT.ui, fontSize: 15, lineHeight: 20, color: mine ? c.onSolid : c.ink }}>{m.body}</Text>
-                <Text style={{ fontFamily: FONT.ui, fontSize: 11, color: mine ? c.onSolid : c.muted, opacity: 0.8 }}>{time(m.created_at)}</Text>
+                <Text style={{ ...FONT.ui, fontSize: 15, lineHeight: 20, color: mine ? c.onSolid : c.ink }}>{m.body}</Text>
+                <Text style={{ ...FONT.ui, fontSize: 11, color: mine ? c.onSolid : c.muted, opacity: 0.8 }}>{time(m.created_at)}</Text>
               </View>
             );
           }}
         />
-        {error ? <Text accessibilityRole="alert" style={{ fontFamily: FONT.bold, color: c.accentDark, paddingHorizontal: 16, paddingBottom: 6 }}>{t("near.chatError")}</Text> : null}
-        {!online ? <Text style={{ fontFamily: FONT.ui, fontSize: 13, color: c.muted, textAlign: "center", paddingHorizontal: 16, paddingBottom: 6 }}>{t("near.offline")}</Text> : null}
+        {error ? <Text accessibilityRole="alert" style={{ ...FONT.bold, color: c.accentDark, paddingHorizontal: 16, paddingBottom: 6 }}>{t("near.chatError")}</Text> : null}
+        {!online ? <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, textAlign: "center", paddingHorizontal: 16, paddingBottom: 6 }}>{t("near.offline")}</Text> : null}
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, borderTopWidth: 1, borderTopColor: c.line }}>
           <TextInput
             value={text}
@@ -156,7 +156,7 @@ function Thread({ chat, userId, peer, name, avatar }) {
             placeholder={t("chat.placeholder")}
             placeholderTextColor={c.muted}
             accessibilityLabel={t("chat.placeholder")}
-            style={{ flex: 1, minHeight: 44, maxHeight: 120, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, fontFamily: FONT.ui, fontSize: 15, color: c.ink, opacity: online ? 1 : 0.5 }}
+            style={{ flex: 1, minHeight: 44, maxHeight: 120, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, ...FONT.ui, fontSize: 15, color: c.ink, opacity: online ? 1 : 0.5 }}
           />
           <IconButton label={t("chat.send")} onPress={send}>
             <SendHorizontal color={canSend ? c.accent : c.muted} size={18} />

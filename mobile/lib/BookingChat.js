@@ -59,7 +59,7 @@ export function BookingChat({ bookingId, side, closed = false }) {
       return "";
     }
   };
-  const hint = (key) => <Text style={{ fontFamily: FONT.ui, fontSize: 14, color: c.muted, textAlign: "center", paddingVertical: 8 }}>{t(key)}</Text>;
+  const hint = (key) => <Text style={{ ...FONT.ui, fontSize: 14, color: c.muted, textAlign: "center", paddingVertical: 8 }}>{t(key)}</Text>;
 
   return (
     <View style={{ gap: 8 }} accessibilityLabel={t("chat.title")}>
@@ -69,13 +69,13 @@ export function BookingChat({ bookingId, side, closed = false }) {
         const me = mine(m);
         return (
           <View key={m.id} style={{ alignSelf: me ? "flex-end" : "flex-start", maxWidth: "85%", padding: 10, borderRadius: 16, backgroundColor: me ? c.solid : c.bg2, gap: 2 }}>
-            <Text style={{ fontFamily: FONT.bold, fontSize: 11, color: me ? c.onSolid : c.muted }}>{m.from_agency ? t("chat.agency") : t("chat.tourist")}</Text>
-            <Text style={{ fontFamily: FONT.ui, fontSize: 15, lineHeight: 20, color: me ? c.onSolid : c.ink }}>{m.body}</Text>
-            <Text style={{ fontFamily: FONT.ui, fontSize: 11, color: me ? c.onSolid : c.muted, opacity: 0.8 }}>{time(m.created_at)}</Text>
+            <Text style={{ ...FONT.bold, fontSize: 11, color: me ? c.onSolid : c.muted }}>{m.from_agency ? t("chat.agency") : t("chat.tourist")}</Text>
+            <Text style={{ ...FONT.ui, fontSize: 15, lineHeight: 20, color: me ? c.onSolid : c.ink }}>{m.body}</Text>
+            <Text style={{ ...FONT.ui, fontSize: 11, color: me ? c.onSolid : c.muted, opacity: 0.8 }}>{time(m.created_at)}</Text>
           </View>
         );
       })}
-      {error && <Text style={{ fontFamily: FONT.bold, color: c.accent }}>{t("chat.error")}</Text>}
+      {error && <Text style={{ ...FONT.bold, color: c.accent }}>{t("chat.error")}</Text>}
       {closed ? (
         hint("chat.closed")
       ) : (
@@ -88,7 +88,7 @@ export function BookingChat({ bookingId, side, closed = false }) {
             placeholder={t("chat.placeholder")}
             placeholderTextColor={c.muted}
             accessibilityLabel={t("chat.placeholder")}
-            style={{ flex: 1, minHeight: 44, maxHeight: 120, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, fontFamily: FONT.ui, fontSize: 15, color: c.ink }}
+            style={{ flex: 1, minHeight: 44, maxHeight: 120, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, ...FONT.ui, fontSize: 15, color: c.ink }}
           />
           <IconButton label={t("chat.send")} onPress={send}>
             <SendHorizontal color={text.trim() && !sending ? c.accent : c.muted} size={18} />
