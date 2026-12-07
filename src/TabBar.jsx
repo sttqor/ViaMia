@@ -21,6 +21,7 @@ import "./TabBar.css";
 const SPRING = { type: "spring", bounce: 0, duration: 0.3 };
 const LAYOUT_SPRING = { type: "spring", bounce: 0, duration: 0.32 };
 const DRAG_THRESHOLD = 6;
+const TRACK_PAD = 4; // = padding у .tabbar-track и left у .tabbar-lens
 const BUMP_SPRING = { type: "spring", bounce: 0, duration: 0.3 };
 const RIPPLE = { duration: 0.5, ease: "easeOut" };
 
@@ -103,7 +104,7 @@ export function TabBar({ tabs, activeId, onSelect, onReselect, minimized, onExpa
   useEffect(() => {
     const el = trackRef.current;
     if (!el) return undefined;
-    const ro = new ResizeObserver(() => setTabW(el.clientWidth / n));
+    const ro = new ResizeObserver(() => setTabW((el.clientWidth - TRACK_PAD * 2) / n));
     ro.observe(el);
     return () => ro.disconnect();
   }, [n, minimized]);
@@ -134,7 +135,7 @@ export function TabBar({ tabs, activeId, onSelect, onReselect, minimized, onExpa
 
   const indexAt = (clientX) => {
     const r = trackRef.current.getBoundingClientRect();
-    return clamp(Math.floor((clientX - r.left) / tabW), 0, n - 1);
+    return clamp(Math.floor((clientX - r.left - TRACK_PAD) / tabW), 0, n - 1);
   };
 
   const choose = (idx) => {
@@ -164,7 +165,7 @@ export function TabBar({ tabs, activeId, onSelect, onReselect, minimized, onExpa
       setHoverIndex(activeIndex);
       setDragging(true);
     }
-    x.set(clamp(e.clientX - d.left - tabW / 2, 0, (n - 1) * tabW));
+    x.set(clamp(e.clientX - d.left - TRACK_PAD - tabW / 2, 0, (n - 1) * tabW));
   }
 
   function finish(e, cancelled) {

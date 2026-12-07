@@ -178,7 +178,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, navigation,
                 >
                   {tab.accent ? (
                     <Bump>
-                      <View ref={target} onLayout={measureTarget} collapsable={false} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.accent : "transparent", borderWidth: on ? 0 : 1.8, borderColor: c.accent }}>
+                      <View ref={target} onLayout={measureTarget} collapsable={false} style={{ width: 34, height: 34, marginVertical: -6, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.accent : "transparent", borderWidth: on ? 0 : 1.8, borderColor: c.accent }}>
                         <tab.Icon color={on ? c.onDark : c.accent} size={19} />
                       </View>
                     </Bump>

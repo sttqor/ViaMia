@@ -169,6 +169,7 @@
   color: var(--terracotta-dark);
   background: transparent;
   box-shadow: inset 0 0 0 1.8px var(--terracotta);
+  margin: -5px 0; /* кружок 34px занимает место иконки 24px: подпись на одной линии с остальными */
   transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 

@@ -1,9 +1,12 @@
 # Сборка Expo-версии (mobile/) в apk для Android — без аккаунта Expo.
 # Готовый файл: вкладка Actions → последний запуск → Artifacts → viamia-android.
 name: mobile-android
-# запуск вручную: Actions → mobile-android → Run workflow (выбрать ветку)
+# запуск: сам при push в main (если менялся телефон или общий код) или вручную: Actions → mobile-android → Run workflow
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["mobile/**", "src/**", ".github/workflows/mobile-android.yml"]
 
 jobs:
   apk:
