@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { BadgeCheck, Ban, Building2, FileText, LogOut, X } from "lucide-react";
+import { BadgeCheck, Ban, Building2, FileText, LogOut, Search, X } from "lucide-react";
 import { safeHttp } from "../components/shared";
 import { useAuth } from "../auth-context";
 import { useSettings } from "../settings-context";
@@ -191,6 +191,18 @@ function AgenciesReview() {
           </dl>
           {a.about && <p className="t-sm muted">{a.about}</p>}
           <span className="ag-hint">{t("adm.innCheck")}</span>
+          {/* у ГНС нет открытого API: открываем поиск по ИНН и копируем номер — вставить в кабинет salyk.kg */}
+          {a.inn && (
+            <a
+              className="pill ag-file-btn"
+              href={`https://www.google.com/search?q=${encodeURIComponent(`ИНН ${a.inn}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => navigator.clipboard?.writeText(a.inn).catch(() => {})}
+            >
+              <Search size={14} /> {t("adm.innSearch")}
+            </a>
+          )}
           <div className="stack-8">
             {a.doc_paths.length === 0 && <span className="ag-reason">{t("adm.noDocs")}</span>}
             {a.doc_paths.map((p, i) => (
