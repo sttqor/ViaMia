@@ -152,14 +152,18 @@ export async function fetchProfile(userId) {
 
 // Для профиля: есть ли у пользователя агентство и права модерации (входы в кабинет и /admin)
 export async function fetchAccountRoles(userId) {
-  if (!supabase) return { agency: null, admin: false };
-  const [agency, admin] = await Promise.all([
+  if (!supabase) return { agency: null, admin: false, guide: null };
+  // гид: агентство вписало его почту или телефон — привязываем при входе (06-guide-accounts.sql)
+  await supabase.rpc("claim_guide").then(() => {}, () => {});
+  const [agency, admin, guides] = await Promise.all([
     supabase.from("agencies").select("name, status").eq("owner_user_id", userId).maybeSingle(),
     supabase.rpc("is_admin"),
+    supabase.from("guides").select("id, name, photo_url, active, agency:agencies(name, status)").eq("user_id", userId),
   ]);
   // сбой сети ≠ «нет агентства»: иначе агентство откроется как турист
-  if (agency.error || admin.error) throw agency.error || admin.error;
-  return { agency: agency.data || null, admin: Boolean(admin.data) };
+  if (agency.error || admin.error || guides.error) throw agency.error || admin.error || guides.error;
+  const mine = (guides.data || []).filter((g) => g.active && g.agency?.status !== "blocked");
+  return { agency: agency.data || null, admin: Boolean(admin.data), guide: mine.length ? { ids: mine.map((g) => g.id), name: mine[0].name, agencyName: mine[0].agency?.name } : null };
 }
 
 // Удалить свой аккаунт навсегда (App Store / Google Play требуют). Права проверяет база:

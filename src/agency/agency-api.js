@@ -164,7 +164,7 @@ export async function fetchGuides(agencyId) {
   return check(await supabase.from("guides").select("*").eq("agency_id", agencyId).order("created_at"));
 }
 
-const GUIDE_FIELDS = ["name", "photo_url", "langs", "phone", "show_phone", "active"];
+const GUIDE_FIELDS = ["name", "photo_url", "langs", "phone", "email", "show_phone", "active"];
 
 export async function saveGuide(agencyId, form, id) {
   const row = pick(form, GUIDE_FIELDS);
@@ -218,4 +218,19 @@ export async function reviewTour(id, status, reason, updatedAt) {
       .select("id")
   );
   if (!rows?.length) throw Object.assign(new Error("tour changed"), { stale: true });
+}
+
+// ── кабинет гида ───────────────────────────────────────────────
+// брони, где этот гид назначен (права — booking_read_guide в 06-guide-accounts.sql)
+export async function fetchGuideBookings(guideIds) {
+  if (!guideIds.length) return [];
+  return check(
+    await supabase
+      .from("booking_requests")
+      .select("*, tour:tours(title, images, meeting)")
+      .in("guide_id", guideIds)
+      .in("status", ["confirmed", "done"])
+      .order("date", { ascending: true })
+      .limit(200)
+  );
 }

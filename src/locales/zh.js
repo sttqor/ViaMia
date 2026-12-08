@@ -328,6 +328,8 @@ export default {
   "login.errPhone": "请输入完整号码：+996 (XXX) XX-XX-XX。",
   "login.errOperator": "吉尔吉斯斯坦没有这个运营商号段，请检查号码。",
   "login.errSmsSoon": "短信登录即将开放，请先用邮箱登录。",
+  "bell.assigned": "您是导游：{tour}，{date}",
+  "bell.guideMessage": "游客 {name} 的消息：{text}",
   "ticket.pay": "刷卡支付 · {total}",
   "ticket.paying": "正在打开支付…",
   "ticket.paid": "已刷卡支付",

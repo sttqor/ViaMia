@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { Image } from "expo-image";
-import { BadgeCheck, Ban, FileText, X } from "lucide-react-native";
+import { BadgeCheck, Ban, FileText, Search, X } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
 import { prettyPhone } from "../../../src/phone";
@@ -180,6 +180,12 @@ function AgenciesReview() {
           />
           {a.about ? <Txt kind="muted">{a.about}</Txt> : null}
           <Txt kind="small">{t("adm.innCheck")}</Txt>
+          {/* у ГНС нет открытого API — открываем поиск по ИНН, как на сайте (src/agency/AdminApp.jsx) */}
+          {a.inn ? (
+            <View style={{ flexDirection: "row" }}>
+              <Chip Icon={Search} label={t("adm.innSearch")} onPress={() => Linking.openURL(`https://www.google.com/search?q=${encodeURIComponent(`ИНН ${a.inn}`)}`)} />
+            </View>
+          ) : null}
           {a.doc_paths.length === 0 ? <Txt kind="reason">{t("adm.noDocs")}</Txt> : null}
           {a.doc_paths.map((p, i) => (
             <Pressable key={p} onPress={() => openDoc(p)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 36 }}>

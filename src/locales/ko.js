@@ -337,6 +337,8 @@ export default {
   "login.errPhone": "번호를 끝까지 입력해 주세요: +996 (XXX) XX-XX-XX.",
   "login.errOperator": "키르기스스탄에 없는 통신사 번호예요. 번호를 확인해 주세요.",
   "login.errSmsSoon": "SMS 로그인은 곧 열려요. 지금은 이메일로 로그인해 주세요.",
+  "bell.assigned": "가이드로 배정됐어요: {tour}, {date}",
+  "bell.guideMessage": "{name} 님의 메시지: {text}",
   "ticket.pay": "카드로 결제 · {total}",
   "ticket.paying": "결제를 여는 중…",
   "ticket.paid": "카드로 결제됨",

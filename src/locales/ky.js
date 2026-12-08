@@ -337,6 +337,8 @@ export default {
   "login.errPhone": "Номер толук керек: +996 (XXX) XX-XX-XX.",
   "login.errOperator": "Кыргызстанда мындай оператор коду жок. Номерди текшериңиз.",
   "login.errSmsSoon": "SMS менен кирүү жакында иштейт — азырынча почта менен кириңиз.",
+  "bell.assigned": "Сиз турда гидсиз: {tour}, {date}",
+  "bell.guideMessage": "Туристтен билдирүү {name}: {text}",
   "ticket.pay": "Карта менен төлөө · {total}",
   "ticket.paying": "Төлөм ачылууда…",
   "ticket.paid": "Карта менен төлөндү",

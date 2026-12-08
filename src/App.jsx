@@ -112,6 +112,7 @@ const TABS = [
 // кабинет агентства и модерация — экраны внутри приложения, грузятся только когда открыты
 const AgencyScreen = lazy(() => import("./agency/AgencyApp.jsx"));
 const AdminScreen = lazy(() => import("./agency/AdminApp.jsx"));
+const GuideScreen = lazy(() => import("./agency/GuideApp.jsx"));
 // Сохранение на устройстве (localStorage может быть недоступен — тогда просто работаем в памяти).
 // Избранное и маршрут храним как id туров (туры могут прийти из Supabase позже),
 // а в брони — копию тура на момент бронирования, чтобы билет не пропал, если тур снимут.
@@ -299,6 +300,15 @@ function AppScreens() {
     setTicket(null);
   }
 
+  if (roles.home === "/guide") {
+    return (
+      <ErrorBoundary full>
+        <Suspense fallback={<Loader full />}>
+          <GuideScreen account={account} onSaveAccount={updateAccount} />
+        </Suspense>
+      </ErrorBoundary>
+    );
+  }
   if (roles.home) {
     // у админа со своим агентством кабинет агентства открывается из модерации и закрывается назад в неё
     const inAgency = roles.home === "/agency" || page === "agency";
@@ -307,6 +317,8 @@ function AppScreens() {
       <ErrorBoundary full>
         <Suspense fallback={<Loader full />}>
           <Screen
+            account={account}
+            onSaveAccount={updateAccount}
             onExit={roles.home === "/admin" && inAgency ? () => setPage(null) : null}
             onOpenAgency={roles.agency ? () => setPage("agency") : undefined}
           />
@@ -405,7 +417,7 @@ function AppScreens() {
     return (
       <ErrorBoundary full>
         <Suspense fallback={<Loader full />}>
-          <Screen onExit={closeScreen} />
+          <Screen onExit={closeScreen} account={account} onSaveAccount={updateAccount} />
         </Suspense>
       </ErrorBoundary>
     );

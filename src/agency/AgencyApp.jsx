@@ -9,6 +9,7 @@ import { prettyPhone } from "../phone";
 import { TourEditor } from "./TourEditor";
 import { BookingsTab } from "./BookingsTab";
 import { GuidesTab } from "./GuidesTab";
+import { ProfileTab } from "./ProfileTab";
 import { AgencyHeader, Field, StatusBadge } from "./ui";
 import {
   deleteTour,
@@ -21,7 +22,6 @@ import {
   uploadDoc,
   uploadPhoto,
 } from "./agency-api";
-import { SUPPORT_EMAIL } from "../privacy-text";
 import "./agency.css";
 
 // Кабинет турагентства: /agency
@@ -29,7 +29,7 @@ import "./agency.css";
 // → 4. туры (черновик → на проверку → опубликован) и заявки туристов.
 
 // onExit — выйти обратно в приложение (экран профиля); без него — на главную по ссылке /agency
-export default function AgencyApp({ onExit }) {
+export default function AgencyApp({ onExit, account, onSaveAccount }) {
   // null — кабинет открыт как рабочий экран аккаунта: «назад» в туристическое приложение нет
   const exit = onExit === null ? undefined : onExit || (() => window.location.assign("/"));
   const { t } = useSettings();
@@ -157,6 +157,7 @@ export default function AgencyApp({ onExit }) {
             { value: "tours", label: t("ag.tab.tours") },
             { value: "guides", label: t("ag.tab.guides") },
             { value: "agency", label: t("ag.tab.agency") },
+            { value: "profile", label: t("ag.tab.profile") },
           ]}
         />
       </div>
@@ -166,6 +167,7 @@ export default function AgencyApp({ onExit }) {
         {tab === "bookings" && <BookingsTab agency={agency} onUnread={setBkBadge} />}
         {tab === "guides" && <GuidesTab agency={agency} />}
         {tab === "agency" && <AgencyInfo agency={agency} onEdit={() => setEditingAgency(true)} />}
+        {tab === "profile" && <ProfileTab agency={agency} account={account} onSaveAccount={onSaveAccount} />}
       </div>
     </div>
   );
@@ -423,14 +425,6 @@ function AgencyInfo({ agency, onEdit }) {
       </dl>
       {agency.about && <p className="body-text t-sm">{agency.about}</p>}
       {agency.status !== "blocked" && <button className="cta ghost" onClick={onEdit}>{t("ag.form.editTitle")}</button>}
-      {/* удаление аккаунта агентства запускается из приложения (правило apple 5.1.1(v)); сами данные стирает поддержка, чтобы не пропали заявки туристов */}
-      <a
-        className="cta ghost mt-8"
-        href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(t("ag.deleteMailSubject", { name: agency.name }))}`}
-      >
-        <Trash2 size={16} /> {t("ag.deleteAccount")}
-      </a>
-      <p className="muted t-xs mt-8">{t("ag.deleteAccountNote")}</p>
     </section>
   );
 }

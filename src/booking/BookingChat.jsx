@@ -78,7 +78,7 @@ export function BookingChat({ bookingId, side, closed = false }) {
         )}
         {list?.map((m) => (
           <div key={m.id} className={`bk-msg ${mine(m) ? "is-mine" : ""}`}>
-            <span className="bk-msg-who">{m.from_agency ? t("chat.agency") : t("chat.tourist")}</span>
+            <span className="bk-msg-who">{m.from_guide ? t("chat.guide") : m.from_agency ? t("chat.agency") : t("chat.tourist")}</span>
             <span className="bk-msg-body">{m.body}</span>
             <span className="bk-msg-time">{time(m.created_at)}</span>
           </div>

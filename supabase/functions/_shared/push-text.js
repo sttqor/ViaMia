@@ -14,6 +14,9 @@ const TEXT = {
     updated: ["Детали поездки изменились", (p) => `${p.tour || "Тур"} · ${p.date || ""}`],
     paid: ["Тур оплачен", (p) => `${p.tour || "Тур"} · ${p.date || ""}`],
     message: ["Новое сообщение", (p) => (p.name ? `${p.name}: ` : "") + (p.text || "")],
+    // гиду
+    assigned: ["Вы гид на туре", (p) => `${p.tour || "Тур"} · ${p.date || ""}${p.time ? `, ${p.time}` : ""} · гостей: ${p.guests ?? 1}`],
+    guide_message: ["Сообщение от туриста", (p) => (p.name ? `${p.name}: ` : "") + (p.text || "")],
   },
   en: {
     new: ["New booking request", (p) => `${p.tour || "Tour"} · ${p.date || ""} · guests: ${p.guests ?? 1}`],
@@ -26,6 +29,8 @@ const TEXT = {
     updated: ["Trip details changed", (p) => `${p.tour || "Tour"} · ${p.date || ""}`],
     paid: ["Tour paid", (p) => `${p.tour || "Tour"} · ${p.date || ""}`],
     message: ["New message", (p) => (p.name ? `${p.name}: ` : "") + (p.text || "")],
+    assigned: ["You're the guide on a tour", (p) => `${p.tour || "Tour"} · ${p.date || ""}${p.time ? `, ${p.time}` : ""} · guests: ${p.guests ?? 1}`],
+    guide_message: ["Message from a tourist", (p) => (p.name ? `${p.name}: ` : "") + (p.text || "")],
   },
 };
 
@@ -45,6 +50,7 @@ export function pushText(kind, payload, lang) {
 
 // куда открыть приложение по нажатию
 export function pushUrl(event, code) {
-  if (event.to_agency || event.kind === "lead") return "/";
+  // агентству, админу и гиду — их кабинет (открывается с главной), не билет туриста
+  if (event.to_agency || ["lead", "assigned", "guide_message"].includes(event.kind)) return "/";
   return code ? `/?ticket=${encodeURIComponent(code)}` : "/";
 }

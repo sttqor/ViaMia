@@ -340,6 +340,8 @@ export default {
   "login.errPhone": "Bitte die vollständige Nummer: +996 (XXX) XX-XX-XX.",
   "login.errOperator": "Diese Netzvorwahl gibt es in Kirgisistan nicht. Prüfen Sie die Nummer.",
   "login.errSmsSoon": "Anmeldung per SMS kommt bald – melden Sie sich vorerst per E-Mail an.",
+  "bell.assigned": "Sie führen die Tour: {tour}, {date}",
+  "bell.guideMessage": "Nachricht von {name}: {text}",
   "ticket.pay": "Mit Karte zahlen · {total}",
   "ticket.paying": "Zahlung wird geöffnet…",
   "ticket.paid": "Mit Karte bezahlt",

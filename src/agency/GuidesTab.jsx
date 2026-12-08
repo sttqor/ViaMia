@@ -6,7 +6,7 @@ import { useSettings } from "../settings-context";
 import { Field } from "./ui";
 import { deleteGuide, fetchGuides, removePhoto, saveGuide, uploadPhoto } from "./agency-api";
 
-const EMPTY = { name: "", photo_url: "", langs: "", phone: "", show_phone: false, active: true };
+const EMPTY = { name: "", photo_url: "", langs: "", phone: "", email: "", show_phone: false, active: true };
 
 export function GuidesTab({ agency }) {
   const { t } = useSettings();
@@ -68,6 +68,12 @@ export function GuidesTab({ agency }) {
               {g.langs?.length > 0 && <span className="muted t-sm">{g.langs.join(", ")}</span>}
               {g.phone && <span className="muted t-sm">{g.phone} · {t(g.show_phone ? "ag.g.phoneShown" : "ag.g.phoneHidden")}</span>}
               {!g.active && <span className="ag-status">{t("ag.g.inactive")}</span>}
+              {/* вошёл ли гид в свой кабинет (привязка — claim_guide в базе) */}
+              {g.user_id ? (
+                <span className="ag-paid">{t("ag.g.linked")}</span>
+              ) : (g.email || g.phone) && (
+                <span className="muted t-xs">{t("ag.g.notLinked")}</span>
+              )}
             </span>
           </div>
           <div className="ag-actions">
@@ -82,7 +88,7 @@ export function GuidesTab({ agency }) {
 
 function GuideForm({ agency, guide, onClose, onSaved }) {
   const { t } = useSettings();
-  const [f, setF] = useState(() => (guide ? { ...guide, langs: (guide.langs || []).join(", "), phone: guide.phone || "", photo_url: guide.photo_url || "" } : EMPTY));
+  const [f, setF] = useState(() => (guide ? { ...guide, langs: (guide.langs || []).join(", "), phone: guide.phone || "", email: guide.email || "", photo_url: guide.photo_url || "" } : EMPTY));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
@@ -117,6 +123,7 @@ function GuideForm({ agency, guide, onClose, onSaved }) {
           photo_url: f.photo_url || null,
           langs: f.langs.split(/[,;]/).map((s) => s.trim()).filter(Boolean),
           phone: f.phone.trim() || null,
+          email: f.email.trim() || null,
           show_phone: f.show_phone,
           active: f.active,
         },
@@ -141,6 +148,8 @@ function GuideForm({ agency, guide, onClose, onSaved }) {
           <input type="file" accept="image/*" onChange={pickPhoto} disabled={busy} />
         </label>
       </div>
+      {/* гид вошёл в кабинет — его фото из профиля заменяет загруженное здесь (guide_photo_sync в базе) */}
+      {guide?.user_id && <p className="ag-hint">{t("ag.g.photoFromProfile")}</p>}
       <Field label={t("ag.g.name")} required>
         <input className="ag-input" value={f.name} onChange={set("name")} maxLength={80} />
       </Field>
@@ -149,6 +158,9 @@ function GuideForm({ agency, guide, onClose, onSaved }) {
       </Field>
       <Field label={t("ag.g.phone")}>
         <input className="ag-input" type="tel" value={f.phone} onChange={set("phone")} maxLength={40} />
+      </Field>
+      <Field label={t("ag.g.email")} hint={t("ag.g.loginHint")}>
+        <input className="ag-input" type="email" value={f.email} onChange={set("email")} maxLength={120} autoComplete="off" />
       </Field>
       <label className="ag-check"><input type="checkbox" checked={f.show_phone} onChange={set("show_phone")} /> {t("ag.g.showPhone")}</label>
       <label className="ag-check"><input type="checkbox" checked={f.active} onChange={set("active")} /> {t("ag.g.active")}</label>

@@ -14,7 +14,7 @@ export async function fetchMessages(bookingId) {
   const rows = check(
     await supabase
       .from("booking_messages")
-      .select("id, body, from_agency, created_at")
+      .select("id, body, from_agency, from_guide, created_at")
       .eq("booking_id", bookingId)
       .order("created_at", { ascending: false })
       .limit(500)
@@ -25,7 +25,7 @@ export async function fetchMessages(bookingId) {
 // кто пишет (турист или агентство) — решает база по аккаунту
 export async function sendMessage(bookingId, body) {
   return check(
-    await supabase.from("booking_messages").insert({ booking_id: bookingId, body }).select("id, body, from_agency, created_at").single()
+    await supabase.from("booking_messages").insert({ booking_id: bookingId, body }).select("id, body, from_agency, from_guide, created_at").single()
   );
 }
 

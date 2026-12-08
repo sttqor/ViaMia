@@ -17,3 +17,14 @@ assert.equal(pushText("message", { text: "a".repeat(500) }, "ru").body.length, 1
 assert.equal(pushUrl({ to_user: "u" }, "AB 12"), "/?ticket=AB%2012");
 assert.equal(pushUrl({ to_agency: "a" }, "AB12"), "/");
 console.log("push-text: ok");
+
+// гиду: назначили на тур и сообщение туриста — кабинет, а не билет
+{
+  const { pushText: pt, pushUrl: pu } = await import("./_shared/push-text.js");
+  const a = pt("assigned", { tour: "Пешая", date: "2026-12-10", time: "10:00", guests: 2 }, "ru");
+  if (a.title !== "Вы гид на туре" || a.body !== "Пешая · 2026-12-10, 10:00 · гостей: 2") throw new Error("assigned text: " + JSON.stringify(a));
+  if (pt("guide_message", { name: "Айгерим", text: "где встреча?" }, "en").body !== "Айгерим: где встреча?") throw new Error("guide_message");
+  if (pu({ kind: "assigned", to_user: "x" }, "ABC") !== "/" || pu({ kind: "guide_message", to_user: "x" }, "ABC") !== "/") throw new Error("guide url");
+  if (pu({ kind: "message", to_user: "x" }, "ABC") !== "/?ticket=ABC") throw new Error("tourist url changed");
+  console.log("guide push ok");
+}
