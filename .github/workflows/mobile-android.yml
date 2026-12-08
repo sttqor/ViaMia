@@ -30,6 +30,20 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # проверка ключа загрузки до долгой сборки: пароль и файл подходят друг к другу (сами секреты не печатаются)
+      - name: проверка ключа загрузки
+        env:
+          UPLOAD_KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$UPLOAD_KEYSTORE" ]; then echo "нет секрета UPLOAD_KEYSTORE"; exit 0; fi
+          printf '%s' "$UPLOAD_KEYSTORE" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/check.p12"
+          PW=$(printf '%s' "$UPLOAD_KEYSTORE_PASSWORD" | tr -d '[:space:]')
+          echo "длина пароля: ${#PW} (без пробелов), было: ${#UPLOAD_KEYSTORE_PASSWORD}"
+          echo "sha256 файла ключа: $(sha256sum "$RUNNER_TEMP/check.p12" | cut -c1-16)"
+          keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/check.p12" -storepass "$PW" | grep -i upload \
+            || { echo "::error::пароль не подходит к ключу загрузки"; rm -f "$RUNNER_TEMP/check.p12"; exit 1; }
+          rm -f "$RUNNER_TEMP/check.p12"
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
       # push на android: google-services.json из Firebase лежит в секрете репозитория GOOGLE_SERVICES_JSON
@@ -56,12 +70,13 @@ jobs:
           UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$UPLOAD_KEYSTORE" ]; then echo "нет секрета UPLOAD_KEYSTORE — aab не собираю"; exit 0; fi
-          printf '%s' "$UPLOAD_KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.p12"
+          printf '%s' "$UPLOAD_KEYSTORE" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/upload.p12"
+          PW=$(printf '%s' "$UPLOAD_KEYSTORE_PASSWORD" | tr -d '[:space:]')
           ./gradlew bundleRelease --no-daemon \
             -Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.p12" \
-            -Pandroid.injected.signing.store.password="$UPLOAD_KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.store.password="$PW" \
             -Pandroid.injected.signing.key.alias=upload \
-            -Pandroid.injected.signing.key.password="$UPLOAD_KEYSTORE_PASSWORD"
+            -Pandroid.injected.signing.key.password="$PW"
           rm -f "$RUNNER_TEMP/upload.p12"
       - uses: actions/upload-artifact@v4
         with:
