@@ -69,3 +69,9 @@
 | `toolbox/01-delete-account.sql` | функция «удалить аккаунт» (применена к живой базе 20.11.2026) |
 | `toolbox/accounts-and-codemagic.md` | что делает пользователь: apple, google, 12 тестеров, codemagic |
 | `toolbox/store-listing.md` | название, описания ru/en, ключевые слова, скриншоты, анкеты приватности, данные для проверки apple |
+
+## .aab для Google Play (Expo, 08.12)
+- Собирает `.github/workflows/mobile-android.yml` вместе с apk → Artifacts `viamia-play-aab`. versionCode = номер запуска сборки (`mobile/app.config.js`).
+- Подпись — ключ загрузки (upload key), алиас `upload`. Ключ лежит **вне репозитория**: `C:\Users\Администратор\viamia-upload-key\` (`upload.p12`, пароль, base64, сертификат). Сохранить копию в надёжном месте.
+- Секреты репозитория (Settings → Secrets and variables → Actions): `UPLOAD_KEYSTORE` = содержимое `UPLOAD_KEYSTORE.txt`, `UPLOAD_KEYSTORE_PASSWORD` = содержимое `UPLOAD_KEYSTORE_PASSWORD.txt`. Нет секретов — aab не собирается.
+- Ключ подписи приложения хранит Google (Play App Signing). Потеряли ключ загрузки — сброс через поддержку Play, нужен `upload_certificate.pem` нового ключа.

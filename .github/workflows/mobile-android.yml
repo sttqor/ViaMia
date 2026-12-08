@@ -47,3 +47,25 @@ jobs:
           name: viamia-android
           path: mobile/android/app/build/outputs/apk/release/*.apk
           retention-days: 30
+      # .aab для Google Play, подписанный ключом загрузки. Секреты репозитория:
+      # UPLOAD_KEYSTORE (файл upload.p12 в base64) и UPLOAD_KEYSTORE_PASSWORD. Нет секретов — шаг пропускается.
+      - name: aab для Google Play
+        working-directory: mobile/android
+        env:
+          UPLOAD_KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$UPLOAD_KEYSTORE" ]; then echo "нет секрета UPLOAD_KEYSTORE — aab не собираю"; exit 0; fi
+          printf '%s' "$UPLOAD_KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.p12"
+          ./gradlew bundleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.p12" \
+            -Pandroid.injected.signing.store.password="$UPLOAD_KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias=upload \
+            -Pandroid.injected.signing.key.password="$UPLOAD_KEYSTORE_PASSWORD"
+          rm -f "$RUNNER_TEMP/upload.p12"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: viamia-play-aab
+          path: mobile/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: ignore
+          retention-days: 30

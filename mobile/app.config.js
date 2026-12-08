@@ -11,6 +11,8 @@ module.exports = ({ config }) => {
     ...config,
     android: {
       ...config.android,
+      // Google Play принимает только растущий versionCode: в облаке берём номер запуска сборки
+      versionCode: Number(process.env.GITHUB_RUN_NUMBER) || config.android?.versionCode || 1,
       ...(fs.existsSync(gs) ? { googleServicesFile: "./google-services.json" } : {}),
     },
   };
