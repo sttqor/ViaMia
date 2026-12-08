@@ -148,6 +148,8 @@ function GuideForm({ agency, guide, onClose, onSaved }) {
           <input type="file" accept="image/*" onChange={pickPhoto} disabled={busy} />
         </label>
       </div>
+      {/* гид вошёл в кабинет — его фото из профиля заменяет загруженное здесь (guide_photo_sync в базе) */}
+      {guide?.user_id && <p className="ag-hint">{t("ag.g.photoFromProfile")}</p>}
       <Field label={t("ag.g.name")} required>
         <input className="ag-input" value={f.name} onChange={set("name")} maxLength={80} />
       </Field>

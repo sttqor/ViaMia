@@ -165,3 +165,35 @@ begin
   end if;
   return new;
 end $$;
+
+-- фото гида — из его профиля: поменял фото у себя → карточка гида у агентства и билет туриста
+-- показывают его. Убрал фото в профиле — остаётся фото, которое загрузило агентство.
+create or replace function public.guide_photo_sync() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.avatar_url is not null and new.avatar_url is distinct from old.avatar_url then
+    update public.guides set photo_url = new.avatar_url where user_id = new.id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists guide_photo_sync on public.profiles;
+create trigger guide_photo_sync after update of avatar_url on public.profiles
+  for each row execute function public.guide_photo_sync();
+
+-- при первом входе гида: фото из профиля, если оно уже есть
+create or replace function public.claim_guide() returns int
+language plpgsql security definer set search_path = public as $$
+declare u auth.users; n int; av text;
+begin
+  select * into u from auth.users where id = auth.uid();
+  if not found then return 0; end if;
+  select avatar_url into av from public.profiles where id = u.id;
+  perform set_config('viamia.claiming', '1', true);
+  update public.guides set user_id = u.id, photo_url = coalesce(av, photo_url)
+   where user_id is null
+     and ((u.email is not null and email = lower(u.email))
+       or (u.phone is not null and u.phone <> '' and regexp_replace(coalesce(phone, ''), '\D', '', 'g') = regexp_replace(u.phone, '\D', '', 'g')));
+  get diagnostics n = row_count;
+  perform set_config('viamia.claiming', '', true);
+  return n;
+end $$;
