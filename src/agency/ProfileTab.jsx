@@ -10,11 +10,12 @@ import { LinkScreen, LoginMethods } from "../AccountMethods.jsx";
 import { NotifsRow } from "../NotifsRow.jsx";
 import { PrivacyScreen } from "../Privacy.jsx";
 import { PickerScreen } from "../views/ProfileView.jsx";
+import { deleteMyAccount } from "../api";
 import { ProfileEdit } from "../views/ProfileEdit.jsx";
 
 // Профиль владельца агентства в кабинете: те же куски, что у туриста (src/views/ProfileView.jsx),
 // без броней, избранного и валют. Вложенные экраны — поверх кабинета (.ag-overlay).
-export function ProfileTab({ agency, account, onSaveAccount }) {
+export function ProfileTab({ agency, account, onSaveAccount, guide = false }) {
   const { t, lang, setLang, theme, setTheme } = useSettings();
   const { user, signOut } = useAuth();
   const [screen, setScreen] = useState(null); // null | "edit" | "lang" | "privacy" | "terms" | "link-*"
@@ -121,7 +122,19 @@ export function ProfileTab({ agency, account, onSaveAccount }) {
             <span>{t("login.out")}</span>
           </span>
         </button>
-        {/* удаление аккаунта агентства запускается из приложения (правило apple 5.1.1(v)); данные стирает поддержка, чтобы не пропали заявки туристов */}
+        {guide ? (
+          // гид удаляет свой аккаунт сам; карточка гида остаётся у агентства без привязки
+          <button
+            className="row-btn row-btn-divided"
+            onClick={() => window.confirm(t("profile.deleteWarn")) && deleteMyAccount().then(signOut, () => window.alert(t("ag.saveError")))}
+          >
+            <span className="row">
+              <Trash2 size={16} color="var(--terracotta)" />
+              <span>{t("profile.delete")}</span>
+            </span>
+          </button>
+        ) : (
+        /* удаление аккаунта агентства запускается из приложения (правило apple 5.1.1(v)); данные стирает поддержка, чтобы не пропали заявки туристов */
         <a
           className="row-btn row-btn-divided"
           href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(t("ag.deleteMailSubject", { name: agency.name }))}`}
@@ -131,7 +144,8 @@ export function ProfileTab({ agency, account, onSaveAccount }) {
             <span>{t("ag.deleteAccount")}</span>
           </span>
         </a>
-        <p className="muted t-xs mt-8">{t("ag.deleteAccountNote")}</p>
+        )}
+        {!guide && <p className="muted t-xs mt-8">{t("ag.deleteAccountNote")}</p>}
       </section>
     </>
   );

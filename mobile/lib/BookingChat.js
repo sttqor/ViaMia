@@ -69,7 +69,7 @@ export function BookingChat({ bookingId, side, closed = false }) {
         const me = mine(m);
         return (
           <View key={m.id} style={{ alignSelf: me ? "flex-end" : "flex-start", maxWidth: "85%", padding: 10, borderRadius: 16, backgroundColor: me ? c.solid : c.bg2, gap: 2 }}>
-            <Text style={{ ...FONT.bold, fontSize: 11, color: me ? c.onSolid : c.muted }}>{m.from_agency ? t("chat.agency") : t("chat.tourist")}</Text>
+            <Text style={{ ...FONT.bold, fontSize: 11, color: me ? c.onSolid : c.muted }}>{m.from_guide ? t("chat.guide") : m.from_agency ? t("chat.agency") : t("chat.tourist")}</Text>
             <Text style={{ ...FONT.ui, fontSize: 15, lineHeight: 20, color: me ? c.onSolid : c.ink }}>{m.body}</Text>
             <Text style={{ ...FONT.ui, fontSize: 11, color: me ? c.onSolid : c.muted, opacity: 0.8 }}>{time(m.created_at)}</Text>
           </View>

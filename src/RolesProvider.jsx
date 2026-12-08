@@ -5,7 +5,7 @@ import { RolesContext } from "./roles-context";
 
 export function RolesProvider({ children }) {
   const { user } = useAuth();
-  const [state, setState] = useState({ agency: null, admin: false, for: null });
+  const [state, setState] = useState({ agency: null, admin: false, guide: null, for: null });
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -28,6 +28,8 @@ export function RolesProvider({ children }) {
   const ready = Boolean(user) && state.for === user.id;
   const agency = ready ? state.agency : null;
   const admin = ready && state.admin;
-  const home = admin ? "/admin" : agency ? "/agency" : null;
-  return <RolesContext.Provider value={{ agency, admin, ready, home, refresh }}>{children}</RolesContext.Provider>;
+  const guide = ready ? state.guide : null;
+  // гид без своего агентства и без модерации — сразу в кабинете гида
+  const home = admin ? "/admin" : agency ? "/agency" : guide ? "/guide" : null;
+  return <RolesContext.Provider value={{ agency, admin, guide, ready, home, refresh }}>{children}</RolesContext.Provider>;
 }
