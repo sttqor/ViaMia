@@ -307,6 +307,8 @@ function AppScreens() {
       <ErrorBoundary full>
         <Suspense fallback={<Loader full />}>
           <Screen
+            account={account}
+            onSaveAccount={updateAccount}
             onExit={roles.home === "/admin" && inAgency ? () => setPage(null) : null}
             onOpenAgency={roles.agency ? () => setPage("agency") : undefined}
           />
@@ -405,7 +407,7 @@ function AppScreens() {
     return (
       <ErrorBoundary full>
         <Suspense fallback={<Loader full />}>
-          <Screen onExit={closeScreen} />
+          <Screen onExit={closeScreen} account={account} onSaveAccount={updateAccount} />
         </Suspense>
       </ErrorBoundary>
     );

@@ -200,3 +200,12 @@
   font-weight: 700;
   white-space: nowrap;
 }
+
+/* вложенные экраны профиля (имя и фото, язык, политика) — поверх кабинета */
+.ag-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  overflow-y: auto;
+  background: var(--bg);
+}

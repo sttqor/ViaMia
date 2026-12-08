@@ -18,7 +18,7 @@ import { SPRING, SCREEN_IN, STAGGER, RISE, TAP, priceText } from "../components/
 import { ProfileEdit } from "./ProfileEdit.jsx";
 
 // 4. ПРОФИЛЬ: НАСТРОЙКИ, ЯЗЫК, ВАЛЮТА, ПОДДЕРЖКА
-function PickerScreen({ title, items, activeCode, onSelect, onBack }) {
+export function PickerScreen({ title, items, activeCode, onSelect, onBack }) {
   const { t } = useSettings();
   const [q, setQ] = useState("");
   const filtered = items.filter((it) => {
