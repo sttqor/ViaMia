@@ -58,6 +58,8 @@ export function EventsBell({ onOpen }) {
     const date = p.date ? fmtDate(p.date) : "";
     if (e.kind === "message") return t("bell.message", { text: p.text || "" });
     if (e.kind === "declined") return t("bell.declined", { tour: p.tour || "", date }) + (p.reason ? ` ${t("bell.reason", { reason: p.reason })}` : "");
+    if (e.kind === "guide_message") return t("bell.guideMessage", { name: p.name || "", text: p.text || "" });
+    if (e.kind === "assigned") return t("bell.assigned", { tour: p.tour || "", date: p.time ? `${date}, ${p.time}` : date });
     return t(`bell.${e.kind}`, { tour: p.tour || "", date });
   };
 

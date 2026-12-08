@@ -337,6 +337,8 @@ export default {
   "login.errPhone": "番号を最後まで入力してください：+996 (XXX) XX-XX-XX。",
   "login.errOperator": "キルギスにこの事業者コードはありません。番号をご確認ください。",
   "login.errSmsSoon": "SMSでのログインは準備中です。今はメールでログインしてください。",
+  "bell.assigned": "ガイドに割り当てられました：{tour}、{date}",
+  "bell.guideMessage": "{name} さんからのメッセージ：{text}",
   "ticket.pay": "カードで支払う · {total}",
   "ticket.paying": "支払いを開いています…",
   "ticket.paid": "カードで支払い済み",

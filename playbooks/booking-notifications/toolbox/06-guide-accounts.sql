@@ -119,3 +119,49 @@ begin
   new.body := btrim(new.body);
   return new;
 end $$;
+
+-- ── уведомления гиду (колокольчик + push через booking_events → push-send) ──
+-- назначили на подтверждённую бронь или поменяли время встречи → «assigned»
+create or replace function public.guide_notify() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare gu uuid; t text;
+begin
+  if new.status <> 'confirmed' or new.guide_id is null then return new; end if;
+  if new.guide_id is not distinct from old.guide_id and old.status = 'confirmed'
+     and new.meet_at is not distinct from old.meet_at then return new; end if;
+  select user_id into gu from public.guides where id = new.guide_id and active and user_id is not null;
+  if gu is null then return new; end if;
+  select title into t from public.tours where id = new.tour_id;
+  insert into public.booking_events (booking_id, to_user, kind, payload)
+  values (new.id, gu, 'assigned', jsonb_build_object('tour', t, 'date', new.date,
+          'time', to_char(new.meet_at at time zone 'Asia/Bishkek', 'HH24:MI'), 'guests', new.guests));
+  return new;
+end $$;
+drop trigger if exists guide_notify on public.booking_requests;
+create trigger guide_notify after update on public.booking_requests
+  for each row execute function public.guide_notify();
+
+-- сообщение туриста → и агентству, и гиду брони («guide_message»)
+create or replace function public.message_notify() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare b public.booking_requests; gu uuid;
+begin
+  select * into b from public.booking_requests where id = new.booking_id;
+  if new.from_agency then
+    if b.user_id is not null then
+      insert into public.booking_events (booking_id, to_user, kind, payload)
+      values (b.id, b.user_id, 'message', jsonb_build_object('text', left(new.body, 140)));
+    end if;
+  else
+    if b.agency_id is not null then
+      insert into public.booking_events (booking_id, to_agency, kind, payload)
+      values (b.id, b.agency_id, 'message', jsonb_build_object('text', left(new.body, 140), 'name', b.name));
+    end if;
+    select user_id into gu from public.guides where id = b.guide_id and active and user_id is not null;
+    if gu is not null then
+      insert into public.booking_events (booking_id, to_user, kind, payload)
+      values (b.id, gu, 'guide_message', jsonb_build_object('text', left(new.body, 140), 'name', b.name));
+    end if;
+  end if;
+  return new;
+end $$;

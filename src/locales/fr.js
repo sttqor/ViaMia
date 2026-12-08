@@ -344,6 +344,8 @@ export default {
   "login.errPhone": "Il faut le numéro complet : +996 (XXX) XX-XX-XX.",
   "login.errOperator": "Ce code d’opérateur n’existe pas au Kirghizistan. Vérifiez le numéro.",
   "login.errSmsSoon": "La connexion par SMS arrive bientôt — connectez-vous par e-mail pour l’instant.",
+  "bell.assigned": "Vous êtes le guide : {tour}, {date}",
+  "bell.guideMessage": "Message de {name} : {text}",
   "ticket.pay": "Payer par carte · {total}",
   "ticket.paying": "Ouverture du paiement…",
   "ticket.paid": "Payé par carte",

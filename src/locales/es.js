@@ -328,6 +328,8 @@ export default {
   "login.errPhone": "Hace falta el número completo: +996 (XXX) XX-XX-XX.",
   "login.errOperator": "Ese prefijo de operador no existe en Kirguistán. Revisa el número.",
   "login.errSmsSoon": "El acceso por SMS llegará pronto; por ahora entra con tu correo.",
+  "bell.assigned": "Eres el guía: {tour}, {date}",
+  "bell.guideMessage": "Mensaje de {name}: {text}",
   "ticket.pay": "Pagar con tarjeta · {total}",
   "ticket.paying": "Abriendo el pago…",
   "ticket.paid": "Pagado con tarjeta",

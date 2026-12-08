@@ -5,6 +5,8 @@ import { useRoles } from "../roles-context";
 import { useSettings } from "../settings-context";
 import { Segmented } from "../Segmented";
 import { BookingChat } from "../booking/BookingChat";
+import { EventsBell } from "../booking/EventsBell.jsx";
+import { subscribeEvents } from "../booking/booking-api";
 import { AgencyHeader, StatusBadge } from "./ui";
 import { fetchGuideBookings } from "./agency-api";
 import { contactHref, timeOsh, todayOsh } from "./booking-helpers";
@@ -30,12 +32,11 @@ export default function GuideApp({ account, onSaveAccount }) {
         .then((d) => !off && (setList(d), setError(false)))
         .catch(() => !off && setError(true));
     load();
-    // shortcut: событий для гида нет (колокольчик — у агентства и туриста); обновляем, когда кабинет снова на экране
-    const onShow = () => document.visibilityState === "visible" && load();
-    document.addEventListener("visibilitychange", onShow);
+    // назначили на тур или поменяли время (событие «assigned») — список обновится сам
+    const unsub = subscribeEvents(`guide-${ids}`, load);
     return () => {
       off = true;
-      document.removeEventListener("visibilitychange", onShow);
+      unsub();
     };
   }, [ids]);
 
@@ -44,7 +45,14 @@ export default function GuideApp({ account, onSaveAccount }) {
       <LogOut size={18} />
     </button>
   );
-  const header = <AgencyHeader title={guide?.name || t("gd.title")} sub={guide?.agencyName} right={logout} />;
+  // колокольчик: назначения и сообщения туристов; нажатие открывает бронь
+  const right = (
+    <span className="row gap-6">
+      <EventsBell onOpen={(id) => setOpen(id)} />
+      {logout}
+    </span>
+  );
+  const header = <AgencyHeader title={guide?.name || t("gd.title")} sub={guide?.agencyName} right={right} />;
 
   if (open) {
     const b = list?.find((x) => x.id === open) || null;

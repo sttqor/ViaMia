@@ -337,6 +337,8 @@ export default {
   "login.errPhone": "Toʻliq raqam kerak: +996 (XXX) XX-XX-XX.",
   "login.errOperator": "Qirgʻizistonda bunday operator kodi yoʻq. Raqamni tekshiring.",
   "login.errSmsSoon": "SMS orqali kirish tez orada — hozircha pochta orqali kiring.",
+  "bell.assigned": "Siz turda gidsiz: {tour}, {date}",
+  "bell.guideMessage": "Turistdan xabar {name}: {text}",
   "ticket.pay": "Karta bilan to‘lash · {total}",
   "ticket.paying": "To‘lov ochilmoqda…",
   "ticket.paid": "Karta bilan to‘landi",
