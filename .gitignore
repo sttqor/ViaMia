@@ -34,3 +34,4 @@ graphify-out/
 
 # конфиг Firebase для android — приходит из секрета Actions GOOGLE_SERVICES_JSON
 mobile/google-services.json
+.aab/
