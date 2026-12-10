@@ -6,7 +6,6 @@ import Root from './Root.jsx'
 import { SettingsProvider } from './SettingsProvider.jsx'
 import { AuthProvider } from './AuthProvider.jsx'
 import { RolesProvider } from './RolesProvider.jsx'
-import { initNative, isNative, nativeOAuth } from './native.js'
 import { unsubscribePush } from './push.js'
 import { PushSync } from './PushSync.jsx'
 import { ErrorBoundary } from './Status.jsx'
@@ -21,7 +20,7 @@ createRoot(document.getElementById('root')).render(
     <SettingsProvider>
       {/* падение во входе/ролях/push — экран «повторить», а не белый экран */}
       <ErrorBoundary full>
-        <AuthProvider oauth={isNative() ? nativeOAuth : undefined} beforeSignOut={unsubscribePush}>
+        <AuthProvider beforeSignOut={unsubscribePush}>
           <RolesProvider>
             <PushSync />
             <Root />
@@ -32,7 +31,6 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 )
 
-initNative()
 
 // отчёты о падениях — только если задан ключ; без личных данных (почта/ip не уходят)
 if (import.meta.env.VITE_SENTRY_DSN) {

@@ -1,8 +1,7 @@
-// Web Push в браузере (веб-версия и сайт на экране «Домой»). В Capacitor-сборке не работает —
-// там будет нативный push. Сервис-воркер — public/push-sw.js, отправка — supabase/functions/push-send,
+// Web Push в браузере (сайт и сайт на экране «Домой»). В приложении (Expo) — нативные push, mobile/lib/push.js.
+// Сервис-воркер — public/push-sw.js, отправка — supabase/functions/push-send,
 // база — playbooks/booking-notifications/toolbox/04-push.sql.
 import { supabase } from "./supabase";
-import { isNative } from "./native";
 
 const VAPID = import.meta.env?.VITE_VAPID_PUBLIC_KEY;
 const SW_WAIT_MS = 4000; // в dev сервис-воркера нет — не ждём вечно
@@ -14,8 +13,7 @@ export function pushSupported() {
     typeof window !== "undefined" &&
     "serviceWorker" in navigator &&
     "PushManager" in window &&
-    "Notification" in window &&
-    !isNative()
+    "Notification" in window
   );
 }
 
