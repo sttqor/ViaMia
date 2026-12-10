@@ -15,6 +15,7 @@ import {
   Lightbulb,
   Globe,
   Map as MapIcon,
+  MapPin,
   Navigation,
   Phone,
   Route,
@@ -38,6 +39,7 @@ import { TIPS } from "./tips-data.js";
 const PLACE_TIP = { mosque: "mosque-shoes", market: "bazaar-haggle" };
 import { distanceM, twoGisPlace, walkMinutes } from "./twogis";
 import { cachedFetch, registerOshProtocol, toOsh } from "./offlineMap";
+import { placeMatches, useStreets } from "./place-search";
 import "./OshMap.css";
 
 maplibregl.setWorkerUrl(workerUrl);
@@ -405,7 +407,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
         : PLACES.filter((p) => {
             if (cat !== "all" && p.cat !== cat) return false;
             if (!q) return true;
-            return `${p.name} ${p.name_en || ""} ${t(`map.cat.${p.cat}`)}`.toLowerCase().includes(q);
+            return placeMatches(p, q, t(`map.cat.${p.cat}`));
           });
     return {
       tourFeatures: tours.map((raw) => point(raw.lng, raw.lat, { id: raw.id, label: loc(raw).title })),
@@ -577,7 +579,10 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
     const map = mapRef.current;
     if (!map || id === "all") return;
     const pts =
-      id === "tours" ? items.filter((x) => x.lat != null).map((x) => [x.lng, x.lat]) : PLACES.filter((p) => p.cat === id).map((p) => [p.lng, p.lat]);
+      // в кадр — только туры по Ошу: походы на Памир и Иссык-Куль утащили бы карту на всю страну
+      id === "tours"
+        ? items.filter((x) => x.lat != null && distanceM(CENTER, [x.lng, x.lat]) < 15000).map((x) => [x.lng, x.lat])
+        : PLACES.filter((p) => p.cat === id).map((p) => [p.lng, p.lat]);
     if (pts.length === 0) return;
     const b = pts.reduce((acc, c) => acc.extend(c), new maplibregl.LngLatBounds(pts[0], pts[0]));
     map.fitBounds(b, { padding: { top: 150, bottom: 140, left: 40, right: 40 }, maxZoom: 16, duration: 600 });
@@ -762,11 +767,18 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
       cat === "tours"
         ? []
         : PLACES.filter(
-            (p) => (cat === "all" || p.cat === cat) && `${p.name} ${p.name_en || ""} ${t(`map.cat.${p.cat}`)}`.toLowerCase().includes(q),
+            (p) => (cat === "all" || p.cat === cat) && placeMatches(p, q, t(`map.cat.${p.cat}`)),
           );
     if (me) list.sort((a, b) => distanceM(me, [a.lng, a.lat]) - distanceM(me, [b.lng, b.lat]));
-    return { tourHits, placeHits: list.slice(0, 8) };
+    return { tourHits, placeHits: list.slice(0, 40) };
   }, [q, cat, me, t, items, loc]);
+  const streets = useStreets(cat === "all" ? q : "");
+
+  function openStreet(st) {
+    setSearchOpen(false);
+    setQuery("");
+    mapRef.current?.flyTo({ center: [st.lng, st.lat], zoom: 16.5, duration: 600 });
+  }
   const tourCat = CAT.tours;
 
   const pickedCat = picked ? CAT[picked.cat] : null;
@@ -830,7 +842,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
                 </li>
               );
             })}
-            {q && tourHits.length === 0 && placeHits.length === 0 && <li className="map-results-empty">{t("common.nothing")}</li>}
+            {q && tourHits.length === 0 && placeHits.length === 0 && streets.length === 0 && <li className="map-results-empty">{t("common.nothing")}</li>}
             {placeHits.map((p) => {
               const c = CAT[p.cat];
               return (
@@ -850,6 +862,19 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
                 </li>
               );
             })}
+            {streets.map((st) => (
+              <li key={st.id}>
+                <button type="button" onClick={() => openStreet(st)}>
+                  <span className="map-sheet-icon is-sm" style={{ background: "var(--muted)" }}>
+                    <MapPin size={14} color="#fff" />
+                  </span>
+                  <span className="map-result-text">
+                    <b>{st.name}</b>
+                    {st.sub && <small>{st.sub}</small>}
+                  </span>
+                </button>
+              </li>
+            ))}
           </ul>
         )}
         <div className="map-chips" role="tablist">

@@ -7,7 +7,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { withTiming } from "react-native-reanimated";
 import { Camera, GeoJSONSource, Layer, Map } from "@maplibre/maplibre-react-native";
-import { Car, Clock, Footprints, Globe, Lightbulb, Map as MapIcon, Navigation, Phone, Route, Search, X } from "lucide-react-native";
+import { Car, Clock, Footprints, Globe, Lightbulb, Map as MapIcon, MapPin, Navigation, Phone, Route, Search, X } from "lucide-react-native";
 import PLACES from "../../../../src/places-osm.json";
 import { CITY } from "../../../../src/data";
 import { fallbackOf } from "../../../../src/i18n";
@@ -21,6 +21,7 @@ import { useAuth } from "../../../../src/auth-context";
 import { useNearby } from "../../../../src/useNearby";
 import { useNearbyChat } from "../../../../src/useNearbyChat";
 import { safeHttp } from "../../../../src/components/shared";
+import { placeMatches, useStreets } from "../../../../src/place-search";
 import { Button, IconButton } from "../../../lib/ui";
 import { Loader } from "../../../lib/Status";
 import { spring } from "../../../lib/motion";
@@ -134,7 +135,7 @@ export default function MapScreen() {
     const places =
       cat === "tours"
         ? []
-        : PLACES.filter((p) => (cat === "all" || p.cat === cat) && (!q || `${p.name} ${p.name_en || ""} ${t(`map.cat.${p.cat}`)}`.toLowerCase().includes(q)));
+        : PLACES.filter((p) => (cat === "all" || p.cat === cat) && (placeMatches(p, q, t(`map.cat.${p.cat}`))));
     return {
       tourFeatures: fc(tours.map((raw) => point(raw.lng, raw.lat, { id: raw.id, label: loc(raw).title }))),
       placeFeatures: fc(places.map((p) => point(p.lng, p.lat, { id: p.id, cat: p.cat, icon: `pin-${p.cat}`, prio: CAT[p.cat]?.prio ?? 9, label: placeName(p) }))),
@@ -152,10 +153,11 @@ export default function MapScreen() {
           .filter((raw) => inOsh(raw) && `${loc(raw).title} ${loc(raw).place} ${raw.title} ${raw.place} ${raw.en?.title || ""}`.toLowerCase().includes(q))
           .slice(0, 3)
       : [];
-    const list = cat === "tours" ? [] : PLACES.filter((p) => (cat === "all" || p.cat === cat) && `${p.name} ${p.name_en || ""} ${t(`map.cat.${p.cat}`)}`.toLowerCase().includes(q));
+    const list = cat === "tours" ? [] : PLACES.filter((p) => (cat === "all" || p.cat === cat) && placeMatches(p, q, t(`map.cat.${p.cat}`)));
     if (me) list.sort((a, b) => distanceM(me, [a.lng, a.lat]) - distanceM(me, [b.lng, b.lat]));
-    return { tourHits: tours, placeHits: list.slice(0, 8) };
+    return { tourHits: tours, placeHits: list.slice(0, 40) };
   }, [q, cat, me, t, allTours, loc]);
+  const streets = useStreets(cat === "all" ? q : "");
 
   function distLabel(lat, lng) {
     if (!me) return null;
@@ -169,7 +171,11 @@ export default function MapScreen() {
     setCat(id);
     setPicked(null);
     if (id === "all") return;
-    const pts = id === "tours" ? allTours.filter((x) => x.lat != null).map((x) => [x.lng, x.lat]) : PLACES.filter((p) => p.cat === id).map((p) => [p.lng, p.lat]);
+    // в кадр — только туры по Ошу: походы на Памир и Иссык-Куль утащили бы карту на всю страну
+    const pts =
+      id === "tours"
+        ? allTours.filter((x) => x.lat != null && distanceM(CENTER, [x.lng, x.lat]) < 15000).map((x) => [x.lng, x.lat])
+        : PLACES.filter((p) => p.cat === id).map((p) => [p.lng, p.lat]);
     if (pts.length) camera.current?.fitBounds(bbox(pts), { padding: { top: 150, bottom: 140, left: 40, right: 40 }, duration: 600 });
   }
 
@@ -452,11 +458,14 @@ export default function MapScreen() {
                         <ResultRow key={raw.id} c={c} color={tourCat.color} Icon={tourCat.Icon} title={e.title} sub={`${e.type || e.place}${me ? ` · ${distLabel(raw.lat, raw.lng)}` : ""}`} onPress={() => openTour(raw)} />
                       );
                     })}
-                    {q && tourHits.length === 0 && placeHits.length === 0 && (
+                    {q && tourHits.length === 0 && placeHits.length === 0 && streets.length === 0 && (
                       <Text style={{ paddingVertical: 12, paddingHorizontal: 10, ...FONT.bold, fontSize: 13, color: c.muted }}>{t("common.nothing")}</Text>
                     )}
                     {placeHits.map((p) => (
                       <ResultRow key={p.id} c={c} color={CAT[p.cat].color} Icon={CAT[p.cat].Icon} title={placeName(p)} sub={`${t(`map.cat.${p.cat}`)}${me ? ` · ${distLabel(p.lat, p.lng)}` : ""}`} onPress={() => openPlace(p)} />
+                    ))}
+                    {streets.map((st) => (
+                      <ResultRow key={st.id} c={c} color={c.muted} Icon={MapPin} title={st.name} sub={st.sub} onPress={() => (setSearchOpen(false), setQuery(""), camera.current?.flyTo({ center: [st.lng, st.lat], zoom: 16.5, duration: 600 }))} />
                     ))}
                   </ScrollView>
                 </Animated.View>

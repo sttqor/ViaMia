@@ -17,7 +17,12 @@ export const SPRING_EASE = (t) => {
   "worklet";
   return (1 - (1 + W * t) * Math.exp(-W * t)) / W_END;
 };
-export const spring = (duration) => ({ duration, easing: SPRING_EASE });
+// worklet: её зовут кастомные анимации появления (билет, плашка «нет сети») на UI-потоке —
+// обычная функция там роняет приложение целиком
+export const spring = (duration) => {
+  "worklet";
+  return { duration, easing: SPRING_EASE };
+};
 
 // появление снизу (ease-out, без отскока); delay — для лесенки
 export const enter = (delay = 0, duration = DUR.base) =>
