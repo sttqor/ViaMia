@@ -11,6 +11,7 @@ import { ORN_BAND, TUNDUK } from "../../src/ornaments";
 import { Button } from "./ui";
 import { spring } from "./motion";
 import { FONT, useColors } from "./theme";
+import { EnterView } from "./Enter";
 
 export function Tunduk({ size = 56, color, opacity = 1 }) {
   const c = useColors();
@@ -133,7 +134,7 @@ export function OfflineBanner() {
   if (online) return null;
   return (
     <View pointerEvents="none" style={{ position: "absolute", top: Math.max(8, insets.top), left: 0, right: 0, alignItems: "center", zIndex: 3000 }}>
-      <Animated.View
+      <EnterView
         entering={bannerIn}
         exiting={bannerOut}
         accessibilityRole="alert"
@@ -141,7 +142,7 @@ export function OfflineBanner() {
       >
         <WifiOff color={c.onDark} size={14} />
         <Text style={{ ...FONT.bold, fontSize: 11, color: c.onDark }}>{t("status.offlineBanner")}</Text>
-      </Animated.View>
+      </EnterView>
     </View>
   );
 }

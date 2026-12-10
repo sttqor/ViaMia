@@ -3,7 +3,7 @@ import { AppState, Linking, Pressable, ScrollView, Switch, Text, View } from "re
 import { Image } from "expo-image";
 import { router, useScrollToTop } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { LinearTransition } from "react-native-reanimated";
+import { LinearTransition } from "react-native-reanimated";
 import { Bell, Building2, Check, ChevronRight, CloudDownload, DollarSign, FileText, Globe, Heart, HelpCircle, LogOut, MessageSquare, Moon, Pencil, ShieldCheck, Ticket, Trash2, User } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
 import { useAuth } from "../../../../src/auth-context";
@@ -26,6 +26,7 @@ import { askPushPermission, pushPermission } from "../../../lib/push";
 import { downloadOshMap, offlineMapSaved } from "../../../lib/map/offline";
 import { tabScroll } from "../../../lib/fly";
 import { TundukBg } from "../../../lib/Status";
+import { EnterView } from "../../../lib/Enter";
 
 // строка-кнопка: значок, подпись (и подпись мельче), справа значение и стрелка
 function Row({ Icon, title, sub, value, onPress, danger, right }) {
@@ -100,7 +101,7 @@ export default function ProfileScreen() {
   const divider = <View style={{ height: 1, backgroundColor: c.line }} />;
   const blocks = [];
   // RISE + STAGGER сайта: снизу на 12, 350 мс, шаг 30 мс, старт через 80 мс
-  const block = (key, el) => blocks.push(<Animated.View key={key} entering={enter(80 + Math.min(blocks.length, 10) * STAGGER, 350)}>{el}</Animated.View>);
+  const block = (key, el) => blocks.push(<EnterView key={key} entering={enter(80 + Math.min(blocks.length, 10) * STAGGER, 350)}>{el}</EnterView>);
 
   block(
     "account",

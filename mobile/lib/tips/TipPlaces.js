@@ -15,6 +15,7 @@ import { BACKDROP, BIG, FLICK, FOCUS, HIT_R, ITEM_POS, LABEL_DY, SCENE_H, SCENE_
 import { ArtClasses, artBase, useArtClasses } from "./art";
 import { FONT, useColors } from "../theme";
 import { EASE_OUT, spring } from "../motion";
+import { EnterText, EnterView } from "../Enter";
 
 const FLY = spring(600); // { type: "spring", bounce: 0, duration: 0.6 }
 const FADE = { duration: 300, easing: EASE_OUT }; // как у motion по умолчанию для прозрачности
@@ -226,20 +227,20 @@ function Place({ place, width, cls, onFocus }) {
       </GestureDetector>
       <View style={{ minHeight: 132, marginTop: 8, marginHorizontal: 4 }}>
         {tip ? (
-          <Animated.View key={tip.id} entering={tipIn} exiting={tipOut} accessibilityLiveRegion="polite">
+          <EnterView key={tip.id} entering={tipIn} exiting={tipOut} accessibilityLiveRegion="polite">
             <Text style={{ ...FONT.display, fontSize: 28, lineHeight: 31, color: c.accentDark, marginBottom: 6 }}>{item.word}</Text>
             <Text style={{ ...FONT.bold, fontSize: 15, color: c.ink, marginBottom: 4 }}>{tip.title}</Text>
             <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 20, color: c.inkSoft }}>{tip.text}</Text>
-          </Animated.View>
+          </EnterView>
         ) : (
-          <Animated.Text
+          <EnterText
             key="hint"
             entering={touched ? hintIn : undefined}
             exiting={hintOut}
             style={{ textAlign: "center", paddingTop: 4, ...FONT.ui, fontSize: 13, color: c.muted }}
           >
             {t(place.hint)}
-          </Animated.Text>
+          </EnterText>
         )}
       </View>
     </View>
@@ -330,14 +331,14 @@ export function TipPlaces({ onLock }) {
   return (
     <View>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <Animated.Text
+        <EnterText
           key={head}
           entering={moved ? titleIn : undefined}
           exiting={titleOut}
           style={{ marginTop: 28, marginBottom: 12, ...FONT.display, fontSize: 17, color: c.ink }}
         >
           {t(TIP_PLACES[head].title)}
-        </Animated.Text>
+        </EnterText>
         <View style={{ flexDirection: "row", gap: 6, marginTop: 16 }}>
           {TIP_PLACES.map((p, i) => (
             <Dot key={p.id} on={i === head} label={t(p.title)} onPress={() => go(i)} />

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
-import Animated from "react-native-reanimated";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Clock, MessageCircle, Navigation, Phone, Send, UserRound } from "lucide-react-native";
@@ -12,6 +11,7 @@ import { MiniMap } from "../map/MiniMap";
 import { Button } from "../ui";
 import { enter } from "../motion";
 import { FONT, RADIUS, useColors } from "../theme";
+import { EnterView } from "../Enter";
 
 const TZ = "Asia/Bishkek";
 const digits = (p) => (p || "").replace(/[^\d+]/g, "");
@@ -71,7 +71,7 @@ export function TripBlock({ booking, onChatY }) {
   );
 
   return (
-    <Animated.View entering={enter()} style={{ gap: 12 }}>
+    <EnterView entering={enter()} style={{ gap: 12 }}>
       {status === "confirmed" && meetLabel ? (
         <View style={card}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -156,6 +156,6 @@ export function TripBlock({ booking, onChatY }) {
       ) : booking.synced ? (
         <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted, textAlign: "center", paddingHorizontal: 16 }}>{t("trip.loginForChat")}</Text>
       ) : null}
-    </Animated.View>
+    </EnterView>
   );
 }

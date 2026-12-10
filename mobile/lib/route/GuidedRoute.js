@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
-import Animated from "react-native-reanimated";
 import { router } from "expo-router";
 import { Image } from "expo-image";
 import { Check, Clock, Compass, MapPin, MessageCircle, Navigation, Route as RouteIcon, UserRound } from "lucide-react-native";
@@ -13,6 +12,7 @@ import { Button, PressScale } from "../ui";
 import { MiniMap } from "../map/MiniMap";
 import { FONT, RADIUS, useColors } from "../theme";
 import { enter, enterRow, fadeIn } from "../motion";
+import { EnterView } from "../Enter";
 
 // гид и время встречи приходят из базы после подтверждения; нет сети — карточка просто без них
 function useTrip(booking) {
@@ -72,14 +72,14 @@ function NextTrip({ booking }) {
   return (
     <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 12 }}>
       {(mins > 0 || plan.length > 0) && (
-        <Animated.View entering={enterRow(0)} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 14, paddingHorizontal: 6, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+        <EnterView entering={enterRow(0)} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 14, paddingHorizontal: 6, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
           {mins > 0 && stat(Clock, fmtDuration(mins), t("route.time"))}
           {mins > 0 && plan.length > 0 && <View style={{ width: 1, alignSelf: "stretch", marginVertical: 2, backgroundColor: c.line }} />}
           {plan.length > 0 && stat(RouteIcon, plan.length, t("route.points"))}
-        </Animated.View>
+        </EnterView>
       )}
 
-      <Animated.View entering={enterRow(1)}>
+      <EnterView entering={enterRow(1)}>
         <Card style={{ gap: 6 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             {ok ? <Check color={c.success} size={16} /> : <Clock color={c.muted} size={16} />}
@@ -118,10 +118,10 @@ function NextTrip({ booking }) {
             <Button secondary title={t("gr.chat")} icon={<MessageCircle color={c.ink} size={18} />} onPress={() => openTicket(booking.code, true)} />
           </View>
         </Card>
-      </Animated.View>
+      </EnterView>
 
       {plan.length > 0 && (
-        <Animated.View entering={enterRow(2)}>
+        <EnterView entering={enterRow(2)}>
           <Card>
             <Text style={{ ...FONT.bold, fontSize: 15, color: c.ink, marginBottom: 8 }}>{t("trip.plan")}</Text>
             {plan.map((p, i) => {
@@ -141,11 +141,11 @@ function NextTrip({ booking }) {
               );
             })}
           </Card>
-        </Animated.View>
+        </EnterView>
       )}
 
       {hasPoint && (
-        <Animated.View entering={enterRow(3)}>
+        <EnterView entering={enterRow(3)}>
           <Card>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
               <MapPin color={c.accent} size={16} />
@@ -153,7 +153,7 @@ function NextTrip({ booking }) {
             </View>
             <MiniMap lat={exp.lat} lng={exp.lng} label={exp.place} />
           </Card>
-        </Animated.View>
+        </EnterView>
       )}
     </View>
   );
@@ -162,7 +162,7 @@ function NextTrip({ booking }) {
 function Row({ i, onPress, exp, meta, children }) {
   const c = useColors();
   return (
-    <Animated.View entering={enterRow(i)}>
+    <EnterView entering={enterRow(i)}>
       <PressScale accessibilityRole="button" onPress={onPress} style={{ flexDirection: "row", gap: 12, padding: 12, marginBottom: 10, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
         <Image source={exp.image} style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
         <View style={{ flex: 1, minWidth: 0, justifyContent: "center", gap: 2 }}>
@@ -171,7 +171,7 @@ function Row({ i, onPress, exp, meta, children }) {
           {children}
         </View>
       </PressScale>
-    </Animated.View>
+    </EnterView>
   );
 }
 
@@ -187,16 +187,16 @@ export function GuidedRoute() {
   if (!next && wanted.length === 0) {
     return (
       <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
-        <Animated.View entering={enter()} style={{ alignItems: "center", paddingVertical: 36, paddingHorizontal: 20, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
-          <Animated.View entering={fadeIn(280).delay(100)}>
+        <EnterView entering={enter()} style={{ alignItems: "center", paddingVertical: 36, paddingHorizontal: 20, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+          <EnterView entering={fadeIn(280).delay(100)}>
             <Compass color={c.accent} size={40} />
-          </Animated.View>
+          </EnterView>
           <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink, marginTop: 12, marginBottom: 6 }}>{t("gr.emptyTitle")}</Text>
           <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted, textAlign: "center", marginBottom: 16 }}>{t("gr.emptyText")}</Text>
           <View style={{ alignSelf: "stretch" }}>
             <Button title={t("route.goTours")} onPress={goTours} />
           </View>
-        </Animated.View>
+        </EnterView>
       </View>
     );
   }

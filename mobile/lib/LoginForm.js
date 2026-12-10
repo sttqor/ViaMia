@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Text } from "react-native";
-import Animated from "react-native-reanimated";
 import { Check, Lock, UserRound } from "lucide-react-native";
 import { useSettings } from "../../src/settings-context";
 import { authErrorKey, useAuth } from "../../src/auth-context";
@@ -9,6 +8,7 @@ import { Button } from "./ui";
 import { OAuthButtons } from "./OAuthButtons";
 import { CodeStep, ErrorNote, Heading, IdField, PasswordField, StepIcon, TextButton, popIn, slide } from "./profile/parts";
 import { FONT, useColors } from "./theme";
+import { EnterView } from "./Enter";
 
 // Единое окно входа и регистрации (как src/Login.jsx): почта или номер +996 → код → готово;
 // по желанию — вход по паролю. Аккаунта нет — создаётся при первом верном коде.
@@ -90,16 +90,16 @@ export function LoginForm({ note, onDone }) {
 
   if (step === "done" || signedElsewhere)
     return (
-      <Animated.View key="done" entering={popIn} style={[box, { paddingVertical: 16 }]}>
+      <EnterView key="done" entering={popIn} style={[box, { paddingVertical: 16 }]}>
         <StepIcon Icon={Check} ok />
         <Heading title={t("login.done")} text={who} />
         {signedElsewhere ? <Button title={t("common.back")} onPress={onDone} /> : null}
-      </Animated.View>
+      </EnterView>
     );
 
   if (step === "code")
     return (
-      <Animated.View key="code" entering={slide(1)} style={box}>
+      <EnterView key="code" entering={slide(1)} style={box}>
         <CodeStep
           title={t("login.codeTitle")}
           text={t(id?.phone ? "login.codeTextPhone" : "login.codeTextEmail", { target })}
@@ -111,12 +111,12 @@ export function LoginForm({ note, onDone }) {
           onChangeTarget={backToId}
           changeLabel={t("login.changeId")}
         />
-      </Animated.View>
+      </EnterView>
     );
 
   if (step === "password")
     return (
-      <Animated.View key="password" entering={slide(1)} style={box}>
+      <EnterView key="password" entering={slide(1)} style={box}>
         <StepIcon Icon={Lock} />
         <Heading title={t("login.passwordTitle")} text={`${target} · ${t("login.passwordText")}`} />
         <PasswordField
@@ -131,11 +131,11 @@ export function LoginForm({ note, onDone }) {
         <Button title={t(busy ? "login.checking" : "login.signIn")} onPress={submitPassword} disabled={busy || !password} />
         <TextButton title={t("login.withCode")} onPress={codeInstead} disabled={busy} />
         <TextButton title={t("login.changeId")} onPress={backToId} />
-      </Animated.View>
+      </EnterView>
     );
 
   return (
-    <Animated.View key="id" entering={slide(-1)} style={box}>
+    <EnterView key="id" entering={slide(-1)} style={box}>
       <StepIcon Icon={UserRound} />
       <Heading title={t("login.heroTitle")} text={t("login.heroText")} />
       <OAuthButtons onError={(key) => setError(key)} />
@@ -151,6 +151,6 @@ export function LoginForm({ note, onDone }) {
       <Button title={t(busy ? "login.sending" : "login.send")} onPress={submitId} disabled={busy || !raw.trim()} />
       <TextButton title={t("login.withPassword")} onPress={toPassword} disabled={busy || !raw.trim()} />
       <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 18, color: c.muted, textAlign: "center" }}>{note || t("login.note")}</Text>
-    </Animated.View>
+    </EnterView>
   );
 }

@@ -16,6 +16,7 @@ import { GuidedRoute } from "../../../lib/route/GuidedRoute";
 import { FONT, RADIUS, useColors } from "../../../lib/theme";
 import { EASE_IN_OUT, fadeIn } from "../../../lib/motion";
 import { TundukBg } from "../../../lib/Status";
+import { EnterText, EnterView } from "../../../lib/Enter";
 
 const SPRING_LAYOUT = LinearTransition.duration(280).easing(EASE_IN_OUT); // перестановка — ease-in-out, без отскока
 
@@ -61,7 +62,7 @@ function PlaceMenu({ open, onToggle, canUp, canDown, onUp, onDown, onRemove }) {
         <MoreHorizontal color={c.muted} size={18} />
       </Pressable>
       {open && (
-        <Animated.View
+        <EnterView
           entering={ZoomIn.duration(150)}
           exiting={FadeOut.duration(150)}
           accessibilityRole="menu"
@@ -70,7 +71,7 @@ function PlaceMenu({ open, onToggle, canUp, canDown, onUp, onDown, onRemove }) {
           {item(ChevronUp, t("route.up"), onUp, !canUp)}
           {item(ChevronDown, t("route.down"), onDown, !canDown)}
           {item(Trash2, t("route.remove"), onRemove, false, true)}
-        </Animated.View>
+        </EnterView>
       )}
     </View>
   );
@@ -135,7 +136,7 @@ export default function RouteScreen() {
         </View>
 
         {/* смена режима — плавное появление нового содержимого */}
-        <Animated.View key={travelMode} entering={fadeIn()}>
+        <EnterView key={travelMode} entering={fadeIn()}>
         <View style={{ paddingTop: 18, paddingHorizontal: 16, paddingBottom: 12, backgroundColor: c.card, borderBottomWidth: 1, borderColor: c.line }}>
           <Text style={{ ...FONT.bold, fontSize: 11, letterSpacing: 0.22, color: c.muted, marginBottom: 4 }}>{guided ? t("mode.guided") : t("route.kicker")}</Text>
           <Text style={{ ...FONT.display, fontSize: 22, lineHeight: 26.4, color: c.ink, marginTop: 2, marginBottom: guided ? 0 : 8 }}>{guided ? t("gr.title") : t("route.title")}</Text>
@@ -163,16 +164,16 @@ export default function RouteScreen() {
           </View>
 
           {items.length === 0 ? (
-            <Animated.View entering={FadeInDown.duration(300)} style={{ alignItems: "center", paddingVertical: 36, paddingHorizontal: 20, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
-              <Animated.View entering={FadeIn.duration(280).delay(100)}>
+            <EnterView entering={FadeInDown.duration(300)} style={{ alignItems: "center", paddingVertical: 36, paddingHorizontal: 20, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+              <EnterView entering={FadeIn.duration(280).delay(100)}>
                 <Compass color={c.accent} size={40} />
-              </Animated.View>
+              </EnterView>
               <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink, marginTop: 12, marginBottom: 6 }}>{t("route.emptyTitle")}</Text>
               <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted, textAlign: "center", marginBottom: 16 }}>{t("route.emptyText")}</Text>
               <View style={{ alignSelf: "stretch" }}>
                 <Button title={t("route.goTours")} onPress={goTours} />
               </View>
-            </Animated.View>
+            </EnterView>
           ) : (
             <>
               <View>
@@ -184,7 +185,7 @@ export default function RouteScreen() {
                   const leg = legs[idx];
                   const legText = leg < 1 ? t("unit.m", { n: Math.round(leg * 1000) }) : fmtKm(leg);
                   return (
-                    <Animated.View
+                    <EnterView
                       key={raw.id}
                       layout={SPRING_LAYOUT}
                       entering={FadeIn.duration(200)}
@@ -207,9 +208,9 @@ export default function RouteScreen() {
                             <Text style={{ ...FONT.heavy, fontSize: 15, lineHeight: 18.75, color: c.ink }}>{item.title}</Text>
                             <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted, marginTop: 2, marginBottom: 4 }}>{`${item.type} · ${item.place}`}</Text>
                             {isOpen && (
-                              <Animated.Text entering={FadeIn.duration(250)} exiting={FadeOut.duration(150)} style={{ ...FONT.ui, fontSize: 13, lineHeight: 19.5, color: c.inkSoft, marginBottom: 4 }}>
+                              <EnterText entering={FadeIn.duration(250)} exiting={FadeOut.duration(150)} style={{ ...FONT.ui, fontSize: 13, lineHeight: 19.5, color: c.inkSoft, marginBottom: 4 }}>
                                 {item.description}
-                              </Animated.Text>
+                              </EnterText>
                             )}
                             <Pressable onPress={() => setExpandedId(isOpen ? null : raw.id)} hitSlop={8} style={{ alignSelf: "flex-start" }}>
                               <Text style={{ ...FONT.heavy, fontSize: 13, color: c.accentDark }}>{isOpen ? t("route.hide") : t("common.details")}</Text>
@@ -226,7 +227,7 @@ export default function RouteScreen() {
                           />
                         </View>
                       </View>
-                    </Animated.View>
+                    </EnterView>
                   );
                 })}
               </View>
@@ -246,7 +247,7 @@ export default function RouteScreen() {
         </View>
         </>
         )}
-        </Animated.View>
+        </EnterView>
       </ScrollView>
     </View>
   );

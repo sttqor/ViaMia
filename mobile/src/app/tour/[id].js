@@ -16,6 +16,7 @@ import { FONT, RADIUS, useColors } from "../../../lib/theme";
 import { useStore } from "../../../lib/store";
 import { Screen } from "../../../lib/Screen";
 import { BackButton, Button, ModeLabel, SaveButton, StarRow } from "../../../lib/ui";
+import { EnterText, EnterView } from "../../../lib/Enter";
 
 const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
 // текст появляется по очереди (STAGGER / RISE в src/components/shared.js)
@@ -31,7 +32,7 @@ function Fold({ Icon, title, open, onToggle, children }) {
         <Text style={{ flex: 1, ...FONT.heavy, fontSize: 15, color: c.ink }}>{title}</Text>
         <ChevronDown color={c.muted2} size={18} style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }} />
       </Pressable>
-      {open && <Animated.View entering={FadeIn.duration(180)} style={{ paddingLeft: 30, paddingBottom: 16 }}>{children}</Animated.View>}
+      {open && <EnterView entering={FadeIn.duration(180)} style={{ paddingLeft: 30, paddingBottom: 16 }}>{children}</EnterView>}
     </View>
   );
 }
@@ -80,26 +81,26 @@ export default function TourScreen() {
           </Animated.View>
         </View>
         <View style={{ padding: 16 }}>
-          <Animated.Text entering={rise(n++)} style={{ ...FONT.bold, fontSize: 11, letterSpacing: 0.22, color: c.muted, marginBottom: 4 }}>
+          <EnterText entering={rise(n++)} style={{ ...FONT.bold, fontSize: 11, letterSpacing: 0.22, color: c.muted, marginBottom: 4 }}>
             {`${exp.type} · ${exp.place}`}
-          </Animated.Text>
-          <Animated.Text entering={rise(n++)} style={{ ...FONT.display, fontSize: 22, lineHeight: 27.5, color: c.ink, marginTop: 4, marginBottom: 10 }}>
+          </EnterText>
+          <EnterText entering={rise(n++)} style={{ ...FONT.display, fontSize: 22, lineHeight: 27.5, color: c.ink, marginTop: 4, marginBottom: 10 }}>
             {exp.title}
-          </Animated.Text>
-          <Animated.View entering={rise(n++)} style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, marginBottom: 12, alignItems: "center" }}>
+          </EnterText>
+          <EnterView entering={rise(n++)} style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, marginBottom: 12, alignItems: "center" }}>
             <StarRow rating={exp.rating} />
             {exp.reviews > 0 && <Text style={muted}>{plural("pl.reviews", exp.reviews)}</Text>}
             <View style={{ flexDirection: "row", gap: 4, alignItems: "center" }}>
               <Clock color={c.muted} size={14} />
               <Text style={muted}>{fmtDuration(durationMinutes(exp.duration))}</Text>
             </View>
-          </Animated.View>
-          <Animated.View entering={rise(n++)} style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
+          </EnterView>
+          <EnterView entering={rise(n++)} style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
             {exp.freeCancel && chip(null, t("detail.freeCancel"), true)}
             {exp.group && chip(Users, exp.group)}
             {exp.lang && chip(Globe, exp.lang)}
-          </Animated.View>
-          <Animated.Text entering={rise(n++)} style={[soft, { marginBottom: 16 }]}>{exp.description}</Animated.Text>
+          </EnterView>
+          <EnterText entering={rise(n++)} style={[soft, { marginBottom: 16 }]}>{exp.description}</EnterText>
           {photos.length > 1 && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
               {photos.map((src) => <Image key={src} source={src} style={{ width: 280, height: 200, borderRadius: RADIUS.card, backgroundColor: c.bg2 }} contentFit="cover" />)}
@@ -145,7 +146,7 @@ export default function TourScreen() {
             )}
           </View>
           {!self && exp.agencyName ? (
-            <Animated.View entering={rise(n)} style={{ marginBottom: 16 }}>
+            <EnterView entering={rise(n)} style={{ marginBottom: 16 }}>
               <Pressable onPress={() => router.push(`/org?tour=${encodeURIComponent(raw.id)}`)} accessibilityRole="button" accessibilityLabel={t("org.open", { name: exp.agencyName })} style={({ pressed }) => ({ padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, opacity: pressed ? 0.85 : 1 })}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 {raw.agencyLogo ? (
@@ -165,7 +166,7 @@ export default function TourScreen() {
               <Text style={[muted, { marginTop: 8 }]}>{t(raw.agencyVerified ? "detail.verifiedText" : "detail.fromSite")}</Text>
               <Text style={{ marginTop: 8, ...FONT.heavy, fontSize: 13, color: c.accentDark }}>{`${t("org.more")} →`}</Text>
               </Pressable>
-            </Animated.View>
+            </EnterView>
           ) : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 }}>
             <MessageSquare color={c.ink} size={16} />
@@ -185,7 +186,7 @@ export default function TourScreen() {
         <SaveButton saved={saved.has(raw.id)} onPress={() => toggleSave(raw.id)} />
       </SafeAreaView>
 
-      <Animated.View
+      <EnterView
         entering={SlideInDown.duration(320).easing(EASE_OUT).delay(150)}
         style={{ position: "absolute", left: 12, right: 12, bottom: 8 + insets.bottom, overflow: "hidden", borderRadius: 32, borderWidth: 0.5, borderColor: c.glassLens }}
       >
@@ -215,7 +216,7 @@ export default function TourScreen() {
             )}
           </View>
         </View>
-      </Animated.View>
+      </EnterView>
     </View>
   );
 }

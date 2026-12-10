@@ -1,13 +1,13 @@
 // «Туристы рядом» на карте телефона — как NearbyLayer в src/NearbyLayer.jsx (логика общая: src/useNearby.js).
 // NearbyMarkers — внутри <Map>; NearbySheet — карточки «включить / выключить» и «человек».
 import { Pressable, Text, View } from "react-native";
-import Animated from "react-native-reanimated";
 import { Image } from "expo-image";
 import { Marker } from "@maplibre/maplibre-react-native";
 import { MessageCircle, Route, Users, X } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { distanceM } from "../../../src/twogis";
 import { FONT, H, useColors } from "../theme";
+import { EnterView } from "../Enter";
 
 export function Avatar({ p, size = 40 }) {
   const c = useColors();
@@ -90,7 +90,7 @@ export function NearbySheet({ ask, person, on, count, me, geoErr, checking, onCl
 
   if (ask) {
     return (
-      <Animated.View key="near-ask" entering={entering} exiting={exiting} style={style}>
+      <EnterView key="near-ask" entering={entering} exiting={exiting} style={style}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: c.accent }}>
             <Users color={c.onDark} size={18} />
@@ -107,13 +107,13 @@ export function NearbySheet({ ask, person, on, count, me, geoErr, checking, onCl
         <Pressable onPress={on ? onStop : onStart} disabled={checking} style={({ pressed }) => [btn(!on), { height: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
           <Text style={{ ...FONT.heavy, fontSize: 15, color: on ? c.ink : c.onDark }}>{t(on ? "near.off" : "near.on")}</Text>
         </Pressable>
-      </Animated.View>
+      </EnterView>
     );
   }
   if (!person) return null;
   const away = me ? distanceM(me, [person.lng, person.lat]) : null;
   return (
-    <Animated.View key={person.user_id} entering={entering} exiting={exiting} style={style}>
+    <EnterView key={person.user_id} entering={entering} exiting={exiting} style={style}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Avatar p={person} />
         <View style={{ flex: 1 }}>
@@ -133,6 +133,6 @@ export function NearbySheet({ ask, person, on, count, me, geoErr, checking, onCl
           <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{t("near.walkTo")}</Text>
         </Pressable>
       </View>
-    </Animated.View>
+    </EnterView>
   );
 }

@@ -1,10 +1,10 @@
 import { Pressable, Text } from "react-native";
-import Animated from "react-native-reanimated";
 import { Cloud } from "lucide-react-native";
 import { deg, weatherKind } from "../../../src/home-data";
 import { useSettings } from "../../../src/settings-context";
 import { FONT, H, RADIUS, useColors } from "../theme";
 import { enter } from "../motion";
+import { EnterView } from "../Enter";
 
 // погода — маленькая горизонтальная плашка рядом с «Ош», как .wx в src/HomeBlocks.css (с 25.11):
 // иконка, температура, состояние; тап обновляет (сама обновляется раз в 10 мин)
@@ -18,7 +18,7 @@ export function Weather({ weather }) {
   const temp = wx ? deg(wx.temp) : "—°";
 
   return (
-    <Animated.View entering={enter(60)}>
+    <EnterView entering={enter(60)}>
       <Pressable
         onPress={weather.refresh}
         disabled={weather.loading}
@@ -45,6 +45,6 @@ export function Weather({ weather }) {
           {cond}
         </Text>
       </Pressable>
-    </Animated.View>
+    </EnterView>
   );
 }

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import Animated from "react-native-reanimated";
 import { router } from "expo-router";
 import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
@@ -8,6 +7,7 @@ import { fetchEvents, markEventsRead, subscribeEvents } from "../../../src/booki
 import { enterRow } from "../motion";
 import { useStore } from "../store";
 import { FONT, useColors } from "../theme";
+import { EnterView } from "../Enter";
 
 // список событий по броням — как в EventsBell.jsx: живой (Supabase Realtime), открытие помечает прочитанным.
 // onPick — позвать перед переходом (лист колокольчика закрывается)
@@ -59,12 +59,12 @@ export function EventsList({ onPick }) {
       {user && events === null && <Text style={hint}>{t("chat.loading")}</Text>}
       {events?.length === 0 && <Text style={hint}>{t("bell.empty")}</Text>}
       {events?.map((e, i) => (
-        <Animated.View key={e.id} entering={enterRow(i)}>
+        <EnterView key={e.id} entering={enterRow(i)}>
           <Pressable onPress={() => open(e.booking_id)} style={{ paddingVertical: 12, paddingHorizontal: 4, gap: 2, borderBottomWidth: 1, borderBottomColor: c.line }}>
             <Text style={{ ...(e.read_at ? FONT.ui : FONT.bold), fontSize: 14, lineHeight: 20, color: c.ink }}>{text(e)}</Text>
             <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{fmtDate(new Date(e.created_at).toLocaleDateString("en-CA"))}</Text>
           </Pressable>
-        </Animated.View>
+        </EnterView>
       ))}
     </View>
   );

@@ -14,6 +14,7 @@ import { Toast } from "../../lib/Toast";
 import { enterRow, fadeIn } from "../../lib/motion";
 import { listLayout, rowExit } from "../../lib/lists/listMotion";
 import { FONT, RADIUS, useColors } from "../../lib/theme";
+import { EnterView } from "../../lib/Enter";
 
 // избранное — как src/views/SavedView.jsx: чипы категорий, «вернуть» в плашке, перестановка и уход строк
 export default function SavedScreen() {
@@ -56,24 +57,24 @@ export default function SavedScreen() {
             </View>
           </View>
           {notInRoute.length > 0 && (
-            <Animated.View entering={fadeIn()}>
+            <EnterView entering={fadeIn()}>
               <Button secondary title={t("saved.allToRoute")} onPress={allToRoute} />
-            </Animated.View>
+            </EnterView>
           )}
         </View>
 
         {items.length === 0 ? (
-          <Animated.View entering={enterRow(0)} style={{ paddingHorizontal: 16 }}>
+          <EnterView entering={enterRow(0)} style={{ paddingHorizontal: 16 }}>
             <Empty title={t("saved.emptyTitle")} text={t("saved.emptyText")} action={t("profile.seeTours")} onAction={() => router.navigate("/tours")} />
-          </Animated.View>
+          </EnterView>
         ) : (
           <>
             {cats.length > 2 && <ChipRow items={cats} value={active} onChange={setCategory} />}
             <Animated.View layout={listLayout} style={{ paddingHorizontal: 16, gap: 14 }}>
               {list.map((item, i) => (
-                <Animated.View key={item.id} entering={enterRow(i)} exiting={rowExit} layout={listLayout}>
+                <EnterView key={item.id} entering={enterRow(i)} exiting={rowExit} layout={listLayout}>
                   <TourCard item={item} onPress={() => router.push(`/tour/${encodeURIComponent(item.id)}`)} />
-                </Animated.View>
+                </EnterView>
               ))}
               {list.length === 0 && (
                 <View style={{ alignItems: "center", gap: 6, padding: 24, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>

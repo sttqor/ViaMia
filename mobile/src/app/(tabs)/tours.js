@@ -16,6 +16,7 @@ import { FONT, H, RADIUS, useColors } from "../../../lib/theme";
 import { EASE_OUT } from "../../../lib/motion";
 import { listLayout, tourExit } from "../../../lib/lists/listMotion";
 import { TundukBg } from "../../../lib/Status";
+import { EnterView } from "../../../lib/Enter";
 
 // появление карточки: лёгкий подъём, задержка по кругу из 6 (inView в src/components/shared.js)
 const rise = (i) => FadeInDown.duration(300).delay((i % 6) * 30).easing(EASE_OUT);
@@ -33,7 +34,7 @@ function AgencyBlock({ onPick }) {
       <Text style={{ ...FONT.display, fontSize: 17, color: c.ink, marginBottom: 12 }}>{t("home.agencies")}</Text>
       <View style={{ gap: 10 }}>
         {agencies.map((a, i) => (
-          <Animated.View key={a.name} entering={rise(i)} style={{ flexDirection: "row", gap: 12, padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+          <EnterView key={a.name} entering={rise(i)} style={{ flexDirection: "row", gap: 12, padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
             {a.logo ? (
               <Image source={a.logo} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
             ) : (
@@ -58,7 +59,7 @@ function AgencyBlock({ onPick }) {
                 )}
               </View>
             </View>
-          </Animated.View>
+          </EnterView>
         ))}
       </View>
     </View>
@@ -125,16 +126,16 @@ export default function ToursScreen() {
 
         <Animated.View layout={listLayout} style={{ paddingHorizontal: 16, paddingBottom: 20, marginTop: 4, gap: 14 }}>
           {list.length === 0 && (
-            <Animated.View entering={ZoomIn.duration(200).easing(EASE_OUT)} style={{ alignItems: "center", gap: 6, padding: 24, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+            <EnterView entering={ZoomIn.duration(200).easing(EASE_OUT)} style={{ alignItems: "center", gap: 6, padding: 24, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
               <Search color={c.ink} size={32} />
               <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("tours.emptyTitle")}</Text>
               <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, textAlign: "center" }}>{t("tours.emptyText")}</Text>
-            </Animated.View>
+            </EnterView>
           )}
           {list.map((item, i) => (
-            <Animated.View key={item.id} entering={rise(i)} exiting={tourExit} layout={listLayout}>
+            <EnterView key={item.id} entering={rise(i)} exiting={tourExit} layout={listLayout}>
               <TourCard item={item} onPress={() => open(item)} />
-            </Animated.View>
+            </EnterView>
           ))}
         </Animated.View>
 
