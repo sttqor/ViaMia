@@ -9,6 +9,7 @@ import { PHRASES } from "../../src/home-data";
 import { useSettings } from "../../src/settings-context";
 import { FONT, RADIUS, useColors } from "./theme";
 import { EASE_OUT } from "./motion";
+import { EnterView } from "./Enter";
 
 const STACK = 3; // сколько карточек видно
 const dayIndex = () => {
@@ -70,11 +71,11 @@ function TopPhrase({ phrase, onGone, speaking, onSpeak }) {
         </Animated.View>
         <View style={{ flex: 1, padding: 16, paddingRight: 72, justifyContent: "space-between" }}>
           <Text style={{ ...FONT.heavy, fontSize: 11, letterSpacing: 1, color: c.gold }}>{t("phrase.kicker")}</Text>
-          <Animated.View key={String(flipped)} entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
+          <EnterView key={String(flipped)} entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
             <Text style={{ ...FONT.display, fontSize: 28, lineHeight: 32, color: c.onDark }}>{flipped ? translation : phrase.ky}</Text>
             <Text style={{ marginTop: 6, ...FONT.bold, fontSize: 15, color: "rgba(255,255,255,0.88)" }}>{flipped ? `${phrase.ky} ${sound}` : sound}</Text>
             <Text style={{ marginTop: 6, ...FONT.ui, fontSize: 13, color: "rgba(255,255,255,0.7)" }}>{flipped ? t("phrase.tapBack") : t("phrase.tap")}</Text>
-          </Animated.View>
+          </EnterView>
         </View>
         <Pressable
           onPress={onSpeak}

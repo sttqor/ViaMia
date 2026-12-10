@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import Animated, { FadeIn } from "react-native-reanimated";
+import { FadeIn } from "react-native-reanimated";
 import { Check, Search } from "lucide-react-native";
 import { CURRENCIES, LANGUAGES, currencySymbol, displayName } from "../../../src/i18n";
 import { useSettings } from "../../../src/settings-context";
 import { Screen } from "../../lib/Screen";
 import { FONT, H, RADIUS, useColors } from "../../lib/theme";
+import { EnterView } from "../../lib/Enter";
 
 // выбор языка или валюты — как PickerScreen в src/views/ProfileView.jsx; ?kind=lang | currency
 export default function PickScreen() {
@@ -52,9 +53,9 @@ export default function PickScreen() {
             {it.symbol && it.symbol !== it.code ? <Text style={{ ...FONT.ui, color: c.muted }}>{it.symbol}</Text> : null}
             <Text style={{ ...FONT.heavy, color: c.muted }}>{it.code.toUpperCase()}</Text>
             {active === it.code && (
-              <Animated.View entering={FadeIn.duration(180)}>
+              <EnterView entering={FadeIn.duration(180)}>
                 <Check color={c.accent} size={18} />
-              </Animated.View>
+              </EnterView>
             )}
           </Pressable>
         ))}

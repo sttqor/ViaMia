@@ -5,7 +5,7 @@
 // Геометрия и манёвры — общие: src/navigation.js, src/routing.js.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import Animated, { withTiming } from "react-native-reanimated";
+import { withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Speech from "expo-speech";
 import { useKeepAwake } from "expo-keep-awake";
@@ -17,6 +17,7 @@ import { spring } from "../motion";
 import { FONT, H, RADIUS, useColors } from "../theme";
 import { watchNavPosition } from "./background";
 import { useAboveTabBar } from "./layout";
+import { EnterText, EnterView } from "../Enter";
 
 const SPRING = spring(320);
 const MUTE_KEY = "osh-nav-muted";
@@ -256,7 +257,7 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
   return (
     <>
       {/* плашка манёвра — всегда тёмная, как у навигаторов */}
-      <Animated.View entering={fromTop(-16)} style={[{ position: "absolute", top, left: 12, right: 12, gap: 8, paddingVertical: 14, paddingHorizontal: 16, borderRadius: RADIUS.card, backgroundColor: c.indigo }, shadow]}>
+      <EnterView entering={fromTop(-16)} style={[{ position: "absolute", top, left: 12, right: 12, gap: 8, paddingVertical: 14, paddingHorizontal: 16, borderRadius: RADIUS.card, backgroundColor: c.indigo }, shadow]}>
         {!view.hasFix ? (
           <Text style={{ ...FONT.display, fontSize: 28, lineHeight: 31, color: c.onDark }}>{t("nav.noGps")}</Text>
         ) : (
@@ -283,13 +284,13 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
             )}
           </>
         )}
-      </Animated.View>
+      </EnterView>
 
       {notice && !finished && (
         <View pointerEvents="none" style={{ position: "absolute", top: top + 150, left: 0, right: 0, alignItems: "center" }}>
-          <Animated.Text entering={fromTop(-8)} exiting={fadeOut} style={[{ paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, overflow: "hidden", backgroundColor: c.accent, color: c.onDark, ...FONT.heavy, fontSize: 13 }, shadow]}>
+          <EnterText entering={fromTop(-8)} exiting={fadeOut} style={[{ paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, overflow: "hidden", backgroundColor: c.accent, color: c.onDark, ...FONT.heavy, fontSize: 13 }, shadow]}>
             {notice}
-          </Animated.Text>
+          </EnterText>
         </View>
       )}
 
@@ -302,7 +303,7 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
         </View>
       )}
 
-      <Animated.View entering={fromTop(16)} style={[{ position: "absolute", left: 12, right: 12, bottom: above(12), flexDirection: "row", alignItems: "center", gap: 10, padding: 12, paddingLeft: 16, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }, shadow]}>
+      <EnterView entering={fromTop(16)} style={[{ position: "absolute", left: 12, right: 12, bottom: above(12), flexDirection: "row", alignItems: "center", gap: 10, padding: 12, paddingLeft: 16, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }, shadow]}>
         {finished ? (
           <>
             <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -331,7 +332,7 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
             </Pressable>
           </>
         )}
-      </Animated.View>
+      </EnterView>
     </>
   );
 }

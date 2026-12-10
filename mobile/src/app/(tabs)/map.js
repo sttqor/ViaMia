@@ -32,6 +32,7 @@ import { getPosition, watchPosition } from "../../../lib/map/position";
 import { useAboveTabBar } from "../../../lib/map/layout";
 import { Navigator } from "../../../lib/map/Navigator";
 import { NearbyButton, NearbyChatButton, NearbyMarkers, NearbySheet } from "../../../lib/map/Nearby";
+import { EnterText, EnterView } from "../../../lib/Enter";
 
 const SPRING = spring(320);
 const PLACE_TIP = { mosque: "mosque-shoes", market: "bazaar-haggle" }; // у места — один совет к случаю
@@ -449,7 +450,7 @@ export default function MapScreen() {
                 ) : null}
               </View>
               {searchOpen && (q || tourHits.length > 0) && (
-                <Animated.View entering={sheetIn} style={[{ marginTop: 8, padding: 4, maxHeight: 360, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }, shadow]}>
+                <EnterView entering={sheetIn} style={[{ marginTop: 8, padding: 4, maxHeight: 360, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }, shadow]}>
                   <ScrollView keyboardShouldPersistTaps="handled">
                     {!q && <Text style={{ paddingTop: 8, paddingHorizontal: 10, paddingBottom: 4, ...FONT.bold, fontSize: 11, color: c.muted }}>{t("map.ideas")}</Text>}
                     {tourHits.map((raw) => {
@@ -468,7 +469,7 @@ export default function MapScreen() {
                       <ResultRow key={st.id} c={c} color={c.muted} Icon={MapPin} title={st.name} sub={st.sub} onPress={() => (setSearchOpen(false), setQuery(""), camera.current?.flyTo({ center: [st.lng, st.lat], zoom: 16.5, duration: 600 }))} />
                     ))}
                   </ScrollView>
-                </Animated.View>
+                </EnterView>
               )}
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, overflow: "visible" }} contentContainerStyle={{ gap: 8, paddingBottom: 2 }} accessibilityRole="tablist">
                 {[{ id: "all" }, ...MAP_CATS].map((x) => {
@@ -501,7 +502,7 @@ export default function MapScreen() {
           )}
 
           {route ? (
-            <Animated.View key="route" entering={sheetIn} exiting={sheetOut} style={sheet}>
+            <EnterView key="route" entering={sheetIn} exiting={sheetOut} style={sheet}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: C_TOUR }}>
                   <Route color={c.onDark} size={18} />
@@ -555,7 +556,7 @@ export default function MapScreen() {
                   <Text style={{ ...FONT.heavy, fontSize: 15, color: c.onDark }}>{route.startIsMe ? t("nav.start") : t("nav.demo")}</Text>
                 </Pressable>
               )}
-            </Animated.View>
+            </EnterView>
           ) : nearAsk || nearPerson ? (
             <NearbySheet
               ask={nearAsk}
@@ -596,7 +597,7 @@ export default function MapScreen() {
               }}
             />
           ) : picked && pickedCat ? (
-            <Animated.View key={picked.id} entering={sheetIn} exiting={sheetOut} style={sheet}>
+            <EnterView key={picked.id} entering={sheetIn} exiting={sheetOut} style={sheet}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: pickedCat.color }}>
                   <pickedCat.Icon color={c.onDark} size={18} />
@@ -632,24 +633,24 @@ export default function MapScreen() {
                   </Pressable>
                 ) : null}
               </View>
-            </Animated.View>
+            </EnterView>
           ) : null}
 
           {near.on && near.error && !locateError && (
-            <Animated.Text entering={sheetIn} exiting={sheetOut} style={{ position: "absolute", left: 14, right: 14, bottom: above(70), paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden", backgroundColor: c.toast, color: c.onDark, ...FONT.bold, fontSize: 13, textAlign: "center" }}>
+            <EnterText entering={sheetIn} exiting={sheetOut} style={{ position: "absolute", left: 14, right: 14, bottom: above(70), paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden", backgroundColor: c.toast, color: c.onDark, ...FONT.bold, fontSize: 13, textAlign: "center" }}>
               {t("near.error")}
-            </Animated.Text>
+            </EnterText>
           )}
           {locateError && (
-            <Animated.Text entering={sheetIn} exiting={sheetOut} style={{ position: "absolute", left: 14, right: 14, bottom: above(70), paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden", backgroundColor: c.toast, color: c.onDark, ...FONT.bold, fontSize: 13, textAlign: "center" }}>
+            <EnterText entering={sheetIn} exiting={sheetOut} style={{ position: "absolute", left: 14, right: 14, bottom: above(70), paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden", backgroundColor: c.toast, color: c.onDark, ...FONT.bold, fontSize: 13, textAlign: "center" }}>
               {t("map.locateError")}
-            </Animated.Text>
+            </EnterText>
           )}
           {!failed && json && count === 0 && !(searchOpen && q) && (
             <SafeAreaView edges={["top"]} pointerEvents="none" style={{ position: "absolute", top: 120, left: 14, right: 14 }}>
-              <Animated.Text entering={sheetIn} exiting={sheetOut} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden", backgroundColor: c.toast, color: c.onDark, ...FONT.bold, fontSize: 13, textAlign: "center" }}>
+              <EnterText entering={sheetIn} exiting={sheetOut} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden", backgroundColor: c.toast, color: c.onDark, ...FONT.bold, fontSize: 13, textAlign: "center" }}>
                 {t("common.nothing")}
-              </Animated.Text>
+              </EnterText>
             </SafeAreaView>
           )}
         </>
@@ -664,12 +665,12 @@ export default function MapScreen() {
       )}
 
       {failed && (
-        <Animated.View entering={failedIn} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", gap: 8, padding: 24, backgroundColor: c.bg }}>
+        <EnterView entering={failedIn} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", gap: 8, padding: 24, backgroundColor: c.bg }}>
           <MapIcon color={c.indigo} size={32} />
           <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink }}>{t("map.failedTitle")}</Text>
           <Text style={{ ...FONT.ui, color: c.muted, textAlign: "center" }}>{t("map.failedText")}</Text>
           <Button secondary title={t("map.poi.open2gis")} icon={<MapIcon color={c.ink} size={16} />} onPress={() => Linking.openURL(twoGisPlace(CITY.lat, CITY.lng))} />
-        </Animated.View>
+        </EnterView>
       )}
     </View>
   );

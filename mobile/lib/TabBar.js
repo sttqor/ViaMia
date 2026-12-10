@@ -8,6 +8,7 @@ import Animated, { FadeIn, FadeOut, runOnJS, useAnimatedStyle, useSharedValue, w
 import { EASE_IN_OUT, EASE_OUT, spring } from "./motion";
 import { isMinimized, onBump, onMinimize, setFlyTarget, setMinimized } from "./fly";
 import { FONT, useColors } from "./theme";
+import { EnterView } from "./Enter";
 
 const NAV_H = 62;
 const PAD = 4;
@@ -149,15 +150,15 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, navigation,
           <View style={[StyleSheet.absoluteFill, { backgroundColor: c.glass }]} />
           {mini ? (
             // свёрнуто: кружок с текущей вкладкой, тап — развернуть
-            <Animated.View key="mini" entering={miniIn} exiting={miniOut} style={{ width: NAV_H, height: NAV_H }}>
+            <EnterView key="mini" entering={miniIn} exiting={miniOut} style={{ width: NAV_H, height: NAV_H }}>
               <Pressable onPress={() => setMinimized(false)} accessibilityRole="button" accessibilityLabel={descriptors[state.routes[state.index].key].options.title} style={({ pressed: p }) => ({ flex: 1, alignItems: "center", justifyContent: "center", transform: [{ scale: p ? 0.92 : 1 }] })}>
                 <View ref={target} onLayout={measureTarget} collapsable={false}>
                   <Bump>{(() => { const Icon = tabs[state.routes[state.index].name]?.Icon; return Icon ? <Icon color={c.accent} size={24} strokeWidth={2.1} /> : null; })()}</Bump>
                 </View>
               </Pressable>
-            </Animated.View>
+            </EnterView>
           ) : (
-          <Animated.View key="full" entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} style={{ width, height: NAV_H }}>
+          <EnterView key="full" entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} style={{ width, height: NAV_H }}>
           {slot > 0 && (
             <Animated.View style={[{ position: "absolute", top: PAD, bottom: PAD, left: PAD, width: slot, borderRadius: 999 }, lens]} />
           )}
@@ -190,7 +191,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, navigation,
               );
             })}
           </View>
-          </Animated.View>
+          </EnterView>
           )}
         </Animated.View>
       </GestureDetector>

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeInDown, useAnimatedStyle, withTiming } from "react-native-reanimated";
+import { FadeInDown, useAnimatedStyle, withTiming } from "react-native-reanimated";
 import { Compass, Users } from "lucide-react-native";
 import { useSettings } from "../../src/settings-context";
 import { FONT, RADIUS, useColors } from "./theme";
 import { EASE_OUT, enter } from "./motion";
+import { EnterView } from "./Enter";
 
 
 function Card({ o, i, picked, onPress }) {
@@ -16,7 +17,7 @@ function Card({ o, i, picked, onPress }) {
     transform: [{ scale: withTiming(isPicked ? 1.02 : 1, { duration: 220, easing: EASE_OUT }) }],
   }));
   return (
-    <Animated.View entering={enter(140 + i * 60)} style={anim}>
+    <EnterView entering={enter(140 + i * 60)} style={anim}>
       <Pressable
         onPress={onPress}
         accessibilityRole="radio"
@@ -30,7 +31,7 @@ function Card({ o, i, picked, onPress }) {
         <Text style={{ ...FONT.ui, fontSize: 14, lineHeight: 20, color: c.muted }}>{o.text}</Text>
         <Text style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, overflow: "hidden", backgroundColor: c.gold, ...FONT.bold, fontSize: 12, color: c.indigo }}>{o.tag}</Text>
       </Pressable>
-    </Animated.View>
+    </EnterView>
   );
 }
 
@@ -55,11 +56,11 @@ export function Onboarding({ onPick }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ flex: 1, padding: 20, justifyContent: "center", gap: 16 }} accessibilityRole="radiogroup" accessibilityLabel={t("mode.label")}>
-        <Animated.View entering={FadeInDown.duration(300)} style={{ gap: 8, marginBottom: 8 }}>
+        <EnterView entering={FadeInDown.duration(300)} style={{ gap: 8, marginBottom: 8 }}>
           <Text style={{ ...FONT.bold, fontSize: 12, letterSpacing: 1, color: c.accent }}>{t("onb.kicker")}</Text>
           <Text style={{ ...FONT.display, fontSize: 34, lineHeight: 40, color: c.ink }}>{t("onb.title")}</Text>
           <Text style={{ ...FONT.ui, fontSize: 15, lineHeight: 22, color: c.muted }}>{t("onb.text")}</Text>
-        </Animated.View>
+        </EnterView>
         {options.map((o, i) => (
           <Card key={o.id} o={o} i={i} picked={picked} onPress={() => pick(o.id)} />
         ))}

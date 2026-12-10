@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
-import Animated from "react-native-reanimated";
 import { AtSign, Check, Lock, Phone } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { authErrorKey, useAuth } from "../../../src/auth-context";
@@ -8,6 +7,7 @@ import { readLoginId, showLoginId } from "../../../src/phone";
 import { Screen } from "../../lib/Screen";
 import { Button } from "../../lib/ui";
 import { CodeStep, ErrorNote, Heading, IdField, PasswordField, StepIcon, popIn, slide } from "../../lib/profile/parts";
+import { EnterView } from "../../lib/Enter";
 
 const MIN_PASSWORD = 8;
 const ICONS = { email: AtSign, phone: Phone, password: Lock };
@@ -73,12 +73,12 @@ export default function AccountScreen() {
   return (
     <Screen title={title}>
       {step === "done" ? (
-        <Animated.View key="done" entering={popIn} style={[box, { paddingVertical: 16 }]}>
+        <EnterView key="done" entering={popIn} style={[box, { paddingVertical: 16 }]}>
           <StepIcon Icon={Check} ok />
           <Heading title={t("link.done")} text={id ? showLoginId(id) : null} />
-        </Animated.View>
+        </EnterView>
       ) : step === "form" ? (
-        <Animated.View key="form" entering={slide(-1)} style={box}>
+        <EnterView key="form" entering={slide(-1)} style={box}>
           <StepIcon Icon={ICONS[mode]} />
           <Heading title={title} text={t(`link.${mode}Text`)} />
           {mode === "password" ? (
@@ -92,9 +92,9 @@ export default function AccountScreen() {
             onPress={submit}
             disabled={busy || !raw.trim()}
           />
-        </Animated.View>
+        </EnterView>
       ) : (
-        <Animated.View key="code" entering={slide(1)} style={box}>
+        <EnterView key="code" entering={slide(1)} style={box}>
           <CodeStep
             title={t("login.codeTitle")}
             text={t(id?.phone ? "login.codeTextPhone" : "login.codeTextEmail", { target: showLoginId(id) })}
@@ -109,7 +109,7 @@ export default function AccountScreen() {
             }}
             changeLabel={t("login.changeId")}
           />
-        </Animated.View>
+        </EnterView>
       )}
     </Screen>
   );

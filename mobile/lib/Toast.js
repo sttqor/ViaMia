@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 import { Text } from "react-native";
-import Animated, { withTiming } from "react-native-reanimated";
+import { withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EASE_OUT } from "./motion";
 import { TABBAR_SPACE } from "./TabBar";
 import { FONT, useColors } from "./theme";
+import { EnterView } from "./Enter";
 
 const T = { duration: 200, easing: EASE_OUT };
 const toastIn = () => {
@@ -28,7 +29,7 @@ export function Toast({ show, onHide, ms = 2400, children }) {
   }, [show, onHide, ms]);
   if (!show) return null;
   return (
-    <Animated.View
+    <EnterView
       entering={toastIn}
       exiting={toastOut}
       accessibilityRole="alert"
@@ -37,6 +38,6 @@ export function Toast({ show, onHide, ms = 2400, children }) {
       style={{ position: "absolute", left: 14, right: 14, bottom: insets.bottom + TABBAR_SPACE, zIndex: 1500, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.toast }}
     >
       {typeof children === "string" ? <Text style={{ ...FONT.bold, fontSize: 13, color: c.onDark, textAlign: "center" }}>{children}</Text> : children}
-    </Animated.View>
+    </EnterView>
   );
 }

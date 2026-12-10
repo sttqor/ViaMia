@@ -7,6 +7,7 @@ import { authErrorKey } from "../../../src/auth-context";
 import { formatPhone, looksLikePhone } from "../../../src/phone";
 import { EASE_OUT, fadeIn } from "../motion";
 import { FONT, H, RADIUS, useColors } from "../theme";
+import { EnterText, EnterView } from "../Enter";
 
 // Общие куски входа и привязки (как src/AuthParts.jsx и Login.jsx)
 
@@ -32,9 +33,9 @@ const iconPop = new Keyframe({ 0: { transform: [{ scale: 0 }] }, 100: { transfor
 export function StepIcon({ Icon, ok }) {
   const c = useColors();
   return (
-    <Animated.View entering={ok ? iconPop : undefined} style={{ alignSelf: "center", width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: ok ? c.successBg : c.accentGlow }}>
+    <EnterView entering={ok ? iconPop : undefined} style={{ alignSelf: "center", width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: ok ? c.successBg : c.accentGlow }}>
       <Icon color={ok ? c.success : c.accent} size={ok ? 30 : 26} strokeWidth={ok ? 3 : 2} />
-    </Animated.View>
+    </EnterView>
   );
 }
 
@@ -51,9 +52,9 @@ export function Heading({ title, text }) {
 export function ErrorNote({ text }) {
   const c = useColors();
   return (
-    <Animated.Text entering={fadeIn(200)} accessibilityRole="alert" style={{ ...FONT.bold, fontSize: 14, color: c.accent, textAlign: "center" }}>
+    <EnterText entering={fadeIn(200)} accessibilityRole="alert" style={{ ...FONT.bold, fontSize: 14, color: c.accent, textAlign: "center" }}>
       {text}
-    </Animated.Text>
+    </EnterText>
   );
 }
 

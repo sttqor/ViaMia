@@ -1,17 +1,18 @@
 import { Text, useWindowDimensions, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
-import Animated, { withTiming } from "react-native-reanimated";
+import { withTiming } from "react-native-reanimated";
 import { useSettings } from "../../../src/settings-context";
 import { TIP_PLACES } from "../../../src/tips-data";
 import { PressScale } from "../ui";
 import { EASE_OUT } from "../motion";
 import { FONT, RADIUS, useColors } from "../theme";
 import { SceneArt } from "./TipPlaces";
+import { EnterView } from "../Enter";
 
-const IN = { duration: 300, easing: EASE_OUT };
+const CARD_IN = { duration: 300, easing: EASE_OUT };
 const cardIn = () => {
   "worklet";
-  return { initialValues: { opacity: 0, transform: [{ translateY: 12 }] }, animations: { opacity: withTiming(1, IN), transform: [{ translateY: withTiming(0, IN) }] } };
+  return { initialValues: { opacity: 0, transform: [{ translateY: 12 }] }, animations: { opacity: withTiming(1, CARD_IN), transform: [{ translateY: withTiming(0, CARD_IN) }] } };
 };
 
 // карточка на главной — как TipsCard в src/TipsParts.jsx: стол с предметами, тап — экран «Советы»
@@ -21,7 +22,7 @@ export function TipsCard({ onOpen }) {
   const place = TIP_PLACES[0];
   const art = useWindowDimensions().width - 32 - 32; // экран − поля главной − поля карточки
   return (
-    <Animated.View entering={cardIn}>
+    <EnterView entering={cardIn}>
       <PressScale
         onPress={onOpen}
         accessibilityRole="button"
@@ -41,6 +42,6 @@ export function TipsCard({ onOpen }) {
           <ChevronRight color={c.accentDark} size={16} />
         </View>
       </PressScale>
-    </Animated.View>
+    </EnterView>
   );
 }

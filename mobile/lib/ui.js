@@ -15,6 +15,7 @@ import { useAuth } from "../../src/auth-context";
 import { fetchEvents, subscribeEvents } from "../../src/booking/booking-api";
 import { FONT, H, RADIUS, useColors } from "./theme";
 import { flyToRoute } from "./fly";
+import { EnterText } from "./Enter";
 
 // нажатие «проседает» (TAP в src/components/shared.js: scale 0.97)
 const APressable = Animated.createAnimatedComponent(Pressable);
@@ -34,9 +35,9 @@ export function PressScale({ style, onPressIn, onPressOut, scale = 0.97, ...rest
 // текст, который меняется: новый въезжает снизу (Ticker в src/components/ui.jsx)
 export function Ticker({ value, style }) {
   return (
-    <Animated.Text key={String(value)} entering={FadeInDown.duration(220)} style={style}>
+    <EnterText key={String(value)} entering={FadeInDown.duration(220)} style={style}>
       {value}
-    </Animated.Text>
+    </EnterText>
   );
 }
 

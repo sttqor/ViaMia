@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Linking, Platform, ScrollView, Text, View } from "react-native";
-import Animated, { withDelay, withTiming } from "react-native-reanimated";
+import { withDelay, withTiming } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -14,6 +14,7 @@ import { OrnBand, Reveal, FormError } from "../../../lib/booking/parts";
 import { TripBlock } from "../../../lib/booking/TripBlock";
 import { fadeIn, spring } from "../../../lib/motion";
 import { FONT, RADIUS, useColors } from "../../../lib/theme";
+import { EnterView } from "../../../lib/Enter";
 
 // билет въезжает пружиной: прозрачность 0→1, сдвиг 28→0, масштаб 0.96→1, задержка 0.1 с, 0.42 с
 const ticketIn = () => {
@@ -118,13 +119,13 @@ export default function TicketScreen() {
   return page(
     t("ticket.title"),
     <>
-      <Animated.View entering={ticketIn} style={{ borderRadius: RADIUS.card, backgroundColor: c.card, overflow: "hidden", borderWidth: 1, borderColor: c.line }}>
+      <EnterView entering={ticketIn} style={{ borderRadius: RADIUS.card, backgroundColor: c.card, overflow: "hidden", borderWidth: 1, borderColor: c.line }}>
         <Image source={exp.image} style={{ height: 140, backgroundColor: c.bg2 }} contentFit="cover" />
         <OrnBand style={{ marginTop: 10, marginBottom: -4 }} />
         <View style={{ padding: 16, gap: 4 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 }}>
             {status === "confirmed" ? (
-              <Animated.View entering={checkIn}><StatusIcon color={statusColor} size={16} /></Animated.View>
+              <EnterView entering={checkIn}><StatusIcon color={statusColor} size={16} /></EnterView>
             ) : (
               <StatusIcon color={statusColor} size={16} />
             )}
@@ -155,7 +156,7 @@ export default function TicketScreen() {
             <Text style={{ ...FONT.heavy, fontSize: 18, letterSpacing: 3, color: c.onDark }}>{booking.code}</Text>
           </View>
         </View>
-      </Animated.View>
+      </EnterView>
 
       {status === "declined" && booking.declineReason ? (
         <View style={{ padding: 16, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
@@ -175,16 +176,16 @@ export default function TicketScreen() {
       {booking.paidAt && status === "confirmed" ? <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{t("ticket.paidCancel")}</Text> : null}
       {!booking.paidAt && ["pending", "confirmed"].includes(status) &&
         (confirmCancel ? (
-          <Animated.View key="confirm" entering={fadeIn(180)} style={{ flexDirection: "row", gap: 8 }}>
+          <EnterView key="confirm" entering={fadeIn(180)} style={{ flexDirection: "row", gap: 8 }}>
             <View style={{ flex: 1 }}><Button secondary title={t("ticket.keep")} disabled={cancelling} onPress={() => setConfirmCancel(false)} /></View>
             <View style={{ flex: 1 }}><Button title={t("ticket.confirmCancel")} disabled={cancelling} onPress={doCancel} /></View>
-          </Animated.View>
+          </EnterView>
         ) : (
-          <Animated.View key="ask" entering={fadeIn(150)}>
+          <EnterView key="ask" entering={fadeIn(150)}>
             <PressScale accessibilityRole="button" onPress={() => setConfirmCancel(true)} style={{ alignItems: "center", padding: 12 }}>
               <Text style={{ ...FONT.bold, color: c.muted }}>{t("ticket.cancel")}</Text>
             </PressScale>
-          </Animated.View>
+          </EnterView>
         ))}
     </>
   );

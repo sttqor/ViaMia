@@ -3,7 +3,7 @@ import { AppState, Linking, Modal, Pressable, ScrollView, Text, View } from "rea
 import { router, useScrollToTop } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Speech from "expo-speech";
-import Animated, { FadeInDown, SlideInDown } from "react-native-reanimated";
+import { FadeInDown, SlideInDown } from "react-native-reanimated";
 import { ChevronRight, Phone, X } from "lucide-react-native";
 import { OSH, SOS, toRussianSounds, useOshWeather } from "../../../../src/home-data";
 import { useSettings } from "../../../../src/settings-context";
@@ -16,6 +16,7 @@ import { tabScroll } from "../../../lib/fly";
 import { FONT, RADIUS, useColors } from "../../../lib/theme";
 import { EASE_OUT, enter } from "../../../lib/motion";
 import { TundukBg } from "../../../lib/Status";
+import { EnterView } from "../../../lib/Enter";
 
 // голос для кыргызской фразы: ky → kk → ru (как useSpeak в src/HomeBlocks.jsx)
 let voicePick = null;
@@ -74,7 +75,7 @@ export default function HomeScreen() {
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
       <TundukBg />
       <ScrollView ref={scroll} onScroll={tabScroll} scrollEventThrottle={16} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: TABBAR_SPACE + 16 }}>
-        <Animated.View entering={FadeInDown.duration(350)} style={{ flexDirection: "row", alignItems: "flex-end", gap: 12 }}>
+        <EnterView entering={FadeInDown.duration(350)} style={{ flexDirection: "row", alignItems: "flex-end", gap: 12 }}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={{ ...FONT.display, fontSize: 40, lineHeight: 46, color: c.ink }}>{t("home.city")}</Text>
             <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{`${dateText.charAt(0).toUpperCase()}${dateText.slice(1)} · ${timeText}`}</Text>
@@ -83,13 +84,13 @@ export default function HomeScreen() {
             <Weather weather={weather} />
             <BellButton />
           </View>
-        </Animated.View>
+        </EnterView>
 
         {/* советы: стол с предметами — как TipsCard на сайте (факты и кружки убраны 29.11) */}
         <TipsCard onOpen={() => router.push("/tips")} />
 
         {/* фразы на кыргызском — стопка со свайпом */}
-        <Animated.View entering={enter(240)}>
+        <EnterView entering={enter(240)}>
           <PhraseStack
             speaking={speaking}
             speak={(i, text) => {
@@ -97,7 +98,7 @@ export default function HomeScreen() {
               speakKy(text, () => setSpeaking((s) => (s === i ? null : s)));
             }}
           />
-        </Animated.View>
+        </EnterView>
 
         {/* SOS */}
         <Pressable
@@ -120,7 +121,7 @@ export default function HomeScreen() {
       {/* лист SOS */}
       <Modal visible={sosOpen} transparent animationType="fade" onRequestClose={() => setSosOpen(false)}>
         <Pressable onPress={() => setSosOpen(false)} style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(20,26,40,0.5)" }}>
-          <Animated.View entering={SlideInDown.duration(280).easing(EASE_OUT)}>
+          <EnterView entering={SlideInDown.duration(280).easing(EASE_OUT)}>
             <Pressable onPress={() => {}} accessibilityViewIsModal style={{ padding: 16, paddingBottom: 32, gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.card }}>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <Text style={{ flex: 1, ...FONT.heavy, fontSize: 18, color: c.ink }}>{t("sos.title")}</Text>
@@ -143,7 +144,7 @@ export default function HomeScreen() {
                 </Pressable>
               ))}
             </Pressable>
-          </Animated.View>
+          </EnterView>
         </Pressable>
       </Modal>
     </SafeAreaView>

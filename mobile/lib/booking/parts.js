@@ -4,13 +4,14 @@ import Animated, { LinearTransition } from "react-native-reanimated";
 import Svg, { G, Path } from "react-native-svg";
 import { EASE_OUT, fadeIn, fadeOut } from "../motion";
 import { FONT, useColors } from "../theme";
+import { EnterView } from "../Enter";
 
 // плавно раскрывается и убирается (Reveal в src/components/ui.jsx); соседям ниже — Slide, чтобы не прыгали
 export function Reveal({ show, children }) {
   return show ? (
-    <Animated.View entering={fadeIn(250)} exiting={fadeOut(200)} layout={LinearTransition.duration(250).easing(EASE_OUT)}>
+    <EnterView entering={fadeIn(250)} exiting={fadeOut(200)} layout={LinearTransition.duration(250).easing(EASE_OUT)}>
       {children}
-    </Animated.View>
+    </EnterView>
   ) : null;
 }
 
