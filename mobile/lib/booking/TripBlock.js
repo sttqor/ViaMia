@@ -1,14 +1,11 @@
 import { useEffect, useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
-import { router } from "expo-router";
-import { Clock, MessageCircle, Navigation, Phone, Send, UserRound } from "lucide-react-native";
+import { Clock, MessageCircle, Phone, Send, UserRound } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
 import { fetchTrip } from "../../../src/booking/booking-api";
 import { BookingChat } from "../BookingChat";
-import { MiniMap } from "../map/MiniMap";
-import { Button } from "../ui";
 import { enter } from "../motion";
 import { FONT, RADIUS, useColors } from "../theme";
 import { EnterView } from "../Enter";
@@ -81,18 +78,6 @@ export function TripBlock({ booking, onChatY }) {
           <Text style={{ ...FONT.display, fontStyle: "italic", fontSize: 15, color: c.accentDark }}>{t("trip.akjol")}</Text>
           <Text style={{ ...FONT.heavy, fontSize: 18, color: c.ink }}>{meetLabel}</Text>
           {exp.meeting ? <Text style={{ ...FONT.ui, fontSize: 14, color: c.muted }}>{exp.meeting}</Text> : null}
-          {raw.lat != null && raw.lng != null ? (
-            <View style={{ gap: 8, marginTop: 8 }}>
-              <MiniMap lat={raw.lat} lng={raw.lng} label={exp.meeting || exp.title} />
-              {/* карта читает to и label (отдельная задача карты) */}
-              <Button
-                secondary
-                icon={<Navigation size={16} color={c.ink} />}
-                title={t("trip.howToGet")}
-                onPress={() => router.navigate({ pathname: "/map", params: { to: `${raw.lat},${raw.lng}`, label: exp.title } })}
-              />
-            </View>
-          ) : null}
         </View>
       ) : null}
 

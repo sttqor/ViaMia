@@ -2,7 +2,7 @@
 // Гид и контакты приходят из базы (my_trip) только после подтверждения агентством.
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Clock, MessageCircle, Navigation, Phone, Send, UserRound } from "lucide-react";
+import { Clock, MessageCircle, Phone, Send, UserRound } from "lucide-react";
 import { useSettings } from "../settings-context";
 import { useAuth } from "../auth-context";
 import { fetchTrip } from "./booking-api";
@@ -16,7 +16,7 @@ const tgLink = (tg) => {
   return /^[A-Za-z0-9_]{5,32}$/.test(v) ? `https://t.me/${v}` : null; // только имя пользователя Telegram
 };
 
-export function TripBlock({ booking, onNavigate }) {
+export function TripBlock({ booking }) {
   const { t, locale } = useSettings();
   const { user } = useAuth();
   const [trip, setTrip] = useState(null);
@@ -62,11 +62,6 @@ export function TripBlock({ booking, onNavigate }) {
           <div className="trip-akjol">{t("trip.akjol")}</div>
           <div className="t-lg b">{meetLabel}</div>
           {exp.meeting && <div className="muted t-sm">{exp.meeting}</div>}
-          {exp.lat != null && onNavigate && (
-            <button className="cta ghost mt-8" onClick={() => onNavigate(exp)}>
-              <Navigation size={16} /> {t("trip.howToGet")}
-            </button>
-          )}
         </section>
       )}
 

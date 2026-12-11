@@ -344,11 +344,6 @@ function AppScreens() {
         booking={live}
         onClose={closeScreen}
         onCancel={cancelBooking}
-        onNavigate={(exp) => {
-          setTicket(null);
-          setNavPlan({ stops: [{ lng: exp.lng, lat: exp.lat, label: exp.title }] });
-          setTab("map");
-        }}
       />
     );
   }
@@ -448,10 +443,6 @@ function AppScreens() {
           onBookAll={openBookAll}
           onOpenTicket={setTicket}
           onOpenExp={setSelected}
-          onNavigateTo={(exp) => {
-            setNavPlan({ stops: [{ lng: exp.lng, lat: exp.lat, label: exp.title }] });
-            setTab("map");
-          }}
         />
       )}
 

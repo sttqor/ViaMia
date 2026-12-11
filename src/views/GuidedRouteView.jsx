@@ -3,12 +3,11 @@
 // Классы те же, что у «Маршрута» и «поездки» в билете — стиль не отличается от соседних экранов.
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Check, Clock, Compass, MapPin, MessageCircle, Navigation, Route as RouteIcon, UserRound } from "lucide-react";
+import { Check, Clock, Compass, MessageCircle, Route as RouteIcon, UserRound } from "lucide-react";
 import { useSettings } from "../settings-context";
 import { useAuth } from "../auth-context";
 import { fetchTrip } from "../booking/booking-api";
 import { EASE_OUT, TAP } from "../components/shared";
-import { MiniMap } from "../components/ui.jsx";
 import { durationMinutes } from "../i18n";
 import { bookableInRoute } from "../guided-route";
 import "../booking/booking.css";
@@ -55,7 +54,7 @@ function useTrip(booking) {
   return id ? trip : null;
 }
 
-function NextTrip({ booking, onOpenTicket, onNavigate }) {
+function NextTrip({ booking, onOpenTicket }) {
   const { t, loc, locale, fmtDate, fmtDuration } = useSettings();
   const trip = useTrip(booking);
   const exp = loc(booking.exp);
@@ -72,7 +71,6 @@ function NextTrip({ booking, onOpenTicket, onNavigate }) {
   const soon = today ? t("booking.today") : tomorrow ? t("booking.tomorrow") : null;
   const current = today ? nowIndex(plan) : -1;
   const mins = tourMinutes(exp, plan);
-  const hasPoint = exp.lat != null && exp.lng != null;
 
   return (
     <div className="section-pad trip">
@@ -129,12 +127,7 @@ function NextTrip({ booking, onOpenTicket, onNavigate }) {
           </div>
         )}
 
-        {hasPoint && (
-          <motion.button className="cta mt-8" whileTap={TAP} onClick={() => onNavigate(exp)}>
-            <Navigation size={18} /> {t("gr.toMeeting")}
-          </motion.button>
-        )}
-        <motion.button className={`cta ghost ${hasPoint ? "" : "mt-8"}`} whileTap={TAP} onClick={() => onOpenTicket(booking)}>
+        <motion.button className="cta ghost mt-8" whileTap={TAP} onClick={() => onOpenTicket(booking)}>
           <MessageCircle size={18} /> {t("gr.chat")}
         </motion.button>
       </section>
@@ -154,19 +147,11 @@ function NextTrip({ booking, onOpenTicket, onNavigate }) {
         </section>
       )}
 
-      {hasPoint && (
-        <section className="card panel">
-          <div className="row gap-6 mb-8">
-            <MapPin size={16} color="var(--terracotta)" /> <b>{t("detail.meeting")}</b>
-          </div>
-          <MiniMap lat={exp.lat} lng={exp.lng} label={exp.place} />
-        </section>
-      )}
     </div>
   );
 }
 
-export function GuidedRouteView({ bookings, routeItems, onBookAll, onOpenTicket, onOpenExp, onGoToTours, onNavigate }) {
+export function GuidedRouteView({ bookings, routeItems, onBookAll, onOpenTicket, onOpenExp, onGoToTours }) {
   const { t, loc, fmtDate } = useSettings();
   const today = dayKey(new Date());
   // предстоящие — ждут ответа или подтверждены и дата не прошла; ближайшая — первой
@@ -199,7 +184,7 @@ export function GuidedRouteView({ bookings, routeItems, onBookAll, onOpenTicket,
 
   return (
     <>
-      {next && <NextTrip booking={next} onOpenTicket={onOpenTicket} onNavigate={onNavigate} />}
+      {next && <NextTrip booking={next} onOpenTicket={onOpenTicket} />}
 
       {(rest.length > 0 || wanted.length > 0) && (
         <div className="section-pad-bottom">

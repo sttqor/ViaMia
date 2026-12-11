@@ -84,6 +84,15 @@ export default function ProfileScreen() {
   const savedRaw = allTours.filter((e) => saved.has(e.id));
   const currentLang = LANGUAGES.find((l) => l.code === lang);
 
+  // предстоящие — ждут ответа или подтверждены и дата ещё не прошла; остальное — история (как на сайте)
+  const [tripsTab, setTripsTab] = useState("upcoming");
+  const today = new Date().toLocaleDateString("en-CA");
+  const isUpcoming = (b) => ["pending", "confirmed", undefined].includes(b.status) && !(b.date < today);
+  const upcoming = bookings.filter(isUpcoming);
+  const history = bookings.filter((b) => !isUpcoming(b)).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  const showHistory = tripsTab === "history";
+  const boughtAt = (iso) => new Date(iso).toLocaleString(s.locale, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
   const deleteAccount = () => {
     if (!del.ask) return setDel({ ask: true, busy: false, err: null });
     setDel({ ask: true, busy: true, err: null });
@@ -147,14 +156,50 @@ export default function ProfileScreen() {
 
   if (user) block("methods", <LoginMethods />);
 
+  const bookingRow = (b) => {
+    const e = loc(b.exp);
+    const st = b.status || "pending";
+    return (
+      <PressScale key={b.code} layout={LinearTransition.duration(280).easing(EASE_IN_OUT)} onPress={() => router.push(`/ticket/${b.code}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <Image source={e.image} style={{ width: 52, height: 52, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
+        <View style={{ flex: 1 }}>
+          <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }} numberOfLines={1}>{e.title}</Text>
+          <Text style={muted}>{`${fmtDate(b.date)} · ${plural("pl.guests", b.guests)} · ${b.code}`}</Text>
+          <Text style={{ ...FONT.bold, fontSize: 12, color: st === "confirmed" || st === "done" ? c.success : c.muted }}>{t(`trip.status.${st}`)}</Text>
+        </View>
+        <ChevronRight color={c.muted} size={16} />
+      </PressScale>
+    );
+  };
+
   block(
     "trips",
     <View style={card}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Ticket color={c.accent} size={16} />
-        <Text style={label}>{t("profile.tickets", { n: bookings.length })}</Text>
+        <Text style={label}>{t("profile.trips")}</Text>
       </View>
-      {bookings.length === 0 ? (
+      {bookings.length > 0 && (
+        <Segmented
+          label={t("profile.trips")}
+          value={showHistory ? "history" : "upcoming"}
+          onChange={setTripsTab}
+          options={[
+            { value: "upcoming", label: t("profile.upcoming", { n: upcoming.length }) },
+            { value: "history", label: t("profile.history", { n: history.length }) },
+          ]}
+        />
+      )}
+      {showHistory && history.length === 0 ? (
+        <Text style={[muted, { fontSize: 14, lineHeight: 20 }]}>{t("profile.noHistory")}</Text>
+      ) : showHistory ? (
+        history.map((b) => (
+          <View key={b.code} style={{ gap: 8 }}>
+            {b.createdAt ? <Text style={[muted, { textAlign: "center" }]}>{t("profile.boughtAt", { time: boughtAt(b.createdAt) })}</Text> : null}
+            {bookingRow(b)}
+          </View>
+        ))
+      ) : upcoming.length === 0 ? (
         <>
           <Text style={[muted, { fontSize: 14, lineHeight: 20 }]}>{t("profile.noTickets")}</Text>
           <View style={{ alignSelf: "flex-start" }}>
@@ -162,31 +207,8 @@ export default function ProfileScreen() {
           </View>
         </>
       ) : (
-        bookings.map((b) => {
-          const e = loc(b.exp);
-          const st = b.status || "pending";
-          return (
-            <PressScale key={b.code} layout={LinearTransition.duration(280).easing(EASE_IN_OUT)} onPress={() => router.push(`/ticket/${b.code}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <Image source={e.image} style={{ width: 52, height: 52, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
-              <View style={{ flex: 1 }}>
-                <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }} numberOfLines={1}>{e.title}</Text>
-                <Text style={muted}>{`${fmtDate(b.date)} · ${plural("pl.guests", b.guests)} · ${b.code}`}</Text>
-                <Text style={{ ...FONT.bold, fontSize: 12, color: st === "confirmed" || st === "done" ? c.success : c.muted }}>{t(`trip.status.${st}`)}</Text>
-              </View>
-              <ChevronRight color={c.muted} size={16} />
-            </PressScale>
-          );
-        })
+        upcoming.map(bookingRow)
       )}
-    </View>
-  );
-
-  block(
-    "partners",
-    <View style={[card, { gap: 4 }]}>
-      <Row Icon={Building2} title={my.agency ? my.agency.name : t("profile.agencyTitle")} sub={my.agency ? t(`profile.agency.${my.agency.status}`) : t("profile.agencyText")} onPress={() => router.push("/agency")} />
-      {divider}
-      <Row Icon={ShieldCheck} title={t(my.admin ? "profile.adminTitle" : "profile.adminAsk")} sub={t(my.admin ? "profile.adminText" : "profile.adminAskText")} onPress={() => router.push("/admin")} />
     </View>
   );
 
@@ -220,21 +242,17 @@ export default function ProfileScreen() {
     </View>
   );
 
-  block("lang", <View style={card}><Row Icon={Globe} title={t("profile.language")} value={currentLang?.native} onPress={() => router.push("/pick?kind=lang")} /></View>);
-
-  block(
-    "currency",
-    <View style={card}>
-      <Row Icon={DollarSign} title={t("profile.currency")} value={`${currencySymbol(currency, lang)} ${currency}`} onPress={() => router.push("/pick?kind=currency")} />
-      {currency !== "USD" && <Text style={muted}>{ratesDate ? t("profile.ratesLive", { rate: fmtRate(currency), date: fmtDate(ratesDate) }) : t("profile.ratesNote")}</Text>}
-    </View>
-  );
-
-  // карта без интернета — как OfflineMapRow на сайте
+  // все настройки — одной карточкой, как на сайте: язык, валюта, карта без интернета, уведомления, тема
   const offBusy = offline.pct != null;
   block(
-    "offline",
-    <View style={card}>
+    "settings",
+    <View style={[card, { gap: 4 }]}>
+      <Text style={[label, { marginBottom: 4 }]}>{t("profile.settings")}</Text>
+      <Row Icon={Globe} title={t("profile.language")} value={currentLang?.native} onPress={() => router.push("/pick?kind=lang")} />
+      {divider}
+      <Row Icon={DollarSign} title={t("profile.currency")} value={`${currencySymbol(currency, lang)} ${currency}`} onPress={() => router.push("/pick?kind=currency")} />
+      {currency !== "USD" && <Text style={muted}>{ratesDate ? t("profile.ratesLive", { rate: fmtRate(currency), date: fmtDate(ratesDate) }) : t("profile.ratesNote")}</Text>}
+      {divider}
       <Row
         Icon={offline.saved && !offBusy ? Check : CloudDownload}
         title={t("offline.title")}
@@ -246,12 +264,7 @@ export default function ProfileScreen() {
           <View style={{ height: 4, width: `${offline.pct}%`, backgroundColor: c.accent }} />
         </View>
       )}
-    </View>
-  );
-
-  block(
-    "notifs",
-    <View style={card}>
+      {divider}
       <Row Icon={Bell} title={t("profile.notifs")} right={<Switch value={notifs && perm !== "denied"} onValueChange={onNotifs} trackColor={{ true: c.accent, false: c.line }} thumbColor={c.onDark} />} />
       {perm === "denied" ? (
         <Pressable onPress={() => Linking.openSettings()}>
@@ -260,13 +273,8 @@ export default function ProfileScreen() {
       ) : notifs && enabled && !user ? (
         <Text style={muted}>{t("profile.notifsLogin")}</Text>
       ) : null}
-    </View>
-  );
-
-  block(
-    "theme",
-    <View style={card}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      {divider}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
         <Moon color={c.accent} size={16} />
         <Text style={label}>{t("profile.theme")}</Text>
       </View>
@@ -283,6 +291,20 @@ export default function ProfileScreen() {
       <Row Icon={ShieldCheck} title={t("profile.privacy")} onPress={() => router.push("/privacy?kind=privacy")} />
       {divider}
       <Row Icon={FileText} title={t("profile.terms")} onPress={() => router.push("/privacy?kind=terms")} />
+    </View>
+  );
+
+  // для партнёров: кабинет агентства внизу профиля; модерация видна только админам (права всё равно проверяет база)
+  block(
+    "partners",
+    <View style={[card, { gap: 4 }]}>
+      <Row Icon={Building2} title={my.agency ? my.agency.name : t("profile.agencyTitle")} sub={my.agency ? t(`profile.agency.${my.agency.status}`) : t("profile.agencyText")} onPress={() => router.push("/agency")} />
+      {my.admin && (
+        <>
+          {divider}
+          <Row Icon={ShieldCheck} title={t("profile.adminTitle")} sub={t("profile.adminText")} onPress={() => router.push("/admin")} />
+        </>
+      )}
     </View>
   );
 

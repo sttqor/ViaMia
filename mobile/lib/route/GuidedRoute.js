@@ -2,14 +2,13 @@ import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { router } from "expo-router";
 import { Image } from "expo-image";
-import { Check, Clock, Compass, MapPin, MessageCircle, Navigation, Route as RouteIcon, UserRound } from "lucide-react-native";
+import { Check, Clock, Compass, MessageCircle, Route as RouteIcon, UserRound } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
 import { fetchTrip } from "../../../src/booking/booking-api";
 import { bookableInRoute, dayKey, nowIndex, splitTrips, tourMinutes, TZ } from "../../../src/guided-route";
 import { useStore } from "../store";
 import { Button, PressScale } from "../ui";
-import { MiniMap } from "../map/MiniMap";
 import { FONT, RADIUS, useColors } from "../theme";
 import { enter, enterRow, fadeIn } from "../motion";
 import { EnterView } from "../Enter";
@@ -56,7 +55,6 @@ function NextTrip({ booking }) {
   const soon = today ? t("booking.today") : tomorrow ? t("booking.tomorrow") : null;
   const current = today ? nowIndex(plan) : -1;
   const mins = tourMinutes(exp, plan);
-  const hasPoint = exp.lat != null && exp.lng != null;
   const ok = status === "confirmed";
 
   const stat = (Icon, value, label) => (
@@ -108,13 +106,6 @@ function NextTrip({ booking }) {
           )}
 
           <View style={{ gap: 8, marginTop: 8 }}>
-            {hasPoint && (
-              <Button
-                title={t("gr.toMeeting")}
-                icon={<Navigation color={c.onDark} size={18} />}
-                onPress={() => router.navigate({ pathname: "/map", params: { to: `${exp.lat},${exp.lng}`, label: exp.title } })}
-              />
-            )}
             <Button secondary title={t("gr.chat")} icon={<MessageCircle color={c.ink} size={18} />} onPress={() => openTicket(booking.code, true)} />
           </View>
         </Card>
@@ -144,17 +135,6 @@ function NextTrip({ booking }) {
         </EnterView>
       )}
 
-      {hasPoint && (
-        <EnterView entering={enterRow(3)}>
-          <Card>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
-              <MapPin color={c.accent} size={16} />
-              <Text style={{ ...FONT.bold, fontSize: 15, color: c.ink }}>{t("detail.meeting")}</Text>
-            </View>
-            <MiniMap lat={exp.lat} lng={exp.lng} label={exp.place} />
-          </Card>
-        </EnterView>
-      )}
     </View>
   );
 }

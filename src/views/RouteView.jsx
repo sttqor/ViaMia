@@ -68,7 +68,7 @@ function PlaceMenu({ open, onToggle, onClose, canUp, canDown, onUp, onDown, onRe
 }
 
 // onNavigate(stops) — открыть маршрут дня на карте приложения (не во внешних картах)
-export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, onBookAll, onOpenTicket, onOpenExp, onNavigateTo }) {
+export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, onBookAll, onOpenTicket, onOpenExp }) {
   const { t, plural, loc, fmtDuration, locale, travelMode } = useSettings();
   const [expandedId, setExpandedId] = useState(null);
   const [menuId, setMenuId] = useState(null);
@@ -110,7 +110,6 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
           onOpenTicket={onOpenTicket}
           onOpenExp={onOpenExp}
           onGoToTours={onGoToTours}
-          onNavigate={onNavigateTo}
         />
       </div>
     );

@@ -7,7 +7,7 @@ import { Reveal } from "../components/ui.jsx";
 import { TripBlock } from "../booking/TripBlock.jsx";
 import { paymentsOn, startPayment } from "../api";
 
-export function TicketView({ booking, onClose, onCancel, onNavigate }) {
+export function TicketView({ booking, onClose, onCancel }) {
   const { t, loc, money, plural, fmtDate } = useSettings();
   const exp = loc(booking.exp);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -114,7 +114,7 @@ export function TicketView({ booking, onClose, onCancel, onNavigate }) {
           <div className="form-error mt-16" role="alert">{t("ticket.payError")}</div>
         </Reveal>
 
-        <TripBlock booking={booking} onNavigate={onNavigate} />
+        <TripBlock booking={booking} />
 
         <Reveal show={cancelError}>
           <div className="form-error mt-16" role="alert">{t("ticket.cancelError")}</div>
