@@ -51,6 +51,73 @@ sleep 3
 shot 99-after-monkey
 alive || { echo "::error::приложение упало во время случайных нажатий (monkey.txt)"; fail=1; }
 
+# ── вход тестовым аккаунтом → поездки → билет → чат → «Маршрут · с гидом» → «Чат с агентством» ──
+# Аккаунт: TEST_PHONE (+996 555 000 002, из store-listing.md) и пароль в секрете TEST_PASSWORD.
+# У него подтверждённая бронь OSH-QA00-TEST на скрытый тур служебного агентства «ТЕСТ ViaMia QA» —
+# сообщения из теста уходят туда, живое агентство их не видит. Monkey — до входа: иначе мог бы отменить бронь.
+# tap_has: нажать на элемент, у которого текст или подпись содержит строку
+tap_has() {
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+  local b
+  b=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"[^\"]*$1" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]*' | tr '\n' ' ')
+  [ -z "$b" ] && { echo "нет на экране: $1"; return 1; }
+  set -- $b
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+}
+step() { # шаг сценария: имя, потом проверка, что приложение живо
+  shot "$1"
+  alive || { echo "::error::приложение упало: $1"; fail=1; adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null; sleep 15; }
+}
+if [ -n "${TEST_PASSWORD:-}" ]; then
+  adb shell am start -W -a android.intent.action.VIEW -d "viamia://login" "$PKG" > /dev/null 2>&1
+  sleep 6
+  tap_has "[+]996" && adb shell input text "${TEST_PHONE// /}"
+  sleep 1
+  tap_has "Войти по паролю"; sleep 3
+  tap_has "Пароль" && adb shell input text "$TEST_PASSWORD"
+  adb shell input keyevent 111 # спрятать клавиатуру (ESC)
+  sleep 1
+  tap_has "Войти\""
+  sleep 10
+  step 20-after-login
+
+  adb shell am start -W -a android.intent.action.VIEW -d "viamia://profile" "$PKG" > /dev/null 2>&1
+  sleep 8
+  step 21-profile-logged-in
+  # бронь подтягивается из базы по аккаунту
+  tap_has "QA: тестовый тур" || { echo "::error::тестовая бронь не появилась в «Мои поездки»"; fail=1; }
+  sleep 8
+  step 22-ticket
+  adb shell input swipe 540 1900 540 500 300; sleep 2
+  adb shell input swipe 540 1900 540 500 300; sleep 3
+  step 23-ticket-chat
+  if tap_has "Сообщение…"; then
+    adb shell input text "autotest%sping"
+    adb shell input keyevent 111
+    tap_has "Отправить" || true
+    sleep 5
+    step 24-chat-sent
+  else
+    echo "::error::в билете нет поля чата"; fail=1
+  fi
+
+  # путь, на котором падало у тестеров: «Маршрут» → «С гидом» → «Чат с агентством»
+  adb shell am start -W -a android.intent.action.VIEW -d "viamia://route" "$PKG" > /dev/null 2>&1
+  sleep 8
+  tap_has "С гидом"; sleep 6
+  step 25-route-guided
+  tap_has "Чат с агентством" || { echo "::error::нет кнопки «Чат с агентством»"; fail=1; }
+  sleep 10
+  step 26-chat-from-route
+
+  # экран брони (без отправки: скрытый тур бронировать нельзя — так и задумано)
+  adb shell am start -W -a android.intent.action.VIEW -d "viamia://tour/qa-test-tour" "$PKG" > /dev/null 2>&1
+  sleep 8
+  step 27-tour
+else
+  echo "::warning::нет секрета TEST_PASSWORD — вход, бронь и чат не проверены"
+fi
+
 adb logcat -d > "$OUT/logcat-full.txt"
 # только то, что нужно для разбора: падения java и ошибки js
 grep -E "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|JavascriptException|Unhandled JS|ExceptionsManager|com.facebook.react.common" "$OUT/logcat-full.txt" > "$OUT/errors.txt" || true

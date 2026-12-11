@@ -45,6 +45,10 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # тестовый аккаунт для проверки магазинами (номер — в store-listing.md); пароль только в секрете репозитория
+          TEST_PHONE: "+996555000002"
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
         with:
           api-level: 35
           target: google_apis
