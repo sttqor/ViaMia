@@ -186,7 +186,7 @@ export function GuidedRoute() {
 
   if (!next && wanted.length === 0) {
     return (
-      <View style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 28, paddingBottom: 12 }}>
         <EnterView entering={enter()} style={{ alignItems: "center", paddingVertical: 36, paddingHorizontal: 20, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
           <EnterView entering={fadeIn(280).delay(100)}>
             <Compass color={c.accent} size={40} />

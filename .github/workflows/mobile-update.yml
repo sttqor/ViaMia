@@ -1,0 +1,40 @@
+# Обновление по воздуху (expo-updates) — мелкие правки js/картинок доходят до телефонов без новой сборки и магазина.
+# Сам при push в main (если менялся телефон или общий код) или вручную: Actions → mobile-update → Run workflow.
+# Нужен секрет репозитория EXPO_TOKEN (expo.dev → Account settings → Access tokens).
+# Новый нативный пакет / разрешение / иконка / правка app.json → сначала поднять version в mobile/app.json и собрать .aab:
+# обновление уходит только сборкам с той же version (runtimeVersion = appVersion), старые его не получат и не сломаются.
+name: mobile-update
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["mobile/**", "src/**"]
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      # те же публичные значения, что в mobile-android.yml
+      EXPO_PUBLIC_SUPABASE_URL: https://wksvdvqxixyjguvbcqza.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indrc3ZkdnF4aXh5amd1dmJjcXphIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0OTQ4NTEsImV4cCI6MjExMDA3MDg1MX0.LtfdX8o50ubPspkAVk_61cdeUag9c4bOK6hm0yL7vSo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - name: нет EXPO_TOKEN — пропуск
+        if: env.EXPO_TOKEN == ''
+        run: echo "::warning::добавьте секрет EXPO_TOKEN, иначе обновления по воздуху не публикуются"
+      - name: eas update
+        if: env.EXPO_TOKEN != ''
+        env:
+          MSG: ${{ github.event.head_commit.message || 'ручной запуск' }}
+        run: npx eas-cli@latest update --channel production --platform android --non-interactive --message "$(printf '%s' "$MSG" | head -1)"
