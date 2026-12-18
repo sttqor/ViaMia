@@ -2,7 +2,7 @@
   "expo": {
     "name": "ViaMia",
     "slug": "viamia",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "runtimeVersion": { "policy": "appVersion" },
     "updates": {
@@ -22,6 +22,7 @@
       }
     },
     "android": {
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#D4532B",
         "foregroundImage": "./assets/android-icon-foreground.png",
