@@ -39,7 +39,8 @@ const SPLASH_SPEED = 1; // новый ролик (4,3 с) играем как е
 const SPLASH_LOGO_AT = 3.4; // с этой секунды ролика дорога сворачивается в логотип — играем как есть
 const SPLASH_START_MS = 5000; // ролик ~3 МБ: на медленной сети стартует не сразу; не пошёл за это время — пропускаем
 const SPLASH_SAFETY_MS = 7000; // только если видео зависло
-const SPLASH_FADE_MS = 280; // = transition в .splash (index.css)
+const SPLASH_FADE_MS = 900; // = transition в .splash (index.css)
+const SPLASH_FADE_EARLY_S = 0.6; // начинаем таять до конца ролика — приложение проступает сквозь логотип
 
 function Splash({ onDone }) {
   const [hide, setHide] = useState(false);
@@ -96,6 +97,10 @@ function Splash({ onDone }) {
         playsInline
         preload="auto"
         onEnded={finish}
+        onTimeUpdate={(e) => {
+          const v = e.currentTarget;
+          if (v.duration && v.currentTime >= v.duration - SPLASH_FADE_EARLY_S) finish();
+        }}
         onError={finish}
       />
     </div>
