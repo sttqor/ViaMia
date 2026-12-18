@@ -13,7 +13,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: false, // свой public/manifest.webmanifest
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff,woff2}'],
         // карту (≈1,7 МБ) не качаем при первом заходе — она кэшируется, когда её впервые открыли (ниже osh-code)
         globIgnores: ['**/splash*.mp4', '**/OshMap-*', '**/maplibre-gl-worker-*'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

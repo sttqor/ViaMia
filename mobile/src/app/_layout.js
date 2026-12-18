@@ -65,7 +65,13 @@ function Screens() {
 }
 
 export default function RootLayout() {
-  const [fontsReady, fontsError] = useFonts({ Manrope_500Medium, Manrope_700Bold, Manrope_800ExtraBold, PlayfairDisplay_700Bold });
+  const [fontsReady, fontsError] = useFonts({
+    Manrope_500Medium, Manrope_700Bold, Manrope_800ExtraBold, PlayfairDisplay_700Bold,
+    // цифры как на часах — подставляет lib/OshText.js в любой Text
+    OshDigits500: require("../../assets/fonts/osh-digits-500.ttf"),
+    OshDigits700: require("../../assets/fonts/osh-digits-700.ttf"),
+    OshDigits800: require("../../assets/fonts/osh-digits-800.ttf"),
+  });
   if (!fontsReady && !fontsError) return null; // заставка висит, пока грузятся шрифты
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

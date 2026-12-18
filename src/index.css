@@ -1,5 +1,11 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap");
 
+/* цифры как на часах (ромб-ноль, изломы) — всегда, в любом тексте: шрифт только из цифр стоит первым в --sans и --display.
+   рисунок — scripts/make-digits.py */
+@font-face { font-family: "Osh Digits"; src: url("/fonts/osh-digits-500.woff") format("woff"); font-weight: 100 500; font-display: swap; unicode-range: U+0030-0039; }
+@font-face { font-family: "Osh Digits"; src: url("/fonts/osh-digits-700.woff") format("woff"); font-weight: 600 700; font-display: swap; unicode-range: U+0030-0039; }
+@font-face { font-family: "Osh Digits"; src: url("/fonts/osh-digits-800.woff") format("woff"); font-weight: 800 900; font-display: swap; unicode-range: U+0030-0039; }
+
 :root {
   /* утверждённая палитра (см. CLAUDE.md): один акцент — терракота */
   --terracotta: #c0461f; /* белый текст на нём — 5.1:1 (было 4.1) */
@@ -40,8 +46,8 @@
   --danger: #c8102e;
   --on-dark: #ffffff; /* текст и значки на тёмном и терракоте */
   --nav-h: 62px;
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
-  --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif;
+  --sans: "Osh Digits", -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+  --display: "Osh Digits", -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif;
 
   /* шкала текста: только эти шесть ступеней */
   --fs-xs: 11px;  /* метки, подписи, время */
