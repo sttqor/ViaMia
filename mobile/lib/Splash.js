@@ -13,7 +13,7 @@ export function Splash({ onDone, bg }) {
     onDone();
   };
   const player = useVideoPlayer(require("../assets/splash.mp4"), (p) => {
-    p.muted = true;
+    p.muted = false; // ролик со звуком
     p.play();
   });
   const { status } = useEvent(player, "statusChange", { status: player.status });

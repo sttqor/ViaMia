@@ -27,15 +27,16 @@ function Cabinet({ agency, setAgency, who, tick, user }) {
 
   if (!agency) {
     return (
-      <AgScreen root={root} title={t("ag.brand")} sub={who} right={<LogoutButton />}>
+      <AgScreen root={root} title={t("ag.brand")} sub={who}>
         <Intro />
         <AgencyForm userId={user.id} agency={null} onSaved={saved} />
+        <LogoutButton wide />
       </AgScreen>
     );
   }
 
   return (
-    <AgScreen root={root} title={agency.name} sub={who} right={<LogoutButton />}>
+    <AgScreen root={root} title={agency.name} sub={who}>
       <Chips
         value={tab}
         onChange={setTab}
@@ -51,6 +52,7 @@ function Cabinet({ agency, setAgency, who, tick, user }) {
       {tab === "bookings" && <BookingsTab agency={agency} tick={tick} onUnread={setBkBadge} />}
       {tab === "guides" && <GuidesTab agency={agency} tick={tick} />}
       {tab === "agency" && <AgencyInfo agency={agency} onEdit={edit} />}
+      {tab === "agency" && <LogoutButton wide />}
     </AgScreen>
   );
 }

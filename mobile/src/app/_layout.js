@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Stack, router } from "expo-router";
 import { AppState } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -26,6 +26,18 @@ function Screens() {
   const [splash, setSplash] = useState(true);
   const { travelMode, setTravelMode } = useSettings();
   const { home } = useRoles();
+  const toAgency = useRef(false);
+  const pickRole = (role) => {
+    toAgency.current = role === "agency";
+    setTravelMode("self"); // «сам | с гидом» дальше — во вкладке «Туры»
+  };
+  // турагентство — сразу на вход в кабинет (/agency без входа показывает форму входа); ждём, пока смонтируется Stack
+  useEffect(() => {
+    if (!toAgency.current || travelMode === null) return;
+    toAgency.current = false;
+    const id = setTimeout(() => router.push("/agency"), 0);
+    return () => clearTimeout(id);
+  }, [travelMode]);
   // агентство и админ работают в своём кабинете: туристические вкладки им не показываем
   useEffect(() => {
     if (!home) return;
@@ -40,10 +52,10 @@ function Screens() {
   return (
     <>
       <StatusBar style={c.dark ? "light" : "dark"} />
-      {/* первый запуск: «сам или с гидом» — как в src/App.jsx */}
+      {/* первый запуск: «турист или турагентство» */}
       {/* как <ErrorBoundary full> и <OfflineBanner /> в src/App.jsx */}
       <ErrorBoundary full>
-        {travelMode === null && !splash && !home ? <Onboarding onPick={setTravelMode} /> : <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: "slide_from_right" }} />}
+        {travelMode === null && !splash && !home ? <Onboarding onPick={pickRole} /> : <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: "slide_from_right" }} />}
       </ErrorBoundary>
       <OfflineBanner />
       <FlyLayer />
