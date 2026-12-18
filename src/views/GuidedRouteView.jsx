@@ -55,7 +55,7 @@ function useTrip(booking) {
   return id ? trip : null;
 }
 
-function NextTrip({ booking, onOpenTicket, onNavigate }) {
+function NextTrip({ booking, onOpenTicket, onOpenChat, onNavigate }) {
   const { t, loc, locale, fmtDate, fmtDuration } = useSettings();
   const trip = useTrip(booking);
   const exp = loc(booking.exp);
@@ -134,7 +134,7 @@ function NextTrip({ booking, onOpenTicket, onNavigate }) {
             <Navigation size={18} /> {t("gr.toMeeting")}
           </motion.button>
         )}
-        <motion.button className={`cta ghost ${hasPoint ? "" : "mt-8"}`} whileTap={TAP} onClick={() => onOpenTicket(booking)}>
+        <motion.button className={`cta ghost ${hasPoint ? "" : "mt-8"}`} whileTap={TAP} onClick={() => (booking.id && onOpenChat ? onOpenChat(booking) : onOpenTicket(booking))}>
           <MessageCircle size={18} /> {t("gr.chat")}
         </motion.button>
       </section>
@@ -166,7 +166,7 @@ function NextTrip({ booking, onOpenTicket, onNavigate }) {
   );
 }
 
-export function GuidedRouteView({ bookings, routeItems, onBookAll, onOpenTicket, onOpenExp, onGoToTours, onNavigate }) {
+export function GuidedRouteView({ bookings, routeItems, onBookAll, onOpenTicket, onOpenChat, onOpenExp, onGoToTours, onNavigate }) {
   const { t, loc, fmtDate } = useSettings();
   const today = dayKey(new Date());
   // предстоящие — ждут ответа или подтверждены и дата не прошла; ближайшая — первой
@@ -199,7 +199,7 @@ export function GuidedRouteView({ bookings, routeItems, onBookAll, onOpenTicket,
 
   return (
     <>
-      {next && <NextTrip booking={next} onOpenTicket={onOpenTicket} onNavigate={onNavigate} />}
+      {next && <NextTrip booking={next} onOpenTicket={onOpenTicket} onOpenChat={onOpenChat} onNavigate={onNavigate} />}
 
       {(rest.length > 0 || wanted.length > 0) && (
         <div className="section-pad-bottom">

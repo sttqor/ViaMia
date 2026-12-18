@@ -30,8 +30,8 @@ function useTrip(booking) {
   return id ? trip : null;
 }
 
-// chat: "1" подхватит экран билета и сразу покажет чат
-const openTicket = (code, chat) => router.push({ pathname: "/ticket/[code]", params: chat ? { code, chat: "1" } : { code } });
+// чат — отдельный экран; нет id брони (ещё не ушла в базу) — открываем билет
+const openChat = (b) => (b.id ? router.push({ pathname: "/chat/[id]", params: { id: b.id, code: b.code, side: "tourist" } }) : router.push({ pathname: "/ticket/[code]", params: { code: b.code } }));
 
 function Card({ children, style }) {
   const c = useColors();
@@ -115,7 +115,7 @@ function NextTrip({ booking }) {
                 onPress={() => router.navigate({ pathname: "/map", params: { to: `${exp.lat},${exp.lng}`, label: exp.title } })}
               />
             )}
-            <Button secondary title={t("gr.chat")} icon={<MessageCircle color={c.ink} size={18} />} onPress={() => openTicket(booking.code, true)} />
+            <Button secondary title={t("gr.chat")} icon={<MessageCircle color={c.ink} size={18} />} onPress={() => openChat(booking)} />
           </View>
         </Card>
       </EnterView>
@@ -217,7 +217,7 @@ export function GuidedRoute() {
             const done = status === "confirmed" || status === "done";
             const closed = ["declined", "cancelled", "expired"].includes(status);
             return (
-              <Row key={b.code} i={i} exp={loc(b.exp)} meta={fmtDate(b.date)} onPress={() => openTicket(b.code)}>
+              <Row key={b.code} i={i} exp={loc(b.exp)} meta={fmtDate(b.date)} onPress={() => router.push({ pathname: "/ticket/[code]", params: { code: b.code } })}>
                 <Text style={{ ...FONT.heavy, fontSize: 12, color: done ? c.success : closed ? c.muted : c.accentDark }}>{t(`trip.status.${status}`)}</Text>
               </Row>
             );

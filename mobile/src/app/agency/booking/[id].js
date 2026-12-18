@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Phone } from "lucide-react-native";
 import { subscribeEvents } from "../../../../../src/booking/booking-api";
 import { useSettings } from "../../../../../src/settings-context";
 import { fetchAgencyBooking, fetchGuides, updateBooking } from "../../../../../src/agency/agency-api";
-import { BookingChat } from "../../../../lib/BookingChat";
 import { Button } from "../../../../lib/ui";
 import { FONT, useColors } from "../../../../lib/theme";
 import { AgencyGate, NoAgency } from "../../../../lib/agency/Gate";
@@ -94,7 +93,6 @@ function Detail({ agency, booking: b, onChanged }) {
   const decline = () => (reason.trim().length < 3 ? setError("ag.bk.reasonRequired") : run({ status: "declined", decline_reason: reason.trim() }));
 
   const editable = b.status === "pending" || b.status === "confirmed";
-  const chatClosed = !["pending", "confirmed", "done"].includes(b.status);
   const setField = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
 
   return (
@@ -165,7 +163,7 @@ function Detail({ agency, booking: b, onChanged }) {
 
       <Card>
         <Title>{t("chat.title")}</Title>
-        <BookingChat bookingId={b.id} side="agency" closed={chatClosed} />
+        <Button title={t("chat.title")} onPress={() => router.push({ pathname: "/chat/[id]", params: { id: b.id, code: b.code, side: "agency", name: b.name, title: b.tour?.title || b.tour_id, status: b.status } })} />
       </Card>
     </AgScreen>
   );

@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Phone } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
 import { subscribeEvents } from "../../../../src/booking/booking-api";
 import { fetchGuideBookings } from "../../../../src/agency/agency-api";
 import { contactHref, timeOsh } from "../../../../src/agency/booking-helpers";
 import { useRoles } from "../../../lib/roles";
-import { BookingChat } from "../../../lib/BookingChat";
+import { Button } from "../../../lib/ui";
 import { FONT, useColors } from "../../../lib/theme";
 import { AgScreen, Card, Chip, KV, StatusBadge, Title, Txt } from "../../../lib/agency/ui";
 
@@ -62,7 +62,7 @@ export default function GuideTripScreen() {
       </Card>
       <Card>
         <Title>{t("chat.title")}</Title>
-        <BookingChat bookingId={b.id} side="agency" closed={b.status !== "confirmed" && b.status !== "done"} />
+        <Button title={t("chat.title")} onPress={() => router.push({ pathname: "/chat/[id]", params: { id: b.id, code: b.code, side: "agency", name: b.name, title: b.tour?.title || b.tour_id, status: b.status } })} />
       </Card>
     </AgScreen>
   );

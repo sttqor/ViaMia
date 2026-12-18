@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, MessageCircle, Phone } from "lucide-react";
 import { useSettings } from "../settings-context";
 import { Segmented } from "../Segmented";
-import { BookingChat } from "../booking/BookingChat";
+import { ChatScreen } from "../booking/ChatScreen";
+import { chatBooking } from "../booking/chat-booking";
 import { subscribeEvents } from "../booking/booking-api";
 import { Field, StatusBadge } from "./ui";
 import { fetchAgencyBookings, fetchGuides, fetchUnreadByBooking, updateBooking } from "./agency-api";
@@ -114,6 +115,7 @@ export function BookingsTab({ agency, onUnread }) {
 function BookingDetail({ agency, booking: b, onBack, onChanged }) {
   const { t, money, plural, fmtDate } = useSettings();
   const [guides, setGuides] = useState([]);
+  const [chatOpen, setChatOpen] = useState(false);
   const [f, setF] = useState(() => ({ guide_id: b.guide_id || "", time: timeOsh(b.meet_at), note: b.agency_note || "" }));
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState("");
@@ -162,7 +164,6 @@ function BookingDetail({ agency, booking: b, onBack, onChanged }) {
   }
 
   const editable = b.status === "pending" || b.status === "confirmed";
-  const chatClosed = !["pending", "confirmed", "done"].includes(b.status);
 
   return (
     <>
@@ -237,8 +238,9 @@ function BookingDetail({ agency, booking: b, onBack, onChanged }) {
 
       <section className="card ag-panel">
         <h2>{t("chat.title")}</h2>
-        <BookingChat bookingId={b.id} side="agency" closed={chatClosed} />
+        <button className="cta" onClick={() => setChatOpen(true)}><MessageCircle size={18} /> {t("chat.open")}</button>
       </section>
+      {chatOpen && <ChatScreen booking={chatBooking(b)} side="agency" agencyName={b.name} onBack={() => setChatOpen(false)} />}
     </>
   );
 }

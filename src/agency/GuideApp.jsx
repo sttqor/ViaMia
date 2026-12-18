@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, LogOut, MapPin, Phone } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, LogOut, MapPin, MessageCircle, Phone } from "lucide-react";
 import { useAuth } from "../auth-context";
 import { useRoles } from "../roles-context";
 import { useSettings } from "../settings-context";
 import { Segmented } from "../Segmented";
-import { BookingChat } from "../booking/BookingChat";
+import { ChatScreen } from "../booking/ChatScreen";
+import { chatBooking } from "../booking/chat-booking";
 import { EventsBell } from "../booking/EventsBell.jsx";
 import { subscribeEvents } from "../booking/booking-api";
 import { AgencyHeader, StatusBadge } from "./ui";
@@ -23,6 +24,7 @@ export default function GuideApp({ account, onSaveAccount }) {
   const [list, setList] = useState(null);
   const [error, setError] = useState(false);
   const [open, setOpen] = useState(null);
+  const [chatOpen, setChatOpen] = useState(false);
   const ids = guide?.ids?.join(",") || "";
 
   useEffect(() => {
@@ -81,8 +83,9 @@ export default function GuideApp({ account, onSaveAccount }) {
           </section>
           <section className="card ag-panel">
             <h2>{t("chat.title")}</h2>
-            <BookingChat bookingId={b.id} side="agency" closed={b.status !== "confirmed" && b.status !== "done"} />
+            <button className="cta" onClick={() => setChatOpen(true)}><MessageCircle size={18} /> {t("chat.open")}</button>
           </section>
+          {chatOpen && <ChatScreen booking={chatBooking(b)} side="agency" agencyName={b.name} onBack={() => setChatOpen(false)} />}
         </div>
       </div>
     );

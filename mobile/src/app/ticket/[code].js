@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Linking, Platform, ScrollView, Text, View } from "react-native";
 import { withDelay, withTiming } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { Calendar, Check, Clock, CreditCard, MapPin, Ticket, User, X } from "lucide-react-native";
+import { Calendar, Check, Clock, CreditCard, MapPin, MessageCircle, Ticket, User, X } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
 import { cancelBookingRequest, paymentsOn, startPayment } from "../../../../src/api";
+import { useAuth } from "../../../../src/auth-context";
+import { fetchMessages, fetchReadState } from "../../../../src/booking/booking-api";
+import { unreadCount } from "../../../../src/booking/chat-state";
 import { cancelLocal } from "../../../../src/account-merge";
 import { useStore } from "../../../lib/store";
 import { BackButton, Button, PressScale } from "../../../lib/ui";
@@ -30,7 +33,8 @@ const checkIn = () => {
 
 // билет и «поездка» — как src/views/TicketView.jsx + src/booking/TripBlock.jsx
 export default function TicketScreen() {
-  const { code, chat } = useLocalSearchParams();
+  const { code } = useLocalSearchParams();
+  const { user } = useAuth();
   const { t, loc, money, plural, fmtDate } = useSettings();
   const { bookings, setBookings } = useStore();
   const c = useColors();
@@ -41,22 +45,24 @@ export default function TicketScreen() {
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState(false);
 
-  // chat=1 — сразу к чату (вкладка «Маршрут»): первые секунды докручиваем, пока над чатом подгружаются карточки
-  const scroll = useRef(null);
-  const tripY = useRef(0);
-  const until = useRef(0);
+  // сколько новых сообщений от агентства (для кнопки чата)
+  const [unread, setUnread] = useState(0);
+  const bookingId = booking?.id;
   useEffect(() => {
-    until.current = Date.now() + 4000;
-  }, []);
-  const [chatY, setChatY] = useState(null);
-  useEffect(() => {
-    if (chat === "1" && chatY != null && Date.now() < until.current) scroll.current?.scrollTo({ y: tripY.current + chatY, animated: true });
-  }, [chat, chatY]);
+    if (!user || !bookingId) return undefined;
+    let off = false;
+    Promise.all([fetchMessages(bookingId), fetchReadState(bookingId)])
+      .then(([list, rs]) => !off && setUnread(unreadCount(list, "tourist", rs?.tourist_read_at)))
+      .catch(() => {});
+    return () => {
+      off = true;
+    };
+  }, [user, bookingId]);
 
   const page = (title, body) => (
     <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: c.bg }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-        <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <BackButton />
             <Text style={{ flex: 1, ...FONT.heavy, fontSize: 18, color: c.ink }}>{title}</Text>
@@ -167,9 +173,15 @@ export default function TicketScreen() {
       {canPay ? <Button disabled={paying} onPress={pay} icon={<CreditCard size={18} color={c.onDark} />} title={paying ? t("ticket.paying") : t("ticket.pay", { total: money(booking.total) })} /> : null}
       <Reveal show={payError}><FormError>{t("ticket.payError")}</FormError></Reveal>
 
-      <View onLayout={(e) => (tripY.current = e.nativeEvent.layout.y)}>
-        <TripBlock booking={booking} onChatY={setChatY} />
-      </View>
+      <TripBlock booking={booking} />
+
+      {user && booking.id ? (
+        <Button
+          title={unread > 0 ? `${t("chat.goChat")} · ${unread}` : t("chat.goChat")}
+          icon={<MessageCircle size={18} color={c.onDark} />}
+          onPress={() => router.push({ pathname: "/chat/[id]", params: { id: booking.id, code: booking.code, side: "tourist" } })}
+        />
+      ) : null}
 
       <Reveal show={cancelError}><FormError>{t("ticket.cancelError")}</FormError></Reveal>
 

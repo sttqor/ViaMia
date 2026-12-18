@@ -6,7 +6,6 @@ import { Clock, MessageCircle, Navigation, Phone, Send, UserRound } from "lucide
 import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
 import { fetchTrip } from "../../../src/booking/booking-api";
-import { BookingChat } from "../BookingChat";
 import { MiniMap } from "../map/MiniMap";
 import { Button } from "../ui";
 import { enter } from "../motion";
@@ -20,9 +19,8 @@ const tgLink = (tg) => {
   return /^[A-Za-z0-9_]{5,32}$/.test(v) ? `https://t.me/${v}` : null; // только имя пользователя Telegram
 };
 
-// «Поездка» внутри билета — как src/booking/TripBlock.jsx: встреча, гид, программа, связь, чат.
-// onChatY(y) — где начинается карточка чата (билет по chat=1 прокручивает к ней)
-export function TripBlock({ booking, onChatY }) {
+// «Поездка» внутри билета — как src/booking/TripBlock.jsx: встреча, гид, программа, связь (чат — отдельный экран).
+export function TripBlock({ booking }) {
   const { t, loc, locale } = useSettings();
   const { user } = useAuth();
   const c = useColors();
@@ -59,7 +57,6 @@ export function TripBlock({ booking, onChatY }) {
     : null;
   const phone = guide?.phone || agency?.phone;
   const tg = tgLink(agency?.telegram);
-  const closed = ["declined", "cancelled", "expired"].includes(status);
 
   const card = { padding: 16, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, gap: 6 };
   const h = { ...FONT.heavy, fontSize: 16, color: c.ink };
@@ -148,12 +145,17 @@ export function TripBlock({ booking, onChatY }) {
         </View>
       ) : null}
 
-      {canChat ? (
-        <View style={card} onLayout={(e) => onChatY?.(e.nativeEvent.layout.y)}>
-          <Text style={[h, { marginBottom: 4 }]}>{t("chat.title")}</Text>
-          <BookingChat bookingId={booking.id} side="tourist" closed={closed} />
+      {status === "pending" ? (
+        <View style={card}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Clock size={16} color={c.accent} />
+            <Text style={h}>{t("trip.meet")}</Text>
+          </View>
+          <Text style={{ ...FONT.ui, fontSize: 14, lineHeight: 20, color: c.muted }}>{t("chat.meetLater")}</Text>
         </View>
-      ) : booking.synced ? (
+      ) : null}
+
+      {!canChat && booking.synced ? (
         <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted, textAlign: "center", paddingHorizontal: 16 }}>{t("trip.loginForChat")}</Text>
       ) : null}
     </EnterView>

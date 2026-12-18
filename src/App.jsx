@@ -29,6 +29,7 @@ import { Booking } from "./views/Booking.jsx";
 import { BookAll } from "./views/BookAll.jsx";
 import { bookableInRoute } from "./guided-route";
 import { TicketView } from "./views/TicketView.jsx";
+import { ChatScreen } from "./booking/ChatScreen.jsx";
 
 // Заставка при запуске: ролик с иконкой-дорогой — дорога идёт быстро, сборка логотипа в обычном темпе. Лежит поверх приложения,
 // которое тем временем уже грузится, и плавно открывает его. Фон — цвет первого кадра ролика
@@ -161,9 +162,10 @@ function AppScreens() {
   const [selected, setSelected] = useState(null);
   const [bookingExp, setBookingExp] = useState(null);
   const [ticket, setTicket] = useState(null);
+  const [chatCode, setChatCode] = useState(null); // код брони, чей чат открыт (page === "chat")
   const [bookings, setBookings] = useState(() => initialStore?.bookings || []);
   const [navMin, setNavMin] = useMinimizeOnScroll();
-  // экран поверх вкладок без своего тура: "saved" | "tips" | null
+  // экран поверх вкладок без своего тура: "saved" | "tips" | "chat" | null
   const [page, setPage] = useState(null);
   const [bookAllItems, setBookAllItems] = useState([]); // туры для экрана «бронь маршрута»
   // агентство и админ работают в своём кабинете, а не в туристическом приложении
@@ -190,7 +192,10 @@ function AppScreens() {
     routeIds,
     setRouteIds,
     setBookings,
-    onSignedOut: () => setTicket(null),
+    onSignedOut: () => {
+      setTicket(null);
+      setPage((p) => (p === "chat" ? null : p));
+    },
     defaultRoute: DEFAULT_ROUTE,
   });
 
@@ -250,6 +255,10 @@ function AppScreens() {
   }, [ticket, bookingExp, selected, page, depth]);
   // Кнопки «назад» в интерфейсе идут через history, чтобы стек не расходился
   const closeScreen = () => window.history.back();
+  const openChat = (b) => {
+    setChatCode(b.code);
+    setPage("chat");
+  };
 
   function toggleSave(id) {
     setSaved((prev) => {
@@ -336,6 +345,22 @@ function AppScreens() {
       />
     );
   }
+  const chatBooking = page === "chat" ? bookings.find((b) => b.code === chatCode) : null;
+  if (chatBooking) {
+    return (
+      <ChatScreen
+        booking={chatBooking}
+        side="tourist"
+        onBack={closeScreen}
+        onTicket={() => {
+          // чат открыт из билета — он под чатом, просто назад; иначе билет занимает место чата
+          if (ticket) return closeScreen();
+          setPage(null);
+          setTicket(chatBooking);
+        }}
+      />
+    );
+  }
   if (ticket) {
     // билет берём из списка броней — статус и детали обновляются, пока он открыт
     const live = bookings.find((b) => b.code === ticket.code) || ticket;
@@ -349,6 +374,7 @@ function AppScreens() {
           setNavPlan({ stops: [{ lng: exp.lng, lat: exp.lat, label: exp.title }] });
           setTab("map");
         }}
+        onOpenChat={openChat}
       />
     );
   }
@@ -447,6 +473,7 @@ function AppScreens() {
           bookings={bookings}
           onBookAll={openBookAll}
           onOpenTicket={setTicket}
+          onOpenChat={openChat}
           onOpenExp={setSelected}
           onNavigateTo={(exp) => {
             setNavPlan({ stops: [{ lng: exp.lng, lat: exp.lat, label: exp.title }] });

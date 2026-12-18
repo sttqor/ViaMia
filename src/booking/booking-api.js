@@ -9,12 +9,13 @@ function check({ data, error }) {
 }
 
 // ── чат ────────────────────────────────────────────────────────
+const MSG = "id, body, from_agency, from_guide, created_at, sender_id, reply_to, edited_at, deleted_at, reactions";
 // последние 500 (сначала новые, потом переворачиваем — иначе в длинном чате обрезались бы свежие)
 export async function fetchMessages(bookingId) {
   const rows = check(
     await supabase
       .from("booking_messages")
-      .select("id, body, from_agency, from_guide, created_at")
+      .select(MSG)
       .eq("booking_id", bookingId)
       .order("created_at", { ascending: false })
       .limit(500)
@@ -22,11 +23,29 @@ export async function fetchMessages(bookingId) {
   return rows.reverse();
 }
 
-// кто пишет (турист или агентство) — решает база по аккаунту
-export async function sendMessage(bookingId, body) {
-  return check(
-    await supabase.from("booking_messages").insert({ booking_id: bookingId, body }).select("id, body, from_agency, from_guide, created_at").single()
-  );
+// кто пишет (турист или агентство) — решает база по аккаунту; replyTo — id сообщения, на которое ответ
+export async function sendMessage(bookingId, body, replyTo = null) {
+  const row = { booking_id: bookingId, body };
+  if (replyTo) row.reply_to = replyTo;
+  return check(await supabase.from("booking_messages").insert(row).select(MSG).single());
+}
+
+// правка, удаление, реакции — только через функции базы (они проверяют автора):
+// playbooks/booking-chat/toolbox/01-messenger.sql
+export async function editMessage(id, body) {
+  return check(await supabase.rpc("edit_booking_message", { p_id: id, p_body: body }));
+}
+export async function deleteMessage(id) {
+  return check(await supabase.rpc("delete_booking_message", { p_id: id }));
+}
+export async function reactMessage(id, emoji) {
+  return check(await supabase.rpc("react_booking_message", { p_id: id, p_emoji: emoji }));
+}
+
+// когда каждая сторона последний раз открывала чат (галочки «прочитано»)
+export async function fetchReadState(bookingId) {
+  const rows = check(await supabase.rpc("chat_read_state", { p_booking: bookingId }));
+  return rows?.[0] || null;
 }
 
 export async function markChatRead(bookingId) {
@@ -37,15 +56,15 @@ export async function markChatRead(bookingId) {
 // и .on() на нём бросает исключение (колокольчик на двух вкладках, двойное открытие чата).
 const topic = (name) => `${name}-${Math.random().toString(36).slice(2)}`;
 
-// Новые сообщения сразу (Supabase Realtime, видны только разрешённые RLS строки). Возвращает отписку.
+// Новые и изменённые сообщения сразу (Supabase Realtime, видны только разрешённые RLS строки). Возвращает отписку.
 export function subscribeMessages(bookingId, onMessage) {
   if (!supabase) return () => {};
   const ch = supabase
     .channel(topic(`chat-${bookingId}`))
     .on(
       "postgres_changes",
-      { event: "INSERT", schema: "public", table: "booking_messages", filter: `booking_id=eq.${bookingId}` },
-      (p) => onMessage(p.new)
+      { event: "*", schema: "public", table: "booking_messages", filter: `booking_id=eq.${bookingId}` },
+      (p) => p.new?.id && onMessage(p.new, p.eventType)
     )
     .subscribe();
   return () => supabase.removeChannel(ch);

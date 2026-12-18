@@ -1,0 +1,404 @@
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { BlurView } from "expo-blur";
+import { router, useLocalSearchParams } from "expo-router";
+import { Check, CheckCheck, Clock, CornerUpLeft, Pencil, SendHorizontal, Smile, Ticket, Trash2, X } from "lucide-react-native";
+import { useSettings } from "../../../../src/settings-context";
+import { useAuth } from "../../../../src/auth-context";
+import { fetchTrip } from "../../../../src/booking/booking-api";
+import { useBookingChat } from "../../../../src/booking/useBookingChat";
+import { EMOJI, myReaction, QUICK, REACTIONS, tickOf } from "../../../../src/booking/chat-state";
+import { useStore } from "../../../lib/store";
+import { BackButton, PressScale } from "../../../lib/ui";
+import { Toast } from "../../../lib/Toast";
+import { EnterText, EnterView } from "../../../lib/Enter";
+import { fadeIn } from "../../../lib/motion";
+import { FONT, RADIUS, useColors } from "../../../lib/theme";
+
+const CLOSED = ["declined", "cancelled", "expired"];
+const HIGHLIGHT_MS = 1000;
+
+const clock = (iso, locale) => {
+  try {
+    return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  } catch {
+    return "";
+  }
+};
+
+// пузырь одного сообщения: свои справа (акцент), чужие слева (карточка с рамкой)
+const Bubble = memo(function Bubble({ m, me, side, readState, quoted, highlighted, authorOf, onLong, onRetry, onQuote, onReact, userId, c, t, locale }) {
+  const deleted = Boolean(m.deleted_at);
+  const tick = me ? tickOf(m, side, readState) : null;
+  const fg = me ? c.onDark : c.ink;
+  const sub = me ? c.onDark : c.muted;
+  const reactions = Object.entries(m.reactions || {}).filter(([, ids]) => ids.length);
+  const TickIcon = tick === "read" ? CheckCheck : tick === "sending" ? Clock : Check;
+  return (
+    <View style={{ alignSelf: me ? "flex-end" : "flex-start", maxWidth: "82%", marginVertical: 3 }}>
+      <Pressable
+        onLongPress={deleted ? undefined : () => onLong(m)}
+        onPress={m.failed ? () => onRetry(m) : undefined}
+        delayLongPress={280}
+        accessibilityLabel={deleted ? t("chat.deleted") : m.body}
+        style={{
+          paddingTop: 8,
+          paddingBottom: 6,
+          paddingHorizontal: 12,
+          gap: 3,
+          borderWidth: me ? 0 : 1,
+          borderColor: highlighted ? c.accent : c.line,
+          backgroundColor: me ? c.accent : c.card,
+          borderTopLeftRadius: 18,
+          borderTopRightRadius: 18,
+          borderBottomRightRadius: me ? 4 : 18,
+          borderBottomLeftRadius: me ? 18 : 4,
+          opacity: highlighted ? 0.7 : 1,
+        }}
+      >
+        {!me && <Text style={{ ...FONT.bold, fontSize: 11, color: c.accentDark }}>{authorOf(m)}</Text>}
+        {m.reply_to && !deleted ? (
+          <Pressable
+            onPress={() => quoted && onQuote(quoted.id)}
+            style={{ borderLeftWidth: 3, borderLeftColor: me ? c.onDark : c.accent, paddingLeft: 8, paddingVertical: 2, marginBottom: 2, opacity: 0.9 }}
+          >
+            <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 11, color: me ? c.onDark : c.accentDark }}>{quoted ? authorOf(quoted) : ""}</Text>
+            <Text numberOfLines={2} style={{ ...FONT.ui, fontSize: 13, color: fg }}>{quoted && !quoted.deleted_at ? quoted.body : t("chat.deleted")}</Text>
+          </Pressable>
+        ) : null}
+        <Text style={{ ...FONT.ui, fontSize: 15, lineHeight: 20, color: fg, fontStyle: deleted ? "italic" : "normal", opacity: deleted ? 0.75 : 1 }}>
+          {deleted ? t("chat.deleted") : m.body}
+        </Text>
+        <View style={{ flexDirection: "row", alignSelf: "flex-end", alignItems: "center", gap: 4 }}>
+          {m.edited_at && !deleted ? <Text style={{ ...FONT.ui, fontSize: 11, color: sub, opacity: 0.8 }}>{t("chat.edited")}</Text> : null}
+          <Text style={{ ...FONT.ui, fontSize: 11, color: sub, opacity: 0.8 }}>{clock(m.created_at, locale)}</Text>
+          {me && tick && tick !== "failed" ? <TickIcon size={13} color={c.onDark} style={{ opacity: tick === "read" ? 1 : 0.7 }} /> : null}
+        </View>
+      </Pressable>
+      {m.failed ? (
+        <Pressable onPress={() => onRetry(m)} accessibilityRole="button">
+          <Text style={{ ...FONT.bold, fontSize: 11, color: c.danger, textAlign: me ? "right" : "left", marginTop: 2 }}>{t("chat.retry")}</Text>
+        </Pressable>
+      ) : null}
+      {reactions.length > 0 && !deleted ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: -4, justifyContent: me ? "flex-end" : "flex-start", paddingHorizontal: 6 }}>
+          {reactions.map(([emoji, ids]) => {
+            const mineR = ids.includes(userId);
+            return (
+              <Pressable
+                key={emoji}
+                onPress={() => onReact(m.id, emoji)}
+                style={{ flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 7, height: 24, borderRadius: 12, borderWidth: 1, borderColor: mineR ? c.accent : c.line, backgroundColor: mineR ? c.accentGlow : c.card }}
+              >
+                <Text style={{ fontSize: 12 }}>{emoji}</Text>
+                <Text style={{ ...FONT.bold, fontSize: 11, color: c.ink }}>{ids.length}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+    </View>
+  );
+});
+
+export default function ChatScreen() {
+  const { id, code, side: sideParam, name, title: titleParam, status: statusParam } = useLocalSearchParams();
+  const side = sideParam === "agency" ? "agency" : "tourist";
+  const { t, loc, locale } = useSettings();
+  const { user } = useAuth();
+  const { bookings } = useStore();
+  const c = useColors();
+
+  const stored = side === "tourist" ? bookings.find((b) => b.id === id || b.code === code) : null;
+  const [trip, setTrip] = useState(null);
+  useEffect(() => {
+    if (side !== "tourist" || !user || !id) return undefined;
+    let off = false;
+    fetchTrip(id).then((d) => !off && setTrip(d)).catch(() => {});
+    return () => {
+      off = true;
+    };
+  }, [side, user, id]);
+
+  const booking = useMemo(() => (stored ? { id, createdAt: stored.createdAt, updatedAt: stored.updatedAt, status: stored.status } : null), [stored, id]);
+  const chat = useBookingChat({ bookingId: id, side, booking });
+  const { items, byId, error, readState, userId, mine, send, retry, edit, remove, react } = chat;
+
+  const status = trip?.status || stored?.status || statusParam || "pending";
+  const closed = CLOSED.includes(status);
+  const tourTitle = stored ? loc(stored.exp).title : titleParam;
+  const ticketCode = code || stored?.code;
+  const peer = side === "tourist" ? trip?.agency?.name || t("chat.agency") : name || t("chat.tourist");
+  const statusTone = status === "confirmed" || status === "done" ? c.success : closed ? c.muted : c.accent;
+  const statusKey = status === "confirmed" || status === "done" ? "chat.statusConfirmed" : closed ? "chat.statusClosed" : "chat.statusPending";
+
+  const [text, setText] = useState("");
+  const [replyTo, setReplyTo] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [menu, setMenu] = useState(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [lit, setLit] = useState(null);
+  const listRef = useRef(null);
+  const hideToast = useCallback(() => setToast(null), []);
+
+  const data = useMemo(() => (items ? [...items].reverse() : []), [items]);
+  const authorOf = useCallback(
+    (m) => (mine(m) ? t("chat.you") : m.from_guide ? t("chat.guide") : m.from_agency ? t("chat.agency") : t("chat.tourist")),
+    [mine, t]
+  );
+
+  const jumpTo = useCallback(
+    (msgId) => {
+      const i = data.findIndex((x) => x.id === msgId);
+      if (i < 0) return;
+      listRef.current?.scrollToIndex({ index: i, viewPosition: 0.5, animated: true });
+      setLit(msgId);
+      setTimeout(() => setLit(null), HIGHLIGHT_MS);
+    },
+    [data]
+  );
+
+  const fail = useCallback(() => setToast(t("chat.actionFailed")), [t]);
+  const onReact = useCallback((msgId, emoji) => react(msgId, emoji).then((ok) => !ok && fail()), [react, fail]);
+  const onRetry = useCallback((m) => retry(m), [retry]);
+
+  async function submit() {
+    const body = text.trim();
+    if (!body) return;
+    setText("");
+    setEmojiOpen(false);
+    if (editing) {
+      const e = editing;
+      setEditing(null);
+      if (!(await edit(e.id, body))) fail();
+      return;
+    }
+    const r = replyTo;
+    setReplyTo(null);
+    send(body, r?.id || null);
+  }
+
+  const quick = (key) => send(t(key));
+  const cancelCompose = () => {
+    setReplyTo(null);
+    setEditing(null);
+    if (editing) setText("");
+  };
+
+  const renderItem = useCallback(
+    ({ item: m }) => {
+      if (m.system) {
+        return (
+          <View style={{ alignSelf: "center", marginVertical: 8, paddingVertical: 4, paddingHorizontal: 12, borderRadius: RADIUS.chip, backgroundColor: c.bg2 }}>
+            <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted, textAlign: "center" }}>{t(m.system)}</Text>
+          </View>
+        );
+      }
+      return (
+        <Bubble
+          m={m}
+          me={mine(m)}
+          side={side}
+          readState={readState}
+          quoted={m.reply_to ? byId.get(m.reply_to) : null}
+          highlighted={lit === m.id}
+          authorOf={authorOf}
+          onLong={setMenu}
+          onRetry={onRetry}
+          onQuote={jumpTo}
+          onReact={onReact}
+          userId={userId}
+          c={c}
+          t={t}
+          locale={locale}
+        />
+      );
+    },
+    [mine, side, readState, byId, lit, authorOf, onRetry, jumpTo, onReact, userId, c, t, locale]
+  );
+
+  const empty = items && items.filter((x) => !x.system).length === 0;
+  const act = (fn) => () => {
+    const m = menu;
+    setMenu(null);
+    if (m) fn(m);
+  };
+
+  return (
+    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: c.bg }}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.line, backgroundColor: c.card }}>
+          <BackButton />
+          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ ...FONT.heavy, fontSize: 17, color: c.onDark }}>{peer.trim().charAt(0).toUpperCase()}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 16, color: c.ink }}>{peer}</Text>
+            {ticketCode ? <Text numberOfLines={1} style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{t("chat.booking", { code: ticketCode })}</Text> : null}
+          </View>
+          {side === "tourist" && ticketCode ? (
+            <PressScale
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: "/ticket/[code]", params: { code: ticketCode } })}
+              style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: RADIUS.chip, backgroundColor: c.fill }}
+            >
+              <Ticket size={15} color={c.ink} />
+              <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{t("chat.ticket")}</Text>
+            </PressScale>
+          ) : null}
+        </View>
+
+        {tourTitle ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: c.bg2 }}>
+            <Text numberOfLines={1} style={{ flex: 1, ...FONT.bold, fontSize: 13, color: c.ink }}>{tourTitle}</Text>
+            <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: RADIUS.chip, borderWidth: 1, borderColor: statusTone }}>
+              <Text style={{ ...FONT.bold, fontSize: 11, color: statusTone }}>{t(statusKey)}</Text>
+            </View>
+          </View>
+        ) : null}
+
+        <View style={{ flex: 1 }}>
+          {items === null && !error ? (
+            <Text style={{ ...FONT.ui, fontSize: 14, color: c.muted, textAlign: "center", padding: 24 }}>{t("chat.loading")}</Text>
+          ) : null}
+          {error ? <Text style={{ ...FONT.bold, color: c.accent, textAlign: "center", padding: 24 }}>{t("chat.error")}</Text> : null}
+          {empty ? (
+            <EnterView entering={fadeIn(200)} style={{ alignItems: "center", paddingHorizontal: 28, paddingTop: 24, gap: 6 }}>
+              <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink, textAlign: "center" }}>{side === "agency" ? t("chat.tourist") : t("chat.helloTitle")}</Text>
+              <Text style={{ ...FONT.ui, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: "center" }}>{side === "agency" ? t("chat.emptyAgency") : t("chat.helloText")}</Text>
+            </EnterView>
+          ) : null}
+          <FlatList
+            ref={listRef}
+            inverted
+            data={data}
+            keyExtractor={(m) => m.id}
+            renderItem={renderItem}
+            extraData={lit}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 8 }}
+            onScrollToIndexFailed={(info) => setTimeout(() => listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true }), 60)}
+            style={{ flex: 1 }}
+          />
+        </View>
+
+        {closed ? (
+          <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, textAlign: "center", padding: 14, borderTopWidth: 1, borderTopColor: c.line }}>{t("chat.closed")}</Text>
+        ) : (
+          <View style={{ borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card }}>
+            {empty && side === "tourist" ? (
+              <FlatList
+                horizontal
+                data={QUICK}
+                keyExtractor={(k) => k}
+                showsHorizontalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{ gap: 8, paddingHorizontal: 12, paddingTop: 10 }}
+                style={{ flexGrow: 0 }}
+                renderItem={({ item: k }) => (
+                  <PressScale accessibilityRole="button" onPress={() => quick(k)} style={{ height: 36, paddingHorizontal: 14, borderRadius: RADIUS.chip, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, justifyContent: "center" }}>
+                    <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{t(k)}</Text>
+                  </PressScale>
+                )}
+              />
+            ) : null}
+            {replyTo || editing ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingTop: 10 }}>
+                {editing ? <Pencil size={16} color={c.accent} /> : <CornerUpLeft size={16} color={c.accent} />}
+                <View style={{ flex: 1, borderLeftWidth: 3, borderLeftColor: c.accent, paddingLeft: 8 }}>
+                  <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 12, color: c.accentDark }}>{editing ? t("chat.editing") : authorOf(replyTo)}</Text>
+                  <Text numberOfLines={1} style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{(editing || replyTo).body}</Text>
+                </View>
+                <Pressable onPress={cancelCompose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("chat.cancel")}>
+                  <X size={18} color={c.muted} />
+                </Pressable>
+              </View>
+            ) : null}
+            <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, padding: 10 }}>
+              <Pressable onPress={() => setEmojiOpen((v) => !v)} accessibilityRole="button" style={{ width: 40, height: 44, alignItems: "center", justifyContent: "center" }}>
+                <Smile size={24} color={emojiOpen ? c.accent : c.muted} />
+              </Pressable>
+              <TextInput
+                value={text}
+                onChangeText={setText}
+                onFocus={() => setEmojiOpen(false)}
+                multiline
+                maxLength={2000}
+                placeholder={t("chat.placeholder")}
+                placeholderTextColor={c.muted}
+                accessibilityLabel={t("chat.placeholder")}
+                style={{ flex: 1, minHeight: 44, maxHeight: 120, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, borderRadius: 22, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg, ...FONT.ui, fontSize: 15, color: c.ink }}
+              />
+              <Pressable
+                onPress={submit}
+                disabled={!text.trim()}
+                accessibilityRole="button"
+                accessibilityLabel={editing ? t("chat.save") : t("chat.send")}
+                style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: c.accent, opacity: text.trim() ? 1 : 0.4 }}
+              >
+                {editing ? <Check size={20} color={c.onDark} /> : <SendHorizontal size={20} color={c.onDark} />}
+              </Pressable>
+            </View>
+            {emojiOpen ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, paddingHorizontal: 12, paddingBottom: 12 }}>
+                {EMOJI.map((e) => (
+                  <Pressable key={e} onPress={() => setText((v) => v + e)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: c.bg2 }}>
+                    <Text style={{ fontSize: 22 }}>{e}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+          </View>
+        )}
+      </KeyboardAvoidingView>
+
+      <Modal visible={Boolean(menu)} transparent animationType="fade" onRequestClose={() => setMenu(null)} statusBarTranslucent>
+        <Pressable style={{ flex: 1 }} onPress={() => setMenu(null)} accessibilityLabel={t("chat.cancel")}>
+          <BlurView intensity={40} tint="default" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.toast, opacity: 1 }} />
+          {menu ? (
+            <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 24, gap: 10 }} pointerEvents="box-none">
+              <EnterView entering={fadeIn(160)} style={{ alignSelf: mine(menu) ? "flex-end" : "flex-start", flexDirection: "row", gap: 4, padding: 6, borderRadius: RADIUS.chip, backgroundColor: c.card }}>
+                {REACTIONS.map((e) => {
+                  const picked = myReaction(menu.reactions, userId) === e;
+                  return (
+                    <Pressable
+                      key={e}
+                      onPress={() => {
+                        setMenu(null);
+                        onReact(menu.id, e);
+                      }}
+                      style={{ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: picked ? c.bg2 : "transparent" }}
+                    >
+                      <Text style={{ fontSize: 24 }}>{e}</Text>
+                    </Pressable>
+                  );
+                })}
+              </EnterView>
+              <EnterView entering={fadeIn(160)} style={{ alignSelf: mine(menu) ? "flex-end" : "flex-start", maxWidth: "85%", paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18, backgroundColor: mine(menu) ? c.accent : c.card }}>
+                <EnterText numberOfLines={6} style={{ ...FONT.ui, fontSize: 15, lineHeight: 20, color: mine(menu) ? c.onDark : c.ink }}>{menu.body}</EnterText>
+              </EnterView>
+              <EnterView entering={fadeIn(160)} style={{ alignSelf: mine(menu) ? "flex-end" : "flex-start", minWidth: 220, borderRadius: 16, backgroundColor: c.card, overflow: "hidden" }}>
+                {[
+                  !closed && { key: "reply", Icon: CornerUpLeft, label: t("chat.reply"), run: (m) => { setEditing(null); setReplyTo(m); } },
+                  mine(menu) && !menu.tmp && !closed && { key: "edit", Icon: Pencil, label: t("chat.edit"), run: (m) => { setReplyTo(null); setEditing(m); setText(m.body); } },
+                  mine(menu) && !menu.tmp && { key: "del", Icon: Trash2, label: t("chat.delete"), danger: true, run: (m) => remove(m.id).then((ok) => !ok && fail()) },
+                ]
+                  .filter(Boolean)
+                  .map((a, i) => (
+                    <Pressable key={a.key} onPress={act(a.run)} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, height: 48, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+                      <Text style={{ ...FONT.bold, fontSize: 15, color: a.danger ? c.danger : c.ink }}>{a.label}</Text>
+                      <a.Icon size={18} color={a.danger ? c.danger : c.muted} />
+                    </Pressable>
+                  ))}
+              </EnterView>
+            </View>
+          ) : null}
+        </Pressable>
+      </Modal>
+
+      <Toast show={Boolean(toast)} onHide={hideToast}>{toast || ""}</Toast>
+    </SafeAreaView>
+  );
+}

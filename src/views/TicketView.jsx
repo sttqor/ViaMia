@@ -1,14 +1,19 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Calendar, Check, ChevronLeft, Clock, CreditCard, MapPin, Ticket, User, X } from "lucide-react";
+import { Calendar, Check, ChevronLeft, Clock, CreditCard, MapPin, MessageCircle, Ticket, User, X } from "lucide-react";
 import { useSettings } from "../settings-context";
 import { EASE_OUT, SCREEN_IN, TAP } from "../components/shared";
 import { Reveal } from "../components/ui.jsx";
 import { TripBlock } from "../booking/TripBlock.jsx";
 import { paymentsOn, startPayment } from "../api";
+import { useAuth } from "../auth-context";
+import { useUnread } from "../booking/useUnread";
 
-export function TicketView({ booking, onClose, onCancel, onNavigate }) {
+export function TicketView({ booking, onClose, onCancel, onOpenChat, onNavigate }) {
   const { t, loc, money, plural, fmtDate } = useSettings();
+  const { user } = useAuth();
+  const canChat = Boolean(user && booking.id && onOpenChat);
+  const unread = useUnread(canChat ? booking.id : null);
   const exp = loc(booking.exp);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -113,6 +118,13 @@ export function TicketView({ booking, onClose, onCancel, onNavigate }) {
         <Reveal show={payError}>
           <div className="form-error mt-16" role="alert">{t("ticket.payError")}</div>
         </Reveal>
+
+        {canChat && (
+          <motion.button className="cta mt-16" whileTap={TAP} onClick={() => onOpenChat(booking)}>
+            <MessageCircle size={18} /> {t("chat.goChat")}
+            {unread > 0 && <span className="ticket-unread" aria-label={String(unread)}>{unread}</span>}
+          </motion.button>
+        )}
 
         <TripBlock booking={booking} onNavigate={onNavigate} />
 

@@ -1,4 +1,4 @@
-// «Поездка» внутри билета: время встречи, гид, программа, связь, чат.
+// «Поездка» внутри билета: время встречи, гид, программа, связь. Чат — отдельный экран (ChatScreen).
 // Гид и контакты приходят из базы (my_trip) только после подтверждения агентством.
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
@@ -6,7 +6,6 @@ import { Clock, MessageCircle, Navigation, Phone, Send, UserRound } from "lucide
 import { useSettings } from "../settings-context";
 import { useAuth } from "../auth-context";
 import { fetchTrip } from "./booking-api";
-import { BookingChat } from "./BookingChat";
 import "./booking.css";
 
 const TZ = "Asia/Bishkek";
@@ -52,10 +51,15 @@ export function TripBlock({ booking, onNavigate }) {
 
   const phone = guide?.phone || agency?.phone;
   const tg = tgLink(agency?.telegram);
-  const closed = ["declined", "cancelled", "expired"].includes(status);
 
   return (
     <motion.div className="trip" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+      {status === "pending" && (
+        <section className="card panel trip-later">
+          <div className="row gap-6"><Clock size={16} color="var(--terracotta)" /> <span className="t-sm">{t("chat.meetLater")}</span></div>
+        </section>
+      )}
+
       {status === "confirmed" && meetLabel && (
         <section className="card panel trip-meet">
           <div className="row gap-6"><Clock size={16} color="var(--terracotta)" /> <b>{t("trip.meet")}</b></div>
@@ -116,14 +120,7 @@ export function TripBlock({ booking, onNavigate }) {
         </section>
       )}
 
-      {canChat ? (
-        <section className="card panel">
-          <b className="mb-8">{t("chat.title")}</b>
-          <BookingChat bookingId={booking.id} side="tourist" closed={closed} />
-        </section>
-      ) : (
-        booking.synced && <div className="muted t-xs trip-hint">{t("trip.loginForChat")}</div>
-      )}
+      {!canChat && booking.synced && <div className="muted t-xs trip-hint">{t("trip.loginForChat")}</div>}
     </motion.div>
   );
 }

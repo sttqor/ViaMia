@@ -4,7 +4,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { useEvent } from "expo";
 import Animated, { FadeOut } from "react-native-reanimated";
 
-// заставка с роликом-дорогой — как Splash в src/App.jsx: тап пропускает, через 7 с — сама уходит
+// заставка-ролик со звуком — как Splash в src/App.jsx: тап пропускает, через 7 с — сама уходит
 export function Splash({ onDone, bg }) {
   const done = useRef(false);
   const finish = () => {
@@ -14,6 +14,7 @@ export function Splash({ onDone, bg }) {
   };
   const player = useVideoPlayer(require("../assets/splash.mp4"), (p) => {
     p.muted = false; // ролик со звуком
+    p.audioMixingMode = "mixWithOthers"; // музыку в телефоне не глушит
     p.play();
   });
   const { status } = useEvent(player, "statusChange", { status: player.status });

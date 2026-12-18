@@ -174,3 +174,18 @@
 .trip-status.is-declined,
 .trip-status.is-cancelled,
 .trip-status.is-expired { color: var(--muted); }
+
+/* число новых сообщений на кнопке чата в билете */
+.ticket-unread {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  margin-left: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--on-dark);
+  color: var(--terracotta);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+}
