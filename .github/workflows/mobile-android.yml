@@ -18,6 +18,8 @@ jobs:
     env:
       # anon-ключ публичный (доступ ограничивает RLS в базе); service_role сюда не класть
       EXPO_PUBLIC_SUPABASE_URL: https://wksvdvqxixyjguvbcqza.supabase.co
+      # есть ли ключ служебного аккаунта Google Play (сам ключ не печатается)
+      HAS_PLAY_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT != '' }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indrc3ZkdnF4aXh5amd1dmJjcXphIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0OTQ4NTEsImV4cCI6MjExMDA3MDg1MX0.LtfdX8o50ubPspkAVk_61cdeUag9c4bOK6hm0yL7vSo
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +32,20 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # проверка ключа загрузки до долгой сборки: пароль и файл подходят друг к другу (сами секреты не печатаются)
+      - name: проверка ключа загрузки
+        env:
+          UPLOAD_KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$UPLOAD_KEYSTORE" ]; then echo "нет секрета UPLOAD_KEYSTORE"; exit 0; fi
+          printf '%s' "$UPLOAD_KEYSTORE" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/check.p12"
+          PW=$(printf '%s' "$UPLOAD_KEYSTORE_PASSWORD" | tr -d '[:space:]')
+          echo "длина пароля: ${#PW} (без пробелов), было: ${#UPLOAD_KEYSTORE_PASSWORD}"
+          echo "sha256 файла ключа: $(sha256sum "$RUNNER_TEMP/check.p12" | cut -c1-16)"
+          keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/check.p12" -storepass "$PW" | grep -i upload \
+            || { echo "::error::пароль не подходит к ключу загрузки"; rm -f "$RUNNER_TEMP/check.p12"; exit 1; }
+          rm -f "$RUNNER_TEMP/check.p12"
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
       # push на android: google-services.json из Firebase лежит в секрете репозитория GOOGLE_SERVICES_JSON
@@ -47,3 +63,38 @@ jobs:
           name: viamia-android
           path: mobile/android/app/build/outputs/apk/release/*.apk
           retention-days: 30
+      # .aab для Google Play, подписанный ключом загрузки. Секреты репозитория:
+      # UPLOAD_KEYSTORE (файл upload.p12 в base64) и UPLOAD_KEYSTORE_PASSWORD. Нет секретов — шаг пропускается.
+      - name: aab для Google Play
+        working-directory: mobile/android
+        env:
+          UPLOAD_KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$UPLOAD_KEYSTORE" ]; then echo "нет секрета UPLOAD_KEYSTORE — aab не собираю"; exit 0; fi
+          printf '%s' "$UPLOAD_KEYSTORE" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/upload.p12"
+          PW=$(printf '%s' "$UPLOAD_KEYSTORE_PASSWORD" | tr -d '[:space:]')
+          ./gradlew bundleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.p12" \
+            -Pandroid.injected.signing.store.password="$PW" \
+            -Pandroid.injected.signing.key.alias=upload \
+            -Pandroid.injected.signing.key.password="$PW"
+          rm -f "$RUNNER_TEMP/upload.p12"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: viamia-play-aab
+          path: mobile/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: ignore
+          retention-days: 30
+      # сразу в закрытое тестирование (дорожка alpha) через Google Play API.
+      # Секрет PLAY_SERVICE_ACCOUNT — JSON-ключ служебного аккаунта с доступом к выпускам в Play Console
+      # (инструкция — playbooks/store-release/toolbox/play-upload.md). Нет секрета или aab — шаг пропускается.
+      - name: загрузка в Google Play (закрытое тестирование)
+        if: env.HAS_PLAY_KEY == 'true' && hashFiles('mobile/android/app/build/outputs/bundle/release/*.aab') != ''
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+          packageName: kg.viamia.app
+          releaseFiles: mobile/android/app/build/outputs/bundle/release/*.aab
+          track: alpha
+          status: completed
