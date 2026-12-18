@@ -147,8 +147,7 @@ export function ExperienceCard({ exp: raw, saved, inRoute, onOpen, onToggleSave,
       </div>
       <div className="exp-body">
         <div className="kicker">
-          {exp.type} · {fmtDuration(durationMinutes(exp.duration))}
-          {exp.place ? ` · ${exp.place}` : ""}
+          {fmtDuration(durationMinutes(exp.duration))}
         </div>
         <button className="exp-title" onClick={() => onOpen(raw)}>
           {exp.title}

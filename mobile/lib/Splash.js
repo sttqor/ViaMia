@@ -15,9 +15,9 @@ export function Splash({ onDone, bg }) {
   const finish = () => {
     if (done.current) return;
     done.current = true;
-    fade.value = withTiming(0, { duration: FADE_MS, easing: Easing.bezier(0.4, 0, 0.2, 1) }, (ok) => {
+    fade.set(withTiming(0, { duration: FADE_MS, easing: Easing.bezier(0.4, 0, 0.2, 1) }, (ok) => {
       if (ok) runOnJS(onDone)();
-    });
+    }));
   };
   const player = useVideoPlayer(require("../assets/splash.mp4"), (p) => {
     p.muted = false; // ролик со звуком

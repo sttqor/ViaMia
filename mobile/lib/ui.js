@@ -118,7 +118,7 @@ export function TourCard({ item: raw, onPress }) {
       </View>
       <View style={{ padding: 14 }}>
         <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, marginBottom: 2 }}>
-          {`${e.type} · ${fmtDuration(durationMinutes(e.duration))}`}
+          {fmtDuration(durationMinutes(e.duration))}
         </Text>
         <Pressable onPress={onPress}>
           <Text style={{ ...FONT.bold, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: c.ink, marginBottom: 8 }}>{e.title}</Text>

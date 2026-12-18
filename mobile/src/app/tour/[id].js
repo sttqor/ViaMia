@@ -81,9 +81,6 @@ export default function TourScreen() {
           </Animated.View>
         </View>
         <View style={{ padding: 16 }}>
-          <EnterText entering={rise(n++)} style={{ ...FONT.bold, fontSize: 11, letterSpacing: 0.22, color: c.muted, marginBottom: 4 }}>
-            {`${exp.type} · ${exp.place}`}
-          </EnterText>
           <EnterText entering={rise(n++)} style={{ ...FONT.display, fontSize: 22, lineHeight: 27.5, color: c.ink, marginTop: 4, marginBottom: 10 }}>
             {exp.title}
           </EnterText>

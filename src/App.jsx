@@ -343,9 +343,10 @@ function AppScreens() {
   if (travelMode === null) {
     return (
       <Onboarding
-        onPick={(mode) => {
-          setTravelMode(mode);
+        onPick={(role) => {
+          setTravelMode("self"); // «сам | с гидом» дальше — во вкладке «Маршрут»
           setTab("home");
+          if (role === "agency") setPage("agency"); // без входа кабинет сам покажет вход
         }}
       />
     );

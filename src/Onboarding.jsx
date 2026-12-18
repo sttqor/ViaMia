@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { Compass, Users } from "lucide-react";
+import { Briefcase, Compass } from "lucide-react";
 import { useSettings } from "./settings-context";
 
 const SPRING = { type: "spring", bounce: 0, duration: 0.32 };
 const EASE_OUT = [0.22, 1, 0.36, 1];
 
-// Первый экран: «как путешествуешь?» — сам или с гидом.
+// Первый экран: «вы турист?» → приложение без входа, «вы турагентство?» → вход в кабинет (как mobile/lib/Onboarding.js).
 // Сначала появляется заголовок, потом карточки по очереди. Выбранная чуть
 // увеличивается, вторая гаснет, и только после этого открывается главная.
 export function Onboarding({ onPick }) {
@@ -16,8 +16,8 @@ export function Onboarding({ onPick }) {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const options = [
-    { id: "self", Icon: Compass, title: t("onb.selfTitle"), text: t("onb.selfText"), tag: t("onb.selfTag") },
-    { id: "guided", Icon: Users, title: t("onb.guidedTitle"), text: t("onb.guidedText"), tag: t("onb.guidedTag") },
+    { id: "tourist", Icon: Compass, title: t("onb.touristTitle"), text: t("onb.touristText") },
+    { id: "agency", Icon: Briefcase, title: t("onb.agencyTitle"), text: t("onb.agencyText") },
   ];
 
   function pick(id) {
@@ -35,8 +35,7 @@ export function Onboarding({ onPick }) {
         transition={{ duration: 0.3, ease: EASE_OUT }}
       >
         <span className="onb-kicker">{t("onb.kicker")}</span>
-        <h1>{t("onb.title")}</h1>
-        <p>{t("onb.text")}</p>
+        <h1>{t("onb.roleTitle")}</h1>
       </motion.div>
 
       <div className="onb-cards" role="radiogroup" aria-label={t("mode.label")}>
@@ -63,7 +62,6 @@ export function Onboarding({ onPick }) {
               <span className="onb-icon"><o.Icon size={24} /></span>
               <span className="onb-card-title">{o.title}</span>
               <span className="onb-card-text">{o.text}</span>
-              <span className="onb-card-tag">{o.tag}</span>
             </motion.button>
           );
         })}

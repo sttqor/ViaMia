@@ -71,7 +71,6 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
         </button>
       </div>
       <motion.div className="screen-body" variants={STAGGER} initial="hidden" animate="show">
-        <motion.div variants={RISE} className="kicker">{exp.type} · {exp.place}</motion.div>
         <motion.h1 variants={RISE} className="detail-title">{exp.title}</motion.h1>
         <motion.div variants={RISE} className="row wrap gap-14 mb-12 muted">
           <StarRow rating={exp.rating} />
