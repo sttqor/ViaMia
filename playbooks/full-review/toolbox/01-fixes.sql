@@ -1,3 +1,6 @@
+-- АРХИВ: уже в supabase/schema.sql. Не запускать — старая версия вернёт закрытые дыры. Новые правки — supabase/migrations/.
+do $$ begin raise exception 'архив: правки базы — в supabase/migrations'; end $$;
+
 -- Исправления P0 и P1 после полной проверки 03.12.2026 (playbooks/full-review/PLAYBOOK.md).
 -- Включает 06-security.sql (п. 1–4) с доработками. Повторный запуск безопасен.
 

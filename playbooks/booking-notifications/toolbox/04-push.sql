@@ -1,3 +1,6 @@
+-- АРХИВ: уже в supabase/schema.sql. Не запускать — старая версия вернёт закрытые дыры. Новые правки — supabase/migrations/.
+do $$ begin raise exception 'архив: правки базы — в supabase/migrations'; end $$;
+
 -- Push-уведомления в веб-версии (Web Push, VAPID). Написано 27.11.2026, ещё не применено.
 -- Как работает: триггер на booking_events → pg_net зовёт edge function push-send → она шлёт push
 -- на все подписки получателя (турист или владелец агентства).

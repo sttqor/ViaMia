@@ -446,6 +446,7 @@ export default {
   "rev.send": "Publicar",
   "rev.delete": "Eliminar",
   "rev.login": "Inicia sesión para dejar una reseña",
+  "rev.afterTrip": "Podrás dejar una reseña después del tour",
   "rev.soon": "Las reseñas llegarán pronto",
   "rev.err": "No se pudo enviar — inténtalo de nuevo",
   "rev.anon": "Viajero",

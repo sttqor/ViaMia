@@ -1,3 +1,6 @@
+-- АРХИВ: уже в supabase/schema.sql. Не запускать — старая версия вернёт закрытые дыры. Новые правки — supabase/migrations/.
+do $$ begin raise exception 'архив: правки базы — в supabase/migrations'; end $$;
+
 -- Исправления после ночного аудита безопасности (28.11.2026). НЕ ПРИМЕНЕНО к базе — ждёт решения.
 -- Повторный запуск безопасен. Применять после 01-booking.sql, 01-agency.sql, 03-require-login.sql, 04-hardening.sql, 05-payments.sql.
 -- После применения: прогнать 02-test-booking.sql и 02-test-agency.sql (тесты с откатом).

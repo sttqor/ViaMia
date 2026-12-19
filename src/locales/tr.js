@@ -456,6 +456,7 @@ export default {
   "rev.send": "Yayınla",
   "rev.delete": "Sil",
   "rev.login": "Yorum bırakmak için giriş yapın",
+  "rev.afterTrip": "Turdan sonra yorum yazabilirsiniz",
   "rev.soon": "Yorumlar yakında",
   "rev.err": "Gönderilemedi — tekrar deneyin",
   "rev.anon": "Gezgin",

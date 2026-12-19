@@ -28,11 +28,16 @@ Deno.serve(async (req) => {
   if (params.pg_result !== "1") return reply("ok", "not paid"); // неуспешная оплата: ничего не меняем
 
   const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
-  const { data: b } = await admin
+  // сбой базы — 500, а не «нет такого заказа» и не «оплачено»: Freedom Pay должен прислать уведомление ещё раз
+  const { data: b, error: readError } = await admin
     .from("booking_requests")
     .select("id, user_id, agency_id, date, status, total_usd, paid_at, tour:tours(title)")
     .eq("id", params.pg_order_id)
     .maybeSingle();
+  if (readError) {
+    console.error("Freedom Pay: booking not read", params.pg_order_id, readError.message);
+    return new Response("db_error", { status: 500 });
+  }
   if (!b) return reply("rejected", "unknown order");
   if (b.paid_at) return reply("ok", "already paid"); // повтор от Freedom Pay
   // пока турист был на странице оплаты, бронь отменили или она сгорела: если Freedom Pay разрешает
@@ -49,7 +54,7 @@ Deno.serve(async (req) => {
     return reply("rejected", "amount mismatch");
   }
 
-  const { data: updated } = await admin
+  const { data: updated, error: writeError } = await admin
     .from("booking_requests")
     .update({
       paid_at: new Date().toISOString(),
@@ -60,6 +65,10 @@ Deno.serve(async (req) => {
     .eq("id", b.id)
     .is("paid_at", null) // гонка двух уведомлений — пишет только первое
     .select("id");
+  if (writeError) {
+    console.error("Freedom Pay: payment not saved", b.id, params.pg_payment_id, writeError.message);
+    return new Response("db_error", { status: 500 });
+  }
   if (updated?.length) {
     const payload = { tour: b.tour?.title, date: b.date };
     const events = [];

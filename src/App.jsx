@@ -401,7 +401,6 @@ function AppScreens() {
         onBook={setBookingExp}
         inRoute={routeIds.includes(selected.id)}
         onToggleRoute={toggleRoute}
-        authorName={account?.name}
         onOpenMap={(exp) => {
           setSelected(null);
           setNavPlan({ stops: [{ lng: exp.lng, lat: exp.lat, label: exp.title }] });

@@ -1,3 +1,6 @@
+-- АРХИВ: уже в supabase/schema.sql. Не запускать — старая версия вернёт закрытые дыры. Новые правки — supabase/migrations/.
+do $$ begin raise exception 'архив: правки базы — в supabase/migrations'; end $$;
+
 -- Push в приложении (Expo): токены телефонов для FCM (android) и APNs (iphone). Написано 28.11.2026, ещё не применено.
 -- Применять ПОСЛЕ 04-push.sql (там pushed_at и триггер event_push → push-send). Повторный запуск безопасен.
 -- Телефон: mobile/lib/push.js; отправка: supabase/functions/push-send (тот же триггер, что и для сайта).

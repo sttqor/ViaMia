@@ -1,3 +1,6 @@
+-- АРХИВ: уже в supabase/schema.sql. Не запускать — старая версия вернёт закрытые дыры. Новые правки — supabase/migrations/.
+do $$ begin raise exception 'архив: правки базы — в supabase/migrations'; end $$;
+
 -- ═══════════════════════════════════════════════════════════════
 -- Удаление аккаунта самим пользователем (требование App Store и Google Play).
 -- Вызов из приложения: supabase.rpc("delete_my_account").

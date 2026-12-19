@@ -5,7 +5,7 @@ import Svg, { Path } from "react-native-svg";
 import { RATE_YURT } from "../../src/ornaments";
 import { useSettings } from "../../src/settings-context";
 import { useAuth } from "../../src/auth-context";
-import { avgRating, deleteReview, fetchReviews, saveReview } from "../../src/reviews-api";
+import { avgRating, canReview, deleteReview, fetchReviews, saveReview } from "../../src/reviews-api";
 import { FONT, RADIUS, useColors } from "./theme";
 import { Button } from "./ui";
 
@@ -56,7 +56,7 @@ export function ReviewItem({ r, title, onPress }) {
   );
 }
 
-export function TourReviews({ tourId, authorName }) {
+export function TourReviews({ tourId }) {
   const { t } = useSettings();
   const { user } = useAuth();
   const c = useColors();
@@ -73,6 +73,16 @@ export function TourReviews({ tourId, authorName }) {
     };
   }, [tourId]);
 
+  const uid = user?.id;
+  const [can, setCan] = useState(false); // был ли на этом туре
+  useEffect(() => {
+    let alive = true;
+    canReview(tourId, uid).then((v) => alive && setCan(v), () => {});
+    return () => {
+      alive = false;
+    };
+  }, [tourId, uid]);
+
   const mine = user ? state.list.find((r) => r.user_id === user.id) : null;
   const others = state.list.filter((r) => r !== mine);
   const avg = avgRating(state.list);
@@ -82,7 +92,7 @@ export function TourReviews({ tourId, authorName }) {
     setBusy(true);
     setErr(false);
     try {
-      const saved = await saveReview({ tourId, rating: form.rating, body: form.body, authorName });
+      const saved = await saveReview({ tourId, rating: form.rating, body: form.body });
       setState((s) => ({ ...s, list: [saved, ...s.list.filter((r) => r.id !== saved.id)] }));
       setForm(null);
     } catch {
@@ -140,6 +150,8 @@ export function TourReviews({ tourId, authorName }) {
             <View style={{ flex: 1 }}><Button secondary title={t("rev.delete")} onPress={remove} disabled={busy} /></View>
           </View>
         </View>
+      ) : user && !can ? (
+        <Text style={muted}>{t("rev.afterTrip")}</Text>
       ) : (
         <Button secondary title={t(user ? "rev.write" : "rev.login")} onPress={() => (user ? setForm({ rating: 0, body: "" }) : router.push("/login"))} />
       )}

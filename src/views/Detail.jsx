@@ -32,7 +32,7 @@ function Fold({ icon: Icon, title, open, onToggle, children }) {
 }
 
 // 5. ДЕТАЛЬНЫЙ ЭКРАН И БРОНИРОВАНИЕ
-export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggleRoute, onBook, onOpenMap, onOpenTour, authorName }) {
+export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggleRoute, onBook, onOpenMap, onOpenTour }) {
   const { user, enabled: authOn } = useAuth();
   const [askLogin, setAskLogin] = useState(false);
   const [showAgency, setShowAgency] = useState(false);
@@ -145,7 +145,7 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
           </motion.button>
         )}
         <div className="row mb-8"><MessageSquare size={16} /> <b>{t("detail.reviews")}</b></div>
-        <TourReviews tourId={raw.id} authorName={authorName} onLogin={() => setAskLogin(true)} />
+        <TourReviews tourId={raw.id} onLogin={() => setAskLogin(true)} />
       </motion.div>
       <motion.div
         className="sticky-buy"

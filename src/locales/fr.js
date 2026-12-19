@@ -462,6 +462,7 @@ export default {
   "rev.send": "Publier",
   "rev.delete": "Supprimer",
   "rev.login": "Connectez-vous pour laisser un avis",
+  "rev.afterTrip": "Vous pourrez laisser un avis après le tour",
   "rev.soon": "Les avis arrivent bientôt",
   "rev.err": "Envoi impossible — réessayez",
   "rev.anon": "Voyageur",

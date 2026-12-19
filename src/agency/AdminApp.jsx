@@ -7,12 +7,15 @@ import { LoginScreen } from "../Login";
 import { Segmented } from "../Segmented";
 import { prettyPhone } from "../phone";
 import { fetchAgencies, fetchIsAdmin, fetchToursForReview, openDoc, reviewAgency, reviewTour } from "./agency-api";
+import { BookingsTab } from "./BookingsTab";
 import { AgencyHeader, StatusBadge } from "./ui";
 import "./agency.css";
 
 // Модерация платформы: /admin. Доступ — только тем, кто в таблице public.admins
 // (playbooks/agency-cabinet/toolbox/03-make-admin.sql). Права проверяет база, не этот экран.
 // Что смотреть — playbooks/agency-cabinet/toolbox/accreditation-checklist.md и tour-checklist.md.
+
+const NO_AGENCY = { id: null }; // заявки на туры, у агентства которых нет кабинета
 
 export default function AdminApp({ onExit, onOpenAgency }) {
   // null — кабинет открыт как рабочий экран аккаунта: «назад» в туристическое приложение нет
@@ -92,10 +95,11 @@ export default function AdminApp({ onExit, onOpenAgency }) {
           options={[
             { value: "agencies", label: t("adm.tab.agencies") },
             { value: "tours", label: t("adm.tab.tours") },
+            { value: "leads", label: t("ag.tab.bookings") },
           ]}
         />
       </div>
-      <div className="ag-body">{tab === "agencies" ? <AgenciesReview /> : <ToursReview />}</div>
+      <div className="ag-body">{tab === "agencies" ? <AgenciesReview /> : tab === "tours" ? <ToursReview /> : <BookingsTab agency={NO_AGENCY} />}</div>
     </div>
   );
 }

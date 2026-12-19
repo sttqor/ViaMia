@@ -456,6 +456,7 @@ export default {
   "rev.send": "게시",
   "rev.delete": "삭제",
   "rev.login": "리뷰를 남기려면 로그인하세요",
+  "rev.afterTrip": "투어를 마친 후 후기를 남길 수 있습니다",
   "rev.soon": "리뷰 기능이 곧 제공됩니다",
   "rev.err": "보내지 못했습니다. 다시 시도하세요",
   "rev.anon": "여행자",

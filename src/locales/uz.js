@@ -456,6 +456,7 @@ export default {
   "rev.send": "E'lon qilish",
   "rev.delete": "O'chirish",
   "rev.login": "Sharh qoldirish uchun kiring",
+  "rev.afterTrip": "Sharhni sayohatdan keyin qoldirish mumkin",
   "rev.soon": "Sharhlar tez orada paydo bo'ladi",
   "rev.err": "Yuborilmadi — qayta urinib ko'ring",
   "rev.anon": "Sayohatchi",

@@ -82,7 +82,8 @@ export async function unsubscribePush() {
       return; // токена нет — убирать нечего
     }
   }
-  await supabase.rpc("drop_native_push", { p_token: token }).catch(() => {});
+  // у запроса supabase нет .catch — только then
+  await supabase.rpc("drop_native_push", { p_token: token }).then(() => {}, () => {});
   lastToken = null;
 }
 

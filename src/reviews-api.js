@@ -28,15 +28,29 @@ export async function fetchReviewsForTours(tourIds) {
   return { list: data, ready: true };
 }
 
-// свой отзыв: новый или правка (один на тур)
-export async function saveReview({ tourId, rating, body, authorName }) {
+// отзыв — только после своей поездки (так же решает база: политика tour_reviews_insert)
+export async function canReview(tourId, userId) {
+  if (!supabase || !userId) return false;
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bishkek" });
+  const { data } = await supabase
+    .from("booking_requests")
+    .select("id")
+    .eq("tour_id", tourId)
+    .eq("user_id", userId)
+    .or(`status.eq.done,and(status.eq.confirmed,date.lt.${today})`)
+    .limit(1);
+  return Boolean(data?.length);
+}
+
+// имя ставит база — из профиля; свой отзыв: новый или правка (один на тур)
+export async function saveReview({ tourId, rating, body }) {
   const text = String(body || "").trim();
   const stars = Math.round(Number(rating));
   if (!supabase) throw new Error("offline");
   if (!(stars >= 1 && stars <= 5) || text.length < 3 || text.length > 1000) throw new Error("invalid");
   const { data, error } = await supabase
     .from("tour_reviews")
-    .upsert({ tour_id: tourId, rating: stars, body: text, author_name: String(authorName || "").trim().slice(0, 60) || null }, { onConflict: "tour_id,user_id" })
+    .upsert({ tour_id: tourId, rating: stars, body: text }, { onConflict: "tour_id,user_id" })
     .select(COLS)
     .single();
   if (error) throw error;

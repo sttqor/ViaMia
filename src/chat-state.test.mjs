@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { draft, feed, isMine, mergeHistory, myReaction, patch, systemNotes, tickOf, toggleReaction, unreadCount, upsert } from "./booking/chat-state.js";
+import { draft, feed, isMine, mergeHistory, myReaction, patch, systemNotes, tickOf, toggleReaction, upsert } from "./booking/chat-state.js";
 
 const msg = (id, at, extra = {}) => ({ id, body: id, created_at: at, from_agency: false, sender_id: "u1", reactions: {}, ...extra });
 
@@ -46,13 +46,10 @@ test("галочки и чьё сообщение", () => {
   assert.equal(tickOf({ ...m, failed: true }, "tourist", null), "failed");
 });
 
-test("системные строки встают по времени, непрочитанные считаются", () => {
+test("системные строки встают по времени", () => {
   const notes = systemNotes({ id: "b", createdAt: "2026-01-01T08:00:00Z", status: "confirmed" }, [{ booking_id: "b", kind: "confirmed", created_at: "2026-01-01T12:00:00Z" }]);
   const f = feed([msg("a", "2026-01-01T10:00:00Z")], notes);
   assert.deepEqual(f.map((x) => x.id), ["sys-new", "a", "sys-ok"]);
-  const agencyMsgs = [msg("x", "2026-01-01T10:00:00Z", { from_agency: true }), msg("y", "2026-01-01T12:00:00Z", { from_agency: true })];
-  assert.equal(unreadCount(agencyMsgs, "tourist", "2026-01-01T11:00:00Z"), 1);
-  assert.equal(unreadCount(agencyMsgs, "tourist", null), 2);
 });
 
 test("после обрыва: пропущенные добавлены, правки обновлены, неотправленное и черновик на месте", () => {

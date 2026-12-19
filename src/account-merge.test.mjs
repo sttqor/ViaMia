@@ -1,7 +1,7 @@
 // node --test: слияние избранного, маршрута и броней при входе и с двух устройств
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyDelta, cancelLocal, mergeBookings, mergeRoute } from "./account-merge.js";
+import { applyDelta, cancelLocal, mergeBookings, mergeOnStart, mergeRoute } from "./account-merge.js";
 
 test("отмена: бронь из базы остаётся со статусом «отменена», локальная убирается", () => {
   const list = [{ code: "A", status: "pending", synced: true }, { code: "B", synced: false }];
@@ -49,4 +49,23 @@ test("брони: новая с сервера добавляется, новы�
   const local = [{ code: "A", exp: { id: 1 }, createdAt: "2026-12-01" }];
   const remote = [{ code: "B", exp: { id: 2 }, createdAt: "2026-12-03" }];
   assert.deepEqual(mergeBookings(local, remote).map((b) => b.code), ["B", "A"]);
+});
+
+test("запуск: удалённое на другом устройстве не возвращается, первый вход — складывает", () => {
+  const local = { saved: ["a", "b"], route: ["r"] };
+  const profile = { saved: ["a"], route: ["r"] }; // b удалили на другом устройстве
+  assert.deepEqual(mergeOnStart({ saved: ["a", "b"], route: ["r"] }, local, profile, []).saved, ["a"]);
+  assert.deepEqual(mergeOnStart(null, local, profile, []).saved, ["a", "b"]);
+});
+
+test("запись не прошла, база прежняя — добавленное не теряется", () => {
+  const base = { saved: ["a"], route: [] }; // «b» добавили, но записать не вышло
+  assert.deepEqual(applyDelta(base, { saved: ["a", "b", "c"], route: [] }, { saved: ["a"], route: [] }).saved, ["a", "b", "c"]);
+});
+
+test("список меняли, пока шла запись — правки остаются, чужое добавление приходит", () => {
+  const sent = { saved: ["a", "b"], route: [] };
+  const now = { saved: ["a", "c"], route: [] }; // b убрали, c добавили
+  const written = { saved: ["a", "b", "x"], route: [] }; // x пришёл с другого устройства
+  assert.deepEqual(applyDelta(sent, now, written).saved, ["a", "c", "x"]);
 });

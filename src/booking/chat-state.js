@@ -81,8 +81,3 @@ export function systemNotes(booking, events = []) {
 export function feed(list, notes) {
   return [...(list || []), ...(notes || [])].sort(byTime);
 }
-
-// сколько новых от другой стороны после того, как я последний раз открывал чат
-export function unreadCount(list, side, myReadAt) {
-  return (list || []).filter((m) => !isMine(m, side) && !m.deleted_at && (!myReadAt || String(m.created_at) > String(myReadAt))).length;
-}

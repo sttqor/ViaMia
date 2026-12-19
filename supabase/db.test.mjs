@@ -1,0 +1,129 @@
+// Схема, миграции и права базы в Postgres прямо в node (PGlite), без сети: npm test
+import { test, before } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+
+const dir = new URL("./", import.meta.url);
+const sql = (f) => fs.readFileSync(new URL(f, dir), "utf8").replace(/create extension[^;]*;/g, "");
+const db = new PGlite();
+const q = async (s) => (await db.query(s)).rows;
+let owner, tourist, guide, stranger, admin, agency;
+
+// выполнить от имени вошедшего пользователя — права и RLS как через API
+async function as(uid, s) {
+  await db.exec(`select set_config('t.uid', '${uid}', false), set_config('t.role', 'authenticated', false); set role authenticated`);
+  try {
+    return await q(s);
+  } finally {
+    await db.exec("reset role; select set_config('t.uid', '', false), set_config('t.role', '', false)");
+  }
+}
+const book = async (uid, code, tour, days = 3) =>
+  (await as(uid, `insert into booking_requests (code, tour_id, date, guests, name, contact) values ('${code}', '${tour}', current_date + ${days}, 2, 'Имя', 'контакт') returning id`))[0].id;
+const say = (uid, id, body) => as(uid, `insert into booking_messages (booking_id, body) values ('${id}', '${body}') returning id, from_agency, from_guide`);
+
+before(async () => {
+  // то, что на Supabase уже есть
+  await db.exec(`
+    create role anon; create role authenticated; create role service_role;
+    create schema auth; create schema storage; create schema cron; create schema net;
+    create table auth.users (id uuid primary key default gen_random_uuid(), email text, phone text);
+    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('t.uid', true), '')::uuid $$;
+    create function auth.role() returns text language sql stable as $$ select nullif(current_setting('t.role', true), '') $$;
+    create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+    create table storage.objects (id uuid, bucket_id text, name text);
+    create function storage.foldername(t text) returns text[] language sql as $$ select string_to_array(t, '/') $$;
+    create function cron.schedule(text, text, text) returns int language sql as $$ select 1 $$;
+    create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds int) returns bigint language sql as $$ select 1::bigint $$;
+    grant usage on schema auth, public to anon, authenticated;
+    alter default privileges in schema public grant all on tables to anon, authenticated;
+    alter default privileges in schema public grant all on functions to anon, authenticated;`);
+  await db.exec(sql("schema.sql"));
+  for (const f of fs.readdirSync(new URL("migrations/", dir)).sort()) await db.exec(sql(`migrations/${f}`));
+
+  [owner, tourist, guide, stranger, admin] = (
+    await q("insert into auth.users (email) values ('o@x.kg'), ('t@x.kg'), ('g@x.kg'), ('s@x.kg'), ('a@x.kg') returning id")
+  ).map((r) => r.id);
+  await db.exec(`insert into admins values ('${admin}')`);
+  agency = (await q(`insert into agencies (name, owner_user_id, status, inn) values ('Агентство', '${owner}', 'approved', '12345678901234') returning id`))[0].id;
+  await db.exec(`insert into tours (id, agency_id, title, type, category, place, duration, price, lat, lng, status) values
+    ('T1', '${agency}', 'Тур', 'x', 'tours', 'Ош', '2', 10, 40, 72, 'published'),
+    ('LEAD', null, 'Без кабинета', 'x', 'tours', 'Ош', '2', 10, 40, 72, 'published')`);
+});
+
+test("агентство создаёт тур, но само не публикует", async () => {
+  const add = (status) =>
+    as(owner, `insert into tours (agency_id, title, type, category, place, duration, lat, lng, status) values ('${agency}', 'Новый тур', 'x', 'tours', 'Ош', '2', 40, 72, '${status}') returning status, published`);
+  assert.deepEqual(await add("review"), [{ status: "review", published: false }]);
+  assert.deepEqual(await add("published"), [{ status: "draft", published: false }]);
+});
+
+test("чужой не видит данные агентства и не отменяет чужую бронь", async () => {
+  assert.equal((await as(stranger, "select inn from agencies")).length, 0);
+  const id = await book(tourist, "CANCEL1", "T1", 5);
+  assert.equal((await as(stranger, "select cancel_booking('CANCEL1') ok"))[0].ok, false);
+  assert.equal((await as(stranger, `select * from booking_requests where id = '${id}'`)).length, 0);
+  assert.equal((await as(tourist, "select cancel_booking('CANCEL1') ok"))[0].ok, true);
+});
+
+test("гид удалил аккаунт — связь стёрта, бронь с ним подтверждается", async () => {
+  const g = (await q(`insert into guides (agency_id, name, email) values ('${agency}', 'Гид', 'g@x.kg') returning id`))[0].id;
+  assert.equal((await as(guide, "select claim_guide() n"))[0].n, 1);
+  // агентство не может вписать чужой аккаунт
+  await as(owner, `update guides set user_id = '${stranger}' where id = '${g}'`);
+  assert.equal((await q(`select user_id from guides where id = '${g}'`))[0].user_id, guide);
+  // гид как турист пишет в свою бронь, где гида ещё нет
+  const own = await book(guide, "GUIDE01", "T1", 6);
+  assert.equal((await say(guide, own, "привет"))[0].from_agency, false);
+  await as(guide, "select delete_my_account()");
+  assert.equal((await q(`select user_id from guides where id = '${g}'`))[0].user_id, null);
+  const id = await book(tourist, "CONFIRM", "T1", 7);
+  const row = await as(owner, `update booking_requests set status = 'confirmed', guide_id = '${g}' where id = '${id}' returning status`);
+  assert.equal(row[0].status, "confirmed");
+});
+
+test("отзыв — только после поездки, имя из профиля", async () => {
+  const review = (uid) => as(uid, "insert into tour_reviews (tour_id, rating, body, author_name) values ('T1', 5, 'хорошо', 'Чужое имя') returning author_name");
+  await assert.rejects(review(stranger), /row-level security/);
+  const id = await book(tourist, "REVIEW1", "T1", 8);
+  await assert.rejects(review(tourist), /row-level security/);
+  await as(owner, `update booking_requests set status = 'confirmed' where id = '${id}'`);
+  await assert.rejects(review(tourist), /row-level security/); // поездка ещё впереди
+  await as(owner, `update booking_requests set status = 'done' where id = '${id}'`);
+  await db.exec(`update profiles set name = 'Айжан' where id = '${tourist}'`);
+  assert.equal((await review(tourist))[0].author_name, "Айжан");
+});
+
+test("тур без кабинета: заявку ведёт админ", async () => {
+  const id = await book(tourist, "LEAD001", "LEAD");
+  await say(tourist, id, "вопрос");
+  assert.equal((await as(admin, `select * from booking_events where booking_id = '${id}' and kind = 'guide_message'`)).length, 1);
+  assert.equal((await say(admin, id, "ответ"))[0].from_agency, true);
+  assert.equal((await as(stranger, `update booking_requests set status = 'confirmed' where id = '${id}' returning id`)).length, 0);
+  assert.equal((await as(admin, `update booking_requests set status = 'confirmed' where id = '${id}' returning id`)).length, 1);
+  // в брони агентства админ не вмешивается
+  const other = await book(tourist, "AGENCY1", "T1", 9);
+  assert.equal((await as(admin, `update booking_requests set status = 'declined' where id = '${other}' returning id`)).length, 0);
+});
+
+test("удалённое и изменённое сообщение меняется и в колокольчике", async () => {
+  const id = await book(tourist, "DELETE1", "T1", 10);
+  const m = (await say(tourist, id, "секрет"))[0].id;
+  const texts = async () => (await q(`select payload ->> 'text' t from booking_events where booking_id = '${id}' and kind = 'message'`)).map((r) => r.t);
+  await as(tourist, `select edit_booking_message('${m}', 'правка')`);
+  assert.deepEqual(await texts(), ["правка"]);
+  await assert.rejects(as(stranger, `select delete_booking_message('${m}')`), /cannot delete/);
+  await as(tourist, `select delete_booking_message('${m}')`);
+  assert.deepEqual(await texts(), []);
+});
+
+test("счётчик непрочитанных в my_trip не считает удалённые", async () => {
+  const id = await book(tourist, "UNREAD1", "T1", 11);
+  const unread = async () => (await as(tourist, `select my_trip('${id}') t`))[0].t.unread;
+  const m = (await say(owner, id, "раз"))[0].id;
+  await say(owner, id, "два");
+  assert.equal(await unread(), 2);
+  await as(owner, `select delete_booking_message('${m}')`);
+  assert.equal(await unread(), 1);
+});

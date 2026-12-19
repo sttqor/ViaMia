@@ -9,15 +9,18 @@ import { fetchAgencies, fetchIsAdmin, fetchToursForReview, reviewAgency, reviewT
 import { LoginForm } from "../../lib/LoginForm";
 import { Button } from "../../lib/ui";
 import { FONT, useColors } from "../../lib/theme";
-import { LogoutButton } from "../../lib/agency/Gate";
+import { LogoutButton, useFocusTick } from "../../lib/agency/Gate";
 import { useRoles } from "../../lib/roles";
 import { router } from "expo-router";
 import { Building2 } from "lucide-react-native";
 import { IconButton } from "../../lib/ui";
+import { BookingsTab } from "../../lib/agency/tabs";
 import { openDoc } from "../../lib/agency/files";
 import { AgScreen, Banner, Card, Chip, Chips, Field, Input, KV, Row, StatusBadge, Title, Txt } from "../../lib/agency/ui";
 
 // модерация платформы — как src/agency/AdminApp.jsx. Доступ — только тем, кто в public.admins; права проверяет база
+const NO_AGENCY = { id: null }; // заявки на туры, у агентства которых нет кабинета
+
 export default function AdminScreen() {
   const { t } = useSettings();
   const { enabled, user, signOut } = useAuth();
@@ -26,6 +29,7 @@ export default function AdminScreen() {
   const admin = user && check.for === user.id ? check.admin : null;
   const [tab, setTab] = useState("agencies");
   const roles = useRoles();
+  const tick = useFocusTick(); // вернулись из карточки заявки — перечитать список
   const c = useColors();
 
   useEffect(() => {
@@ -70,8 +74,8 @@ export default function AdminScreen() {
   }
   return screen(
     <>
-      <Chips value={tab} onChange={setTab} options={[{ value: "agencies", label: t("adm.tab.agencies") }, { value: "tours", label: t("adm.tab.tours") }]} />
-      {tab === "agencies" ? <AgenciesReview /> : <ToursReview />}
+      <Chips value={tab} onChange={setTab} options={[{ value: "agencies", label: t("adm.tab.agencies") }, { value: "tours", label: t("adm.tab.tours") }, { value: "leads", label: t("ag.tab.bookings") }]} />
+      {tab === "agencies" ? <AgenciesReview /> : tab === "tours" ? <ToursReview /> : <BookingsTab agency={NO_AGENCY} tick={tick} />}
     </>
   );
 }

@@ -113,13 +113,13 @@ export async function deleteTour(row) {
   await Promise.all((row.images || []).map((u) => removePhoto(u).catch(() => {})));
 }
 
+// agencyId null — заявки на туры без кабинета, их ведёт админ
+const ofAgency = (q, col, id) => (id ? q.eq(col, id) : q.is(col, null));
+
 // ── заявки ─────────────────────────────────────────────────────
 export async function fetchAgencyBookings(agencyId) {
   return check(
-    await supabase
-      .from("booking_requests")
-      .select("*, tour:tours(title, images)")
-      .eq("agency_id", agencyId)
+    await ofAgency(supabase.from("booking_requests").select("*, tour:tours(title, images)"), "agency_id", agencyId)
       .order("created_at", { ascending: false })
       .limit(200)
   );
@@ -128,10 +128,6 @@ export async function fetchAgencyBookings(agencyId) {
 // одна заявка — для экрана заявки (в списке только 200 последних)
 export async function fetchAgencyBooking(id) {
   return check(await supabase.from("booking_requests").select("*, tour:tours(title, images)").eq("id", id).maybeSingle());
-}
-
-export async function setBookingStatus(id, status) {
-  check(await supabase.from("booking_requests").update({ status }).eq("id", id));
 }
 
 // подтвердить с деталями для туриста / поправить детали / отклонить с причиной
@@ -144,11 +140,12 @@ export async function updateBooking(id, patch) {
 // непрочитанные сообщения туристов по заявкам агентства: { booking_id: число }
 export async function fetchUnreadByBooking(agencyId) {
   const rows = check(
-    await supabase
-      .from("booking_messages")
-      .select("booking_id, created_at, booking:booking_requests!inner(agency_id, agency_read_at)")
+    await ofAgency(
+      supabase.from("booking_messages").select("booking_id, created_at, booking:booking_requests!inner(agency_id, agency_read_at)"),
+      "booking.agency_id",
+      agencyId
+    )
       .eq("from_agency", false)
-      .eq("booking.agency_id", agencyId)
       .order("created_at", { ascending: false })
       .limit(500)
   );
@@ -162,6 +159,7 @@ export async function fetchUnreadByBooking(agencyId) {
 
 // ── гиды ───────────────────────────────────────────────────────
 export async function fetchGuides(agencyId) {
+  if (!agencyId) return []; // тур без кабинета — гидов нет
   return check(await supabase.from("guides").select("*").eq("agency_id", agencyId).order("created_at"));
 }
 

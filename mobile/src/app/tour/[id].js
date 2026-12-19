@@ -43,7 +43,7 @@ export default function TourScreen() {
   const { t, loc, money, plural, fmtDuration } = useSettings();
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { saved, routeIds, toggleSave, toggleRoute, account } = useStore();
+  const { saved, routeIds, toggleSave, toggleRoute } = useStore();
   const [open, setOpen] = useState("whats");
   const fold = (key) => ({ open: open === key, onToggle: () => setOpen((o) => (o === key ? null : key)) });
   // фото обложки чуть «оседает» при открытии (HERO_IMG)
@@ -168,7 +168,7 @@ export default function TourScreen() {
             <MessageSquare color={c.ink} size={16} />
             <Text style={bold}>{t("detail.reviews")}</Text>
           </View>
-          <TourReviews tourId={raw.id} authorName={account?.name} />
+          <TourReviews tourId={raw.id} />
         </View>
       </ScrollView>
 

@@ -74,8 +74,6 @@ export async function fetchContent() {
   return { tours: tours.data.map(tourFromRow), facts: facts.data.map(factFromRow) };
 }
 
-export const isRemoteEnabled = () => Boolean(supabase);
-
 // Заявка на бронь (только из аккаунта). Сумму и агентство база берёт из тура сама (триггер booking_fill).
 export async function submitBookingRequest(entry, lang) {
   if (!supabase) return { synced: false };

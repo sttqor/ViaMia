@@ -28,6 +28,16 @@ export function mergeRoute(serverRoute, localRoute, defaultRoute) {
   return [...local, ...server.filter((id) => !local.includes(id))];
 }
 
+// запуск приложения или вход. base — что этот аккаунт записал с этого устройства в прошлый раз:
+// есть — переносим только изменения (удалённое на другом устройстве не возвращается); нет (первый вход) — складываем
+export function mergeOnStart(base, local, profile, defaultRoute) {
+  if (base) return applyDelta(base, local, profile);
+  return {
+    saved: [...new Set([...(profile?.saved || []), ...local.saved])],
+    route: mergeRoute(profile?.route, local.route, defaultRoute),
+  };
+}
+
 // после отмены: бронь из базы остаётся в истории «Отменено» (сервер её тоже вернёт), не дошедшая до базы — убирается
 export const cancelLocal = (list, entry) =>
   entry.synced

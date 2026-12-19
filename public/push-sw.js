@@ -36,3 +36,6 @@ self.addEventListener("notificationclick", (event) => {
     })()
   );
 });
+
+// раньше здесь лежали и личные ответы базы (брони, чаты) — убрать с устройств
+self.addEventListener("activate", (event) => event.waitUntil(self.caches.delete("osh-api")));

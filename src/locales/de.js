@@ -458,6 +458,7 @@ export default {
   "rev.send": "Veröffentlichen",
   "rev.delete": "Löschen",
   "rev.login": "Melden Sie sich an, um eine Bewertung zu schreiben",
+  "rev.afterTrip": "Bewerten können Sie nach der Tour",
   "rev.soon": "Bewertungen folgen bald",
   "rev.err": "Senden fehlgeschlagen — bitte erneut versuchen",
   "rev.anon": "Reisende(r)",

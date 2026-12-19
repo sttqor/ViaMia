@@ -456,6 +456,7 @@ export default {
   "rev.send": "投稿する",
   "rev.delete": "削除",
   "rev.login": "レビューを書くにはログインしてください",
+  "rev.afterTrip": "ツアー参加後にレビューを書けます",
   "rev.soon": "レビューは近日公開",
   "rev.err": "送信できませんでした。もう一度お試しください",
   "rev.anon": "旅行者",

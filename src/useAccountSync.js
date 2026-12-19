@@ -1,9 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 import { avatarPath, clearAvatars, fetchMyBookings, fetchProfile, saveProfile } from "./api";
-import { applyDelta, mergeBookings, mergeRoute, sameList } from "./account-merge";
+import { applyDelta, mergeBookings, mergeOnStart, sameList } from "./account-merge";
 import { useAuth } from "./auth-context";
 import { subscribeEvents } from "./booking/booking-api";
 import { cleanSettings, mergeSettings, useSettings } from "./settings-context";
+
+// Что и чьё последним записано в аккаунт. Переживает перезапуск: по этому видно, что удалили на другом устройстве
+const BASE_KEY = "osh-sync-base-v1";
+function loadBase(uid) {
+  try {
+    const b = JSON.parse(localStorage.getItem(BASE_KEY) || "null");
+    return b?.uid === uid && Array.isArray(b.saved) && Array.isArray(b.route) ? b : null;
+  } catch {
+    return null;
+  }
+}
+function storeBase(uid, lists) {
+  try {
+    if (uid) localStorage.setItem(BASE_KEY, JSON.stringify({ uid, saved: lists.saved, route: lists.route }));
+    else localStorage.removeItem(BASE_KEY);
+  } catch {
+    /* хранилище недоступно — при следующем запуске списки просто сложатся */
+  }
+}
 
 // Аккаунт — не косметика: избранное, маршрут, брони и настройки (язык, валюта, тема,
 // уведомления, режим «сам/с гидом») уезжают в облако и возвращаются на любом устройстве.
@@ -41,6 +60,7 @@ export function useAccountSync({ byId, saved, setSaved, routeIds, setRouteIds, s
       pulledFor.current = null;
       readyFor.current = null;
       if (wasSynced) {
+        storeBase(null);
         setAccount(null);
         setSaved(new Set());
         setRouteIds(defaultRoute);
@@ -60,8 +80,7 @@ export function useAccountSync({ byId, saved, setSaved, routeIds, setRouteIds, s
         const [profile, remote] = await Promise.all([fetchProfile(uid), fetchMyBookings(uid, byId)]);
         if (cancelled) return;
         const now = latest.current;
-        const mergedSaved = new Set([...(profile?.saved || []), ...now.saved]);
-        const mergedRoute = mergeRoute(profile?.route, now.routeIds, defaultRoute);
+        const merged = mergeOnStart(loadBase(uid), { saved: [...now.saved], route: now.routeIds }, profile, defaultRoute);
         const mergedSettings = mergeSettings(profile?.settings, now.settings, now.touched);
 
         // имя и фото по умолчанию — из Google / Apple, пока человек не задал свои
@@ -71,16 +90,20 @@ export function useAccountSync({ byId, saved, setSaved, routeIds, setRouteIds, s
           contact: profile?.contact || "",
           avatar: profile?.avatar_url || meta.avatar_url || meta.picture || "",
         });
-        setSaved(mergedSaved);
-        setRouteIds(mergedRoute);
+        setSaved(new Set(merged.saved));
+        setRouteIds(merged.route);
         setBookings((prev) => mergeBookings(prev, remote));
         applySynced(mergedSettings);
         clearTouched();
-        base.current = { saved: [...mergedSaved], route: mergedRoute };
+        // пока не записали — в аккаунте лежит то, что прочитали
+        base.current = { saved: profile?.saved || [], route: profile?.route || [] };
         readyFor.current = uid; // слияние прошло — теперь можно писать в базу
 
         // гостевое сразу уезжает в облако, даже если на экране ничего не поменялось
-        await saveProfile(uid, { saved: [...mergedSaved], route: mergedRoute, settings: mergedSettings });
+        await saveProfile(uid, { ...merged, settings: mergedSettings });
+        if (readyFor.current !== uid) return; // успели выйти
+        base.current = merged;
+        storeBase(uid, merged);
       } catch (err) {
         // не смогли прочитать — ничего не пишем, чтобы не затереть аккаунт пустотой
         console.warn("Не удалось загрузить данные аккаунта", err);
@@ -126,11 +149,18 @@ export function useAccountSync({ byId, saved, setSaved, routeIds, setRouteIds, s
         // другое устройство могло успеть дописать — накладываем на свежий профиль только свои изменения
         const profile = await fetchProfile(uid);
         if (cancelled) return;
-        const next = applyDelta(base.current, { saved: [...saved], route: routeIds }, profile);
-        base.current = next;
+        const sent = { saved: [...saved], route: routeIds };
+        const next = applyDelta(base.current, sent, profile);
         await saveProfile(uid, { saved: next.saved, route: next.route, settings: cleanSettings(JSON.parse(settingsKey)) });
-        if (!sameList([...saved], next.saved)) setSaved(new Set(next.saved));
-        if (!sameList(routeIds, next.route)) setRouteIds(next.route);
+        if (readyFor.current !== uid) return; // успели выйти
+        // только после записи: при сбое своё добавление сочли бы удалённым на другом устройстве
+        base.current = next;
+        // пока писали, список могли поменять ещё раз — эти правки сохраняем
+        const now = { saved: [...latest.current.saved], route: latest.current.routeIds };
+        const shown = applyDelta(sent, now, next);
+        if (!sameList(now.saved, shown.saved)) setSaved(new Set(shown.saved));
+        if (!sameList(now.route, shown.route)) setRouteIds(shown.route);
+        storeBase(uid, next);
       } catch (err) {
         console.warn("Не удалось сохранить данные в аккаунт", err);
       }

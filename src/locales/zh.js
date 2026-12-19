@@ -446,6 +446,7 @@ export default {
   "rev.send": "发布",
   "rev.delete": "删除",
   "rev.login": "登录后即可写评价",
+  "rev.afterTrip": "行程结束后即可发表评价",
   "rev.soon": "评价功能即将上线",
   "rev.err": "发送失败，请重试",
   "rev.anon": "旅行者",

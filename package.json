@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test \"src/*.test.mjs\" \"supabase/functions/*.test.mjs\"",
+    "test": "node --test \"src/*.test.mjs\" \"supabase/*.test.mjs\" \"supabase/functions/*.test.mjs\"",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -20,6 +20,7 @@
     "react-dom": "^19.2.6"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@eslint/js": "^10.0.1",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",

@@ -1,3 +1,6 @@
+-- АРХИВ: уже в supabase/schema.sql. Не запускать — старая версия вернёт закрытые дыры. Новые правки — supabase/migrations/.
+do $$ begin raise exception 'архив: правки базы — в supabase/migrations'; end $$;
+
 -- ═══════════════════════════════════════════════════════════════
 -- Кабинет агентств и модерация. Запускать ПОСЛЕ supabase/schema.sql.
 -- Плейбук: playbooks/agency-cabinet/PLAYBOOK.md. Проверка: 02-test-agency.sql.

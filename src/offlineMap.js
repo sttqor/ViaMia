@@ -158,12 +158,3 @@ export async function downloadOshMap(onProgress) {
   }
   return { files: urls.length, bytes };
 }
-
-export async function deleteOshMap() {
-  if (offlineSupported()) await caches.delete(MAP_CACHE);
-  try {
-    localStorage.removeItem(DONE_KEY);
-  } catch {
-    /* не страшно */
-  }
-}

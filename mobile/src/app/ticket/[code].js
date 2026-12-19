@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { KeyboardAvoidingView, Linking, Platform, ScrollView, Text, View } from "react-native";
 import { withDelay, withTiming } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,8 +8,7 @@ import { Calendar, Check, Clock, CreditCard, MapPin, MessageCircle, Ticket, User
 import { useSettings } from "../../../../src/settings-context";
 import { cancelBookingRequest, paymentsOn, startPayment } from "../../../../src/api";
 import { useAuth } from "../../../../src/auth-context";
-import { fetchMessages, fetchReadState } from "../../../../src/booking/booking-api";
-import { unreadCount } from "../../../../src/booking/chat-state";
+import { useUnread } from "../../../../src/booking/useUnread";
 import { cancelLocal } from "../../../../src/account-merge";
 import { useStore } from "../../../lib/store";
 import { BackButton, Button, PressScale } from "../../../lib/ui";
@@ -46,18 +45,7 @@ export default function TicketScreen() {
   const [payError, setPayError] = useState(false);
 
   // сколько новых сообщений от агентства (для кнопки чата)
-  const [unread, setUnread] = useState(0);
-  const bookingId = booking?.id;
-  useEffect(() => {
-    if (!user || !bookingId) return undefined;
-    let off = false;
-    Promise.all([fetchMessages(bookingId), fetchReadState(bookingId)])
-      .then(([list, rs]) => !off && setUnread(unreadCount(list, "tourist", rs?.tourist_read_at)))
-      .catch(() => {});
-    return () => {
-      off = true;
-    };
-  }, [user, bookingId]);
+  const unread = useUnread(user ? booking?.id : null);
 
   const page = (title, body) => (
     <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: c.bg }}>

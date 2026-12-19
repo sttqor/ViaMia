@@ -7,6 +7,7 @@ import { useSettings } from "../../../../../src/settings-context";
 import { fetchAgencyBooking, fetchGuides, updateBooking } from "../../../../../src/agency/agency-api";
 import { Button } from "../../../../lib/ui";
 import { FONT, useColors } from "../../../../lib/theme";
+import { useRoles } from "../../../../lib/roles";
 import { AgencyGate, NoAgency } from "../../../../lib/agency/Gate";
 import { AgScreen, Card, Chip, Chips, Field, Input, KV, Row, StatusBadge, Title, Txt } from "../../../../lib/agency/ui";
 import { readTime, timeOsh, todayOsh } from "../../../../lib/agency/time";
@@ -26,10 +27,11 @@ function contactHref(c) {
 export default function BookingScreen() {
   const { id } = useLocalSearchParams();
   const { t } = useSettings();
-  return <AgencyGate title={t("ag.tab.bookings")}>{({ agency }) => (agency ? <Loader agency={agency} id={String(id)} /> : <NoAgency />)}</AgencyGate>;
+  const { admin } = useRoles(); // админ ведёт заявки на туры без кабинета
+  return <AgencyGate title={t("ag.tab.bookings")}>{({ agency }) => (agency || admin ? <Loader id={String(id)} /> : <NoAgency />)}</AgencyGate>;
 }
 
-function Loader({ agency, id }) {
+function Loader({ id }) {
   const { t } = useSettings();
   const [b, setB] = useState(undefined);
   const [live, setLive] = useState(0);
@@ -46,10 +48,10 @@ function Loader({ agency, id }) {
   }, [id, live]);
   if (b === undefined) return <AgScreen title={t("ag.tab.bookings")}><Txt kind="muted">{t("ag.loading")}</Txt></AgScreen>;
   if (!b) return <AgScreen title={t("ag.tab.bookings")}><Txt kind="error">{t("ag.loadError")}</Txt></AgScreen>;
-  return <Detail agency={agency} booking={b} onChanged={(row) => setB((x) => ({ ...x, ...row }))} />;
+  return <Detail booking={b} onChanged={(row) => setB((x) => ({ ...x, ...row }))} />;
 }
 
-function Detail({ agency, booking: b, onChanged }) {
+function Detail({ booking: b, onChanged }) {
   const { t, money, plural, fmtDate } = useSettings();
   const c = useColors();
   const [guides, setGuides] = useState([]);
@@ -63,11 +65,11 @@ function Detail({ agency, booking: b, onChanged }) {
 
   useEffect(() => {
     let off = false;
-    fetchGuides(agency.id).then((d) => !off && setGuides(d.filter((g) => g.active || g.id === b.guide_id))).catch(() => {});
+    fetchGuides(b.agency_id).then((d) => !off && setGuides(d.filter((g) => g.active || g.id === b.guide_id))).catch(() => {});
     return () => {
       off = true;
     };
-  }, [agency.id, b.guide_id]);
+  }, [b.agency_id, b.guide_id]);
 
   async function run(patch) {
     setBusy(true);

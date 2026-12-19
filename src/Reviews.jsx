@@ -5,7 +5,7 @@ import { RATE_YURT } from "./ornaments";
 import { useSettings } from "./settings-context";
 import { useAuth } from "./auth-context";
 import { useContent } from "./content-context";
-import { avgRating, deleteReview, fetchMyReviews, fetchReviews, saveReview } from "./reviews-api";
+import { avgRating, canReview, deleteReview, fetchMyReviews, fetchReviews, saveReview } from "./reviews-api";
 import { SCREEN_IN, TAP } from "./components/shared";
 
 // одна «звезда» — маленькая юрта: золотая с терракотовой дверью и поясом, пустая — контур
@@ -53,7 +53,7 @@ export function ReviewItem({ r, title, onOpen }) {
 }
 
 // отзывы о туре: видны всем, свой — один на тур, можно править и удалить
-export function TourReviews({ tourId, authorName, onLogin }) {
+export function TourReviews({ tourId, onLogin }) {
   const { t } = useSettings();
   const { user } = useAuth();
   const [state, setState] = useState({ list: [], ready: true, loading: true });
@@ -69,6 +69,16 @@ export function TourReviews({ tourId, authorName, onLogin }) {
     };
   }, [tourId]);
 
+  const uid = user?.id;
+  const [can, setCan] = useState(false); // был ли на этом туре
+  useEffect(() => {
+    let alive = true;
+    canReview(tourId, uid).then((v) => alive && setCan(v), () => {});
+    return () => {
+      alive = false;
+    };
+  }, [tourId, uid]);
+
   const mine = user ? state.list.find((r) => r.user_id === user.id) : null;
   const others = state.list.filter((r) => r !== mine);
   const avg = avgRating(state.list);
@@ -77,7 +87,7 @@ export function TourReviews({ tourId, authorName, onLogin }) {
     setBusy(true);
     setErr(false);
     try {
-      const saved = await saveReview({ tourId, rating: form.rating, body: form.body, authorName });
+      const saved = await saveReview({ tourId, rating: form.rating, body: form.body });
       setState((s) => ({ ...s, list: [saved, ...s.list.filter((r) => r.id !== saved.id)] }));
       setForm(null);
     } catch {
@@ -134,6 +144,8 @@ export function TourReviews({ tourId, authorName, onLogin }) {
             <button className="pill pill-sm" onClick={remove} disabled={busy}>{t("rev.delete")}</button>
           </div>
         </div>
+      ) : user && !can ? (
+        <div className="muted t-sm">{t("rev.afterTrip")}</div>
       ) : (
         <motion.button className="cta ghost" whileTap={TAP} onClick={() => (user ? setForm({ rating: 0, body: "" }) : onLogin?.())}>
           {t(user ? "rev.write" : "rev.login")}

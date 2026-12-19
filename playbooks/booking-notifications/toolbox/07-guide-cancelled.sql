@@ -1,3 +1,6 @@
+-- АРХИВ: уже в supabase/schema.sql. Не запускать — старая версия вернёт закрытые дыры. Новые правки — supabase/migrations/.
+do $$ begin raise exception 'архив: правки базы — в supabase/migrations'; end $$;
+
 -- Гид узнаёт, что тур отменён или его сняли (раньше событий не было — гид приехал бы зря).
 -- Найдено прогоном 30 заявок 19.12.2026. Тип «cancelled» приложение 1.0.1 уже умеет показывать.
 create or replace function public.guide_notify() returns trigger
