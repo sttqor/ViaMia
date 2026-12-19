@@ -11,6 +11,8 @@ fail=0
 shot() { adb exec-out screencap -p > "$OUT/$1.png" || true; }
 alive() { adb shell pidof "$PKG" > /dev/null; }
 
+# окна «… isn't responding» самого эмулятора закрывали все экраны; зависание нашего приложения ловим по логу (ниже)
+adb shell settings put global hide_error_dialogs 1
 adb logcat -c
 adb install -r "$APK"
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null
@@ -28,7 +30,7 @@ tap_has() {
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
 }
 # первый запуск: «Кто вы?» — турист
-tap_has "(Вы турист|tourist)" && sleep 6 || echo "экрана «Кто вы?» нет"
+tap_has "(Вы турист|tourist)" && sleep 6 || { echo "::error::нет первого экрана «Кто вы?» — дальше снимки ничего не покажут"; fail=1; }
 shot 01b-after-onboarding
 
 # экраны по ссылкам (scheme viamia из app.json); после каждого — снимок и проверка, что живо
@@ -123,6 +125,10 @@ fi
 adb logcat -d > "$OUT/logcat-full.txt"
 # только то, что нужно для разбора: падения java и ошибки js
 grep -E "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|JavascriptException|Unhandled JS|ExceptionsManager|com.facebook.react.common" "$OUT/logcat-full.txt" > "$OUT/errors.txt" || true
+if grep -q "ANR in $PKG" "$OUT/logcat-full.txt"; then
+  echo "::error::приложение зависало (ANR)"
+  fail=1
+fi
 if grep -qE "FATAL EXCEPTION|JavascriptException|Unhandled JS" "$OUT/errors.txt"; then
   echo "::error::в логе есть падение — smoke/errors.txt"
   fail=1
