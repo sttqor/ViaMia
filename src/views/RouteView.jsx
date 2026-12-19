@@ -5,7 +5,8 @@ import { planRoute } from "../route-plan";
 import { bookableInRoute } from "../guided-route";
 import { useSettings } from "../settings-context";
 import { SPRING, EASE_OUT, TAP } from "../components/shared";
-import { ModeSlide, ModeSwitch, MorphTitle, Reveal, Ticker } from "../components/ui.jsx";
+import { ModeSwitch, Reveal, Ticker } from "../components/ui.jsx";
+import { ModeHead, ModeScreen } from "../components/ModeScreen.jsx";
 import { GuidedRouteView } from "./GuidedRouteView.jsx";
 
 // 2. МАРШРУТ: ЧИСТЫЙ ПЛАНИРОВЩИК (БЕЗ ВЫБОРА МЕСТ СНИЗУ)
@@ -92,45 +93,9 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
     setItems(items.filter((x) => x.id !== id));
   };
 
-  // с гидом дорогу знает гид: вместо своего маршрута с картой — поездки (тот же переключатель, что во «Турах»)
-  if (travelMode === "guided") {
-    return (
-      <div className="gyg-scroll">
-        <div className="home-mode-bar">
-          <ModeSwitch />
-        </div>
-        <div className="page-head">
-          <div className="kicker">{t("mode.guided")}</div>
-          <MorphTitle id="guided">{t("gr.title")}</MorphTitle>
-        </div>
-        <ModeSlide mode="guided">
-        <GuidedRouteView
-          bookings={bookings}
-          routeItems={items}
-          onBookAll={toBook > 1 ? onBookAll : null}
-          onOpenTicket={onOpenTicket}
-          onOpenChat={onOpenChat}
-          onOpenExp={onOpenExp}
-          onGoToTours={onGoToTours}
-          onNavigate={onNavigateTo}
-        />
-        </ModeSlide>
-      </div>
-    );
-  }
-
-  return (
-    <div className="gyg-scroll">
-      <div className="home-mode-bar">
-        <ModeSwitch />
-      </div>
-      <div className="page-head">
-        <div className="kicker">{t("route.kicker")}</div>
-        <MorphTitle id="self">{t("route.title")}</MorphTitle>
-        {items.length === 0 && <p className="muted">{t("route.subtitle")}</p>}
-      </div>
-
-      <ModeSlide mode="self">
+  const isGuided = travelMode === "guided";
+  const self = (
+    <>
       <div className="section-pad">
         <div className="route-stats-pill">
           <div className="route-stat">
@@ -266,7 +231,43 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
           </>
         )}
       </div>
-      </ModeSlide>
-    </div>
+    </>
+  );
+
+  // с гидом дорогу знает гид: вместо своего маршрута с картой — поездки
+  return (
+    <ModeScreen
+      head={(p) => (
+        <>
+          <div className="home-mode-bar">
+            <ModeSwitch />
+          </div>
+          <div className="page-head mode-heads">
+            <ModeHead p={p} i={0} active={!isGuided}>
+              <div className="kicker">{t("route.kicker")}</div>
+              <h1 className="page-title letter-title">{t("route.title")}</h1>
+              {items.length === 0 && <p className="muted">{t("route.subtitle")}</p>}
+            </ModeHead>
+            <ModeHead p={p} i={1} active={isGuided}>
+              <div className="kicker">{t("mode.guided")}</div>
+              <h1 className="page-title letter-title">{t("gr.title")}</h1>
+            </ModeHead>
+          </div>
+        </>
+      )}
+      self={self}
+      guided={
+        <GuidedRouteView
+          bookings={bookings}
+          routeItems={items}
+          onBookAll={toBook > 1 ? onBookAll : null}
+          onOpenTicket={onOpenTicket}
+          onOpenChat={onOpenChat}
+          onOpenExp={onOpenExp}
+          onGoToTours={onGoToTours}
+          onNavigate={onNavigateTo}
+        />
+      }
+    />
   );
 }

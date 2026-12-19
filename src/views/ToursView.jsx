@@ -1,12 +1,13 @@
-import { useLayoutEffect, useEffect, useMemo, useRef } from "react";
-import { AnimatePresence, animate, motion, useMotionValue, useScroll, useTransform } from "motion/react";
+import { useMemo } from "react";
+import { AnimatePresence, motion, useScroll, useTransform } from "motion/react";
 import { BadgeCheck, Search } from "lucide-react";
 import { CATEGORIES } from "../data";
 import { agenciesOf } from "../agencies";
 import { useContent } from "../content-context";
 import { useSettings } from "../settings-context";
 import { SPRING, inView } from "../components/shared";
-import { ModeSlide, ModeSwitch, ChipRow, ExperienceCard } from "../components/ui.jsx";
+import { ModeSwitch, ChipRow, ExperienceCard } from "../components/ui.jsx";
+import { ModeScreen } from "../components/ModeScreen.jsx";
 
 // 3. ТУРЫ: два списка. «Сам» — бесплатные самостоятельные туры (в маршрут),
 // «с гидом» — туры агентств с бронью и сами агентства. Поиск и фильтры общие.
@@ -47,55 +48,12 @@ function AgencyBlock({ onPick, q, found }) {
   );
 }
 
-// Заголовок «Туры» тает при прокрутке. Каждый режим помнит, докуда его прокрутили:
-// вернулись из прокрученного списка в непрокрученный — заголовок вырастает.
-const TITLE_H = 56;
-function useModeScroll(mode, filterKey) {
-  const { scrollY } = useScroll();
-  const grow = useMotionValue(0);
-  const hidden = useTransform([scrollY, grow], ([y, g]) => Math.max(Math.min(1, Math.max(0, y / TITLE_H)), g));
-  const pos = useRef({});
-  const cur = useRef(mode);
-
-  useEffect(() => scrollY.on("change", (y) => {
-    pos.current[cur.current] = y;
-  }), [scrollY]);
-  // другой запрос или категория — списки другие, старые места не нужны
-  useEffect(() => {
-    pos.current = { [cur.current]: window.scrollY };
-  }, [filterKey]);
-  useLayoutEffect(() => {
-    if (cur.current === mode) return;
-    const from = pos.current[cur.current] || 0;
-    cur.current = mode;
-    const to = pos.current[mode] || 0;
-    window.scrollTo(0, to);
-    if (from > TITLE_H && to < TITLE_H) {
-      grow.set(1);
-      animate(grow, 0, SPRING);
-    }
-  }, [mode, grow]);
-
-  return { opacity: useTransform(hidden, [0, 0.8], [1, 0]), scale: useTransform(hidden, [0, 1], [1, 0.75]) };
-}
-
-export function ToursView({
-  query,
-  setQuery,
-  category,
-  setCategory,
-  saved,
-  routeItems,
-  onOpen,
-  onToggleSave,
-  onToggleRoute,
-}) {
-  const { t, loc, travelMode } = useSettings();
+// список одного режима: «сам» — бесплатные самостоятельные туры, «с гидом» — туры агентств
+function ToursList({ mode, query, setQuery, category, setCategory, saved, routeItems, onOpen, onToggleSave, onToggleRoute }) {
+  const { t, loc } = useSettings();
   const q = query.trim().toLowerCase();
   const { tours, selfTours } = useContent();
-  // «с гидом» — туры агентств, «сам» — бесплатные самостоятельные
-  const title = useModeScroll(travelMode, `${category}-${q}`);
-  const pool = travelMode === "guided" ? tours : selfTours;
+  const pool = mode === "guided" ? tours : selfTours;
   // чипы — только категории, которые есть в текущем списке
   const cats = CATEGORIES.filter((c) => c.id === "all" || pool.some((x) => x.category === c.id));
   const activeCat = cats.some((c) => c.id === category) ? category : "all";
@@ -111,24 +69,11 @@ export function ToursView({
   });
 
   return (
-    <div className="gyg-scroll">
-      <motion.h1 className="page-title letter-title tours-title" style={title}>{t("nav.tours")}</motion.h1>
-      <div className="tours-search">
-        <div className="search">
-          <Search size={18} color="var(--muted-2)" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("tours.search")} />
-        </div>
-      </div>
-
-      <div className="home-mode-bar">
-        <ModeSwitch />
-      </div>
-
+    <>
       <div className="mt-12">
-        <ChipRow items={cats} value={activeCat} onChange={setCategory} layoutId="cat-pill" />
+        <ChipRow items={cats} value={activeCat} onChange={setCategory} layoutId={`cat-pill-${mode}`} />
       </div>
 
-      <ModeSlide mode={travelMode}>
       <AnimatePresence mode="wait">
         <motion.div
           key={`${activeCat}-${query.trim()}`}
@@ -165,7 +110,7 @@ export function ToursView({
         </motion.div>
       </AnimatePresence>
 
-      {travelMode === "guided" && (
+      {mode === "guided" && (
         <AgencyBlock
           q={q}
           found={filtered}
@@ -176,7 +121,36 @@ export function ToursView({
           }}
         />
       )}
-      </ModeSlide>
-    </div>
+    </>
+  );
+}
+
+// Заголовок «Туры» тает при прокрутке; страницы «сам» и «с гидом» листаются пальцем (ModeScreen)
+const TITLE_H = 56;
+export function ToursView(props) {
+  const { t } = useSettings();
+  const { query, setQuery } = props;
+  const { scrollY } = useScroll();
+  const opacity = useTransform(scrollY, [0, TITLE_H * 0.8], [1, 0]);
+  const scale = useTransform(scrollY, [0, TITLE_H], [1, 0.75]);
+  return (
+    <ModeScreen
+      head={() => (
+        <>
+          <motion.h1 className="page-title letter-title tours-title" style={{ opacity, scale }}>{t("nav.tours")}</motion.h1>
+          <div className="tours-search">
+            <div className="search">
+              <Search size={18} color="var(--muted-2)" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("tours.search")} />
+            </div>
+          </div>
+          <div className="home-mode-bar">
+            <ModeSwitch />
+          </div>
+        </>
+      )}
+      self={<ToursList {...props} mode="self" />}
+      guided={<ToursList {...props} mode="guided" />}
+    />
   );
 }

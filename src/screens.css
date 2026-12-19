@@ -30,7 +30,6 @@
 .letter-title { font-size: var(--fs-2xl); color: var(--terracotta-dark); transform-origin: 0 50%; }
 .letter-title:lang(ru),
 .letter-title:lang(en) { font-family: "Osh Letters", var(--sans); font-weight: 400; letter-spacing: 0.05em; }
-.morph-title { position: relative; }
 
 .section-title {
   margin: 0 0 12px;
