@@ -3,7 +3,10 @@
 
 const TEXT = {
   ru: {
-    new: ["Новая заявка", (p) => `${p.tour || "Тур"} · ${p.date || ""} · гостей: ${p.guests ?? 1}`],
+    new: ["Новая заявка", (p) => `${p.tour || "Тур"} · ${p.date || ""}${p.time ? `, ${p.time}` : ""} · гостей: ${p.guests ?? 1}`],
+    // агентство молчит: напоминание ему и, со вторым напоминанием, — админу (08-request-flow.sql)
+    reminder: ["Турист ждёт ответа", (p) => `Заявка сгорит через ${p.left ?? 1} ч. ${p.tour || "Тур"} · ${p.date || ""}`],
+    stale: ["Агентство не отвечает", (p) => `${p.agency || "Агентство"}: ${p.tour || "тур"} · ${p.date || ""}. Сгорит через ${p.left ?? 1} ч`],
     // админу: у агентства нет кабинета — передать заявку агентству
     lead: ["Заявка для агентства без кабинета", (p) => `${p.name || ""} ${p.contact || ""} → ${p.agency || "агентство"}: ${p.tour || "тур"} · ${p.date || ""} · гостей: ${p.guests ?? 1}`],
     cancelled: ["Заявку отменили", (p) => `${p.tour || "Тур"} · ${p.date || ""}`],
@@ -19,7 +22,9 @@ const TEXT = {
     guide_message: ["Сообщение от туриста", (p) => (p.name ? `${p.name}: ` : "") + (p.text || "")],
   },
   en: {
-    new: ["New booking request", (p) => `${p.tour || "Tour"} · ${p.date || ""} · guests: ${p.guests ?? 1}`],
+    new: ["New booking request", (p) => `${p.tour || "Tour"} · ${p.date || ""}${p.time ? `, ${p.time}` : ""} · guests: ${p.guests ?? 1}`],
+    reminder: ["A traveller is waiting", (p) => `The request expires in ${p.left ?? 1} h. ${p.tour || "Tour"} · ${p.date || ""}`],
+    stale: ["The agency isn't replying", (p) => `${p.agency || "Agency"}: ${p.tour || "tour"} · ${p.date || ""}. Expires in ${p.left ?? 1} h`],
     lead: ["Request for an agency without a cabinet", (p) => `${p.name || ""} ${p.contact || ""} → ${p.agency || "agency"}: ${p.tour || "tour"} · ${p.date || ""} · guests: ${p.guests ?? 1}`],
     cancelled: ["Booking cancelled", (p) => `${p.tour || "Tour"} · ${p.date || ""}`],
     confirmed: ["Booking confirmed", (p) => `${p.tour || "Tour"} · ${p.date || ""}. Details are in your ticket`],
@@ -51,6 +56,6 @@ export function pushText(kind, payload, lang) {
 // куда открыть приложение по нажатию
 export function pushUrl(event, code) {
   // агентству, админу и гиду — их кабинет (открывается с главной), не билет туриста
-  if (event.to_agency || ["lead", "assigned", "guide_message"].includes(event.kind)) return "/";
+  if (event.to_agency || ["lead", "stale", "assigned", "guide_message"].includes(event.kind)) return "/";
   return code ? `/?ticket=${encodeURIComponent(code)}` : "/";
 }

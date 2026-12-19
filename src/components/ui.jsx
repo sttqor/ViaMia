@@ -119,6 +119,21 @@ export function ChipRow({ items, value, onChange, layoutId }) {
   );
 }
 
+// время начала тура, если в описании их несколько
+export function StartTimes({ times, value, onChange }) {
+  const { t } = useSettings();
+  return (
+    <div className="h-scroll date-row" role="group" aria-label={t("booking.startTime")}>
+      {times.map((x) => (
+        <button key={x} type="button" className={`date-chip ${value === x ? "on" : ""}`} aria-pressed={value === x} onClick={() => onChange(x)}>
+          {value === x && <span className="date-thumb" />}
+          <span className="date-label date-num">{x}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function StarRow({ rating }) {
   if (rating == null) return null; // своих отзывов пока нет
   return (

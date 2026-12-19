@@ -342,6 +342,8 @@ export default {
   "ticket.paidCancel": "Esta reserva está pagada. Para cancelar y obtener el reembolso, escribe a la agencia en el chat.",
   "bell.paid": "Pagado: {tour}, {date}",
   "booking.errRate": "Demasiadas solicitudes seguidas. Inténtalo de nuevo en {t}.",
+  "booking.errDup": "Ya tienes una solicitud para este tour y día: está en tu perfil.",
+  "booking.startTime": "Hora de inicio",
   "profile.edit": "Editar perfil",
   "profile.photoChange": "Cambiar foto",
   "profile.photoLoading": "Subiendo…",

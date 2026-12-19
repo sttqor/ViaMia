@@ -354,6 +354,8 @@ export default {
   "ticket.paidCancel": "Diese Buchung ist bezahlt. Für Stornierung und Erstattung schreiben Sie der Agentur im Chat.",
   "bell.paid": "Bezahlt: {tour}, {date}",
   "booking.errRate": "Zu viele Anfragen hintereinander. Versuchen Sie es in {t} erneut.",
+  "booking.errDup": "Für diese Tour und diesen Tag haben Sie schon eine Anfrage – sie steht im Profil.",
+  "booking.startTime": "Startzeit",
   "profile.edit": "Profil bearbeiten",
   "profile.photoChange": "Foto ändern",
   "profile.photoLoading": "Wird hochgeladen…",

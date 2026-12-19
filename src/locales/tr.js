@@ -351,6 +351,8 @@ export default {
   "ticket.paidCancel": "Bu rezervasyon ödendi. İptal ve iade için acenteye sohbetten yazın.",
   "bell.paid": "Ödendi: {tour}, {date}",
   "booking.errRate": "Arka arkaya çok fazla talep. {t} sonra tekrar deneyin.",
+  "booking.errDup": "Bu tur ve gün için zaten bir talebiniz var; profilinizde görebilirsiniz.",
+  "booking.startTime": "Başlangıç saati",
   "profile.edit": "Profili düzenle",
   "profile.photoChange": "Fotoğrafı değiştir",
   "profile.photoLoading": "Yükleniyor…",

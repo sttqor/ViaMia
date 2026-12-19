@@ -310,7 +310,7 @@ export function BookingsTab({ agency, tick, onUnread }) {
               <StatusBadge kind="bk" status={b.status} />
             </Row>
             <Txt kind="small">
-              {`${fmtDate(b.date)}${b.meet_at ? `, ${timeOsh(b.meet_at)}` : ""} · ${plural("pl.guests", b.guests)} · ${b.total_usd == null ? t("price.request") : money(Number(b.total_usd))}`}
+              {`${fmtDate(b.date)}${b.meet_at || b.start_time ? `, ${timeOsh(b.meet_at) || b.start_time}` : ""} · ${plural("pl.guests", b.guests)} · ${b.total_usd == null ? t("price.request") : money(Number(b.total_usd))}`}
             </Txt>
             <Row>
               <Txt>{b.name}</Txt>

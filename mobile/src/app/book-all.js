@@ -7,15 +7,16 @@ import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
 import { makeCode, upcomingDates } from "../../../src/data";
 import { weekdayShort } from "../../../src/i18n";
+import { startTimes } from "../../../src/start-times";
 import { formatPhone, looksLikePhone } from "../../../src/phone";
-import { paymentsOn, submitBookingRequest } from "../../../src/api";
+import { isDuplicateBooking, paymentsOn, submitBookingRequest } from "../../../src/api";
 import { bookableInRoute } from "../../../src/guided-route";
 import { useStore } from "../../lib/store";
 import { Screen } from "../../lib/Screen";
 import { LoginForm } from "../../lib/LoginForm";
 import { Button, IconButton, Ticker } from "../../lib/ui";
 import { FormError, Reveal, Slide } from "../../lib/booking/parts";
-import { DateRow } from "../../lib/booking/DateRow";
+import { DateRow, TimeRow } from "../../lib/booking/DateRow";
 import { FONT, H, RADIUS, useColors } from "../../lib/theme";
 
 // бронь всего маршрута разом — как src/views/BookAll.jsx: каждый тур — своя заявка своему агентству,
@@ -31,6 +32,7 @@ export default function BookAllScreen() {
   const first = dates[1]?.key || dates[0].key;
   const [picked, setPicked] = useState(() => new Set(items.map((x) => x.id)));
   const [dateOf, setDateOf] = useState(() => Object.fromEntries(items.map((x) => [x.id, first])));
+  const [timeOf, setTimeOf] = useState(() => Object.fromEntries(items.map((x) => [x.id, startTimes(x)[0] || null])));
   const [guests, setGuests] = useState(2);
   const [nameRaw, setName] = useState(null);
   const [contactRaw, setContact] = useState(null);
@@ -76,9 +78,10 @@ export default function BookAllScreen() {
     setSendError(false);
     const failed = [];
     let rate = null;
+    let dup = false;
     for (const raw of chosen) {
       const entry = {
-        exp: raw, date: dateOf[raw.id], guests, total: raw.price == null ? null : raw.price * guests,
+        exp: raw, date: dateOf[raw.id], startTime: timeOf[raw.id], guests, total: raw.price == null ? null : raw.price * guests,
         name: name.trim(), contact: contact.trim(), status: "pending", createdAt: new Date().toISOString(), code: codes[raw.id],
       };
       try {
@@ -88,6 +91,7 @@ export default function BookAllScreen() {
       } catch (err) {
         console.warn("Заявка не отправилась", raw.id, err);
         rate = rate || String(err?.message).match(/rate_limited:(\d+)/);
+        dup = dup || isDuplicateBooking(err);
         failed.push(loc(raw).title);
       }
     }
@@ -99,7 +103,7 @@ export default function BookAllScreen() {
       router.navigate("/profile");
       return;
     }
-    setSendError(rate ? t("booking.errRate", { t: fmtDuration(Number(rate[1])) }) : t("ba.failed", { list: failed.join(", ") }));
+    setSendError(rate ? t("booking.errRate", { t: fmtDuration(Number(rate[1])) }) : `${t("ba.failed", { list: failed.join(", ") })}${dup ? ` ${t("booking.errDup")}` : ""}`);
   }
 
   if (askLogin && needLogin) {
@@ -173,6 +177,7 @@ export default function BookAllScreen() {
               )}
             </View>
             {on && !done && <DateRow dates={dates} value={dateOf[raw.id]} onChange={(key) => setDateOf((d) => ({ ...d, [raw.id]: key }))} dayLabel={dayLabel} />}
+            {on && !done && startTimes(raw).length > 1 && <TimeRow times={startTimes(raw)} value={timeOf[raw.id]} onChange={(x) => setTimeOf((m) => ({ ...m, [raw.id]: x }))} />}
           </View>
         );
       })}

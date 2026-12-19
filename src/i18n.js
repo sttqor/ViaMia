@@ -365,6 +365,10 @@ export const DICT = {
     "ticket.paidCancel": "Бронь оплачена. Чтобы отменить и вернуть деньги, напишите агентству в чате.",
     "bell.paid": "Оплачено: {tour}, {date}",
     "booking.errRate": "Слишком много заявок подряд. Повторите через {t}.",
+    "booking.errDup": "Заявка на этот тур и день у вас уже есть — она в профиле, в «Мои поездки».",
+    "booking.startTime": "Во сколько",
+    "bell.lead": "Заявка для агентства без кабинета: {tour}, {date}",
+    "bell.stale": "Агентство не отвечает: {tour}, {date}",
     "profile.edit": "Изменить профиль",
     "profile.photoChange": "Сменить фото",
     "profile.photoLoading": "Загружаем…",
@@ -938,6 +942,10 @@ export const DICT = {
     "ticket.paidCancel": "This booking is paid. To cancel and get a refund, message the agency in the chat.",
     "bell.paid": "Paid: {tour}, {date}",
     "booking.errRate": "Too many requests in a row. Try again in {t}.",
+    "booking.errDup": "You already have a request for this tour and day — see “My trips” in your profile.",
+    "booking.startTime": "Start time",
+    "bell.lead": "Request for an agency without a cabinet: {tour}, {date}",
+    "bell.stale": "The agency isn't replying: {tour}, {date}",
     "profile.edit": "Edit profile",
     "profile.photoChange": "Change photo",
     "profile.photoLoading": "Uploading…",
@@ -1245,14 +1253,23 @@ export function translate(lang, key, vars) {
   return typeof s === "string" ? fill(s, vars) : key;
 }
 
+const pluralCat = (forms, n) => {
+  if (!forms.few) return n === 1 ? "one" : "other";
+  if (!Number.isInteger(n)) return "other";
+  const d = n % 10;
+  const h = n % 100;
+  if (d === 1 && h !== 11) return "one";
+  return d >= 2 && d <= 4 && !(h >= 12 && h <= 14) ? "few" : "many";
+};
+
 export function pluralize(lang, key, n) {
   const forms = DICT[lang]?.[key] ?? DICT[fallbackOf(lang)]?.[key] ?? DICT[BASE_LANG][key];
   if (!forms) return String(n);
-  let cat = "other";
+  let cat;
   try {
     cat = new Intl.PluralRules(localeOf(lang)).select(n);
   } catch {
-    /* старый браузер — берём other */
+    cat = pluralCat(forms, n); // в Hermes (телефон) Intl.PluralRules нет
   }
   return fill(forms[cat] ?? forms.other, { n });
 }
@@ -1344,6 +1361,14 @@ export function formatDate(key, lang) {
     return new Intl.DateTimeFormat(localeOf(lang), { day: "numeric", month: "long" }).format(new Date(y, m - 1, d));
   } catch {
     return key;
+  }
+}
+
+export function monthShort(date, lang) {
+  try {
+    return new Intl.DateTimeFormat(localeOf(lang), { month: "short" }).format(date).replace(".", "");
+  } catch {
+    return "";
   }
 }
 

@@ -351,6 +351,8 @@ export default {
   "ticket.paidCancel": "Брондау төленді. Бас тартып, ақшаны қайтару үшін агенттікке чатта жазыңыз.",
   "bell.paid": "Төленді: {tour}, {date}",
   "booking.errRate": "Өтінім тым көп болды. {t} кейін қайталаңыз.",
+  "booking.errDup": "Бұл тур мен күнге өтініміңіз бар — ол профильде.",
+  "booking.startTime": "Басталу уақыты",
   "profile.edit": "Профильді өзгерту",
   "profile.photoChange": "Фотоны ауыстыру",
   "profile.photoLoading": "Жүктелуде…",

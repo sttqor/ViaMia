@@ -86,6 +86,7 @@ export async function submitBookingRequest(entry, lang) {
     guests: entry.guests,
     name: entry.name,
     contact: entry.contact,
+    start_time: entry.startTime || null,
     lang,
   };
   const { data: sess } = await supabase.auth.getSession();
@@ -99,6 +100,9 @@ export async function submitBookingRequest(entry, lang) {
   if (error) throw error;
   return { synced: true, id: data.id };
 }
+
+// живая заявка на этот тур и день уже есть (индекс booking_no_dup, 08-request-flow.sql)
+export const isDuplicateBooking = (err) => /booking_no_dup/.test(String(err?.message));
 
 export async function cancelBookingRequest(code) {
   if (!supabase) return false;
@@ -118,6 +122,7 @@ export function bookingFromRow(r, byId) {
     code: r.code,
     exp,
     date: r.date,
+    startTime: r.start_time || null, // что выбрал турист; точное время назначает агентство (meetAt)
     guests: r.guests,
     total: r.total_usd == null ? null : Number(r.total_usd),
     name: r.name,

@@ -1,46 +1,92 @@
-import { useEffect, useRef, useState } from "react";
-import { ScrollView, Text } from "react-native";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { FlatList, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { useSettings } from "../../../src/settings-context";
+import { monthShort } from "../../../src/i18n";
 import { PressScale } from "../ui";
 import { spring } from "../motion";
 import { FONT, useColors } from "../theme";
+
+const CHIP_W = 64;
+const STEP = CHIP_W + 8; // ширина + отступ: место дня считаем, а не меряем — дней 60
+
+const Day = memo(function Day({ d, label, month, on, plain, onChange, onHeight }) {
+  const c = useColors();
+  return (
+    <PressScale
+      onPress={() => onChange(d.key)}
+      onLayout={onHeight}
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      style={{ width: CHIP_W, marginRight: STEP - CHIP_W, paddingVertical: 10, borderRadius: 12, alignItems: "center", borderWidth: 1, borderColor: on ? (plain ? c.accent : "transparent") : c.line, backgroundColor: on ? (plain ? c.accentGlow : "transparent") : c.card }}
+    >
+      <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 12, color: c.muted }}>{label}</Text>
+      <Text style={{ ...FONT.heavy, fontSize: 20, color: c.ink }}>{d.date.getDate()}</Text>
+      <Text numberOfLines={1} style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{month}</Text>
+    </PressScale>
+  );
+});
 
 // день с ползунком: подложка переезжает к выбранной дате пружиной (layoutId="date-thumb" на сайте).
 // value = null — ни один день не выбран (общая дата в брони маршрута, когда у туров разные дни)
 export function DateRow({ dates, value, onChange, dayLabel }) {
   const c = useColors();
-  const [boxes, setBoxes] = useState({});
+  const { lang } = useSettings();
+  const [height, setHeight] = useState(0);
   const x = useSharedValue(0);
   const seen = useRef(false);
-  const box = boxes[value];
+  const at = dates.findIndex((d) => d.key === value);
   useEffect(() => {
-    if (!box) return;
-    x.set(seen.current ? withTiming(box.x, spring(320)) : box.x);
+    if (at < 0) return;
+    x.set(seen.current ? withTiming(at * STEP, spring(320)) : at * STEP);
     seen.current = true;
-  }, [box, x]);
+  }, [at, x]);
   const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  const onHeight = useCallback((e) => setHeight(e.nativeEvent.layout.height), []);
+  // свежий обработчик без перерисовки всех дней
+  const pick = useRef(onChange);
+  useEffect(() => {
+    pick.current = onChange;
+  });
+  const onPick = useCallback((key) => pick.current(key), []);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-      {box && <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: box.width, height: box.height, borderRadius: 12, borderWidth: 1, borderColor: c.accent, backgroundColor: c.accentGlow }, thumb]} />}
-      {dates.map((d, i) => {
-        const on = d.key === value;
-        return (
-          <PressScale
-            key={d.key}
-            onPress={() => onChange(d.key)}
-            onLayout={(e) => {
-              const { x: bx, width, height } = e.nativeEvent.layout;
-              setBoxes((b) => (b[d.key]?.x === bx && b[d.key]?.width === width ? b : { ...b, [d.key]: { x: bx, width, height } }));
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            style={{ width: 64, paddingVertical: 10, borderRadius: 12, alignItems: "center", borderWidth: 1, borderColor: on && box ? "transparent" : on ? c.accent : c.line, backgroundColor: on ? (box ? "transparent" : c.accentGlow) : c.card }}
-          >
-            <Text style={{ ...FONT.bold, fontSize: 12, color: c.muted }}>{dayLabel(d, i)}</Text>
-            <Text style={{ ...FONT.heavy, fontSize: 20, color: c.ink }}>{d.date.getDate()}</Text>
-          </PressScale>
-        );
-      })}
-    </ScrollView>
+    <FlatList
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      data={dates}
+      keyExtractor={(d) => d.key}
+      extraData={value}
+      removeClippedSubviews={false} // иначе android спрячет подложку, когда начало списка уедет за край
+      initialNumToRender={8}
+      getItemLayout={(_, i) => ({ length: STEP, offset: STEP * i, index: i })}
+      ListHeaderComponent={height > 0 && at >= 0 ? (
+        <View style={{ width: 0, height }}>
+          <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: CHIP_W, height, borderRadius: 12, borderWidth: 1, borderColor: c.accent, backgroundColor: c.accentGlow }, thumb]} />
+        </View>
+      ) : null}
+      renderItem={({ item: d, index: i }) => (
+        <Day d={d} label={dayLabel(d, i)} month={monthShort(d.date, lang)} on={d.key === value} plain={!height} onChange={onPick} onHeight={i === 0 ? onHeight : undefined} />
+      )}
+    />
+  );
+}
+
+// время начала тура, если в описании их несколько
+export function TimeRow({ times, value, onChange }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      {times.map((x) => (
+        <PressScale
+          key={x}
+          onPress={() => onChange(x)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: x === value }}
+          style={{ minWidth: CHIP_W, minHeight: 44, paddingHorizontal: 12, justifyContent: "center", alignItems: "center", borderRadius: 12, borderWidth: 1, borderColor: x === value ? c.accent : c.line, backgroundColor: x === value ? c.accentGlow : c.card }}
+        >
+          <Text style={{ ...FONT.heavy, fontSize: 16, color: c.ink }}>{x}</Text>
+        </PressScale>
+      ))}
+    </View>
   );
 }

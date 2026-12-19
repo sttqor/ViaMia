@@ -97,7 +97,7 @@ export function BookingsTab({ agency, onUnread }) {
             </span>
             <span className="muted t-sm">
               {fmtDate(b.date)}
-              {b.meet_at ? `, ${timeOsh(b.meet_at)}` : ""} · {plural("pl.guests", b.guests)} · {b.total_usd == null ? t("price.request") : money(Number(b.total_usd))}
+              {b.meet_at || b.start_time ? `, ${timeOsh(b.meet_at) || b.start_time}` : ""} · {plural("pl.guests", b.guests)} · {b.total_usd == null ? t("price.request") : money(Number(b.total_usd))}
             </span>
             <span className="row between">
               <span className="t-sm">{b.name}</span>
@@ -116,7 +116,7 @@ function BookingDetail({ agency, booking: b, onBack, onChanged }) {
   const { t, money, plural, fmtDate } = useSettings();
   const [guides, setGuides] = useState([]);
   const [chatOpen, setChatOpen] = useState(false);
-  const [f, setF] = useState(() => ({ guide_id: b.guide_id || "", time: timeOsh(b.meet_at), note: b.agency_note || "" }));
+  const [f, setF] = useState(() => ({ guide_id: b.guide_id || "", time: timeOsh(b.meet_at) || b.start_time || "", note: b.agency_note || "" }));
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -178,7 +178,7 @@ function BookingDetail({ agency, booking: b, onBack, onChanged }) {
           </span>
         </div>
         <dl className="ag-kv">
-          <dt>{t("ag.bk.date")}</dt><dd>{fmtDate(b.date)}{b.meet_at ? `, ${timeOsh(b.meet_at)}` : ""}</dd>
+          <dt>{t("ag.bk.date")}</dt><dd>{fmtDate(b.date)}{b.meet_at || b.start_time ? `, ${timeOsh(b.meet_at) || b.start_time}` : ""}</dd>
           <dt>{t("ag.bk.guests")}</dt><dd>{plural("pl.guests", b.guests)}</dd>
           <dt>{t("ag.bk.sum")}</dt><dd>{b.total_usd == null ? t("price.request") : money(Number(b.total_usd))}</dd>
           <dt>{t("ag.bk.tourist")}</dt><dd>{b.name}</dd>

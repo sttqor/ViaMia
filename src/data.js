@@ -698,7 +698,7 @@ function localKey(d) {
 }
 
 // Ближайшие дни: { key: "2026-11-11", date: Date }. Подписи делаются на нужном языке в интерфейсе.
-export function upcomingDates(count = 8) {
+export function upcomingDates(count = 60) {
   const out = [];
   // календарь Оша (UTC+6, без летнего времени), а не телефона: турист из другого пояса видит те же «сегодня/завтра», что и агентство
   const now = new Date(Date.now() + (6 * 60 + new Date().getTimezoneOffset()) * 60000);

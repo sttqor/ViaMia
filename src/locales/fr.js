@@ -358,6 +358,8 @@ export default {
   "ticket.paidCancel": "Cette réservation est payée. Pour annuler et être remboursé, écrivez à l’agence dans le chat.",
   "bell.paid": "Payé : {tour}, {date}",
   "booking.errRate": "Trop de demandes d’affilée. Réessayez dans {t}.",
+  "booking.errDup": "Vous avez déjà une demande pour ce circuit et ce jour : elle est dans votre profil.",
+  "booking.startTime": "Heure de départ",
   "profile.edit": "Modifier le profil",
   "profile.photoChange": "Changer la photo",
   "profile.photoLoading": "Envoi…",

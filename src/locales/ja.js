@@ -351,6 +351,8 @@ export default {
   "ticket.paidCancel": "この予約は支払い済みです。キャンセルと返金はチャットで代理店にご連絡ください。",
   "bell.paid": "支払い済み：{tour}、{date}",
   "booking.errRate": "短時間に申し込みが多すぎます。{t}後にもう一度お試しください。",
+  "booking.errDup": "このツアーと日付の申し込みはすでにあります。プロフィールで確認できます。",
+  "booking.startTime": "開始時間",
   "profile.edit": "プロフィールを編集",
   "profile.photoChange": "写真を変更",
   "profile.photoLoading": "アップロード中…",

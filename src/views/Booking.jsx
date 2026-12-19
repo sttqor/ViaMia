@@ -2,10 +2,12 @@ import { useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { BadgeCheck, ChevronLeft, Phone, User, Users } from "lucide-react";
 import { makeCode, upcomingDates } from "../data";
-import { durationMinutes, weekdayShort } from "../i18n";
+import { durationMinutes, monthShort, weekdayShort } from "../i18n";
+import { startTimes } from "../start-times";
+import { isDuplicateBooking } from "../api";
 import { useSettings } from "../settings-context";
 import { SPRING, SCREEN_IN, TAP } from "../components/shared";
-import { Reveal, Ticker } from "../components/ui.jsx";
+import { Reveal, StartTimes, Ticker } from "../components/ui.jsx";
 import { useAuth } from "../auth-context";
 import { LoginScreen } from "../Login.jsx";
 import { useBackClose } from "../useBackClose.js";
@@ -15,6 +17,8 @@ export function Booking({ exp: raw, defaults, onBack, onConfirm }) {
   const exp = loc(raw);
   const dates = useMemo(() => upcomingDates(), []);
   const [date, setDate] = useState(dates[1]?.key || dates[0].key);
+  const times = startTimes(raw);
+  const [startTime, setStartTime] = useState(times[0] || null);
   const [guests, setGuests] = useState(2);
   const [name, setName] = useState(defaults?.name || "");
   const [contact, setContact] = useState(defaults?.contact || "");
@@ -54,6 +58,7 @@ export function Booking({ exp: raw, defaults, onBack, onConfirm }) {
       await onConfirm({
         exp: raw,
         date,
+        startTime,
         guests,
         total,
         name: name.trim(),
@@ -66,7 +71,7 @@ export function Booking({ exp: raw, defaults, onBack, onConfirm }) {
       console.warn("Заявка не отправилась", err);
       // лимит заявок в базе (04-hardening.sql): «rate_limited:7» — ждать 7 минут
       const wait = String(err?.message).match(/rate_limited:(\d+)/);
-      setSendError(wait ? t("booking.errRate", { t: fmtDuration(Number(wait[1])) }) : t("booking.error"));
+      setSendError(wait ? t("booking.errRate", { t: fmtDuration(Number(wait[1])) }) : t(isDuplicateBooking(err) ? "booking.errDup" : "booking.error"));
       inFlight.current = false;
       setSending(false);
     }
@@ -109,9 +114,17 @@ export function Booking({ exp: raw, defaults, onBack, onConfirm }) {
               {date === d.key && <motion.span layoutId="date-thumb" className="date-thumb" transition={SPRING} />}
               <span className="date-label date-day">{dayLabel(d, i)}</span>
               <span className="date-label date-num">{d.date.getDate()}</span>
+              <span className="date-label date-day">{monthShort(d.date, lang)}</span>
             </motion.button>
           ))}
         </div>
+
+        {times.length > 1 && (
+          <>
+            <b>{t("booking.startTime")}</b>
+            <StartTimes times={times} value={startTime} onChange={setStartTime} />
+          </>
+        )}
 
         <b>{t("booking.guests")}</b>
         <div className="guests-box">

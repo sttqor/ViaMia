@@ -53,7 +53,7 @@ function Detail({ agency, booking: b, onChanged }) {
   const { t, money, plural, fmtDate } = useSettings();
   const c = useColors();
   const [guides, setGuides] = useState([]);
-  const [f, setF] = useState(() => ({ guide_id: b.guide_id || "", time: timeOsh(b.meet_at), note: b.agency_note || "" }));
+  const [f, setF] = useState(() => ({ guide_id: b.guide_id || "", time: timeOsh(b.meet_at) || b.start_time || "", note: b.agency_note || "" }));
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -100,7 +100,7 @@ function Detail({ agency, booking: b, onChanged }) {
       <Card>
         <KV
           rows={[
-            ["ag.bk.date", `${fmtDate(b.date)}${b.meet_at ? `, ${timeOsh(b.meet_at)}` : ""}`],
+            ["ag.bk.date", `${fmtDate(b.date)}${b.meet_at || b.start_time ? `, ${timeOsh(b.meet_at) || b.start_time}` : ""}`],
             ["ag.bk.guests", plural("pl.guests", b.guests)],
             ["ag.bk.sum", b.total_usd == null ? t("price.request") : money(Number(b.total_usd))],
             ["ag.bk.tourist", b.name],

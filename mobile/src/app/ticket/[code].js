@@ -140,7 +140,7 @@ export default function TicketScreen() {
           {status === "confirmed" && <Text style={{ ...FONT.display, fontStyle: "italic", fontSize: 15, color: c.accentDark, marginTop: 2, marginBottom: 6 }}>{t("trip.akjol")}</Text>}
           <Text style={{ ...FONT.heavy, fontSize: 18, lineHeight: 23, color: c.ink, marginBottom: 6 }}>{exp.title}</Text>
           <View style={{ gap: 6 }}>
-            {line(Calendar, `${fmtDate(booking.date)} · ${plural("pl.guests", booking.guests)}`)}
+            {line(Calendar, `${fmtDate(booking.date)}${booking.startTime && booking.status === "pending" ? `, ${booking.startTime}` : ""} · ${plural("pl.guests", booking.guests)}`)}
             {exp.meeting ? line(MapPin, exp.meeting) : null}
             {booking.name ? line(User, `${booking.name} · ${booking.contact}`) : null}
             {booking.paidAt

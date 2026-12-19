@@ -351,6 +351,8 @@ export default {
   "ticket.paidCancel": "Bron to‘langan. Bekor qilish va pulni qaytarish uchun agentlikka chatda yozing.",
   "bell.paid": "To‘landi: {tour}, {date}",
   "booking.errRate": "So‘rovlar juda ko‘p. {t} dan keyin qayta urinib ko‘ring.",
+  "booking.errDup": "Bu tur va kun uchun arizangiz bor — u profilda.",
+  "booking.startTime": "Boshlanish vaqti",
   "profile.edit": "Profilni tahrirlash",
   "profile.photoChange": "Rasmni almashtirish",
   "profile.photoLoading": "Yuklanmoqda…",

@@ -87,7 +87,7 @@ export function TicketView({ booking, onClose, onCancel, onOpenChat, onNavigate 
             {booking.status === "confirmed" && <div className="ticket-akjol">{t("trip.akjol")}</div>}
             <div className="ticket-title">{exp.title}</div>
             <div className="ticket-lines">
-              <div className="row muted"><Calendar size={14} /> {fmtDate(booking.date)} · {plural("pl.guests", booking.guests)}</div>
+              <div className="row muted"><Calendar size={14} /> {fmtDate(booking.date)}{booking.startTime && booking.status === "pending" ? `, ${booking.startTime}` : ""} · {plural("pl.guests", booking.guests)}</div>
               <div className="row top muted"><MapPin size={14} className="ico-top" /> {exp.meeting}</div>
               {booking.name && (
                 <div className="row muted"><User size={14} /> {booking.name} · {booking.contact}</div>

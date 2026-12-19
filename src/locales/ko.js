@@ -351,6 +351,8 @@ export default {
   "ticket.paidCancel": "결제된 예약이에요. 취소와 환불은 채팅으로 여행사에 문의해 주세요.",
   "bell.paid": "결제됨: {tour}, {date}",
   "booking.errRate": "요청이 너무 많아요. {t} 후에 다시 시도해 주세요.",
+  "booking.errDup": "이 투어와 날짜로 이미 신청하셨어요. 프로필에서 확인하세요.",
+  "booking.startTime": "시작 시간",
   "profile.edit": "프로필 수정",
   "profile.photoChange": "사진 변경",
   "profile.photoLoading": "업로드 중…",

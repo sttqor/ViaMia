@@ -8,14 +8,15 @@ import { useContent } from "../../../../src/content-context";
 import { useAuth } from "../../../../src/auth-context";
 import { makeCode, upcomingDates } from "../../../../src/data";
 import { durationMinutes, weekdayShort } from "../../../../src/i18n";
+import { startTimes } from "../../../../src/start-times";
 import { formatPhone, looksLikePhone } from "../../../../src/phone";
-import { submitBookingRequest } from "../../../../src/api";
+import { isDuplicateBooking, submitBookingRequest } from "../../../../src/api";
 import { useStore } from "../../../lib/store";
 import { Screen } from "../../../lib/Screen";
 import { LoginForm } from "../../../lib/LoginForm";
 import { Button, IconButton, Ticker } from "../../../lib/ui";
 import { FormError, Reveal, Slide } from "../../../lib/booking/parts";
-import { DateRow } from "../../../lib/booking/DateRow";
+import { DateRow, TimeRow } from "../../../lib/booking/DateRow";
 import { FONT, H, RADIUS, useColors } from "../../../lib/theme";
 
 // бронь-заявка — как src/views/Booking.jsx; только из аккаунта
@@ -28,6 +29,9 @@ export default function BookScreen() {
   const c = useColors();
   const dates = useMemo(() => upcomingDates(), []);
   const [date, setDate] = useState(dates[1]?.key || dates[0].key);
+  const times = startTimes(raw);
+  const [timeRaw, setStartTime] = useState(null);
+  const startTime = timeRaw ?? times[0] ?? null;
   const [guests, setGuests] = useState(2);
   // null — человек ещё не трогал поле: подставляем из аккаунта (он мог прийти позже — вошли прямо в форме)
   const [nameRaw, setName] = useState(null);
@@ -66,7 +70,7 @@ export default function BookScreen() {
     setSending(true);
     setSendError(false);
     const entry = {
-      exp: raw, date, guests, total, name: name.trim(), contact: contact.trim(),
+      exp: raw, date, startTime, guests, total, name: name.trim(), contact: contact.trim(),
       status: "pending", createdAt: new Date().toISOString(), code,
     };
     try {
@@ -79,7 +83,7 @@ export default function BookScreen() {
       console.warn("Заявка не отправилась", err);
       // лимит заявок в базе (04-hardening.sql): «rate_limited:7» — ждать 7 минут
       const wait = String(err?.message).match(/rate_limited:(\d+)/);
-      setSendError(wait ? t("booking.errRate", { t: fmtDuration(Number(wait[1])) }) : t("booking.error"));
+      setSendError(wait ? t("booking.errRate", { t: fmtDuration(Number(wait[1])) }) : t(isDuplicateBooking(err) ? "booking.errDup" : "booking.error"));
       inFlight.current = false;
       setSending(false);
     }
@@ -131,6 +135,9 @@ export default function BookScreen() {
 
       {label(t("booking.when"))}
       <DateRow dates={dates} value={date} onChange={setDate} dayLabel={dayLabel} />
+
+      {times.length > 1 && label(t("booking.startTime"))}
+      {times.length > 1 && <TimeRow times={times} value={startTime} onChange={setStartTime} />}
 
       {label(t("booking.guests"))}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: RADIUS.btn, backgroundColor: c.bg2 }}>

@@ -342,6 +342,8 @@ export default {
   "ticket.paidCancel": "此预订已支付。如需取消并退款，请在聊天中联系旅行社。",
   "bell.paid": "已支付：{tour}，{date}",
   "booking.errRate": "短时间内申请过多，请 {t} 后再试。",
+  "booking.errDup": "您已提交过该行程当天的申请，可在个人资料中查看。",
+  "booking.startTime": "开始时间",
   "profile.edit": "编辑资料",
   "profile.photoChange": "更换照片",
   "profile.photoLoading": "上传中…",

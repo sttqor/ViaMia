@@ -2,11 +2,12 @@ import { useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Check, ChevronLeft, Phone, User, Users } from "lucide-react";
 import { makeCode, upcomingDates } from "../data";
-import { weekdayShort } from "../i18n";
-import { paymentsOn } from "../api";
+import { monthShort, weekdayShort } from "../i18n";
+import { startTimes } from "../start-times";
+import { isDuplicateBooking, paymentsOn } from "../api";
 import { useSettings } from "../settings-context";
 import { SCREEN_IN, TAP } from "../components/shared";
-import { Reveal, Ticker } from "../components/ui.jsx";
+import { Reveal, StartTimes, Ticker } from "../components/ui.jsx";
 import { useAuth } from "../auth-context";
 import { LoginScreen } from "../Login.jsx";
 import { useBackClose } from "../useBackClose.js";
@@ -19,6 +20,7 @@ export function BookAll({ items, defaults, onBack, onBooked, onDone }) {
   const first = dates[1]?.key || dates[0].key;
   const [picked, setPicked] = useState(() => new Set(items.map((x) => x.id)));
   const [dateOf, setDateOf] = useState(() => Object.fromEntries(items.map((x) => [x.id, first])));
+  const [timeOf, setTimeOf] = useState(() => Object.fromEntries(items.map((x) => [x.id, startTimes(x)[0] || null])));
   const [guests, setGuests] = useState(2);
   const [name, setName] = useState(defaults?.name || "");
   const [contact, setContact] = useState(defaults?.contact || "");
@@ -67,12 +69,14 @@ export function BookAll({ items, defaults, onBack, onBooked, onDone }) {
     setSendError(false);
     const failed = [];
     let rate = null;
+    let dup = false;
     // по одной: лимит заявок в базе и понятная ошибка про конкретный тур
     for (const raw of chosen) {
       try {
         await onBooked({
           exp: raw,
           date: dateOf[raw.id],
+          startTime: timeOf[raw.id],
           guests,
           total: raw.price == null ? null : raw.price * guests,
           name: name.trim(),
@@ -85,13 +89,14 @@ export function BookAll({ items, defaults, onBack, onBooked, onDone }) {
       } catch (err) {
         console.warn("Заявка не отправилась", raw.id, err);
         rate = rate || String(err?.message).match(/rate_limited:(\d+)/);
+        dup = dup || isDuplicateBooking(err);
         failed.push(loc(raw).title);
       }
     }
     inFlight.current = false;
     setSending(false);
     if (failed.length === 0) return onDone({ name: name.trim(), contact: contact.trim() });
-    setSendError(rate ? t("booking.errRate", { t: fmtDuration(Number(rate[1])) }) : t("ba.failed", { list: failed.join(", ") }));
+    setSendError(rate ? t("booking.errRate", { t: fmtDuration(Number(rate[1])) }) : `${t("ba.failed", { list: failed.join(", ") })}${dup ? ` ${t("booking.errDup")}` : ""}`);
   }
 
   if (askLogin && needLogin) return <LoginScreen onBack={closeLogin} />;
@@ -103,6 +108,7 @@ export function BookAll({ items, defaults, onBack, onBooked, onDone }) {
           {value === d.key && <span className="date-thumb" />}
           <span className="date-label date-day">{dayLabel(d, i)}</span>
           <span className="date-label date-num">{d.date.getDate()}</span>
+          <span className="date-label date-day">{monthShort(d.date, lang)}</span>
         </motion.button>
       ))}
     </div>
@@ -160,6 +166,7 @@ export function BookAll({ items, defaults, onBack, onBooked, onDone }) {
                   )}
                 </div>
                 {on && !done && dateRow(dateOf[raw.id], (key) => setDateOf((d) => ({ ...d, [raw.id]: key })), `${t("booking.when")}: ${exp.title}`)}
+                {on && !done && startTimes(raw).length > 1 && <StartTimes times={startTimes(raw)} value={timeOf[raw.id]} onChange={(x) => setTimeOf((m) => ({ ...m, [raw.id]: x }))} />}
               </div>
             );
           })}
