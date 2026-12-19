@@ -18,6 +18,7 @@ export default defineConfig({
         globIgnores: ['**/splash*.mp4', '**/OshMap-*', '**/maplibre-gl-worker-*'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/\.html$/], // about.html — обычная страница, не экран приложения
         // push-уведомления (public/push-sw.js)
         importScripts: ['push-sw.js'],
         runtimeCaching: [
