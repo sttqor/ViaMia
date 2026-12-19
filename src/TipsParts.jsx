@@ -144,6 +144,7 @@ function Place({ place, onFocus }) {
   const moved = useRef(false);
   const item = place.items.find((x) => x.id === sel);
   const tip = item ? loc(tipById(item.tip)) : null;
+  const about = loc(place.about);
 
   const close = () => {
     setSel(null);
@@ -268,9 +269,16 @@ function Place({ place, onFocus }) {
             <p>{tip.text}</p>
           </motion.div>
         ) : (
-          <motion.p key="hint" className="dastarkhan-hint muted t-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            {t(place.hint)}
-          </motion.p>
+          <motion.div key="about" className="dastarkhan-about" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <p className="dastarkhan-hint muted t-sm">{t(place.hint)}</p>
+            <h3>{about.title}</h3>
+            <p>{about.text}</p>
+            <ul>
+              {about.rules.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </motion.div>
         )}
       </AnimatePresence>
     </section>

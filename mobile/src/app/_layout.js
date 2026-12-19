@@ -72,6 +72,7 @@ export default function RootLayout() {
     OshDigits500: require("../../assets/fonts/osh-digits-500.ttf"),
     OshDigits700: require("../../assets/fonts/osh-digits-700.ttf"),
     OshDigits800: require("../../assets/fonts/osh-digits-800.ttf"),
+    OshLetters: require("../../assets/fonts/osh-letters-700.ttf"),
   });
   if (!fontsReady && !fontsError) return null; // заставка висит, пока грузятся шрифты
   return (

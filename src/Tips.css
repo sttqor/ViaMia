@@ -123,11 +123,16 @@
   .table-item:hover .art { stroke: var(--terracotta); color: var(--terracotta); }
 }
 .dastarkhan-tip,
-.dastarkhan-hint {
+.dastarkhan-about {
   min-height: 132px;
   margin: 8px 4px 0;
 }
-.dastarkhan-hint { text-align: center; padding-top: 4px; }
+.dastarkhan-about .dastarkhan-hint { margin: 0 0 16px; padding-top: 4px; text-align: center; }
+.dastarkhan-about h3 { margin: 0 0 8px; font: 400 var(--fs-2xl) / 1.1 "Osh Letters", var(--sans); letter-spacing: 0.05em; color: var(--terracotta-dark); }
+.dastarkhan-about p,
+.dastarkhan-about ul { margin: 0; color: var(--ink-soft); font-size: var(--fs-sm); line-height: 1.55; }
+.dastarkhan-about ul { margin-top: 8px; padding-left: 18px; }
+.dastarkhan-about li::marker { color: var(--terracotta); }
 .dastarkhan-tip b { display: block; font-size: var(--fs-md); margin-bottom: 4px; }
 .dastarkhan-tip p { margin: 0; color: var(--ink-soft); font-size: var(--fs-sm); line-height: 1.55; }
 

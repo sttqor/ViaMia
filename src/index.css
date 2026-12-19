@@ -5,6 +5,8 @@
 @font-face { font-family: "Osh Digits"; src: url("/fonts/osh-digits-500.woff") format("woff"); font-weight: 100 500; font-display: swap; unicode-range: U+0030-0039; }
 @font-face { font-family: "Osh Digits"; src: url("/fonts/osh-digits-700.woff") format("woff"); font-weight: 600 700; font-display: swap; unicode-range: U+0030-0039; }
 @font-face { font-family: "Osh Digits"; src: url("/fonts/osh-digits-800.woff") format("woff"); font-weight: 800 900; font-display: swap; unicode-range: U+0030-0039; }
+/* заглавные буквы в том же стиле — для заголовков: font-family: "Osh Letters" */
+@font-face { font-family: "Osh Letters"; src: url("/fonts/osh-letters-700.woff") format("woff"); font-display: swap; }
 
 :root {
   /* утверждённая палитра (см. CLAUDE.md): один акцент — терракота */

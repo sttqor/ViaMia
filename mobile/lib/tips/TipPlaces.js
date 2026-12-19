@@ -138,6 +138,7 @@ function Place({ place, width, cls, onFocus }) {
   const [touched, setTouched] = useState(false); // первая подсказка — без анимации (initial={false})
   const item = place.items.find((x) => x.id === sel);
   const tip = item ? loc(tipById(item.tip)) : null;
+  const about = loc(place.about);
   const k = width / SCENE_W;
 
   const close = () => {
@@ -233,14 +234,17 @@ function Place({ place, width, cls, onFocus }) {
             <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 20, color: c.inkSoft }}>{tip.text}</Text>
           </EnterView>
         ) : (
-          <EnterText
-            key="hint"
-            entering={touched ? hintIn : undefined}
-            exiting={hintOut}
-            style={{ textAlign: "center", paddingTop: 4, ...FONT.ui, fontSize: 13, color: c.muted }}
-          >
-            {t(place.hint)}
-          </EnterText>
+          <EnterView key="about" entering={touched ? hintIn : undefined} exiting={hintOut}>
+            <Text style={{ textAlign: "center", paddingTop: 4, marginBottom: 16, ...FONT.ui, fontSize: 13, color: c.muted }}>{t(place.hint)}</Text>
+            <Text accessibilityRole="header" style={{ fontFamily: "OshLetters", letterSpacing: 1.4, fontSize: 28, lineHeight: 34, color: c.accentDark, marginBottom: 6 }}>{about.title}</Text>
+            <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 20, color: c.inkSoft, marginBottom: 8 }}>{about.text}</Text>
+            {about.rules.map((x) => (
+              <View key={x} style={{ flexDirection: "row", gap: 8 }}>
+                <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 20, color: c.accent }}>•</Text>
+                <Text style={{ flex: 1, ...FONT.ui, fontSize: 13, lineHeight: 20, color: c.inkSoft }}>{x}</Text>
+              </View>
+            ))}
+          </EnterView>
         )}
       </View>
     </View>

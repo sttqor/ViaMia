@@ -313,9 +313,32 @@ export const TABLE_ITEMS = [
 
 // МЕСТА: сцены, которые листают влево — стол, мечеть, базар. title/hint — ключи t(); предметы — как у дастархана.
 export const TIP_PLACES = [
-  { id: "table", title: "tips.table", hint: "tips.tableHint", items: TABLE_ITEMS },
+  // about — что внизу, пока предмет не выбран: о месте и как себя вести; заголовок — шрифтом «как на часах» (Osh Letters)
+  {
+    id: "table", title: "tips.table", hint: "tips.tableHint", items: TABLE_ITEMS,
+    about: {
+      title: "В гостях",
+      text: "Дастархан — скатерть с угощением. За ней встречают гостей и подолгу разговаривают за чаем.",
+      rules: ["Разуйтесь у двери и подождите, пока хозяин покажет место.", "Не начинайте есть раньше старших.", "Попробуйте всего понемногу и скажите «Рахмат» — «спасибо»."],
+      en: {
+        title: "As a guest",
+        text: "The dastarkhan is a cloth spread with food. Guests are welcomed around it and talk for hours over tea.",
+        rules: ["Take your shoes off at the door and wait to be shown your seat.", "Don't start eating before the elders.", "Try a little of everything and say “Rakhmat” — thank you."],
+      },
+    },
+  },
   {
     id: "mosque", title: "tips.mosque", hint: "tips.mosqueHint",
+    about: {
+      title: "Мечеть",
+      text: "Здесь молятся пять раз в день. Посмотреть мечеть лучше между молитвами.",
+      rules: ["Оденьтесь закрыто, женщинам нужен платок.", "Говорите тихо, звук телефона выключите.", "Не проходите перед теми, кто молится."],
+      en: {
+        title: "Mosque",
+        text: "People pray here five times a day. The best time to look around is between prayers.",
+        rules: ["Dress modestly; women need a headscarf.", "Speak quietly and silence your phone.", "Never walk in front of someone praying."],
+      },
+    },
     items: [
       { id: "kumgan", word: "кумган", tip: "mosque-ablution" },
       { id: "scarf", word: "жоолук", tip: "mosque-dress" },
@@ -326,6 +349,16 @@ export const TIP_PLACES = [
   },
   {
     id: "bazaar", title: "tips.bazaar", hint: "tips.bazaarHint",
+    about: {
+      title: "Базар",
+      text: "Сюда идут за лепёшками, фруктами, специями и одеждой, а заодно узнать новости.",
+      rules: ["Сначала поздоровайтесь, потом спрашивайте цену.", "Торговаться можно — спокойно и с улыбкой.", "Возьмите наличные и следите за вещами."],
+      en: {
+        title: "Bazaar",
+        text: "Locals come here for bread, fruit, spices and clothes, and to catch up on the news.",
+        rules: ["Say hello first, then ask the price.", "Haggling is fine — calmly and with a smile.", "Bring cash and keep an eye on your things."],
+      },
+    },
     items: [
       { id: "scales", word: "тараза", tip: "bazaar-haggle" },
       { id: "melon", word: "коон", tip: "bazaar-taste" },
