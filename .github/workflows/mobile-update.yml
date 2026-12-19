@@ -1,14 +1,11 @@
 # Обновление по воздуху (expo-updates) — мелкие правки js/картинок доходят до телефонов без новой сборки и магазина.
-# Сам при push в main (если менялся телефон или общий код) или вручную: Actions → mobile-update → Run workflow.
+# Только вручную (решение 19.12.2026: копим правки и выпускаем разом): Actions → mobile-update → Run workflow.
 # Нужен секрет репозитория EXPO_TOKEN (expo.dev → Account settings → Access tokens).
 # Новый нативный пакет / разрешение / иконка / правка app.json → сначала поднять version в mobile/app.json и собрать .aab:
 # обновление уходит только сборкам с той же version (runtimeVersion = appVersion), старые его не получат и не сломаются.
 name: mobile-update
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ["mobile/**", "src/**"]
 
 jobs:
   update:

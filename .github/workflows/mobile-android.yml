@@ -1,7 +1,7 @@
 # Сборка Expo-версии (mobile/) в apk для Android — без аккаунта Expo.
 # Готовый файл: вкладка Actions → последний запуск → Artifacts → viamia-android.
 name: mobile-android
-# запуск: сам при push в main (если менялся телефон или общий код) или вручную: Actions → mobile-android → Run workflow
+# запуск — только вручную (решение 19.12.2026: копим правки и выпускаем разом): Actions → mobile-android → Run workflow
 on:
   workflow_dispatch:
     inputs:
@@ -9,9 +9,6 @@ on:
         description: Отправить сборку в Google Play (закрытое тестирование)
         type: boolean
         default: false
-  push:
-    branches: [main]
-    paths: ["mobile/**", "src/**", ".github/workflows/mobile-android.yml"]
 
 jobs:
   apk:
@@ -91,8 +88,8 @@ jobs:
           path: mobile/android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: ignore
           retention-days: 30
-      # в закрытое тестирование (дорожка alpha) через Google Play API — только вручную, с галочкой play (решение 19.12.2026);
-      # при push сборка просто лежит в Artifacts.
+      # в закрытое тестирование (дорожка alpha) через Google Play API — только с галочкой play;
+      # без неё сборка просто лежит в Artifacts.
       # Секрет PLAY_SERVICE_ACCOUNT — JSON-ключ служебного аккаунта с доступом к выпускам в Play Console
       # (инструкция — playbooks/store-release/toolbox/play-upload.md). Нет секрета или aab — шаг пропускается.
       - name: загрузка в Google Play (закрытое тестирование)
