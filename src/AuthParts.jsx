@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { AtSign, Eye, EyeOff, KeyRound, Lock, Phone } from "lucide-react";
 import { authErrorKey, useAuth } from "./auth-context";
+import { renderGoogleButton } from "./google-signin";
 import { formatPhone, looksLikePhone } from "./phone";
 import { useSettings } from "./settings-context";
 
@@ -191,11 +192,41 @@ const APPLE_LOGO = (
   </svg>
 );
 
-// «Войти через Google / Apple» и разделитель «или». onError(key) — показать ошибку
-export function OAuthButtons({ onError }) {
-  const { t } = useSettings();
+// «Войти через Google / Apple» и разделитель «или». onError(key) — показать ошибку, onDone — вошли без ухода со страницы
+export function OAuthButtons({ onError, onDone }) {
+  const { t, lang } = useSettings();
   const { signInWithProvider, providers } = useAuth();
   const [busy, setBusy] = useState(null);
+  const gsiRef = useRef(null);
+  const [gsiReady, setGsiReady] = useState(false); // нет — своя кнопка с переходом на страницу Google
+  const handlers = useRef(null);
+  useEffect(() => {
+    handlers.current = { onError, onDone };
+  });
+  useEffect(() => {
+    if (!providers.google) return undefined;
+    let alive = true;
+    renderGoogleButton(gsiRef.current, {
+      locale: lang,
+      dark: document.documentElement.dataset.theme === "dark",
+      onStart: () => {
+        setBusy("google");
+        handlers.current.onError?.(null);
+      },
+      onDone: () => handlers.current.onDone?.(),
+      onError: (err) => {
+        console.warn("Вход через google", err);
+        handlers.current.onError?.("login.errOAuth");
+        setBusy(null);
+      },
+    }).then(
+      () => alive && setGsiReady(true),
+      (err) => console.warn("Кнопка Google:", err)
+    );
+    return () => {
+      alive = false;
+    };
+  }, [providers.google, lang]);
   if (!providers.google && !providers.apple) return null; // ни один не включён в Supabase
   const go = async (provider) => {
     setBusy(provider);
@@ -210,7 +241,8 @@ export function OAuthButtons({ onError }) {
   };
   return (
     <div className="oauth">
-      {providers.google && (
+      {providers.google && <div ref={gsiRef} className="oauth-gsi" hidden={!gsiReady} aria-busy={busy === "google"} />}
+      {providers.google && !gsiReady && (
         <button type="button" className="oauth-btn" disabled={!!busy} onClick={() => go("google")}>
           {G_LOGO} {t("login.google")}
         </button>

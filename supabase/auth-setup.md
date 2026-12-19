@@ -176,7 +176,8 @@ Supabase → Authentication → URL Configuration → Redirect URLs, добав�
    - Secret Key: сгенерировать из `.p8` (в окне Supabase есть ссылка на генератор). **Ключ живёт 6 месяцев** — поставить напоминание.
 
 ### Как это работает
-- Сайт: переход к Google / Apple и обратно на ту же страницу, сессию подхватывает supabase-js.
+- Сайт + Google: кнопка Google Identity Services (`src/google-signin.js`) — окно поверх страницы, потом `signInWithIdToken` (с nonce). Не загрузилась — переход к Google, как ниже. Нужен заголовок `Referrer-Policy` не `no-referrer`, адрес сайта — в Authorized JavaScript origins.
+- Сайт + Apple: переход к провайдеру и обратно на ту же страницу (PKCE), ошибку показывает экран входа (`oauthFailed` в `src/supabase.js`).
 - Айфон + Apple: нативное окно Apple → `signInWithIdToken` (с nonce).
 - Android и Google на айфоне: защищённое окно браузера → `viamia://auth?code=…` → `exchangeCodeForSession` (PKCE).
 - Capacitor-сборка (до замены на Expo): системный браузер `@capacitor/browser` → `kg.viamia.app://auth` (схема в `ios/App/App/Info.plist` и `AndroidManifest.xml`) → сессия в `src/native.js` (`nativeOAuth`, `appUrlOpen`). Встроенный webview Google не пускает.

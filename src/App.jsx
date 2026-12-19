@@ -14,6 +14,7 @@ import { useMinimizeOnScroll } from "./useMinimizeOnScroll";
 import { Onboarding } from "./Onboarding";
 import { TipsScreen } from "./Tips.jsx";
 import { LoginScreen } from "./Login.jsx";
+import { oauthFailed } from "./supabase";
 import { ErrorBoundary, Loader, OfflineBanner } from "./Status.jsx";
 import { PrivacyScreen } from "./Privacy.jsx";
 import { MyReviewsScreen } from "./Reviews.jsx";
@@ -171,7 +172,8 @@ function AppScreens() {
   const [bookings, setBookings] = useState(() => initialStore?.bookings || []);
   const [navMin, setNavMin] = useMinimizeOnScroll();
   // экран поверх вкладок без своего тура: "saved" | "tips" | "chat" | null
-  const [page, setPage] = useState(null);
+  const [page, setPage] = useState(oauthFailed ? "login" : null);
+  const [loginError, setLoginError] = useState(oauthFailed ? "login.errOAuth" : null); // не вошли через Google / Apple
   const [bookAllItems, setBookAllItems] = useState([]); // туры для экрана «бронь маршрута»
   // агентство и админ работают в своём кабинете, а не в туристическом приложении
   const roles = useRoles();
@@ -428,7 +430,7 @@ function AppScreens() {
   if (page === "terms") return <PrivacyScreen kind="terms" onBack={closeScreen} />;
   if (page === "reviews") return <MyReviewsScreen onBack={closeScreen} onOpenTour={setSelected} />;
   if (page === "payment") return <PrivacyScreen kind="payment" onBack={closeScreen} />;
-  if (page === "login") return <LoginScreen onBack={closeScreen} />;
+  if (page === "login") return <LoginScreen initialError={loginError} onBack={closeScreen} />;
   if (page === "bookAll") {
     return (
       <BookAll
@@ -512,7 +514,10 @@ function AppScreens() {
           saved={saved}
           onOpenSaved={setSelected}
           onOpenSavedList={() => setPage("saved")}
-          onOpenLogin={() => setPage("login")}
+          onOpenLogin={() => {
+            setLoginError(null);
+            setPage("login");
+          }}
           onOpenAgency={() => setPage("agency")}
           onOpenAdmin={() => setPage("admin")}
           onOpenPrivacy={() => setPage("privacy")}

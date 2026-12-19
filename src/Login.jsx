@@ -18,7 +18,7 @@ const SLIDE = (dir) => ({
 // Единое окно входа и регистрации: почта или номер +996 → код → готово.
 // Аккаунта нет — он создаётся при первом верном коде, без отдельной формы.
 // Пароль — по желанию: «войти по паролю» (если задан в профиле).
-export function LoginScreen({ onBack }) {
+export function LoginScreen({ onBack, initialError = null }) {
   const { t } = useSettings();
   const { user, sendCode, verifyCode, signInWithPassword } = useAuth();
   const [step, setStep] = useState("id"); // "id" | "code" | "password" | "done"
@@ -26,7 +26,7 @@ export function LoginScreen({ onBack }) {
   const [id, setId] = useState(null); // { email } | { phone }
   const [password, setPasswordValue] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null); // ключ перевода
+  const [error, setError] = useState(initialError); // ключ перевода
   const doneTimer = useRef(null);
 
   // уже вошли (например, во второй вкладке) — на экране делать нечего
@@ -154,7 +154,7 @@ export function LoginScreen({ onBack }) {
               </span>
               <h2>{t("login.heroTitle")}</h2>
               <p className="muted">{t("login.heroText")}</p>
-              <OAuthButtons onError={setError} />
+              <OAuthButtons onError={setError} onDone={finish} />
               <IdField
                 value={raw}
                 placeholder={t("login.idPlaceholder")}

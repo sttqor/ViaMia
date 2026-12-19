@@ -15,5 +15,14 @@ function fetchWithTimeout(input, init = {}) {
   return fetch(input, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
 }
 
+// Вернулись от Google / Apple с ошибкой или отменой (?error=… или #error=…): запоминаем, чтобы App показал
+// её на экране входа, и чистим адрес
+export const oauthFailed = /[?#&]error=/.test(window.location.search + window.location.hash);
+if (oauthFailed) window.history.replaceState(window.history.state, "", window.location.pathname);
+
 // null — Supabase не настроен, приложение работает на данных из data.js
-export const supabase = url && anonKey ? createClient(url, anonKey, { global: { fetch: fetchWithTimeout } }) : null;
+export const supabase = url && anonKey ? createClient(url, anonKey, {
+  global: { fetch: fetchWithTimeout },
+  // pkce: в адрес страницы приходит одноразовый код, а не сами ключи входа (как в телефоне)
+  auth: { flowType: "pkce" },
+}) : null;

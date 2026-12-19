@@ -814,6 +814,15 @@ a.row-btn { color: inherit; text-decoration: none; }
   cursor: pointer;
   transition: transform .12s ease;
 }
+.oauth-gsi {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+  color-scheme: light; /* иначе в тёмной теме вокруг кнопки Google белый прямоугольник */
+}
+.oauth-gsi[hidden] {
+  display: none;
+}
 .oauth-btn:active {
   transform: scale(.97);
 }

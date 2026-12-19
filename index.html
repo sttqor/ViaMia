@@ -11,6 +11,7 @@
     <meta name="apple-mobile-web-app-title" content="ViaMia" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="ViaMia — гид по городу Ош: места на карте, маршрут на день, советы и бронирование туров у местных агентств." />
     <title>ViaMia — экскурсии и туры в Оше</title>
     <script>
       // Тема до загрузки приложения — без белой вспышки в тёмном режиме.
@@ -34,7 +35,13 @@
   <body>
     <!-- заглушка до загрузки JS: цвет первого кадра заставки, чтобы не было вспышки и «окна» -->
     <div id="boot-splash" style="position:fixed;inset:0;z-index:3001;background:#faf6f1"></div>
-    <div id="root"></div>
+    <!-- текст до загрузки приложения: для поисковиков и проверки Google (React заменит его) -->
+    <div id="root">
+      <h1>ViaMia</h1>
+      <p>ViaMia — приложение-гид по городу Ош, Кыргызстан. Показывает места на карте, помогает собрать маршрут на день, узнать местные обычаи и забронировать тур у местного агентства. Смотреть места и туры можно без входа, вход нужен для брони и сохранения избранного.</p>
+      <p>ViaMia is a travel guide app for Osh, Kyrgyzstan: places on the map, day routes, local tips and tour booking with local agencies. No sign-in is needed to browse; signing in lets you book tours and save favourites.</p>
+      <p><a href="/privacy">Политика конфиденциальности / Privacy policy</a> · <a href="/terms">Условия использования / Terms</a></p>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
