@@ -203,6 +203,7 @@ export const DICT = {
     "mode.label": "Как путешествуете",
     "mode.self": "Сам",
     "mode.guided": "С гидом",
+    "mode.alone": "Без гида",
     "gr.title": "Поездки",
     "gr.chat": "Чат с агентством",
     "gr.toMeeting": "Как добраться до встречи",
@@ -403,7 +404,6 @@ export const DICT = {
     "facts.next": "Следующий факт",
     "facts.dot": "Факт {n}",
 
-    "route.kicker": "ПЛАНИРОВЩИК ДНЯ · ОШ",
     "route.title": "Составьте свой маршрут",
     "route.subtitle": "Добавьте места во вкладке «Туры» — мы построим удобный путь на день.",
     "route.modeLabel": "Как идти",
@@ -780,6 +780,7 @@ export const DICT = {
     "mode.label": "How you travel",
     "mode.self": "On my own",
     "mode.guided": "With a guide",
+    "mode.alone": "Without a guide",
     "gr.title": "Trips",
     "gr.chat": "Chat with the agency",
     "gr.toMeeting": "How to get to the meeting point",
@@ -980,7 +981,6 @@ export const DICT = {
     "facts.next": "Next fact",
     "facts.dot": "Fact {n}",
 
-    "route.kicker": "DAY PLANNER · OSH",
     "route.title": "Build your route",
     "route.subtitle": "Add places in the Tours tab and we'll build a convenient route for the day.",
     "route.modeLabel": "How to go",

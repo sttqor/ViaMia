@@ -151,6 +151,7 @@ export default {
   "mode.label": "여행 방식",
   "mode.self": "자유 여행",
   "mode.guided": "가이드와 함께",
+  "mode.alone": "가이드 없이",
   "gr.title": "여행",
   "gr.chat": "여행사와 채팅",
   "gr.toMeeting": "집합 장소 가는 길",
@@ -274,7 +275,6 @@ export default {
   "facts.next": "다음 사실",
   "facts.dot": "사실 {n}",
 
-  "route.kicker": "하루 플래너 · 오시",
   "route.title": "루트 만들기",
   "route.subtitle": "투어 탭에서 장소를 추가하면 하루 동안 편하게 다닐 수 있는 루트를 만들어 드려요.",
   "route.modeLabel": "이동 방법",

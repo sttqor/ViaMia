@@ -4,7 +4,7 @@ import { useSettings } from "../settings-context";
 import { EASE_OUT } from "./shared";
 import "./ModeScreen.css";
 
-// «Сам | С гидом» — две страницы рядом: листаются пальцем по экрану или переключателем.
+// «Сам | С гидом» — две страницы рядом: листаются пальцем по экрану или нажатием на заголовок.
 // p — где мы между ними (0 — сам, 1 — с гидом, дробное — палец ведёт). Прокрутка у окна одна, поэтому
 // каждая страница помнит своё место, а пока едем, окно плавно переходит от одного к другому:
 // заголовок вырастает и тает вслед за пальцем. Разделы приложения переключает только таб-бар.
@@ -14,7 +14,7 @@ const EDGE = 24; // у края экрана — системный жест «�
 const SETTLE = { duration: 0.34, ease: EASE_OUT };
 const modeAt = (i) => (i ? "guided" : "self");
 // у этих мест свой жест вбок
-const OWN_GESTURE = ".h-scroll, input, textarea, .seg, .place-menu-list, .maplibregl-map";
+const OWN_GESTURE = ".h-scroll, input, textarea, .place-menu-list, .maplibregl-map";
 
 export function ModeScreen({ head, self, guided }) {
   const { travelMode, setTravelMode } = useSettings();
@@ -169,6 +169,27 @@ export function ModeScreen({ head, self, guided }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+// заголовок слева вверху: «Без гида» перетекает в «С гидом»; нажатие — другая страница, точки — что их две
+export function ModeTitle({ p }) {
+  const { t, travelMode, setTravelMode } = useSettings();
+  const on = travelMode === "guided" ? 1 : 0;
+  return (
+    <div className="mode-bar">
+      <h1>
+        <button type="button" className="mode-heads letter-title" title={t(on ? "mode.alone" : "mode.guided")} onClick={() => setTravelMode(modeAt(1 - on))}>
+          {["mode.alone", "mode.guided"].map((key, i) => (
+            <ModeHead key={key} p={p} i={i} active={i === on}>{t(key)}</ModeHead>
+          ))}
+        </button>
+      </h1>
+      <span className="mode-dots" aria-hidden="true">
+        <i className={on ? "" : "is-on"} />
+        <i className={on ? "is-on" : ""} />
+      </span>
     </div>
   );
 }

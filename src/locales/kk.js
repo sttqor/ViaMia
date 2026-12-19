@@ -151,6 +151,7 @@ export default {
   "mode.label": "Қалай саяхаттайсыз",
   "mode.self": "Өзім",
   "mode.guided": "Гидпен",
+  "mode.alone": "Гидсіз",
   "gr.title": "Сапарлар",
   "gr.chat": "Агенттікпен чат",
   "gr.toMeeting": "Кездесуге қалай жетуге болады",
@@ -274,7 +275,6 @@ export default {
   "facts.next": "Келесі факт",
   "facts.dot": "{n}-факт",
 
-  "route.kicker": "КҮН ЖОСПАРЫ · ОШ",
   "route.title": "Маршрутыңызды құрыңыз",
   "route.subtitle": "«Турлар» қойындысынан орындарды қосыңыз — біз күнге ыңғайлы маршрут құрып береміз.",
   "route.modeLabel": "Қалай жүресіз",

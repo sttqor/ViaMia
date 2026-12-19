@@ -4,7 +4,6 @@ import { BadgeCheck, Check, Heart, Plus, Star } from "lucide-react";
 import { durationMinutes } from "../i18n";
 import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
-import { Segmented } from "../Segmented";
 import { ErrorBoundary, Loader } from "../Status.jsx";
 import { SPRING, EASE_OUT, TAP } from "./shared";
 
@@ -82,22 +81,6 @@ export function Ticker({ value }) {
         </motion.span>
       </AnimatePresence>
     </span>
-  );
-}
-
-// Переключатель режима «сам | с гидом» — только во вкладке «Туры»
-export function ModeSwitch() {
-  const { t, travelMode, setTravelMode } = useSettings();
-  return (
-    <Segmented
-      label={t("mode.label")}
-      value={travelMode}
-      onChange={setTravelMode}
-      options={[
-        { value: "self", label: t("mode.self") },
-        { value: "guided", label: t("mode.guided") },
-      ]}
-    />
   );
 }
 

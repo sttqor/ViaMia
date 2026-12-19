@@ -9,12 +9,11 @@ import { useSettings } from "../../../../src/settings-context";
 import { planRoute } from "../../../../src/route-plan";
 import { bookableInRoute } from "../../../../src/guided-route";
 import { useStore } from "../../../lib/store";
-import { Button, Segmented, Ticker } from "../../../lib/ui";
+import { Button, Ticker } from "../../../lib/ui";
 import { GuidedRoute } from "../../../lib/route/GuidedRoute";
 import { FONT, RADIUS, useColors } from "../../../lib/theme";
 import { EASE_IN_OUT } from "../../../lib/motion";
 import { ModeHead, ModeScreen } from "../../../lib/ModeScreen";
-import { useTitleStyle } from "../../../lib/titleStyle";
 import { TundukBg } from "../../../lib/Status";
 import { EnterText, EnterView } from "../../../lib/Enter";
 
@@ -79,7 +78,7 @@ function PlaceMenu({ open, onToggle, canUp, canDown, onUp, onDown, onRemove }) {
 
 // маршрут дня — как src/views/RouteView.jsx: итоги, таймлайн со временем, меню «…», навигация
 export default function RouteScreen() {
-  const { t, loc, plural, fmtDuration, locale, travelMode, setTravelMode } = useSettings();
+  const { t, loc, plural, fmtDuration, locale } = useSettings();
   const { routeItems: items, routeIds, setRouteIds, bookings } = useStore();
   const toBook = bookableInRoute(bookings, items).length; // 2 и больше — одна кнопка на все (book-all.js)
   const c = useColors();
@@ -88,7 +87,7 @@ export default function RouteScreen() {
   useScrollToTop(scroll);
   const [expandedId, setExpandedId] = useState(null);
   const [menuId, setMenuId] = useState(null);
-  const titleFace = useTitleStyle();
+  const headFace = { ...FONT.display, fontSize: 22, lineHeight: 26.4, color: c.ink };
 
   const { legs, totalKm, totalMin, times } = planRoute(items);
   const fmtKm = (km) => t("unit.km", { n: km.toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) });
@@ -230,31 +229,17 @@ export default function RouteScreen() {
       <TundukBg />
       <ModeScreen
         ref={scroll}
+        inset={insets.top}
         onScrollBeginDrag={() => setMenuId(null)}
-        bar={
-        <View style={{ paddingTop: insets.top + 10, paddingBottom: 10, paddingHorizontal: 16, backgroundColor: c.bg, borderBottomWidth: 1, borderColor: c.line }}>
-          <Segmented
-            label={t("mode.label")}
-            value={travelMode}
-            onChange={setTravelMode}
-            options={[
-              { value: "self", label: t("mode.self") },
-              { value: "guided", label: t("mode.guided") },
-            ]}
-          />
-        </View>
-        }
         below={(p) => (
           <View style={{ paddingTop: 18, paddingHorizontal: 16, paddingBottom: 12, backgroundColor: c.card, borderBottomWidth: 1, borderColor: c.line }}>
             <View>
               <ModeHead p={p} i={0}>
-                <Text style={{ ...FONT.bold, fontSize: 11, letterSpacing: 0.22, color: c.muted, marginBottom: 4 }}>{t("route.kicker")}</Text>
-                <Text accessibilityRole="header" style={[titleFace, { marginTop: 2, marginBottom: 8 }]}>{t("route.title")}</Text>
+                <Text accessibilityRole="header" style={[headFace, { marginTop: 2, marginBottom: 8 }]}>{t("route.title")}</Text>
                 <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 18, color: c.muted }}>{t("route.subtitle")}</Text>
               </ModeHead>
               <ModeHead p={p} i={1}>
-                <Text style={{ ...FONT.bold, fontSize: 11, letterSpacing: 0.22, color: c.muted, marginBottom: 4 }}>{t("mode.guided")}</Text>
-                <Text accessibilityRole="header" style={[titleFace, { marginTop: 2 }]}>{t("gr.title")}</Text>
+                <Text accessibilityRole="header" style={[headFace, { marginTop: 2 }]}>{t("gr.title")}</Text>
               </ModeHead>
             </View>
           </View>

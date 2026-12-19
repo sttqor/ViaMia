@@ -151,6 +151,7 @@ export default {
   "mode.label": "Nasıl geziyorsunuz",
   "mode.self": "Kendi başıma",
   "mode.guided": "Rehberle",
+  "mode.alone": "Rehbersiz",
   "gr.title": "Geziler",
   "gr.chat": "Acenteyle sohbet",
   "gr.toMeeting": "Buluşma noktasına nasıl gidilir",
@@ -274,7 +275,6 @@ export default {
   "facts.next": "Sonraki bilgi",
   "facts.dot": "Bilgi {n}",
 
-  "route.kicker": "GÜN PLANLAYICI · OŞ",
   "route.title": "Rotanızı oluşturun",
   "route.subtitle": "Turlar sekmesinden yer ekleyin, gün için uygun bir rota oluşturalım.",
   "route.modeLabel": "Nasıl gidilecek",

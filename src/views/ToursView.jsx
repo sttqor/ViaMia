@@ -1,13 +1,13 @@
 import { useMemo } from "react";
-import { AnimatePresence, motion, useScroll, useTransform } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { BadgeCheck, Search } from "lucide-react";
 import { CATEGORIES } from "../data";
 import { agenciesOf } from "../agencies";
 import { useContent } from "../content-context";
 import { useSettings } from "../settings-context";
 import { SPRING, inView } from "../components/shared";
-import { ModeSwitch, ChipRow, ExperienceCard } from "../components/ui.jsx";
-import { ModeScreen } from "../components/ModeScreen.jsx";
+import { ChipRow, ExperienceCard } from "../components/ui.jsx";
+import { ModeScreen, ModeTitle } from "../components/ModeScreen.jsx";
 
 // 3. ТУРЫ: два списка. «Сам» — бесплатные самостоятельные туры (в маршрут),
 // «с гидом» — туры агентств с бронью и сами агентства. Поиск и фильтры общие.
@@ -125,27 +125,20 @@ function ToursList({ mode, query, setQuery, category, setCategory, saved, routeI
   );
 }
 
-// Заголовок «Туры» тает при прокрутке; страницы «сам» и «с гидом» листаются пальцем (ModeScreen)
-const TITLE_H = 56;
+// страницы «без гида» и «с гидом» листаются пальцем, заголовок перетекает вслед (ModeScreen)
 export function ToursView(props) {
   const { t } = useSettings();
   const { query, setQuery } = props;
-  const { scrollY } = useScroll();
-  const opacity = useTransform(scrollY, [0, TITLE_H * 0.8], [1, 0]);
-  const scale = useTransform(scrollY, [0, TITLE_H], [1, 0.75]);
   return (
     <ModeScreen
-      head={() => (
+      head={(p) => (
         <>
-          <motion.h1 className="page-title letter-title tours-title" style={{ opacity, scale }}>{t("nav.tours")}</motion.h1>
+          <ModeTitle p={p} />
           <div className="tours-search">
             <div className="search">
               <Search size={18} color="var(--muted-2)" />
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("tours.search")} />
             </div>
-          </div>
-          <div className="home-mode-bar">
-            <ModeSwitch />
           </div>
         </>
       )}

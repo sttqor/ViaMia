@@ -1,13 +1,15 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import Animated, { runOnJS, useAnimatedRef, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSettings } from "../../src/settings-context";
 import { setMinimized, tabScroll } from "./fly";
 import { EASE_OUT } from "./motion";
 import { TABBAR_SPACE } from "./TabBar";
+import { useColors } from "./theme";
+import { useTitleStyle } from "./titleStyle";
 
-// «Сам | С гидом» — две страницы рядом, листаются пальцем по экрану или переключателем (src/components/ModeScreen.jsx).
+// «Сам | С гидом» — две страницы рядом, листаются пальцем по экрану или нажатием на заголовок (src/components/ModeScreen.jsx).
 // У каждой своя прокрутка; шапка общая и стоит там, где велит прокрутка той страницы, к которой едем:
 // p — где мы между ними (0 — сам, 1 — с гидом), s = y0·(1−p) + y1·p. Разделы переключает только таб-бар.
 const SWIPE = 0.2;
@@ -15,10 +17,11 @@ const FLICK = 500; // px/с
 const EDGE = 24; // у края экрана — системный жест «назад»
 const modeAt = (i) => (i ? "guided" : "self");
 
-// top — сворачивается над переключателем, bar — сам переключатель (всегда сверху), below(p) — уезжает под него вместе со списком.
+// Сверху всегда заголовок (ModeTitle), below(p) уезжает под него вместе со списком.
 // noSwipe — высота полосы вверху страницы со своим жестом вбок (чипы)
-export function ModeScreen({ ref, top, bar, below, self, guided, noSwipe = 0, onScrollBeginDrag }) {
+export function ModeScreen({ ref, inset = 0, below, self, guided, noSwipe = 0, onScrollBeginDrag }) {
   const { travelMode, setTravelMode } = useSettings();
+  const c = useColors();
   const reduce = useReducedMotion();
   const w = useWindowDimensions().width;
   const idx = travelMode === "guided" ? 1 : 0;
@@ -30,8 +33,8 @@ export function ModeScreen({ ref, top, bar, below, self, guided, noSwipe = 0, on
   const ref1 = useAnimatedRef();
   const cur = useRef(idx);
   const ys = useRef([0, 0]);
-  const [h, setH] = useState({ top: 0, bar: 0, below: 0 });
-  const headH = h.top + h.bar + h.below;
+  const [h, setH] = useState({ bar: 0, below: 0 });
+  const headH = h.bar + h.below;
 
   useImperativeHandle(ref, () => ({ scrollTo: (o) => (cur.current ? ref1 : ref0).current?.scrollTo(o) }), [ref0, ref1]);
 
@@ -88,11 +91,6 @@ export function ModeScreen({ ref, top, bar, below, self, guided, noSwipe = 0, on
   };
   const page0 = useAnimatedStyle(() => ({ transform: [{ translateX: -p.value * w }] }));
   const page1 = useAnimatedStyle(() => ({ transform: [{ translateX: (1 - p.value) * w }] }));
-  const barStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -Math.min(h.top, at()) }] }));
-  const topStyle = useAnimatedStyle(() => {
-    const k = h.top ? Math.min(1, Math.max(0, at() / h.top)) : 0;
-    return { opacity: Math.max(0, 1 - k * 1.25) };
-  });
   const belowStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -at() }] }));
 
   const page = (i, pageRef, style, content) => (
@@ -121,20 +119,41 @@ export function ModeScreen({ ref, top, bar, below, self, guided, noSwipe = 0, on
         {page(0, ref0, page0, self)}
         {page(1, ref1, page1, guided)}
         {below && (
-          <Animated.View pointerEvents="none" onLayout={measure("below")} style={[{ position: "absolute", top: h.top + h.bar, left: 0, right: 0 }, belowStyle]}>
+          <Animated.View pointerEvents="box-none" onLayout={measure("below")} style={[{ position: "absolute", top: h.bar, left: 0, right: 0 }, belowStyle]}>
             {below(p)}
           </Animated.View>
         )}
-        <Animated.View pointerEvents="box-none" style={[{ position: "absolute", top: 0, left: 0, right: 0 }, barStyle]}>
-          {top && (
-            <Animated.View pointerEvents="box-none" onLayout={measure("top")} style={topStyle}>
-              {top}
-            </Animated.View>
-          )}
-          <View onLayout={measure("bar")}>{bar}</View>
-        </Animated.View>
+        <View onLayout={measure("bar")} style={{ position: "absolute", top: 0, left: 0, right: 0, paddingTop: inset + 8, paddingBottom: 4, paddingHorizontal: 16, backgroundColor: c.bg }}>
+          <ModeTitle p={p} on={idx} onToggle={() => setTravelMode(modeAt(1 - idx))} />
+        </View>
       </View>
     </GestureDetector>
+  );
+}
+
+// заголовок слева вверху: «Без гида» перетекает в «С гидом»; нажатие — другая страница, точки — что их две
+function ModeTitle({ p, on, onToggle }) {
+  const { t } = useSettings();
+  const c = useColors();
+  const face = useTitleStyle();
+  const keys = ["mode.alone", "mode.guided"];
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+      <Pressable onPress={onToggle} accessibilityRole="button" accessibilityLabel={t(keys[on])} accessibilityHint={t(keys[1 - on])} style={{ flex: 1, minHeight: 44, justifyContent: "center" }}>
+        <View>
+          {keys.map((key, i) => (
+            <ModeHead key={key} p={p} i={i}>
+              <Text numberOfLines={1} style={face}>{t(key)}</Text>
+            </ModeHead>
+          ))}
+        </View>
+      </Pressable>
+      <View style={{ flexDirection: "row", gap: 6 }}>
+        {keys.map((key, i) => (
+          <View key={key} style={{ width: i === on ? 20 : 8, height: 8, borderRadius: 999, backgroundColor: i === on ? c.accent : c.line }} />
+        ))}
+      </View>
+    </View>
   );
 }
 

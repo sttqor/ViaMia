@@ -5,8 +5,8 @@ import { planRoute } from "../route-plan";
 import { bookableInRoute } from "../guided-route";
 import { useSettings } from "../settings-context";
 import { SPRING, EASE_OUT, TAP } from "../components/shared";
-import { ModeSwitch, Reveal, Ticker } from "../components/ui.jsx";
-import { ModeHead, ModeScreen } from "../components/ModeScreen.jsx";
+import { Reveal, Ticker } from "../components/ui.jsx";
+import { ModeHead, ModeScreen, ModeTitle } from "../components/ModeScreen.jsx";
 import { GuidedRouteView } from "./GuidedRouteView.jsx";
 
 // 2. МАРШРУТ: ЧИСТЫЙ ПЛАНИРОВЩИК (БЕЗ ВЫБОРА МЕСТ СНИЗУ)
@@ -239,18 +239,14 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
     <ModeScreen
       head={(p) => (
         <>
-          <div className="home-mode-bar">
-            <ModeSwitch />
-          </div>
+          <ModeTitle p={p} />
           <div className="page-head mode-heads">
             <ModeHead p={p} i={0} active={!isGuided}>
-              <div className="kicker">{t("route.kicker")}</div>
-              <h1 className="page-title letter-title">{t("route.title")}</h1>
+              <h2 className="page-title">{t("route.title")}</h2>
               {items.length === 0 && <p className="muted">{t("route.subtitle")}</p>}
             </ModeHead>
             <ModeHead p={p} i={1} active={isGuided}>
-              <div className="kicker">{t("mode.guided")}</div>
-              <h1 className="page-title letter-title">{t("gr.title")}</h1>
+              <h2 className="page-title">{t("gr.title")}</h2>
             </ModeHead>
           </div>
         </>

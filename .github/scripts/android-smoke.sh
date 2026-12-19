@@ -108,7 +108,7 @@ if [ -n "${TEST_PASSWORD:-}" ]; then
   # путь, на котором падало у тестеров: «Маршрут» → «С гидом» → «Чат с агентством»
   adb shell am start -W -a android.intent.action.VIEW -d "viamia://route" "$PKG" > /dev/null 2>&1
   sleep 8
-  tap_has "С гидом"; sleep 6
+  tap_has "Без гида"; sleep 6
   step 28-route-guided
   tap_has "Чат с агентством" || { echo "::error::нет кнопки «Чат с агентством»"; fail=1; }
   sleep 10

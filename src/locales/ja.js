@@ -151,6 +151,7 @@ export default {
   "mode.label": "旅のスタイル",
   "mode.self": "自分で",
   "mode.guided": "ガイド付き",
+  "mode.alone": "ガイドなし",
   "gr.title": "旅行",
   "gr.chat": "代理店とチャット",
   "gr.toMeeting": "集合場所への行き方",
@@ -274,7 +275,6 @@ export default {
   "facts.next": "次の豆知識",
   "facts.dot": "豆知識 {n}",
 
-  "route.kicker": "1日プランナー · オシュ",
   "route.title": "ルートを作る",
   "route.subtitle": "「ツアー」タブでスポットを追加すると、1日の回りやすいルートを作成します。",
   "route.modeLabel": "移動方法",

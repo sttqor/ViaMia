@@ -7,3 +7,20 @@
 .mode-track.is-moving .mode-pane { height: auto; overflow: visible; visibility: visible; will-change: transform; }
 .mode-heads { display: grid; }
 .mode-head { grid-area: 1 / 1; min-width: 0; transform-origin: 0 50%; }
+.mode-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(8px + env(safe-area-inset-top)) 16px 4px;
+  background: var(--bg);
+}
+.mode-bar h1 { margin: 0; min-width: 0; }
+.mode-bar button { min-height: var(--hit); align-items: center; padding: 0; border: 0; background: none; line-height: 1.2; text-align: left; cursor: pointer; }
+.mode-bar button:not(:lang(ru)):not(:lang(en)) { font-family: var(--display); font-weight: 700; }
+.mode-dots { display: flex; gap: 6px; }
+.mode-dots i { width: 8px; height: 8px; border-radius: 999px; background: var(--line); transition: width 0.25s ease, background 0.25s ease; }
+.mode-dots .is-on { width: 20px; background: var(--terracotta); }

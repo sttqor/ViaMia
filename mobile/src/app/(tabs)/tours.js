@@ -9,11 +9,10 @@ import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
 import { CATEGORIES } from "../../../../src/data";
 import { agenciesOf } from "../../../../src/agencies";
-import { ChipRow, Segmented, TourCard } from "../../../lib/ui";
+import { ChipRow, TourCard } from "../../../lib/ui";
 import { FONT, H, RADIUS, useColors } from "../../../lib/theme";
 import { EASE_OUT } from "../../../lib/motion";
 import { ModeScreen } from "../../../lib/ModeScreen";
-import { useTitleStyle } from "../../../lib/titleStyle";
 import { listLayout, tourExit } from "../../../lib/lists/listMotion";
 import { TundukBg } from "../../../lib/Status";
 import { EnterView } from "../../../lib/Enter";
@@ -117,13 +116,12 @@ function ToursList({ mode, query, setQuery, category, setCategory, toTop }) {
 
 // поиск, «сам / с гидом» и два списка рядом: листаются пальцем (lib/ModeScreen.js)
 export default function ToursScreen() {
-  const { t, travelMode, setTravelMode } = useSettings();
+  const { t } = useSettings();
   const c = useColors();
   const scroll = useRef(null);
   useScrollToTop(scroll);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
-  const titleFace = useTitleStyle();
   const list = { query, setQuery, category, setCategory, toTop: () => scroll.current?.scrollTo({ y: 0, animated: true }) };
 
   return (
@@ -132,10 +130,8 @@ export default function ToursScreen() {
       <ModeScreen
         ref={scroll}
         noSwipe={CHIPS_H}
-        top={
-        <View style={{ backgroundColor: c.bg }}>
-        <Text accessibilityRole="header" style={[titleFace, { paddingTop: 10, paddingHorizontal: 16 }]}>{t("nav.tours")}</Text>
-        <View style={{ paddingTop: 10, paddingHorizontal: 16 }}>
+        below={() => (
+        <View style={{ paddingTop: 4, paddingHorizontal: 16 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
             <Search color={c.muted2} size={18} />
             <TextInput
@@ -148,22 +144,7 @@ export default function ToursScreen() {
             />
           </View>
         </View>
-
-        </View>
-        }
-        bar={
-        <View style={{ paddingVertical: 10, paddingHorizontal: 16, backgroundColor: c.bg, borderBottomWidth: 1, borderColor: c.line }}>
-          <Segmented
-            label={t("mode.label")}
-            value={travelMode}
-            onChange={setTravelMode}
-            options={[
-              { value: "self", label: t("mode.self") },
-              { value: "guided", label: t("mode.guided") },
-            ]}
-          />
-        </View>
-        }
+        )}
         self={<ToursList mode="self" {...list} />}
         guided={<ToursList mode="guided" {...list} />}
       />

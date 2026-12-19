@@ -151,6 +151,7 @@ export default {
   "mode.label": "Qanday sayohat qilasiz",
   "mode.self": "Oʻzim",
   "mode.guided": "Gid bilan",
+  "mode.alone": "Gidsiz",
   "gr.title": "Sayohatlar",
   "gr.chat": "Agentlik bilan chat",
   "gr.toMeeting": "Uchrashuv joyiga qanday borish mumkin",
@@ -274,7 +275,6 @@ export default {
   "facts.next": "Keyingi fakt",
   "facts.dot": "{n}-fakt",
 
-  "route.kicker": "KUN REJASI · OʻSH",
   "route.title": "Marshrut tuzing",
   "route.subtitle": "Turlar boʻlimida joylarni qoʻshing — biz kun uchun qulay marshrut tuzamiz.",
   "route.modeLabel": "Qanday borish",

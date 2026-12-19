@@ -1122,15 +1122,6 @@ img {
 }
 
 /* ── режимы «сам / с гидом» ───────────────────────────────────── */
-.home-mode-bar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  padding: 10px 16px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
-}
-
 .home-hero {
   position: relative;
   height: 290px;
