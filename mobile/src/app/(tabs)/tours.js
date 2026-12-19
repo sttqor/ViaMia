@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import { Pressable, Text, TextInput, View } from "react-native";
 import { router, useScrollToTop } from "expo-router";
-import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withTiming, ZoomIn } from "react-native-reanimated";
+import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
 import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BadgeCheck, Search } from "lucide-react-native";
@@ -9,12 +9,11 @@ import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
 import { CATEGORIES } from "../../../../src/data";
 import { agenciesOf } from "../../../../src/agencies";
-import { TABBAR_SPACE } from "../../../lib/TabBar";
-import { tabScroll } from "../../../lib/fly";
 import { ChipRow, Segmented, TourCard } from "../../../lib/ui";
 import { FONT, H, RADIUS, useColors } from "../../../lib/theme";
-import { EASE_OUT, spring } from "../../../lib/motion";
-import { modeIn, useTitleStyle } from "../../../lib/MorphTitle";
+import { EASE_OUT } from "../../../lib/motion";
+import { ModeScreen } from "../../../lib/ModeScreen";
+import { useTitleStyle } from "../../../lib/titleStyle";
 import { listLayout, tourExit } from "../../../lib/lists/listMotion";
 import { TundukBg } from "../../../lib/Status";
 import { EnterView } from "../../../lib/Enter";
@@ -62,52 +61,13 @@ function AgencyBlock({ onPick }) {
   );
 }
 
-// Заголовок «Туры» тает при прокрутке, каждый режим помнит, докуда его прокрутили (useModeScroll на сайте)
-const TITLE_H = 56;
-function useModeScroll(scroll, mode, filterKey) {
-  const y = useSharedValue(0);
-  const grow = useSharedValue(0);
-  const pos = useRef({});
-  const cur = useRef(mode);
-  const last = useRef(0);
-  const onScroll = (e) => {
-    last.current = e.nativeEvent.contentOffset.y;
-    pos.current[cur.current] = last.current;
-    y.set(last.current);
-    tabScroll(e);
-  };
-  useEffect(() => {
-    pos.current = { [cur.current]: last.current };
-  }, [filterKey]);
-  useLayoutEffect(() => {
-    if (cur.current === mode) return;
-    const from = pos.current[cur.current] || 0;
-    cur.current = mode;
-    const to = pos.current[mode] || 0;
-    scroll.current?.scrollTo({ y: to, animated: false });
-    if (from > TITLE_H && to < TITLE_H) {
-      grow.set(1);
-      grow.set(withTiming(0, spring(320)));
-    }
-  }, [mode, grow, scroll]);
-  const style = useAnimatedStyle(() => {
-    const h = Math.max(Math.min(1, Math.max(0, y.value / TITLE_H)), grow.value);
-    return { opacity: Math.max(0, 1 - h / 0.8), transform: [{ scale: 1 - h * 0.25 }] };
-  });
-  return { onScroll, style };
-}
-
-// каталог — та же логика и порядок, что в src/views/ToursView.jsx: поиск, «сам / с гидом», чипы, карточки
-export default function ToursScreen() {
-  const { t, loc, travelMode, setTravelMode } = useSettings();
+// список одного режима — та же логика и порядок, что в src/views/ToursView.jsx: чипы, карточки, агентства
+const CHIPS_H = 64; // полоса чипов: у неё свой жест вбок
+function ToursList({ mode, query, setQuery, category, setCategory, toTop }) {
+  const { t, loc } = useSettings();
   const { tours, selfTours } = useContent();
   const c = useColors();
-  const scroll = useRef(null);
-  useScrollToTop(scroll);
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
-
-  const pool = travelMode === "guided" ? tours : selfTours;
+  const pool = mode === "guided" ? tours : selfTours;
   const cats = CATEGORIES.filter((x) => x.id === "all" || pool.some((e) => e.category === x.id));
   const active = cats.some((x) => x.id === category) ? category : "all";
   const q = query.trim().toLowerCase();
@@ -119,50 +79,14 @@ export default function ToursScreen() {
       .toLowerCase()
       .includes(q);
   });
-  const title = useModeScroll(scroll, travelMode, `${category}-${q}`);
-  const titleFace = useTitleStyle();
-  const [moved, setMoved] = useState(false);
   const open = (item) => router.push(`/tour/${encodeURIComponent(item.id)}`);
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
-      <TundukBg />
-      <ScrollView ref={scroll} onScroll={title.onScroll} scrollEventThrottle={16} stickyHeaderIndices={[2]} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: TABBAR_SPACE + 16 }}>
-        <Animated.Text accessibilityRole="header" style={[titleFace, { paddingTop: 10, paddingHorizontal: 16 }, title.style]}>{t("nav.tours")}</Animated.Text>
-        <View style={{ paddingTop: 10, paddingHorizontal: 16 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
-            <Search color={c.muted2} size={18} />
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder={t("tours.search")}
-              placeholderTextColor={c.muted}
-              returnKeyType="search"
-              style={{ flex: 1, ...FONT.ui, fontSize: 15, color: c.ink, padding: 0 }}
-            />
-          </View>
-        </View>
-
-        <View style={{ paddingVertical: 10, paddingHorizontal: 16, backgroundColor: c.bg, borderBottomWidth: 1, borderColor: c.line }}>
-          <Segmented
-            label={t("mode.label")}
-            value={travelMode}
-            onChange={(v) => {
-              setMoved(true);
-              setTravelMode(v);
-            }}
-            options={[
-              { value: "self", label: t("mode.self") },
-              { value: "guided", label: t("mode.guided") },
-            ]}
-          />
-        </View>
-
+    <>
         <View style={{ marginTop: 12 }}>
           <ChipRow items={cats} value={active} onChange={setCategory} />
         </View>
 
-        <EnterView key={travelMode} entering={moved ? modeIn(travelMode === "guided" ? 1 : -1) : undefined}>
         <Animated.View layout={listLayout} style={{ paddingHorizontal: 16, paddingBottom: 20, marginTop: 4, gap: 14 }}>
           {list.length === 0 && (
             <EnterView entering={ZoomIn.duration(200).easing(EASE_OUT)} style={{ alignItems: "center", gap: 6, padding: 24, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
@@ -178,17 +102,71 @@ export default function ToursScreen() {
           ))}
         </Animated.View>
 
-        {travelMode === "guided" && (
+        {mode === "guided" && (
           <AgencyBlock
             onPick={(name) => {
               setCategory("all");
               setQuery(name);
-              scroll.current?.scrollTo({ y: 0, animated: true });
+              toTop();
             }}
           />
         )}
-        </EnterView>
-      </ScrollView>
+    </>
+  );
+}
+
+// поиск, «сам / с гидом» и два списка рядом: листаются пальцем (lib/ModeScreen.js)
+export default function ToursScreen() {
+  const { t, travelMode, setTravelMode } = useSettings();
+  const c = useColors();
+  const scroll = useRef(null);
+  useScrollToTop(scroll);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("all");
+  const titleFace = useTitleStyle();
+  const list = { query, setQuery, category, setCategory, toTop: () => scroll.current?.scrollTo({ y: 0, animated: true }) };
+
+  return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
+      <TundukBg />
+      <ModeScreen
+        ref={scroll}
+        noSwipe={CHIPS_H}
+        top={
+        <View style={{ backgroundColor: c.bg }}>
+        <Text accessibilityRole="header" style={[titleFace, { paddingTop: 10, paddingHorizontal: 16 }]}>{t("nav.tours")}</Text>
+        <View style={{ paddingTop: 10, paddingHorizontal: 16 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
+            <Search color={c.muted2} size={18} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t("tours.search")}
+              placeholderTextColor={c.muted}
+              returnKeyType="search"
+              style={{ flex: 1, ...FONT.ui, fontSize: 15, color: c.ink, padding: 0 }}
+            />
+          </View>
+        </View>
+
+        </View>
+        }
+        bar={
+        <View style={{ paddingVertical: 10, paddingHorizontal: 16, backgroundColor: c.bg, borderBottomWidth: 1, borderColor: c.line }}>
+          <Segmented
+            label={t("mode.label")}
+            value={travelMode}
+            onChange={setTravelMode}
+            options={[
+              { value: "self", label: t("mode.self") },
+              { value: "guided", label: t("mode.guided") },
+            ]}
+          />
+        </View>
+        }
+        self={<ToursList mode="self" {...list} />}
+        guided={<ToursList mode="guided" {...list} />}
+      />
     </SafeAreaView>
   );
 }
