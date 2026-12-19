@@ -1,7 +1,7 @@
-// Создать платёж Freedom Pay по подтверждённой брони и вернуть ссылку на страницу оплаты.
+// Создать платёж Freedom Pay за бронь (10% от тура, не меньше 150 сом) по подтверждённой заявке и вернуть ссылку на страницу оплаты.
 // Вызывает турист из билета (supabase.functions.invoke("pay-init", { body: { booking_id } })).
 // Секреты (Supabase → Edge Functions → Secrets): FREEDOMPAY_MERCHANT_ID, FREEDOMPAY_SECRET,
-// FREEDOMPAY_CURRENCY (KGS|USD, по умолчанию KGS), USD_TO_KGS (курс, если KGS), FREEDOMPAY_TESTING=1 (тест),
+// FREEDOMPAY_CURRENCY (KGS|USD, по умолчанию KGS), USD_TO_KGS (курс, обязателен), FREEDOMPAY_TESTING=1 (тест),
 // FREEDOMPAY_API (по умолчанию https://api.freedompay.kg), SITE_URL (куда вернуть туриста после оплаты).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { chargeAmount, randomSalt, sigString, xmlTag } from "../_shared/freedompay.js";
@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
     pg_merchant_id: merchant,
     pg_amount: amount,
     pg_currency: currency,
-    pg_description: `ViaMia: ${b.tour?.title || "тур"} (${b.code})`.slice(0, 250),
+    pg_description: `ViaMia, бронь: ${b.tour?.title || "тур"} (${b.code})`.slice(0, 250),
     pg_salt: randomSalt(),
     pg_result_url: `${url}/functions/v1/pay-result`,
     pg_success_url: `${site}/?paid=${b.code}`,

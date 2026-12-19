@@ -129,7 +129,8 @@ export function bookingFromRow(r, byId) {
     meetAt: r.meet_at,
     note: r.agency_note,
     declineReason: r.decline_reason,
-    paidAt: r.paid_at || null, // оплачено картой (Freedom Pay) — пишет только сервер
+    paidAt: r.paid_at || null, // бронь (10%) оплачена картой через Freedom Pay — пишет только сервер
+    paidSum: r.paid_amount ? `${Number(r.paid_amount)} ${r.paid_currency || ""}`.trim() : null,
     createdAt: r.created_at,
     synced: true,
   };
@@ -210,9 +211,12 @@ export async function clearAvatars(userId, keep) {
   if (paths.length) await supabase.storage.from("avatars").remove(paths);
 }
 
-// Оплата картой (Freedom Pay): включается VITE_PAYMENTS=freedompay, когда на сервере есть ключи.
+// Оплата брони картой (Freedom Pay): включается VITE_PAYMENTS=freedompay (сайт) и EXPO_PUBLIC_PAYMENTS=freedompay (телефон),
+// когда на сервере есть ключи — playbooks/store-release/toolbox/freedompay.md.
 // Сервер (supabase/functions/pay-init) проверяет, что бронь своя и подтверждена, и отдаёт ссылку на оплату.
-export const paymentsOn = import.meta.env?.VITE_PAYMENTS === "freedompay";
+/* global process */
+export const paymentsOn =
+  import.meta.env?.VITE_PAYMENTS === "freedompay" || (typeof process !== "undefined" && process.env.EXPO_PUBLIC_PAYMENTS === "freedompay");
 export async function startPayment(bookingId) {
   const { data, error } = await supabase.functions.invoke("pay-init", { body: { booking_id: bookingId } });
   if (error || !data?.url) throw error || new Error(data?.error || "no_url");

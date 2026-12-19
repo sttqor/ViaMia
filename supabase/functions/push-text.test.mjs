@@ -10,8 +10,8 @@ assert.deepEqual(pushText("confirmed", { tour: "Сулайман-Тоо", date: 
 });
 assert.equal(pushText("message", { name: "Айбек", text: "привет" }, "en").body, "Айбек: привет");
 assert.equal(pushText("cancelled", { tour: "X" }, "ru").body, "X"); // без даты — без хвоста « · »
-assert.deepEqual(pushText("paid", { tour: "X", date: "2026-12-20" }, "ru"), { title: "Тур оплачен", body: "X · 2026-12-20" });
-assert.equal(pushText("paid", { tour: "X" }, "en").title, "Tour paid");
+assert.deepEqual(pushText("paid", { tour: "X", date: "2026-12-20" }, "ru"), { title: "Бронь оплачена", body: "X · 2026-12-20" });
+assert.equal(pushText("paid", { tour: "X" }, "en").title, "Booking fee paid");
 assert.equal(pushText("reminder", { tour: "X", date: "2026-12-20", left: 6 }, "ru").body, "Заявка сгорит через 6 ч. X · 2026-12-20");
 assert.equal(pushText("new", { tour: "X", date: "2026-12-20", time: "09:00", guests: 2 }, "en").body, "X · 2026-12-20, 09:00 · guests: 2");
 assert.equal(pushUrl({ kind: "stale", to_user: "u" }, "AB"), "/");

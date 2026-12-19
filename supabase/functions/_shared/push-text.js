@@ -15,7 +15,7 @@ const TEXT = {
     expired: ["Заявка без ответа", (p) => `${p.tour || "Тур"}: агентство не ответило за 24 ч`],
     done: ["Тур состоялся", (p) => `Спасибо, что были с нами: ${p.tour || ""}`],
     updated: ["Детали поездки изменились", (p) => `${p.tour || "Тур"} · ${p.date || ""}`],
-    paid: ["Тур оплачен", (p) => `${p.tour || "Тур"} · ${p.date || ""}`],
+    paid: ["Бронь оплачена", (p) => `${p.tour || "Тур"} · ${p.date || ""}`],
     message: ["Новое сообщение", (p) => (p.name ? `${p.name}: ` : "") + (p.text || "")],
     // гиду
     assigned: ["Вы гид на туре", (p) => `${p.tour || "Тур"} · ${p.date || ""}${p.time ? `, ${p.time}` : ""} · гостей: ${p.guests ?? 1}`],
@@ -32,7 +32,7 @@ const TEXT = {
     expired: ["No reply to your request", (p) => `${p.tour || "Tour"}: the agency didn't reply within 24 h`],
     done: ["Tour completed", (p) => `Thanks for travelling with us: ${p.tour || ""}`],
     updated: ["Trip details changed", (p) => `${p.tour || "Tour"} · ${p.date || ""}`],
-    paid: ["Tour paid", (p) => `${p.tour || "Tour"} · ${p.date || ""}`],
+    paid: ["Booking fee paid", (p) => `${p.tour || "Tour"} · ${p.date || ""}`],
     message: ["New message", (p) => (p.name ? `${p.name}: ` : "") + (p.text || "")],
     assigned: ["You're the guide on a tour", (p) => `${p.tour || "Tour"} · ${p.date || ""}${p.time ? `, ${p.time}` : ""} · guests: ${p.guests ?? 1}`],
     guide_message: ["Message from a tourist", (p) => (p.name ? `${p.name}: ` : "") + (p.text || "")],

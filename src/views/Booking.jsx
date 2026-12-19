@@ -4,7 +4,7 @@ import { BadgeCheck, ChevronLeft, Phone, User, Users } from "lucide-react";
 import { makeCode, upcomingDates } from "../data";
 import { durationMinutes, monthShort, weekdayShort } from "../i18n";
 import { startTimes } from "../start-times";
-import { isDuplicateBooking } from "../api";
+import { isDuplicateBooking, paymentsOn } from "../api";
 import { useSettings } from "../settings-context";
 import { SPRING, SCREEN_IN, TAP } from "../components/shared";
 import { Reveal, StartTimes, Ticker } from "../components/ui.jsx";
@@ -13,7 +13,7 @@ import { LoginScreen } from "../Login.jsx";
 import { useBackClose } from "../useBackClose.js";
 
 export function Booking({ exp: raw, defaults, onBack, onConfirm }) {
-  const { t, loc, money, plural, fmtDuration, lang } = useSettings();
+  const { t, loc, money, bookingFee, plural, fmtDuration, lang } = useSettings();
   const exp = loc(raw);
   const dates = useMemo(() => upcomingDates(), []);
   const [date, setDate] = useState(dates[1]?.key || dates[0].key);
@@ -148,6 +148,8 @@ export function Booking({ exp: raw, defaults, onBack, onConfirm }) {
             </>
           )}
         </div>
+
+        {paymentsOn && total > 0 && <div className="muted t-sm mb-16">{t("booking.fee", { fee: money(bookingFee(total)) })}</div>}
 
         <b>{t("booking.contacts")}</b>
         <div className="stack-10 form-fields">

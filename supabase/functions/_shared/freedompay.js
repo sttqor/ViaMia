@@ -24,14 +24,14 @@ export function xmlResponse(params) {
     .join("")}</response>`;
 }
 
-// сумма к списанию: цены в базе в USD; Freedom Pay в КР обычно в сомах — курс задаётся секретом USD_TO_KGS
+// сумма к списанию — бронь: 10% от цены тура, не меньше 150 сом (та же формула — src/booking-fee.js); цены в базе в USD; Freedom Pay в КР обычно в сомах — курс задаётся секретом USD_TO_KGS
 export function chargeAmount(totalUsd, currency, usdToKgs) {
   const usd = Number(totalUsd);
   if (!(usd > 0)) return null;
-  if (currency === "USD") return usd.toFixed(2);
   const rate = Number(usdToKgs);
-  if (!(rate > 0)) return null;
-  return (Math.round(usd * rate * 100) / 100).toFixed(2);
+  if (!(rate > 0)) return null; // без курса не посчитать минимум
+  const kgs = Math.max(150, Math.round(usd * rate * 0.1));
+  return (currency === "USD" ? kgs / rate : kgs).toFixed(2);
 }
 
 export const randomSalt = () => crypto.randomUUID().replace(/-/g, "");

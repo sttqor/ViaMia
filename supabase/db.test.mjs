@@ -118,6 +118,22 @@ test("удалённое и изменённое сообщение меняет
   assert.deepEqual(await texts(), []);
 });
 
+test("оплата включена: контакты агентства — только после оплаты брони", async () => {
+  await db.exec(`update agencies set phone = '+996700000000' where id = '${agency}'`);
+  const id = await book(tourist, "FEE0001", "T1", 12);
+  await as(owner, `update booking_requests set status = 'confirmed' where id = '${id}'`);
+  const phone = async () => (await as(tourist, `select my_trip('${id}') t`))[0].t.agency.phone;
+  const live = (v) => db.exec(`create or replace function public.payments_live() returns boolean language sql immutable as 'select ${v}'`);
+  assert.equal(await phone(), "+996700000000"); // оплата выключена — как раньше
+  await live(true);
+  assert.equal(await phone(), null);
+  // сам себе «оплачено» турист поставить не может
+  await assert.rejects(as(tourist, `update booking_requests set paid_at = now() where id = '${id}'`), /permission denied/);
+  await db.exec(`update booking_requests set paid_at = now() where id = '${id}'`);
+  assert.equal(await phone(), "+996700000000");
+  await live(false);
+});
+
 test("счётчик непрочитанных в my_trip не считает удалённые", async () => {
   const id = await book(tourist, "UNREAD1", "T1", 11);
   const unread = async () => (await as(tourist, `select my_trip('${id}') t`))[0].t.unread;

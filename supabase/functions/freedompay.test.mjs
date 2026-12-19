@@ -1,6 +1,7 @@
 // node supabase/functions/freedompay.test.mjs — проверка подписи и разбора ответа
 import assert from "node:assert";
 import { createHash } from "node:crypto";
+import { bookingFeeUsd } from "../../src/booking-fee.js";
 import { chargeAmount, sigString, xmlResponse, xmlTag } from "./_shared/freedompay.js";
 
 const md5 = (s) => createHash("md5").update(s).digest("hex");
@@ -10,8 +11,14 @@ assert.equal(md5(sigString("init_payment.php", p, "SECRET")).length, 32);
 assert.equal(xmlTag("<response><pg_status>ok</pg_status><pg_redirect_url><![CDATA[https://pay/x?a=1]]></pg_redirect_url></response>", "pg_redirect_url"), "https://pay/x?a=1");
 assert.equal(xmlTag("<response></response>", "pg_status"), null);
 assert.match(xmlResponse({ pg_status: "ok", pg_description: "a<b" }), /<pg_description>a&lt;b<\/pg_description>/);
-assert.equal(chargeAmount(17, "KGS", 87.5), "1487.50");
-assert.equal(chargeAmount(17, "USD"), "17.00");
+assert.equal(chargeAmount(100, "KGS", 87.5), "875.00"); // 10% от 8750
+assert.equal(chargeAmount(17, "KGS", 87.5), "150.00"); // 10% — 149, берём минимум
+assert.equal(chargeAmount(100, "USD", 87.5), "10.00");
+// на экране и на сервере — одна сумма
+for (const usd of [5, 17, 23, 41, 100, 333.33]) {
+  assert.equal((bookingFeeUsd(usd, 87.5) * 87.5).toFixed(2), chargeAmount(usd, "KGS", 87.5));
+}
+assert.equal(bookingFeeUsd(null, 87.5), null); // цена по запросу — платить нечего
 assert.equal(chargeAmount(17, "KGS", undefined), null); // нет курса — платить нельзя
-assert.equal(chargeAmount(null, "USD"), null);
+assert.equal(chargeAmount(null, "USD", 87.5), null);
 console.log("freedompay ok");

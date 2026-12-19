@@ -10,7 +10,7 @@ import { makeCode, upcomingDates } from "../../../../src/data";
 import { durationMinutes, weekdayShort } from "../../../../src/i18n";
 import { startTimes } from "../../../../src/start-times";
 import { formatPhone, looksLikePhone } from "../../../../src/phone";
-import { isDuplicateBooking, submitBookingRequest } from "../../../../src/api";
+import { isDuplicateBooking, submitBookingRequest, paymentsOn } from "../../../../src/api";
 import { useStore } from "../../../lib/store";
 import { Screen } from "../../../lib/Screen";
 import { LoginForm } from "../../../lib/LoginForm";
@@ -23,7 +23,7 @@ import { FONT, H, RADIUS, useColors } from "../../../lib/theme";
 export default function BookScreen() {
   const { id } = useLocalSearchParams();
   const raw = useContent().byId(String(id));
-  const { t, loc, money, plural, fmtDuration, lang } = useSettings();
+  const { t, loc, money, bookingFee, plural, fmtDuration, lang } = useSettings();
   const { enabled: authOn, user } = useAuth();
   const { account, setBookings, rememberContact } = useStore();
   const c = useColors();
@@ -159,6 +159,8 @@ export default function BookScreen() {
           <Ticker value={money(total)} style={{ ...FONT.heavy, fontSize: 18, color: c.ink }} />
         )}
       </View>
+
+      {paymentsOn && total > 0 ? <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted }}>{t("booking.fee", { fee: money(bookingFee(total)) })}</Text> : null}
 
       {label(t("booking.contacts"))}
       {field(nameRef, User, name, setName, t("booking.name"), tried && !nameOk, { autoComplete: "name", textContentType: "name", maxLength: 80 })}

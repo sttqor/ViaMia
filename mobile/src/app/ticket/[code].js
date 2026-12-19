@@ -34,7 +34,7 @@ const checkIn = () => {
 export default function TicketScreen() {
   const { code } = useLocalSearchParams();
   const { user } = useAuth();
-  const { t, loc, money, plural, fmtDate } = useSettings();
+  const { t, loc, money, bookingFee, plural, fmtDate } = useSettings();
   const { bookings, setBookings } = useStore();
   const c = useColors();
   const booking = bookings.find((b) => b.code === code);
@@ -131,9 +131,8 @@ export default function TicketScreen() {
             {line(Calendar, `${fmtDate(booking.date)}${booking.startTime && booking.status === "pending" ? `, ${booking.startTime}` : ""} · ${plural("pl.guests", booking.guests)}`)}
             {exp.meeting ? line(MapPin, exp.meeting) : null}
             {booking.name ? line(User, `${booking.name} · ${booking.contact}`) : null}
-            {booking.paidAt
-              ? line(CreditCard, `${t("ticket.paid")} `, <Text style={bold}>{money(booking.total)}</Text>)
-              : line(Ticket, `${t("ticket.payOnSite")} `, <Text style={bold}>{booking.total == null ? t("price.request") : money(booking.total)}</Text>)}
+            {booking.paidAt ? line(CreditCard, `${t("ticket.paid")} `, <Text style={bold}>{booking.paidSum}</Text>) : null}
+            {line(Ticket, `${t("ticket.payOnSite")} `, <Text style={bold}>{booking.total == null ? t("price.request") : money(booking.total)}</Text>)}
           </View>
         </View>
         {/* перфорация (.ticket-cut): пунктир и вырезы по краям цвета фона */}
@@ -158,7 +157,8 @@ export default function TicketScreen() {
         </View>
       ) : null}
 
-      {canPay ? <Button disabled={paying} onPress={pay} icon={<CreditCard size={18} color={c.onDark} />} title={paying ? t("ticket.paying") : t("ticket.pay", { total: money(booking.total) })} /> : null}
+      {canPay ? <Button disabled={paying} onPress={pay} icon={<CreditCard size={18} color={c.onDark} />} title={paying ? t("ticket.paying") : t("ticket.pay", { total: money(bookingFee(booking.total)) })} /> : null}
+      {canPay ? <Text style={{ ...FONT.ui, fontSize: 12, lineHeight: 17, color: c.muted }}>{t("ticket.feeHint")}</Text> : null}
       <Reveal show={payError}><FormError>{t("ticket.payError")}</FormError></Reveal>
 
       <TripBlock booking={booking} />

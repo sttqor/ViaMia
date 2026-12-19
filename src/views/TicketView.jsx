@@ -10,7 +10,7 @@ import { useAuth } from "../auth-context";
 import { useUnread } from "../booking/useUnread";
 
 export function TicketView({ booking, onClose, onCancel, onOpenChat, onNavigate }) {
-  const { t, loc, money, plural, fmtDate } = useSettings();
+  const { t, loc, money, bookingFee, plural, fmtDate } = useSettings();
   const { user } = useAuth();
   const canChat = Boolean(user && booking.id && onOpenChat);
   const unread = useUnread(canChat ? booking.id : null);
@@ -92,11 +92,10 @@ export function TicketView({ booking, onClose, onCancel, onOpenChat, onNavigate 
               {booking.name && (
                 <div className="row muted"><User size={14} /> {booking.name} · {booking.contact}</div>
               )}
-              {booking.paidAt ? (
-                <div className="row ticket-paid"><CreditCard size={14} /> {t("ticket.paid")} <b className="ink">{money(booking.total)}</b></div>
-              ) : (
-                <div className="row muted"><Ticket size={14} /> {t("ticket.payOnSite")} <b className="ink">{booking.total == null ? t("price.request") : money(booking.total)}</b></div>
+              {booking.paidAt && (
+                <div className="row ticket-paid"><CreditCard size={14} /> {t("ticket.paid")} <b className="ink">{booking.paidSum}</b></div>
               )}
+              <div className="row muted"><Ticket size={14} /> {t("ticket.payOnSite")} <b className="ink">{booking.total == null ? t("price.request") : money(booking.total)}</b></div>
             </div>
           </div>
           <div className="ticket-cut" />
@@ -112,9 +111,10 @@ export function TicketView({ booking, onClose, onCancel, onOpenChat, onNavigate 
 
         {canPay && (
           <motion.button className="cta mt-16" whileTap={TAP} disabled={paying} onClick={pay}>
-            <CreditCard size={18} /> {paying ? t("ticket.paying") : t("ticket.pay", { total: money(booking.total) })}
+            <CreditCard size={18} /> {paying ? t("ticket.paying") : t("ticket.pay", { total: money(bookingFee(booking.total)) })}
           </motion.button>
         )}
+        {canPay && <p className="muted t-xs mt-8">{t("ticket.feeHint")}</p>}
         <Reveal show={payError}>
           <div className="form-error mt-16" role="alert">{t("ticket.payError")}</div>
         </Reveal>
