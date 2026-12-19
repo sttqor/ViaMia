@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { BadgeCheck, ChevronLeft, ChevronRight, Globe } from "lucide-react";
+import { BadgeCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import { useSettings } from "./settings-context";
 import { useContent } from "./content-context";
-import { agencyToursOf, fetchAgencyPublic, siteOf } from "./agencies";
+import { agencyToursOf } from "./agencies";
 import { avgRating, fetchReviewsForTours } from "./reviews-api";
 import { ReviewItem, Stars } from "./Reviews.jsx";
 import { SCREEN_IN, priceText } from "./components/shared";
@@ -14,16 +14,8 @@ export function AgencyProfile({ tour, onBack, onOpenTour }) {
   const { tours: all } = useContent();
   const tours = agencyToursOf(all, { id: tour.agencyId, name: tour.agencyName });
   const ids = tours.map((x) => x.id).join(",");
-  const [info, setInfo] = useState(null);
   const [rev, setRev] = useState({ list: [], loading: true });
 
-  useEffect(() => {
-    let alive = true;
-    fetchAgencyPublic(tour.agencyId).then((a) => alive && setInfo(a));
-    return () => {
-      alive = false;
-    };
-  }, [tour.agencyId]);
   useEffect(() => {
     let alive = true;
     fetchReviewsForTours(ids ? ids.split(",") : []).then((s) => alive && setRev({ ...s, loading: false }));
@@ -32,10 +24,7 @@ export function AgencyProfile({ tour, onBack, onOpenTour }) {
     };
   }, [ids]);
 
-  const name = info?.name || tour.agencyName;
-  const logo = info?.logo_url || tour.agencyLogo;
-  const verified = info?.verified ?? tour.agencyVerified;
-  const site = info?.website || (tour.agencyId ? null : siteOf(tour.url));
+  const { agencyName: name, agencyLogo: logo, agencyVerified: verified } = tour;
   const avg = avgRating(rev.list);
   const byId = new Map(tours.map((x) => [x.id, x]));
 
@@ -54,17 +43,13 @@ export function AgencyProfile({ tour, onBack, onOpenTour }) {
           {verified && <span className="mode-label self"><BadgeCheck size={13} /> {t("label.verified")}</span>}
           <div className="row wrap gap-8 muted t-sm org-stats">
             <span>{plural("pl.tours", tours.length)}</span>
+            {tour.agencyFounded && <span>{t("org.founded", { n: tour.agencyFounded })}</span>}
+            {tour.agencyTourists && <span>{t("org.tourists", { n: tour.agencyTourists })}</span>}
             {avg != null && (
               <span className="row gap-4"><b>{avg.toFixed(1)}</b> <Stars value={Math.round(avg)} size={14} /> · {plural("pl.reviews", rev.list.length)}</span>
             )}
           </div>
         </div>
-        {info?.about && <p className="body-text">{info.about}</p>}
-        {site && (
-          <a className="route-link org-site mb-16" href={site} target="_blank" rel="noopener noreferrer">
-            <Globe size={14} /> {t("org.site")} →
-          </a>
-        )}
 
         <h2 className="org-h">{t("org.tours")}</h2>
         <div className="org-tours mb-16">

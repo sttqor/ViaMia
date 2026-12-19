@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { draft, feed, isMine, myReaction, patch, systemNotes, tickOf, toggleReaction, unreadCount, upsert } from "./booking/chat-state.js";
+import { draft, feed, isMine, mergeHistory, myReaction, patch, systemNotes, tickOf, toggleReaction, unreadCount, upsert } from "./booking/chat-state.js";
 
 const msg = (id, at, extra = {}) => ({ id, body: id, created_at: at, from_agency: false, sender_id: "u1", reactions: {}, ...extra });
 
@@ -53,4 +53,19 @@ test("системные строки встают по времени, непр
   const agencyMsgs = [msg("x", "2026-01-01T10:00:00Z", { from_agency: true }), msg("y", "2026-01-01T12:00:00Z", { from_agency: true })];
   assert.equal(unreadCount(agencyMsgs, "tourist", "2026-01-01T11:00:00Z"), 1);
   assert.equal(unreadCount(agencyMsgs, "tourist", null), 2);
+});
+
+test("после обрыва: пропущенные добавлены, правки обновлены, неотправленное и черновик на месте", () => {
+  const sending = { ...draft({ body: "ушло, ответа нет", userId: "u1" }), created_at: "2026-01-01T10:02:00Z" };
+  const failed = { ...draft({ body: "не ушло", userId: "u1" }), created_at: "2026-01-01T10:03:00Z", failed: true };
+  const screen = [msg("a", "2026-01-01T10:00:00Z"), sending, failed];
+  const server = [
+    msg("a", "2026-01-01T10:00:00Z", { body: "исправлено" }),
+    msg("missed", "2026-01-01T10:01:00Z", { sender_id: "u2", from_agency: true }),
+    msg("srv", "2026-01-01T10:02:01Z", { body: "ушло, ответа нет" }),
+  ];
+  const l = mergeHistory(screen, server);
+  assert.deepEqual(l.map((x) => x.id), ["a", "missed", "srv", failed.id]);
+  assert.equal(l[0].body, "исправлено");
+  assert.deepEqual(mergeHistory(null, server), server);
 });

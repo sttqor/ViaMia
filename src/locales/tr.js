@@ -17,7 +17,6 @@ export default {
   "price.from": "başlangıç: {price}",
   "price.request": "fiyat talep üzerine",
   "price.free": "ücretsiz",
-  "detail.agencySite": "{name} sitesinde daha fazlası",
 
   "card.inRoute": "✓ Rotada",
   "card.addRoute": "+ Rotaya ekle",
@@ -464,7 +463,8 @@ export default {
   "rev.edit": "Düzenle",
   "org.tours": "Acentenin turları",
   "org.reviews": "Acentenin turlarına ait yorumlar",
-  "org.site": "Acentenin web sitesi",
+  "org.founded": "{n} yılından beri",
+  "org.tourists": "Yılda ≈ {n} turist",
   "org.more": "Acentenin tüm turları ve yorumları",
   "org.open": "{name} acente profili",
   "profile.photoGallery": "Galeriden",

@@ -76,6 +76,7 @@
 }
 .cs-note { padding: 14px; text-align: center; color: var(--muted); font-size: var(--fs-sm); }
 .cs-note.is-bad { color: var(--danger); }
+.cs-reload { display: block; margin: 12px auto 0; color: var(--ink); }
 .cs-hello { margin: auto; max-width: 280px; text-align: center; padding: 20px 8px; display: grid; gap: 6px; }
 .cs-hello b { font-size: var(--fs-lg); }
 .cs-hello p { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.45; }

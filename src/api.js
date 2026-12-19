@@ -25,6 +25,8 @@ export function tourFromRow(r) {
     agencyName: r.agency?.name || r.agency_name,
     agencyVerified: Boolean(r.agency?.verified),
     agencyLogo: r.agency?.logo_url || null,
+    agencyFounded: r.agency?.founded_year || null,
+    agencyTourists: r.agency?.tourists_per_year || null, // примерно в год
     url: r.source_url,
     badge: r.badge,
     lang: r.langs,
@@ -64,7 +66,7 @@ export function factFromRow(r) {
 export async function fetchContent() {
   if (!supabase) return null;
   const [tours, facts] = await Promise.all([
-    supabase.from("tours").select("*, agency:agencies(name, verified, logo_url)").eq("published", true).order("sort").order("created_at"),
+    supabase.from("tours").select("*, agency:agencies(name, verified, logo_url, founded_year, tourists_per_year)").eq("published", true).order("sort").order("created_at"),
     supabase.from("facts").select("*").eq("published", true).order("sort").order("created_at"),
   ]);
   if (tours.error) throw tours.error;
@@ -136,7 +138,7 @@ export async function fetchMyBookings(userId, byId) {
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("booking_requests")
-    .select("*, tour:tours(*, agency:agencies(name, verified, logo_url))")
+    .select("*, tour:tours(*, agency:agencies(name, verified, logo_url, founded_year, tourists_per_year))")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (error) throw error;

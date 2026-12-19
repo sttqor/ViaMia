@@ -38,11 +38,6 @@ function AgencyBlock({ onPick, q, found }) {
               </div>
               <div className="row gap-14 mt-8">
                 <button className="route-link" onClick={() => onPick(a.name)}>{t("home.agencyOpen")}</button>
-                {a.site && (
-                  <a className="route-link" href={a.site} target="_blank" rel="noopener noreferrer">
-                    {a.site.replace(/^https?:\/\//, "")} ↗
-                  </a>
-                )}
               </div>
             </div>
           </motion.div>

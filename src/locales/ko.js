@@ -17,7 +17,6 @@ export default {
   "price.from": "{price}부터",
   "price.request": "가격 문의",
   "price.free": "무료",
-  "detail.agencySite": "{name} 웹사이트에서 더 보기",
 
   "card.inRoute": "✓ 루트에 추가됨",
   "card.addRoute": "+ 루트에 추가",
@@ -464,7 +463,8 @@ export default {
   "rev.edit": "수정",
   "org.tours": "여행사 투어",
   "org.reviews": "여행사 투어 후기",
-  "org.site": "여행사 웹사이트",
+  "org.founded": "{n}년 설립",
+  "org.tourists": "연간 약 {n}명의 관광객",
   "org.more": "이 여행사의 모든 투어와 후기",
   "org.open": "{name} 여행사 프로필",
   "profile.photoGallery": "갤러리에서",

@@ -57,7 +57,8 @@ export async function markChatRead(bookingId) {
 const topic = (name) => `${name}-${Math.random().toString(36).slice(2)}`;
 
 // Новые и изменённые сообщения сразу (Supabase Realtime, видны только разрешённые RLS строки). Возвращает отписку.
-export function subscribeMessages(bookingId, onMessage) {
+// onReady — при каждом подключении, в том числе после обрыва: пропущенное realtime не досылает.
+export function subscribeMessages(bookingId, onMessage, onReady) {
   if (!supabase) return () => {};
   const ch = supabase
     .channel(topic(`chat-${bookingId}`))
@@ -66,7 +67,7 @@ export function subscribeMessages(bookingId, onMessage) {
       { event: "*", schema: "public", table: "booking_messages", filter: `booking_id=eq.${bookingId}` },
       (p) => p.new?.id && onMessage(p.new, p.eventType)
     )
-    .subscribe();
+    .subscribe((status) => status === "SUBSCRIBED" && onReady());
   return () => supabase.removeChannel(ch);
 }
 

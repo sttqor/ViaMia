@@ -49,11 +49,11 @@ export const SELF_TOURS = [
     rating: null,
     reviews: null,
     image: "https://images.unsplash.com/photo-1567696911980-2eed69a46042?w=1200&q=85",
-    lat: 40.5394,
-    lng: 72.7968,
-    meeting: "Базар Джайма, берег реки Ак-Буура",
+    lat: 40.53784,
+    lng: 72.75564,
+    meeting: "Новый муниципальный рынок, ул. Осмонова",
     description:
-      "Джайма — не туристическая декорация, а живой рынок, который работает на берегу Ак-Бууры много столетий. Ряды растянуты почти на километр: специи, сухофрукты, ножи, тюбетейки, ткани, конская упряжь.",
+      "Джайма — не туристическая декорация, а живой рынок. Много столетий он стоял на берегу Ак-Бууры, а 1 июля 2025 года переехал на новое место: улица Осмонова, недалеко от аэропорта и нового автовокзала. В рядах — специи, сухофрукты, ножи, тюбетейки, ткани.",
     highlights: [
       "Ножи ручной ковки — один из главных местных сувениров",
       "Курут, урюк и грецкий орех продают на вес, пробовать можно бесплатно",
@@ -63,9 +63,9 @@ export const SELF_TOURS = [
       title: "Jayma Bazaar walk",
       type: "Walk",
       place: "Jayma Bazaar",
-      meeting: "Jayma Bazaar, on the Ak-Buura riverbank",
+      meeting: "New municipal market, Osmonov St",
       description:
-        "Jayma isn't a tourist set — it's a living market that has traded on the banks of the Ak-Buura for centuries. The rows run for almost a kilometre: spices, dried fruit, knives, skullcaps, fabrics, horse tack.",
+        "Jayma isn't a tourist set — it's a living market. It stood on the banks of the Ak-Buura for centuries and moved on 1 July 2025 to a new site on Osmonov Street, near the airport and the new bus station. The rows sell spices, dried fruit, knives, skullcaps and fabrics.",
       highlights: [
         "Hand-forged knives are one of the top local souvenirs",
         "Kurut, dried apricots and walnuts are sold by weight — tasting is free",
@@ -147,9 +147,9 @@ export const SELF_TOURS = [
     rating: null,
     reviews: null,
     image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=1200&q=85",
-    lat: 40.5394,
-    lng: 72.7968,
-    meeting: "Базар Джайма",
+    lat: 40.53784,
+    lng: 72.75564,
+    meeting: "Новый муниципальный рынок, ул. Осмонова",
     description:
       "Девзира — розовато-коричневый рис с плотным зерном, который выращивают в Ферганской долине. Именно он даёт ошскому плову характерную рассыпчатость: зерно впитывает бульон, но не разваривается. На базаре Девзиру узнают по мучному налёту и продольной бороздке.",
     highlights: [
@@ -161,7 +161,7 @@ export const SELF_TOURS = [
       title: "Osh plov: where to try it",
       type: "Food",
       place: "Jayma Bazaar",
-      meeting: "Jayma Bazaar",
+      meeting: "New municipal market, Osmonov St",
       description:
         "Devzira is a pinkish-brown, firm-grained rice grown in the Fergana Valley. It gives Osh plov its signature fluffiness: the grain soaks up the broth without turning mushy. At the bazaar you can spot Devzira by its powdery coating and a groove along the grain.",
       highlights: [

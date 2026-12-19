@@ -35,6 +35,9 @@ export function upsert(list, m, tmpId = null) {
   return [...l, m].sort(byTime);
 }
 
+// история с сервера поверх экрана: добавляет пропущенное, черновики и неотправленные остаются
+export const mergeHistory = (list, rows) => (list?.length ? rows.reduce((l, m) => upsert(l, m), list) : rows);
+
 export const patch = (list, id, fields) => (list || []).map((x) => (x.id === id ? { ...x, ...fields } : x));
 
 // как react_booking_message в базе: одна реакция на человека, та же ещё раз — снять

@@ -20,11 +20,12 @@ export async function fetchMyAgency(userId) {
   return check(await supabase.from("agencies").select("*").eq("owner_user_id", userId).maybeSingle());
 }
 
-const AGENCY_FIELDS = ["name", "legal_name", "inn", "license_no", "address", "phone", "telegram", "email", "website", "about", "logo_url", "doc_paths"];
+const AGENCY_FIELDS = ["name", "legal_name", "inn", "license_no", "address", "phone", "telegram", "email", "website", "about", "logo_url", "doc_paths", "founded_year", "tourists_per_year"];
 const pick = (obj, keys) => Object.fromEntries(keys.filter((k) => k in obj).map((k) => [k, obj[k]]));
 
 export async function saveAgency(userId, form, existingId) {
   const row = pick(form, AGENCY_FIELDS);
+  for (const k of ["founded_year", "tourists_per_year"]) if (k in row) row[k] = Number(row[k]) || null;
   if (existingId) {
     return check(await supabase.from("agencies").update(row).eq("id", existingId).select().single());
   }

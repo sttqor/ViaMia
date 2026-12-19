@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Linking, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router, useScrollToTop } from "expo-router";
 import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
 import { Image } from "expo-image";
@@ -52,11 +52,6 @@ function AgencyBlock({ onPick }) {
                 <Pressable onPress={() => onPick(a.name)} hitSlop={8}>
                   <Text style={link}>{t("home.agencyOpen")}</Text>
                 </Pressable>
-                {a.site && (
-                  <Pressable onPress={() => Linking.openURL(a.site)} hitSlop={8}>
-                    <Text style={link}>{a.site.replace(/^https?:\/\//, "")} ↗</Text>
-                  </Pressable>
-                )}
               </View>
             </View>
           </EnterView>

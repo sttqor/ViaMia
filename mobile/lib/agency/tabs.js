@@ -78,6 +78,8 @@ export function AgencyInfo({ agency, onEdit }) {
           ["ag.f.telegram", agency.telegram],
           ["ag.f.email", agency.email],
           ["ag.f.website", agency.website],
+          ["ag.f.founded", agency.founded_year],
+          ["ag.f.tourists", agency.tourists_per_year],
         ]}
       />
       {agency.about ? <Txt>{agency.about}</Txt> : null}

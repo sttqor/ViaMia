@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { ChevronRight, Globe } from "lucide-react-native";
+import { ChevronRight } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { useContent } from "../../../src/content-context";
-import { agencyToursOf, fetchAgencyPublic, siteOf } from "../../../src/agencies";
+import { agencyToursOf } from "../../../src/agencies";
 import { avgRating, fetchReviewsForTours } from "../../../src/reviews-api";
 import { priceText } from "../../../src/components/shared";
 import { Screen } from "../../lib/Screen";
@@ -22,16 +22,8 @@ export default function OrgScreen() {
   const tour = byId(String(tourId));
   const tours = tour ? agencyToursOf(all, { id: tour.agencyId, name: tour.agencyName }) : [];
   const ids = tours.map((x) => x.id).join(",");
-  const [info, setInfo] = useState(null);
   const [rev, setRev] = useState({ list: [], loading: true });
 
-  useEffect(() => {
-    let alive = true;
-    fetchAgencyPublic(tour?.agencyId).then((a) => alive && setInfo(a));
-    return () => {
-      alive = false;
-    };
-  }, [tour?.agencyId]);
   useEffect(() => {
     let alive = true;
     fetchReviewsForTours(ids ? ids.split(",") : []).then((s) => alive && setRev({ ...s, loading: false }));
@@ -41,10 +33,7 @@ export default function OrgScreen() {
   }, [ids]);
 
   if (!tour) return <Screen title={t("common.nothing")} />;
-  const name = info?.name || tour.agencyName;
-  const logo = info?.logo_url || tour.agencyLogo;
-  const verified = info?.verified ?? tour.agencyVerified;
-  const site = info?.website || (tour.agencyId ? null : siteOf(tour.url));
+  const { agencyName: name, agencyLogo: logo, agencyVerified: verified } = tour;
   const avg = avgRating(rev.list);
   const tourOf = new Map(tours.map((x) => [x.id, x]));
   const open = (x) => router.push(`/tour/${encodeURIComponent(x.id)}`);
@@ -65,6 +54,8 @@ export default function OrgScreen() {
         {verified ? <ModeLabel self verified>{t("label.verified")}</ModeLabel> : null}
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 8 }}>
           <Text style={muted}>{plural("pl.tours", tours.length)}</Text>
+          {tour.agencyFounded ? <Text style={muted}>{t("org.founded", { n: tour.agencyFounded })}</Text> : null}
+          {tour.agencyTourists ? <Text style={muted}>{t("org.tourists", { n: tour.agencyTourists })}</Text> : null}
           {avg != null ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
               <Text style={{ ...FONT.heavy, fontSize: 13, color: c.ink }}>{avg.toFixed(1)}</Text>
@@ -74,13 +65,6 @@ export default function OrgScreen() {
           ) : null}
         </View>
       </View>
-      {info?.about ? <Text style={{ ...FONT.ui, fontSize: 15, lineHeight: 22, color: c.inkSoft }}>{info.about}</Text> : null}
-      {site ? (
-        <Pressable onPress={() => Linking.openURL(site)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Globe color={c.accentDark} size={14} />
-          <Text style={{ ...FONT.heavy, fontSize: 13, color: c.accentDark }}>{`${t("org.site")} →`}</Text>
-        </Pressable>
-      ) : null}
 
       <Text style={h2}>{t("org.tours")}</Text>
       {tours.map((x) => {

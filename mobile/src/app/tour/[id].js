@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { BlurView } from "expo-blur";
 import { router, useLocalSearchParams } from "expo-router";
@@ -9,7 +9,6 @@ import { Check, ChevronDown, ChevronRight, Clock, Globe, ListChecks, MapPin, Mes
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
 import { durationMinutes } from "../../../../src/i18n";
-import { safeHttp } from "../../../../src/components/shared";
 import { TourReviews } from "../../../lib/Reviews";
 import { flyToRoute } from "../../../lib/fly";
 import { FONT, RADIUS, useColors } from "../../../lib/theme";
@@ -170,11 +169,6 @@ export default function TourScreen() {
             <Text style={bold}>{t("detail.reviews")}</Text>
           </View>
           <TourReviews tourId={raw.id} authorName={account?.name} />
-          {!self && safeHttp(exp.url) ? (
-            <Pressable onPress={() => Linking.openURL(safeHttp(exp.url))} hitSlop={8} style={{ marginTop: 12 }}>
-              <Text style={{ ...FONT.heavy, fontSize: 13, color: c.accentDark }}>{`${t("detail.agencySite", { name: exp.agencyName || "" })} →`}</Text>
-            </Pressable>
-          ) : null}
         </View>
       </ScrollView>
 

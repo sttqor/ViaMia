@@ -1,6 +1,6 @@
 // Полноэкранный чат по брони (турист и кабинет агентства/гида). side: "tourist" | "agency".
 // booking: { id, code, status, date, exp: { title }, createdAt, updatedAt }.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, Smile, SendHorizontal, Ticket, X, Pencil, Reply, Check } from "lucide-react";
 import { useSettings } from "../settings-context";
 import { fetchTrip } from "./booking-api";
@@ -34,10 +34,17 @@ function useVisualViewport() {
   return box;
 }
 
+const onVisibility = (cb) => {
+  document.addEventListener("visibilitychange", cb);
+  return () => document.removeEventListener("visibilitychange", cb);
+};
+const isVisible = () => document.visibilityState === "visible";
+
 export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
   const { t, loc, locale, fmtDate } = useSettings();
-  const chat = useBookingChat({ bookingId: booking.id, side, booking });
-  const { items, byId, error, readState, userId, mine, send, retry, edit, remove, react } = chat;
+  const visible = useSyncExternalStore(onVisibility, isVisible);
+  const chat = useBookingChat({ bookingId: booking.id, side, booking, visible });
+  const { items, byId, error, reload, readState, userId, mine, send, retry, edit, remove, react } = chat;
   const vv = useVisualViewport();
   const [trip, setTrip] = useState(null);
   const [text, setText] = useState("");
@@ -213,7 +220,12 @@ export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
 
       <div className="cs-list" ref={listRef} onScroll={onScroll} role="log" aria-live="polite">
         {items === null && !error && <div className="cs-note">{t("chat.loading")}</div>}
-        {error && <div className="cs-note is-bad">{t("chat.error")}</div>}
+        {items === null && error && (
+          <div className="cs-note is-bad" role="alert">
+            {t("chat.loadError")}
+            <button type="button" className="pill pill-sm cs-reload" onClick={reload}>{t("status.retry")}</button>
+          </div>
+        )}
         {items && !hasMessages && (
           <div className="cs-hello">
             <b>{t(side === "tourist" ? "chat.helloTitle" : "chat.emptyAgency")}</b>

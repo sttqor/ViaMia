@@ -17,7 +17,6 @@ export default {
   "price.from": "{price}から",
   "price.request": "料金はお問い合わせください",
   "price.free": "無料",
-  "detail.agencySite": "{name}のサイトで詳しく見る",
 
   "card.inRoute": "✓ ルートに追加済み",
   "card.addRoute": "+ ルートに追加",
@@ -464,7 +463,8 @@ export default {
   "rev.edit": "編集",
   "org.tours": "この会社のツアー",
   "org.reviews": "この会社のツアーのレビュー",
-  "org.site": "会社のウェブサイト",
+  "org.founded": "{n}年設立",
+  "org.tourists": "年間約{n}人の観光客",
   "org.more": "この会社のツアーとレビューをすべて見る",
   "org.open": "{name} のプロフィール",
   "profile.photoGallery": "ギャラリーから",

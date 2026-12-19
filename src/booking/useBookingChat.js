@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../auth-context";
 import { deleteMessage, editMessage, fetchEvents, fetchMessages, fetchReadState, markChatRead, reactMessage, sendMessage, subscribeMessages } from "./booking-api";
-import { draft, feed, isMine, patch, systemNotes, toggleReaction, upsert } from "./chat-state";
+import { draft, feed, isMine, mergeHistory, patch, systemNotes, toggleReaction, upsert } from "./chat-state";
 
 const READ_POLL_MS = 20000; // галочки: прочитала ли другая сторона (booking_requests не в realtime)
 
 // Чат по брони (сайт и телефон): история, realtime, отправка/правка/удаление/реакции сразу на экране,
 // откат при ошибке. side: "tourist" | "agency". booking — для системных строк (необязательно).
-export function useBookingChat({ bookingId, side, booking = null }) {
+// visible — чат на экране (вкладка или приложение не свёрнуты).
+export function useBookingChat({ bookingId, side, booking = null, visible = true }) {
   const { user } = useAuth();
   const userId = user?.id;
   const [list, setList] = useState(null);
@@ -19,43 +20,63 @@ export function useBookingChat({ bookingId, side, booking = null }) {
     listRef.current = list;
   }, [list]);
 
+  const current = useRef(bookingId); // ответ по прошлой брони не должен попасть в новую
+  const seen = useRef(visible);
+  useEffect(() => {
+    current.current = bookingId;
+    seen.current = visible;
+  }, [bookingId, visible]);
+
+  // «прочитано» — только пока чат на экране
+  const read = useCallback(() => {
+    if (seen.current) markChatRead(bookingId).catch(() => {});
+  }, [bookingId]);
+
+  const reload = useCallback(async () => {
+    if (!bookingId) return;
+    try {
+      const rows = await fetchMessages(bookingId);
+      if (current.current !== bookingId) return;
+      setList((l) => mergeHistory(l, rows));
+      setError(false);
+      read();
+    } catch {
+      if (current.current === bookingId) setError(true);
+    }
+  }, [bookingId, read]);
+
   useEffect(() => {
     if (!bookingId) return;
     let off = false;
-    const early = []; // пришли по realtime раньше, чем загрузилась история
-    const read = () => markChatRead(bookingId).catch(() => {});
     const pullRead = () => fetchReadState(bookingId).then((r) => !off && setReadState(r), () => {});
     // другая бронь — начать с чистого листа
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setList(null);
     setError(false);
-    fetchMessages(bookingId)
-      .then((d) => {
-        if (off) return;
-        setList(early.reduce((l, m) => upsert(l, m), d));
-        read();
-      })
-      .catch(() => !off && setError(true));
     fetchEvents(50).then((e) => !off && setEvents(e.filter((x) => x.booking_id === bookingId)), () => {});
     pullRead();
-    const unsub = subscribeMessages(bookingId, (m) => {
-      setList((l) => {
-        if (!l) {
-          early.push(m);
-          return l;
-        }
-        return upsert(l, m);
-      });
-      read();
-      pullRead();
-    });
+    const unsub = subscribeMessages(
+      bookingId,
+      (m) => {
+        setList((l) => upsert(l, m));
+        read();
+        pullRead();
+      },
+      reload
+    );
     const poll = setInterval(pullRead, READ_POLL_MS);
     return () => {
       off = true;
       unsub();
       clearInterval(poll);
     };
-  }, [bookingId]);
+  }, [bookingId, read, reload]);
+
+  // открыли чат или вернулись в приложение — забрать то, что пришло, пока экран спал
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (visible) reload();
+  }, [visible, reload]);
 
   const send = useCallback(
     async (text, replyTo = null) => {
@@ -120,5 +141,5 @@ export function useBookingChat({ bookingId, side, booking = null }) {
   const byId = useMemo(() => new Map((list || []).map((m) => [m.id, m])), [list]);
   const mine = useCallback((m) => isMine(m, side), [side]);
 
-  return { items, list, byId, error, readState, userId, mine, send, retry, edit, remove, react };
+  return { items, list, byId, error, reload, readState, userId, mine, send, retry, edit, remove, react };
 }

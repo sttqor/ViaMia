@@ -8,7 +8,7 @@ import { AgencyProfile } from "../AgencyProfile.jsx";
 import { durationMinutes } from "../i18n";
 import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
-import { SPRING, SCREEN_IN, STAGGER, RISE, HERO_IMG, TAP, safeHttp } from "../components/shared";
+import { SPRING, SCREEN_IN, STAGGER, RISE, HERO_IMG, TAP } from "../components/shared";
 import { SaveHeart, Ticker, StarRow } from "../components/ui.jsx";
 
 // раскрывающаяся строка «иконка · заголовок · стрелка», как список свойств у товара
@@ -146,11 +146,6 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
         )}
         <div className="row mb-8"><MessageSquare size={16} /> <b>{t("detail.reviews")}</b></div>
         <TourReviews tourId={raw.id} authorName={authorName} onLogin={() => setAskLogin(true)} />
-        {!self && safeHttp(exp.url) && (
-          <a className="route-link mt-12" href={safeHttp(exp.url)} target="_blank" rel="noopener noreferrer">
-            {t("detail.agencySite", { name: exp.agencyName || "" })} →
-          </a>
-        )}
       </motion.div>
       <motion.div
         className="sticky-buy"

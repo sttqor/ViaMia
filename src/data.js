@@ -687,7 +687,7 @@ export const EXPERIENCES = [
 
 export const ATTRACTIONS = [
   { id: "a1", name: "Сулайман-Тоо", hint: "Гора ЮНЕСКО", lat: 40.52998, lng: 72.79273, image: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=600&q=80" },
-  { id: "a2", name: "Базар Джайма", hint: "Один из старейших базаров", lat: 40.5394, lng: 72.7968, image: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=600&q=80" },
+  { id: "a2", name: "Базар Джайма", hint: "Один из старейших базаров", lat: 40.53784, lng: 72.75564, image: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=600&q=80" },
   { id: "a3", name: "Мечеть Рабат Абдуллахан", hint: "Одна из старейших мечетей Оша", lat: 40.53187, lng: 72.79181, image: "https://images.unsplash.com/photo-1548013146-72479768bada?w=600&q=80" },
 ];
 
@@ -796,11 +796,11 @@ export const FACTS = [
     id: "jaima-bazaar",
     emoji: "🧺",
     title: "Базар, которому тысячи лет",
-    short: "Базар Джайма тянется вдоль реки Ак-Буура и остаётся одним из крупнейших рынков Центральной Азии.",
+    short: "Базар Джайма веками стоял у реки Ак-Буура, а в 2025 году переехал на улицу Осмонова.",
     image: "https://images.unsplash.com/photo-1567696911980-2eed69a46042?w=1200&q=85",
     tag: "Традиции",
     body: [
-      "Джайма — не туристическая декорация, а живой рынок, который работает на берегу Ак-Бууры много столетий. Ряды растянуты почти на километр: специи, сухофрукты, ножи, тюбетейки, ткани, конская упряжь.",
+      "Джайма — не туристическая декорация, а живой рынок. Много столетий он стоял на берегу Ак-Бууры, а 1 июля 2025 года переехал на новое место: улица Осмонова, недалеко от аэропорта и нового автовокзала. В рядах — специи, сухофрукты, ножи, тюбетейки, ткани.",
       "Лучшее время — утро до 11:00: ещё прохладно, товар свежий, а торговцы охотнее угощают и рассказывают. Торг здесь — часть этикета, но вести его принято спокойно и с улыбкой.",
     ],
     points: [
@@ -813,10 +813,10 @@ export const FACTS = [
     expId: "food-tour",
     en: {
       title: "A bazaar thousands of years old",
-      short: "Jayma Bazaar stretches along the Ak-Buura river and remains one of the largest markets in Central Asia.",
+      short: "Jayma Bazaar stood by the Ak-Buura river for centuries and moved to Osmonov Street in 2025.",
       tag: "Traditions",
       body: [
-        "Jayma isn't a tourist set — it's a living market that has traded on the banks of the Ak-Buura for centuries. The rows run for almost a kilometre: spices, dried fruit, knives, skullcaps, fabrics, horse tack.",
+        "Jayma isn't a tourist set — it's a living market. It stood on the banks of the Ak-Buura for centuries and moved on 1 July 2025 to a new site on Osmonov Street, near the airport and the new bus station. The rows sell spices, dried fruit, knives, skullcaps and fabrics.",
         "The best time is the morning before 11:00: it's still cool, the goods are fresh, and traders are happier to offer a taste and chat. Bargaining is part of the etiquette, but it's done calmly and with a smile.",
       ],
       points: [

@@ -11,7 +11,7 @@ import { openDoc, pickDocs, pickImages } from "./files";
 import { useLeaveGuard } from "./useLeaveGuard";
 
 // форма организации — как AgencyForm в src/agency/AgencyApp.jsx
-const EMPTY = { name: "", legal_name: "", inn: "", license_no: "", address: "", phone: "", telegram: "", email: "", website: "", about: "", logo_url: "", doc_paths: [] };
+const EMPTY = { name: "", legal_name: "", inn: "", license_no: "", address: "", phone: "", telegram: "", email: "", website: "", about: "", logo_url: "", doc_paths: [], founded_year: "", tourists_per_year: "" };
 
 export function AgencyForm({ userId, agency, onSaved }) {
   const [droppedDocs, setDroppedDocs] = useState([]);
@@ -25,6 +25,7 @@ export function AgencyForm({ userId, agency, onSaved }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [tried, setTried] = useState(false);
+  const setNumber = (k) => (v) => setForm((f) => ({ ...f, [k]: v.replace(/\D/g, "") }));
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
   const allowLeave = useLeaveGuard(newDocs.length > 0 || !!logoFile || JSON.stringify(form) !== JSON.stringify(start));
 
@@ -36,6 +37,7 @@ export function AgencyForm({ userId, agency, onSaved }) {
     address: form.address.trim().length < 5,
     phone: form.phone.replace(/\D/g, "").length < 9,
     docs: form.doc_paths.length + newDocs.length === 0,
+    founded_year: form.founded_year !== "" && !(form.founded_year >= 1900 && form.founded_year <= new Date().getFullYear()),
   };
   const bad = (k) => tried && problems[k];
 
@@ -116,6 +118,12 @@ export function AgencyForm({ userId, agency, onSaved }) {
       <Field label={t("ag.f.telegram")}>{input("telegram", { placeholder: "@agency", autoCapitalize: "none", maxLength: 60 })}</Field>
       <Field label={t("ag.f.email")}>{input("email", { keyboardType: "email-address", autoCapitalize: "none", maxLength: 120 })}</Field>
       <Field label={t("ag.f.website")}>{input("website", { placeholder: "https://", autoCapitalize: "none", keyboardType: "url", maxLength: 200 })}</Field>
+      <Field label={t("ag.f.founded")} hint={t("ag.f.publicHint")}>
+        <Input value={String(form.founded_year)} onChangeText={setNumber("founded_year")} bad={bad("founded_year")} keyboardType="number-pad" maxLength={4} placeholder="2015" />
+      </Field>
+      <Field label={t("ag.f.tourists")} hint={t("ag.f.publicHint")}>
+        <Input value={String(form.tourists_per_year)} onChangeText={setNumber("tourists_per_year")} keyboardType="number-pad" maxLength={6} placeholder="300" />
+      </Field>
       <Field label={t("ag.f.about")} hint={t("ag.f.aboutHint")}>{input("about", { multiline: true, maxLength: 1500 })}</Field>
 
       <Field label={t("ag.f.logo")}>

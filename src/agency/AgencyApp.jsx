@@ -228,7 +228,7 @@ function AgencyStatus({ agency, onEdit }) {
 }
 
 // ── форма организации ──────────────────────────────────────────
-const EMPTY_AGENCY = { name: "", legal_name: "", inn: "", license_no: "", address: "", phone: "", telegram: "", email: "", website: "", about: "", logo_url: "", doc_paths: [] };
+const EMPTY_AGENCY = { name: "", legal_name: "", inn: "", license_no: "", address: "", phone: "", telegram: "", email: "", website: "", about: "", logo_url: "", doc_paths: [], founded_year: "", tourists_per_year: "" };
 
 function AgencyForm({ userId, agency, onSaved }) {
   const [droppedDocs, setDroppedDocs] = useState([]);
@@ -240,6 +240,7 @@ function AgencyForm({ userId, agency, onSaved }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [tried, setTried] = useState(false);
+  const setNumber = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value.replace(/\D/g, "") }));
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const inn = form.inn.replace(/\D/g, "");
@@ -250,6 +251,7 @@ function AgencyForm({ userId, agency, onSaved }) {
     address: form.address.trim().length < 5,
     phone: form.phone.replace(/\D/g, "").length < 9,
     docs: form.doc_paths.length + newDocs.length === 0,
+    founded_year: form.founded_year !== "" && !(form.founded_year >= 1900 && form.founded_year <= new Date().getFullYear()),
   };
   const bad = (k) => tried && problems[k];
 
@@ -337,6 +339,14 @@ function AgencyForm({ userId, agency, onSaved }) {
           <input className="ag-input" value={form.website} onChange={set("website")} placeholder="https://" maxLength={200} />
         </Field>
       </div>
+      <div className="ag-two">
+        <Field label={t("ag.f.founded")} hint={t("ag.f.publicHint")}>
+          <input className={`ag-input ${bad("founded_year") ? "is-bad" : ""}`} value={form.founded_year} onChange={setNumber("founded_year")} inputMode="numeric" maxLength={4} placeholder="2015" />
+        </Field>
+        <Field label={t("ag.f.tourists")} hint={t("ag.f.publicHint")}>
+          <input className="ag-input" value={form.tourists_per_year} onChange={setNumber("tourists_per_year")} inputMode="numeric" maxLength={6} placeholder="300" />
+        </Field>
+      </div>
       <Field label={t("ag.f.about")} hint={t("ag.f.aboutHint")}>
         <textarea className="ag-textarea" value={form.about} onChange={set("about")} maxLength={1500} />
       </Field>
@@ -408,6 +418,8 @@ function AgencyInfo({ agency, onEdit }) {
     ["ag.f.telegram", agency.telegram],
     ["ag.f.email", agency.email],
     ["ag.f.website", agency.website],
+    ["ag.f.founded", agency.founded_year],
+    ["ag.f.tourists", agency.tourists_per_year],
   ].filter(([, v]) => v);
   return (
     <section className="card ag-panel">

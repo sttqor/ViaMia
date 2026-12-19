@@ -1,5 +1,5 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { AppState, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
 import { router, useLocalSearchParams } from "expo-router";
@@ -10,7 +10,7 @@ import { fetchTrip } from "../../../../src/booking/booking-api";
 import { useBookingChat } from "../../../../src/booking/useBookingChat";
 import { EMOJI, myReaction, QUICK, REACTIONS, tickOf } from "../../../../src/booking/chat-state";
 import { useStore } from "../../../lib/store";
-import { BackButton, PressScale } from "../../../lib/ui";
+import { BackButton, Button, PressScale } from "../../../lib/ui";
 import { Toast } from "../../../lib/Toast";
 import { EnterText, EnterView } from "../../../lib/Enter";
 import { fadeIn } from "../../../lib/motion";
@@ -102,6 +102,12 @@ const Bubble = memo(function Bubble({ m, me, side, readState, quoted, highlighte
   );
 });
 
+const onAppState = (cb) => {
+  const sub = AppState.addEventListener("change", cb);
+  return () => sub.remove();
+};
+const isActive = () => AppState.currentState === "active";
+
 export default function ChatScreen() {
   const { id, code, side: sideParam, name, title: titleParam, status: statusParam } = useLocalSearchParams();
   const side = sideParam === "agency" ? "agency" : "tourist";
@@ -122,8 +128,9 @@ export default function ChatScreen() {
   }, [side, user, id]);
 
   const booking = useMemo(() => (stored ? { id, createdAt: stored.createdAt, updatedAt: stored.updatedAt, status: stored.status } : null), [stored, id]);
-  const chat = useBookingChat({ bookingId: id, side, booking });
-  const { items, byId, error, readState, userId, mine, send, retry, edit, remove, react } = chat;
+  const visible = useSyncExternalStore(onAppState, isActive);
+  const chat = useBookingChat({ bookingId: id, side, booking, visible });
+  const { items, byId, error, reload, readState, userId, mine, send, retry, edit, remove, react } = chat;
 
   const status = trip?.status || stored?.status || statusParam || "pending";
   const closed = CLOSED.includes(status);
@@ -263,7 +270,12 @@ export default function ChatScreen() {
           {items === null && !error ? (
             <Text style={{ ...FONT.ui, fontSize: 14, color: c.muted, textAlign: "center", padding: 24 }}>{t("chat.loading")}</Text>
           ) : null}
-          {error ? <Text style={{ ...FONT.bold, color: c.accent, textAlign: "center", padding: 24 }}>{t("chat.error")}</Text> : null}
+          {items === null && error ? (
+            <View style={{ padding: 24, gap: 12 }}>
+              <Text style={{ ...FONT.bold, color: c.danger, textAlign: "center" }}>{t("chat.loadError")}</Text>
+              <Button secondary title={t("status.retry")} onPress={reload} />
+            </View>
+          ) : null}
           {empty ? (
             <EnterView entering={fadeIn(200)} style={{ alignItems: "center", paddingHorizontal: 28, paddingTop: 24, gap: 6 }}>
               <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink, textAlign: "center" }}>{side === "agency" ? t("chat.tourist") : t("chat.helloTitle")}</Text>

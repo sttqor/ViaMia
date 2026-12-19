@@ -179,6 +179,8 @@ function AgenciesReview() {
               ["ag.f.telegram", a.telegram],
               ["ag.f.email", a.email],
               ["ag.f.website", a.website],
+              ["ag.f.founded", a.founded_year],
+              ["ag.f.tourists", a.tourists_per_year],
               ["adm.created", fmtDate(a.created_at.slice(0, 10))],
             ]
               .filter(([, v]) => v)

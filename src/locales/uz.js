@@ -17,7 +17,6 @@ export default {
   "price.from": "{price} dan",
   "price.request": "narxi soʻrov boʻyicha",
   "price.free": "bepul",
-  "detail.agencySite": "{name} saytida batafsil",
 
   "card.inRoute": "✓ Marshrutda",
   "card.addRoute": "+ Marshrutga qoʻshish",
@@ -464,7 +463,8 @@ export default {
   "rev.edit": "O'zgartirish",
   "org.tours": "Agentlik turlari",
   "org.reviews": "Agentlik turlari haqida sharhlar",
-  "org.site": "Agentlik sayti",
+  "org.founded": "{n}-yildan beri",
+  "org.tourists": "Yiliga ≈ {n} turist",
   "org.more": "Agentlikning barcha turlari va sharhlari",
   "org.open": "{name} agentligi profili",
   "profile.photoGallery": "Galereyadan",

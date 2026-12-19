@@ -17,7 +17,6 @@ export default {
   "price.from": "{price} бастап",
   "price.request": "бағасы сұраныс бойынша",
   "price.free": "тегін",
-  "detail.agencySite": "{name} сайтында толығырақ",
 
   "card.inRoute": "✓ Маршрутта",
   "card.addRoute": "+ Маршрутқа қосу",
@@ -464,7 +463,8 @@ export default {
   "rev.edit": "Өзгерту",
   "org.tours": "Агенттік турлары",
   "org.reviews": "Агенттік турлары туралы пікірлер",
-  "org.site": "Агенттік сайты",
+  "org.founded": "{n} жылдан бері",
+  "org.tourists": "Жылына ≈ {n} турист",
   "org.more": "Агенттіктің барлық турлары мен пікірлері",
   "org.open": "{name} агенттігінің профилі",
   "profile.photoGallery": "Галереядан",
