@@ -1,7 +1,7 @@
 // Условия использования — для App Store / Google Play и экрана в профиле.
 // Адрес для магазинов: https://osh-explorer2.vercel.app/terms
 // Оператор — физлицо (юрлица нет). Появится ИП или оплата картой — обновить оператора и раздел «Оплата».
-export const TERMS_UPDATED = "2026-12-04";
+export const TERMS_UPDATED = "2026-12-20";
 
 export const TERMS = {
   ru: {
@@ -28,7 +28,7 @@ export const TERMS = {
       {
         h: "Оплата",
         p: [
-          "Тур оплачивается на месте — гиду или агентству. Через приложение деньги не принимаются.",
+          "Тур оплачивается на месте — гиду или агентству. Если в билете есть кнопка «Оплатить бронь», картой оплачивается только бронь: 10% от цены тура, но не меньше 150 сом. Подробнее — на странице «Оплата, возврат и контакты».",
         ],
       },
       {
@@ -102,7 +102,7 @@ export const TERMS = {
       {
         h: "Payment",
         p: [
-          "Tours are paid on site — to the guide or the agency. The app does not take any money.",
+          "Tours are paid on site — to the guide or the agency. If your ticket has a “Pay booking fee” button, only the booking fee is paid by card: 10% of the tour price, but at least 150 KGS. See “Payment, refunds and contacts”.",
         ],
       },
       {
