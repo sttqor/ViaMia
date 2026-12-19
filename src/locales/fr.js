@@ -168,6 +168,7 @@ export default {
   "onb.touristText": "Carte, itinéraire, circuits et conseils. Sans connexion.",
   "onb.agencyTitle": "Vous êtes une agence ?",
   "onb.agencyText": "Espace : circuits, demandes et guides. Connexion requise.",
+  "onb.haveAccount": "Déjà un compte ? Se connecter",
   "home.mapCta": "Ouvrir la carte",
   "home.guidedTag": "GUIDES LOCAUX · OCH",
   "home.guidedTitle": "Och avec ceux qui y vivent",

@@ -66,6 +66,8 @@ export function Onboarding({ onPick }) {
           );
         })}
       </div>
+      {/* переустановили приложение: вход вернёт избранное, маршрут и брони */}
+      <button type="button" className="text-btn onb-login" onClick={() => pick("login")}>{t("onb.haveAccount")}</button>
     </div>
   );
 }

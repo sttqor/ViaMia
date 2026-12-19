@@ -172,6 +172,7 @@ export default {
   "onb.touristText": "地図、ルート、ツアー、ヒント。ログインなしで始められます。",
   "onb.agencyTitle": "旅行会社ですか？",
   "onb.agencyText": "管理画面：ツアー、予約、ガイド。ログインが必要です。",
+  "onb.haveAccount": "アカウントをお持ちの方はログイン",
   "home.mapCta": "地図を開く",
   "home.guidedTag": "地元ガイド · オシュ",
   "home.guidedTitle": "地元の人と巡るオシュ",

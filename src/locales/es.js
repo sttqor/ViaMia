@@ -168,6 +168,7 @@ export default {
   "onb.touristText": "Mapa, ruta, tours y consejos. Empieza ya, sin iniciar sesión.",
   "onb.agencyTitle": "¿Eres una agencia?",
   "onb.agencyText": "Panel: tours, solicitudes y guías. Requiere iniciar sesión.",
+  "onb.haveAccount": "¿Ya tienes cuenta? Inicia sesión",
   "home.mapCta": "Abrir mapa",
   "home.guidedTag": "GUÍAS LOCALES · OSH",
   "home.guidedTitle": "Osh con quienes viven aquí",

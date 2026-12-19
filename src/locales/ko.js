@@ -172,6 +172,7 @@ export default {
   "onb.touristText": "지도, 경로, 투어와 팁. 로그인 없이 바로 시작.",
   "onb.agencyTitle": "여행사이신가요?",
   "onb.agencyText": "관리: 투어, 예약, 가이드. 로그인이 필요합니다.",
+  "onb.haveAccount": "이미 계정이 있나요? 로그인",
   "home.mapCta": "지도 열기",
   "home.guidedTag": "현지 가이드 · 오시",
   "home.guidedTitle": "현지인과 함께하는 오시",

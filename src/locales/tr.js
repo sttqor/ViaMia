@@ -172,6 +172,7 @@ export default {
   "onb.touristText": "Harita, rota, turlar ve ipuçları. Giriş yapmadan başlayın.",
   "onb.agencyTitle": "Tur acentesi misiniz?",
   "onb.agencyText": "Panel: turlar, talepler ve rehberler. Giriş gerekli.",
+  "onb.haveAccount": "Hesabınız var mı? Giriş yapın",
   "home.mapCta": "Haritayı aç",
   "home.guidedTag": "YEREL REHBERLER · OŞ",
   "home.guidedTitle": "Oş, burada yaşayanlarla",

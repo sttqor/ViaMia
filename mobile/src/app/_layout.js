@@ -26,16 +26,17 @@ function Screens() {
   const [splash, setSplash] = useState(true);
   const { travelMode, setTravelMode } = useSettings();
   const { home } = useRoles();
-  const toAgency = useRef(false);
+  const afterPick = useRef(null); // куда перейти после первого экрана
   const pickRole = (role) => {
-    toAgency.current = role === "agency";
+    afterPick.current = { agency: "/agency", login: "/login" }[role] ?? null;
     setTravelMode("self"); // «сам | с гидом» дальше — во вкладке «Туры»
   };
-  // турагентство — сразу на вход в кабинет (/agency без входа показывает форму входа); ждём, пока смонтируется Stack
+  // турагентство — сразу на вход в кабинет (/agency без входа показывает форму входа), «уже есть аккаунт» — на вход; ждём, пока смонтируется Stack
   useEffect(() => {
-    if (!toAgency.current || travelMode === null) return;
-    toAgency.current = false;
-    const id = setTimeout(() => router.push("/agency"), 0);
+    const path = afterPick.current;
+    if (!path || travelMode === null) return;
+    afterPick.current = null;
+    const id = setTimeout(() => router.push(path), 0);
     return () => clearTimeout(id);
   }, [travelMode]);
   // агентство и админ работают в своём кабинете: туристические вкладки им не показываем

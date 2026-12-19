@@ -168,6 +168,7 @@ export default {
   "onb.touristText": "地图、路线、旅游和贴士。无需登录即可开始。",
   "onb.agencyTitle": "您是旅行社吗？",
   "onb.agencyText": "后台：旅游、预订和导游。需要登录。",
+  "onb.haveAccount": "已有账号？登录",
   "home.mapCta": "打开地图",
   "home.guidedTag": "本地导游 · 奥什",
   "home.guidedTitle": "跟着本地人玩转奥什",

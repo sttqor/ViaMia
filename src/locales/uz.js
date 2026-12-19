@@ -172,6 +172,7 @@ export default {
   "onb.touristText": "Xarita, marshrut, turlar va maslahatlar. Kirmasdan boshlash mumkin.",
   "onb.agencyTitle": "Siz turagentliksizmi?",
   "onb.agencyText": "Kabinet: turlar, arizalar va gidlar. Kirish kerak.",
+  "onb.haveAccount": "Akkauntingiz bormi? Kirish",
   "home.mapCta": "Xaritani ochish",
   "home.guidedTag": "MAHALLIY GIDLAR · OʻSH",
   "home.guidedTitle": "Oʻsh — shu yerda yashaydiganlar bilan",

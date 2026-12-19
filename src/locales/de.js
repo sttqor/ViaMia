@@ -168,6 +168,7 @@ export default {
   "onb.touristText": "Karte, Route, Touren und Tipps. Sofort starten, ohne Anmeldung.",
   "onb.agencyTitle": "Sind Sie ein Reisebüro?",
   "onb.agencyText": "Bereich: Touren, Anfragen und Guides. Anmeldung nötig.",
+  "onb.haveAccount": "Schon ein Konto? Anmelden",
   "home.mapCta": "Karte öffnen",
   "home.guidedTag": "LOKALE GUIDES · OSCH",
   "home.guidedTitle": "Osch mit Menschen, die hier leben",

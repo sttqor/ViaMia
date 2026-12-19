@@ -1301,6 +1301,10 @@ img {
   margin: 0 auto;
 }
 
+.onb-login {
+  align-self: center;
+  min-height: 44px;
+}
 .onb-kicker {
   font-size: var(--fs-xs);
   font-weight: 700;

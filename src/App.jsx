@@ -349,6 +349,7 @@ function AppScreens() {
           setTravelMode("self"); // «сам | с гидом» дальше — во вкладке «Маршрут»
           setTab("home");
           if (role === "agency") setPage("agency"); // без входа кабинет сам покажет вход
+          if (role === "login") setPage("login");
         }}
       />
     );

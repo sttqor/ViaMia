@@ -63,6 +63,10 @@ export function Onboarding({ onPick }) {
         {options.map((o, i) => (
           <Card key={o.id} o={o} i={i} picked={picked} onPress={() => pick(o.id)} />
         ))}
+        {/* переустановили приложение: вход вернёт избранное, маршрут и брони */}
+        <Pressable onPress={() => pick("login")} accessibilityRole="button" style={{ minHeight: 44, alignSelf: "center", justifyContent: "center" }}>
+          <Text style={{ ...FONT.bold, fontSize: 15, color: c.accent }}>{t("onb.haveAccount")}</Text>
+        </Pressable>
       </View>
     </SafeAreaView>
   );
