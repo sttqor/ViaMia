@@ -5,7 +5,7 @@ import { planRoute } from "../route-plan";
 import { bookableInRoute } from "../guided-route";
 import { useSettings } from "../settings-context";
 import { SPRING, EASE_OUT, TAP } from "../components/shared";
-import { ModeSwitch, Reveal, Ticker } from "../components/ui.jsx";
+import { ModeSlide, ModeSwitch, MorphTitle, Reveal, Ticker } from "../components/ui.jsx";
 import { GuidedRouteView } from "./GuidedRouteView.jsx";
 
 // 2. МАРШРУТ: ЧИСТЫЙ ПЛАНИРОВЩИК (БЕЗ ВЫБОРА МЕСТ СНИЗУ)
@@ -101,8 +101,9 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
         </div>
         <div className="page-head">
           <div className="kicker">{t("mode.guided")}</div>
-          <h1 className="page-title">{t("gr.title")}</h1>
+          <MorphTitle id="guided">{t("gr.title")}</MorphTitle>
         </div>
+        <ModeSlide mode="guided">
         <GuidedRouteView
           bookings={bookings}
           routeItems={items}
@@ -113,6 +114,7 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
           onGoToTours={onGoToTours}
           onNavigate={onNavigateTo}
         />
+        </ModeSlide>
       </div>
     );
   }
@@ -124,10 +126,11 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
       </div>
       <div className="page-head">
         <div className="kicker">{t("route.kicker")}</div>
-        <h1 className="page-title">{t("route.title")}</h1>
+        <MorphTitle id="self">{t("route.title")}</MorphTitle>
         {items.length === 0 && <p className="muted">{t("route.subtitle")}</p>}
       </div>
 
+      <ModeSlide mode="self">
       <div className="section-pad">
         <div className="route-stats-pill">
           <div className="route-stat">
@@ -263,6 +266,7 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
           </>
         )}
       </div>
+      </ModeSlide>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { BadgeCheck, Check, Heart, Plus, Star } from "lucide-react";
 import { durationMinutes } from "../i18n";
@@ -98,6 +98,41 @@ export function ModeSwitch() {
         { value: "guided", label: t("mode.guided") },
       ]}
     />
+  );
+}
+
+// Заголовок, который перетекает: старый уменьшается и тает, новый вырастает на его месте
+export function MorphTitle({ id, children }) {
+  return (
+    <div className="morph-title">
+      <AnimatePresence initial={false} mode="popLayout">
+        <motion.h1
+          key={id}
+          className="page-title letter-title"
+          initial={{ opacity: 0, scale: 0.7, y: 14 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.7, y: -14 }}
+          transition={SPRING}
+        >
+          {children}
+        </motion.h1>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// Содержимое режима «сам | с гидом»: при переключении въезжает со стороны нажатой вкладки
+export function ModeSlide({ mode, children }) {
+  const [was, setWas] = useState(mode);
+  const [moved, setMoved] = useState(false);
+  if (was !== mode) {
+    setWas(mode);
+    setMoved(true);
+  }
+  return (
+    <motion.div key={mode} initial={moved ? { opacity: 0, x: mode === "guided" ? 32 : -32 } : false} animate={{ opacity: 1, x: 0 }} transition={SPRING}>
+      {children}
+    </motion.div>
   );
 }
 

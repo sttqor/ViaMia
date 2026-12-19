@@ -15,7 +15,7 @@ import { BACKDROP, BIG, FLICK, FOCUS, HIT_R, ITEM_POS, LABEL_DY, SCENE_H, SCENE_
 import { ArtClasses, artBase, useArtClasses } from "./art";
 import { FONT, useColors } from "../theme";
 import { EASE_OUT, spring } from "../motion";
-import { EnterText, EnterView } from "../Enter";
+import { EnterView } from "../Enter";
 
 const FLY = spring(600); // { type: "spring", bounce: 0, duration: 0.6 }
 const FADE = { duration: 300, easing: EASE_OUT }; // как у motion по умолчанию для прозрачности
@@ -25,6 +25,13 @@ const tipById = (id) => TIPS.find((x) => x.id === id);
 const wrap = (i) => {
   "worklet";
   return ((i % N) + N) % N;
+};
+
+// где сцена i относительно центра: 0 — в центре, 1 — справа, -1 — слева
+const offsetOf = (i, pos) => {
+  "worklet";
+  const off = wrap(i - pos);
+  return off >= N / 2 ? off - N : off;
 };
 
 const AnimatedG = Animated.createAnimatedComponent(G);
@@ -128,7 +135,8 @@ const hintOut = () => {
   return { initialValues: { opacity: 1 }, animations: { opacity: withTiming(0, FADE) } };
 };
 
-function Place({ place, width, cls, onFocus }) {
+// i, pos, w — место сцены в кольце (см. Slot)
+function Place({ place, width, cls, onFocus, i, pos, w }) {
   const { t, loc } = useSettings();
   const c = useColors();
   const reduce = useReducedMotion();
@@ -139,6 +147,15 @@ function Place({ place, width, cls, onFocus }) {
   const item = place.items.find((x) => x.id === sel);
   const tip = item ? loc(tipById(item.tip)) : null;
   const about = loc(place.about);
+  // текст о месте стоит на месте, пока сцена едет: прошлый тает, новый вырастает вслед за пальцем
+  const aboutStyle = useAnimatedStyle(() => {
+    const o = offsetOf(i, pos.value);
+    return { opacity: Math.max(0, 1 - Math.abs(o) * 1.7), transform: [{ translateX: -o * w }] };
+  });
+  const titleStyle = useAnimatedStyle(() => {
+    const o = offsetOf(i, pos.value);
+    return { transform: [{ translateY: o * 22 }, { scale: 1 - Math.min(1, Math.abs(o)) * 0.35 }] };
+  });
   const k = width / SCENE_W;
 
   const close = () => {
@@ -235,8 +252,9 @@ function Place({ place, width, cls, onFocus }) {
           </EnterView>
         ) : (
           <EnterView key="about" entering={touched ? hintIn : undefined} exiting={hintOut}>
+            <Animated.View style={aboutStyle}>
             <Text style={{ textAlign: "center", paddingTop: 4, marginBottom: 16, ...FONT.ui, fontSize: 13, color: c.muted }}>{t(place.hint)}</Text>
-            <Text accessibilityRole="header" style={{ fontFamily: "OshLetters", letterSpacing: 1.4, fontSize: 28, lineHeight: 34, color: c.accentDark, marginBottom: 6 }}>{about.title}</Text>
+            <Animated.Text accessibilityRole="header" style={[{ fontFamily: "OshLetters", letterSpacing: 1.4, fontSize: 28, lineHeight: 34, color: c.accentDark, marginBottom: 6, transformOrigin: "left center" }, titleStyle]}>{about.title}</Animated.Text>
             <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 20, color: c.inkSoft, marginBottom: 8 }}>{about.text}</Text>
             {about.rules.map((x) => (
               <View key={x} style={{ flexDirection: "row", gap: 8 }}>
@@ -244,6 +262,7 @@ function Place({ place, width, cls, onFocus }) {
                 <Text style={{ flex: 1, ...FONT.ui, fontSize: 13, lineHeight: 20, color: c.inkSoft }}>{x}</Text>
               </View>
             ))}
+            </Animated.View>
           </EnterView>
         )}
       </View>
@@ -254,9 +273,7 @@ function Place({ place, width, cls, onFocus }) {
 // сцена в кольце: соседи слева и справа — по кругу, pos — какая стоит в центре (дробная, пока тянут)
 function Slot({ i, pos, w, children }) {
   const style = useAnimatedStyle(() => {
-    let off = wrap(i - pos.value);
-    if (off >= N / 2) off -= N;
-    return { transform: [{ translateX: off * w }] };
+    return { transform: [{ translateX: offsetOf(i, pos.value) * w }] };
   });
   return <Animated.View style={[{ width: w, paddingHorizontal: 16 }, style]}>{children}</Animated.View>;
 }
@@ -271,34 +288,17 @@ function Dot({ on, label, onPress }) {
   );
 }
 
-const titleIn = () => {
-  "worklet";
-  return {
-    initialValues: { opacity: 0, transform: [{ translateY: 6 }] },
-    animations: { opacity: withDelay(200, withTiming(1, { duration: 200, easing: EASE_OUT })), transform: [{ translateY: withDelay(200, withTiming(0, { duration: 200, easing: EASE_OUT })) }] },
-  };
-};
-const titleOut = () => {
-  "worklet";
-  return {
-    initialValues: { opacity: 1, transform: [{ translateY: 0 }] },
-    animations: { opacity: withTiming(0, { duration: 200, easing: EASE_OUT }), transform: [{ translateY: withTiming(-6, { duration: 200, easing: EASE_OUT }) }] },
-  };
-};
-
 // onLock(true) — предмет открыт: экран не прокручивается, сцены не листаются
 export function TipPlaces({ onLock }) {
   const { t } = useSettings();
-  const c = useColors();
   const cls = useArtClasses();
   const reduce = useReducedMotion();
   const w = useWindowDimensions().width; // сцены — во всю ширину экрана (поля Screen компенсирует marginHorizontal: -16)
   const [at, setAt] = useState(0); // какая сцена стоит в центре
-  const [head, setHead] = useState(0); // заголовок и точки — сразу на ту, куда едем
+  const [head, setHead] = useState(0); // точки — сразу на ту, куда едем
   const [locked, setLocked] = useState(false);
   const pos = useSharedValue(0);
   const from = useSharedValue(0);
-  const [moved, setMoved] = useState(false); // первый заголовок — без анимации
 
   const lock = (v) => {
     setLocked(v);
@@ -307,7 +307,6 @@ export function TipPlaces({ onLock }) {
   // доехать до сцены target (номер в кольце, может быть любым целым)
   const slide = (target) => {
     "worklet";
-    runOnJS(setMoved)(true);
     runOnJS(setHead)(wrap(target));
     pos.set(withTiming(target, { duration: reduce ? 0 : 340, easing: EASE_OUT }, (done) => done && runOnJS(setAt)(wrap(target))));
   };
@@ -334,16 +333,8 @@ export function TipPlaces({ onLock }) {
 
   return (
     <View>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <EnterText
-          key={head}
-          entering={moved ? titleIn : undefined}
-          exiting={titleOut}
-          style={{ marginTop: 28, marginBottom: 12, ...FONT.display, fontSize: 17, color: c.ink }}
-        >
-          {t(TIP_PLACES[head].title)}
-        </EnterText>
-        <View style={{ flexDirection: "row", gap: 6, marginTop: 16 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
+        <View style={{ flexDirection: "row", gap: 6, marginTop: 8, marginBottom: 16 }}>
           {TIP_PLACES.map((p, i) => (
             <Dot key={p.id} on={i === head} label={t(p.title)} onPress={() => go(i)} />
           ))}
@@ -360,7 +351,7 @@ export function TipPlaces({ onLock }) {
                 accessibilityElementsHidden={i !== at}
               >
                 <Slot i={i} pos={pos} w={w}>
-                  <Place place={p} width={w - 32} cls={cls} onFocus={lock} />
+                  <Place place={p} width={w - 32} cls={cls} onFocus={lock} i={i} pos={pos} w={w} />
                 </Slot>
               </View>
             ))}

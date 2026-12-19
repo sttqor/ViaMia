@@ -170,7 +170,7 @@ img {
   min-height: 100svh;
   background: var(--bg);
   position: relative;
-  overflow-x: hidden;
+  overflow-x: hidden; overflow-x: clip; /* hidden ломает position: sticky внутри; clip — нет (safari 16+) */
 }
 
 @keyframes tab-enter {

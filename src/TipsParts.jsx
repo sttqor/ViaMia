@@ -1,7 +1,7 @@
 // Экран «Советы»: сцены стол / мечеть / базар с предметами и карточка «Советы» на главной.
 // Рисунки — тонкая линия одной толщины, цвета только токенами (тёмная тема — сама).
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { ChevronRight } from "lucide-react";
 import { useSettings } from "./settings-context";
 import { TIP_PLACES, TIPS } from "./tips-data.js";
@@ -135,7 +135,8 @@ function useRotation() {
   return { q, cur, put, stop, spin, coast, home };
 }
 
-function Place({ place, onFocus }) {
+// x — сдвиг сцен в пикселях, off — место этой сцены (−1, 0, 1), view — окно, где они едут
+function Place({ place, onFocus, x, off, view }) {
   const { t, loc } = useSettings();
   const reduce = useReducedMotion();
   const [sel, setSel] = useState(null);
@@ -145,6 +146,12 @@ function Place({ place, onFocus }) {
   const item = place.items.find((x) => x.id === sel);
   const tip = item ? loc(tipById(item.tip)) : null;
   const about = loc(place.about);
+  // текст о месте стоит на месте, пока сцена едет: прошлый тает, новый вырастает вслед за пальцем
+  const from = useTransform(x, (v) => off + v / (view.current?.clientWidth || 1));
+  const aboutX = useTransform(x, (v) => -(off * (view.current?.clientWidth || 0) + v));
+  const aboutOpacity = useTransform(from, (o) => Math.max(0, 1 - Math.abs(o) * 1.7));
+  const titleScale = useTransform(from, (o) => 1 - Math.min(1, Math.abs(o)) * 0.35);
+  const titleY = useTransform(from, (o) => o * 22);
 
   const close = () => {
     setSel(null);
@@ -270,14 +277,16 @@ function Place({ place, onFocus }) {
           </motion.div>
         ) : (
           <motion.div key="about" className="dastarkhan-about" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <p className="dastarkhan-hint muted t-sm">{t(place.hint)}</p>
-            <h3>{about.title}</h3>
-            <p>{about.text}</p>
-            <ul>
-              {about.rules.map((x) => (
-                <li key={x}>{x}</li>
-              ))}
-            </ul>
+            <motion.div style={{ x: aboutX, opacity: aboutOpacity }}>
+              <p className="dastarkhan-hint muted t-sm">{t(place.hint)}</p>
+              <motion.h2 style={{ scale: titleScale, y: titleY }}>{about.title}</motion.h2>
+              <p>{about.text}</p>
+              <ul>
+                {about.rules.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -295,7 +304,7 @@ export function TipPlaces() {
   const { t } = useSettings();
   const reduce = useReducedMotion();
   const [at, setAt] = useState(0); // какая сцена стоит в центре
-  const [head, setHead] = useState(0); // заголовок и точки — сразу на ту, куда едем
+  const [head, setHead] = useState(0); // точки — сразу на ту, куда едем
   const [locked, setLocked] = useState(false);
   const view = useRef(null);
   const drag = useRef(null);
@@ -360,18 +369,6 @@ export function TipPlaces() {
   return (
     <>
       <div className="places-head">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.h2
-            key={head}
-            className="tips-section"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.2, ease: EASE_OUT }}
-          >
-            {t(TIP_PLACES[head].title)}
-          </motion.h2>
-        </AnimatePresence>
         <div className="place-dots">
           {TIP_PLACES.map((p, i) => (
             <button key={p.id} type="button" className={i === head ? "is-on" : ""} aria-label={t(p.title)} aria-current={i === head} onClick={() => go(i)} />
@@ -397,7 +394,7 @@ export function TipPlaces() {
           if (off > TIP_PLACES.length / 2) off -= TIP_PLACES.length; // соседи слева и справа — по кругу
           return (
             <motion.div key={p.id} className="place" style={{ x, left: `${off * 100}%` }} inert={off !== 0}>
-              <Place place={p} onFocus={setLocked} />
+              <Place place={p} onFocus={setLocked} x={x} off={off} view={view} />
             </motion.div>
           );
         })}
