@@ -1,5 +1,5 @@
 // react-native для кода приложения (подставляет metro.config.js): всё как есть, только Text сам рисует
-// цифры шрифтом «как на часах» (assets/fonts/osh-digits-*.ttf, scripts/make-digits.py) — новые цены, даты, время сразу такие.
+// цифры шрифтом «как на часах» (assets/fonts/etno-digits-*.ttf, scripts/make-digits.py) — новые цены, даты, время сразу такие.
 import { createElement, forwardRef } from "react";
 import * as RN from "react-native";
 
@@ -8,7 +8,7 @@ export * from "react-native";
 const fontFor = (style) => {
   const w = RN.StyleSheet.flatten(style)?.fontWeight;
   const n = w === "bold" ? 700 : parseInt(w, 10) || 400;
-  return n >= 800 ? "OshDigits800" : n >= 600 ? "OshDigits700" : "OshDigits500";
+  return n >= 800 ? "EtnoDigits800" : n >= 600 ? "EtnoDigits700" : "EtnoDigits500";
 };
 
 function withDigits(children, fontFamily) {

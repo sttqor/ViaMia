@@ -18,6 +18,13 @@ export function claimReload(now = Date.now()) {
   }
 }
 
+// Вышла новая версия: воркер уже сменился, а на экране ещё старая страница из кэша. Если человек ничего
+// не успел нажать — сразу показываем новую; иначе не мешаем, она откроется в следующий раз.
+export function reloadOnUpdate(sw = navigator.serviceWorker, reload = () => window.location.reload()) {
+  if (!sw?.controller) return; // первый заход: страница и так свежая
+  sw.addEventListener("controllerchange", () => navigator.userActivation?.hasBeenActive === false && reload(), { once: true });
+}
+
 // сначала ждём новый сервис-воркер: старый отдал бы из кэша ту же старую страницу
 export async function reloadFresh() {
   try {

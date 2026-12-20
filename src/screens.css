@@ -26,9 +26,10 @@
   color: var(--ink);
 }
 
-/* крупный заголовок буквами в стиле цифр; в шрифте только А–Я и A–Z, поэтому ru и en, остальным — обычный */
+/* крупный заголовок буквами в стиле цифр; в шрифте только А–Я, A–Z и Ө Ү Ң, поэтому ru, en и ky, остальным — обычный */
 .letter-title { font-size: var(--fs-2xl); color: var(--terracotta-dark); transform-origin: 0 50%; }
 .letter-title:lang(ru),
+.letter-title:lang(ky),
 .letter-title:lang(en) { font-family: "Этно", var(--sans); font-weight: 400; letter-spacing: 0.05em; }
 
 .section-title {

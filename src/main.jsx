@@ -9,6 +9,9 @@ import { RolesProvider } from './RolesProvider.jsx'
 import { unsubscribePush } from './push.js'
 import { PushSync } from './PushSync.jsx'
 import { ErrorBoundary } from './Status.jsx'
+import { reloadOnUpdate } from './stale-chunk.js'
+
+reloadOnUpdate()
 
 // фото не загрузилось (нет сети) — вместо значка битой картинки песочная плашка (.img-broken в index.css)
 window.addEventListener('error', (e) => {

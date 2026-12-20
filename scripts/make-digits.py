@@ -1,8 +1,8 @@
 """Цифры и заглавные буквы в стиле часов (ромб-ноль, изломы) — для сайта и телефона.
 
 Берёт метрики Manrope из mobile/node_modules, рисует цифры 0–9 и пишет шрифты только из цифр:
-  public/fonts/osh-digits-{500,700,800}.woff — сайт (unicode-range в src/index.css: все цифры сами);
-  mobile/assets/fonts/osh-digits-{500,700,800}.ttf — телефон (mobile/lib/OshText.js подменяет цифры в любом Text).
+  public/fonts/etno-digits-{500,700,800}.woff — сайт (unicode-range в src/index.css: все цифры сами);
+  mobile/assets/fonts/etno-digits-{500,700,800}.ttf — телефон (mobile/lib/OshText.js подменяет цифры в любом Text).
 Запуск: python scripts/make-digits.py  (нужен pip install fonttools)
 Буквы А–Я, A–Z и кыргызские Ө Ү Ң — шрифт «Этно», etno-700 (заголовки и слова в «Советах»); строчные рисуются как заглавные.
 Поменять рисунок — правьте DIGITS / LETTERS ниже и запустите снова.
@@ -163,6 +163,15 @@ def stroke(pen, pts, w):
         _contour(pen, _offset(pts, w / 2, False) + _offset(pts, -w / 2, False)[::-1], True)
 
 
+def rename(font, ru, en, style):
+    """Имя шрифта внутри файла; авторство и лицензия Manrope (OFL) остаются."""
+    for rec in font["name"].names:
+        if rec.nameID in (1, 3, 4, 16, 25):
+            rec.string = ru if rec.isUnicode() else en
+        elif rec.nameID == 6:  # postscript-имя — только латиница
+            rec.string = f"{en.replace(' ', '')}-{style}"
+
+
 def letters():
     """Шрифт «Этно» из заглавных букв; строчные указывают на те же рисунки."""
     key, (weight, w) = "700Bold", WEIGHTS["700Bold"]
@@ -189,12 +198,7 @@ def letters():
         for code in codes:
             if code in table.cmap:
                 table.cmap[ord(chr(code).lower())] = table.cmap[code]
-    # имя шрифта внутри файла; авторство и лицензия Manrope (OFL) остаются
-    for rec in font["name"].names:
-        if rec.nameID in (1, 3, 4, 16, 25):
-            rec.string = "Этно" if rec.isUnicode() else "Etno"
-        elif rec.nameID == 6:  # postscript-имя — только латиница
-            rec.string = "Etno-Bold"
+    rename(font, "Этно", "Etno", "Bold")
     font.save(os.path.join(ROOT, f"mobile/assets/fonts/etno-{weight}.ttf"))
     font.flavor = "woff"
     font.save(os.path.join(ROOT, f"public/fonts/etno-{weight}.woff"))
@@ -235,9 +239,10 @@ def main():
         sub = subset.Subsetter(opts)
         sub.populate(unicodes=range(0x30, 0x3A))
         sub.subset(font)
-        font.save(os.path.join(ROOT, f"mobile/assets/fonts/osh-digits-{weight}.ttf"))
+        rename(font, "Этно Цифры", "Etno Digits", str(weight))
+        font.save(os.path.join(ROOT, f"mobile/assets/fonts/etno-digits-{weight}.ttf"))
         font.flavor = "woff"
-        font.save(os.path.join(ROOT, f"public/fonts/osh-digits-{weight}.woff"))
+        font.save(os.path.join(ROOT, f"public/fonts/etno-digits-{weight}.woff"))
         print("ok", key)
     letters()
 

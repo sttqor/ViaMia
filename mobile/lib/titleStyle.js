@@ -5,6 +5,6 @@ import { FONT, useColors } from "./theme";
 export function useTitleStyle() {
   const { lang } = useSettings();
   const c = useColors();
-  const face = lang === "ru" || lang === "en" ? { fontFamily: "Etno", letterSpacing: 1.4 } : FONT.display;
+  const face = ["ru", "en", "ky"].includes(lang) ? { fontFamily: "Etno", letterSpacing: 1.4 } : FONT.display;
   return { ...face, fontSize: 28, lineHeight: 34, color: c.accentDark };
 }

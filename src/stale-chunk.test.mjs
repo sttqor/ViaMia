@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { claimReload, isStaleChunk } from "./stale-chunk.js";
+import { claimReload, isStaleChunk, reloadOnUpdate } from "./stale-chunk.js";
 
 const setup = (onLine = true) => {
   const box = new Map();
@@ -24,4 +24,18 @@ test("перезагружает один раз, второй раз подря
 test("без интернета не перезагружает", () => {
   setup(false);
   assert.equal(claimReload(1_000_000), false);
+});
+
+test("новая версия: перезагружает, только если был старый воркер и человек ещё ничего не нажал", () => {
+  const run = (controller, hasBeenActive) => {
+    Object.defineProperty(globalThis, "navigator", { value: { userActivation: { hasBeenActive } }, configurable: true });
+    const sw = Object.assign(new EventTarget(), { controller });
+    let reloads = 0;
+    reloadOnUpdate(sw, () => reloads++);
+    sw.dispatchEvent(new Event("controllerchange"));
+    return reloads;
+  };
+  assert.equal(run({}, false), 1);
+  assert.equal(run({}, true), 0);
+  assert.equal(run(null, false), 0);
 });
