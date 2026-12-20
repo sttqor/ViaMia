@@ -22,6 +22,8 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: https://wksvdvqxixyjguvbcqza.supabase.co
       # есть ли ключ служебного аккаунта Google Play (сам ключ не печатается)
       HAS_PLAY_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT != '' }}
+      # адрес для отчётов о падениях (sentry, проект viamia-mobile) — публичный, только приём
+      EXPO_PUBLIC_SENTRY_DSN: https://c844f51396e09e9167cbf2d95f843865@o4512470620831744.ingest.de.sentry.io/4512633674727504
       EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indrc3ZkdnF4aXh5amd1dmJjcXphIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0OTQ4NTEsImV4cCI6MjExMDA3MDg1MX0.LtfdX8o50ubPspkAVk_61cdeUag9c4bOK6hm0yL7vSo
     steps:
       - uses: actions/checkout@v4

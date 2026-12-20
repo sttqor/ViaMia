@@ -4,6 +4,7 @@ import { Text, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, G, Path } from "react-native-svg";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as Sentry from "@sentry/react-native";
 import NetInfo from "@react-native-community/netinfo";
 import { RotateCw, WifiOff } from "lucide-react-native";
 import { useSettings } from "../../src/settings-context";
@@ -106,8 +107,10 @@ export class ErrorBoundary extends Component {
   static getDerivedStateFromError(error) {
     return { error };
   }
-  componentDidCatch(error) {
+  componentDidCatch(error, info) {
     console.error(error);
+    // пойманную ошибку Sentry сам не видит (без ключа вызов ничего не делает)
+    Sentry.captureException(error, { contexts: { react: { componentStack: info?.componentStack } } });
   }
   render() {
     if (!this.state.error) return this.props.children;

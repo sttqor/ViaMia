@@ -1,5 +1,7 @@
 // синхронный localStorage (на SQLite) — до загрузки общего кода из ../src, он читает его при старте
 import "expo-sqlite/localStorage/install";
+// отчёты о падениях — как можно раньше, чтобы поймать и ошибки запуска
+import "./lib/sentry";
 import { getRandomValues } from "expo-crypto";
 import { getLocales } from "expo-localization";
 
