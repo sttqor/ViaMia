@@ -2,6 +2,7 @@
 // Тянутся за верхнюю часть: вверх — раскрыть, вниз — свернуть или закрыть.
 import { useState } from "react";
 import { FlatList, Linking, Pressable, ScrollView, Share, Text, View, useWindowDimensions } from "react-native";
+import { Image } from "expo-image";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { Bookmark, Camera, Clock, Globe, Lightbulb, Map as MapIcon, MapPin, Phone, Route, Share2, X } from "lucide-react-native";
@@ -11,6 +12,7 @@ import { safeHttp } from "../../../src/components/shared";
 import { useSettings } from "../../../src/settings-context";
 import { TIPS } from "../../../src/tips-data";
 import { twoGisPlace } from "../../../src/twogis";
+import PHOTOS from "../../../src/place-photos.json";
 import { EnterView } from "../Enter";
 import { spring } from "../motion";
 import { FONT, RADIUS, useColors } from "../theme";
@@ -73,6 +75,22 @@ function Head({ color, Icon, title, sub, onClose }) {
   );
 }
 
+// нет фото или не загрузилось — карточка просто без него; автор и лицензия обязательны по условиям Commons
+function Photo({ place, name }) {
+  const c = useColors();
+  const [failed, setFailed] = useState(false);
+  const photo = PHOTOS[place.id];
+  if (!photo || failed) return null;
+  return (
+    <View style={{ height: 150, borderRadius: RADIUS.btn, overflow: "hidden", backgroundColor: c.bg2 }}>
+      <Image source={photo.src} accessibilityLabel={name} contentFit="cover" onError={() => setFailed(true)} style={{ flex: 1 }} />
+      <Pressable onPress={() => open(photo.page)} accessibilityRole="link" hitSlop={8} style={{ position: "absolute", right: 6, bottom: 6, maxWidth: "95%", paddingVertical: 4, paddingHorizontal: 8, borderRadius: 999, backgroundColor: c.card }}>
+        <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 11, color: c.muted }}>{photo.by}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function Status({ hours, size = 13 }) {
   const c = useColors();
   const { t, locale } = useSettings();
@@ -125,6 +143,7 @@ export function PlaceSheet({ sheet, place, name, dist, saved, onToggleSave, onRo
   const hasMore = Boolean(place.addr || tels.length || insta || web || tags.length || place.hours || tip);
   return (
     <Sheet {...sheet} full={full} setFull={hasMore ? setFull : undefined} onClose={onClose} head={<Head color={cat.color} Icon={cat.Icon} title={name} sub={[t(`map.cat.${place.cat}`), dist].filter(Boolean).join(" · ")} onClose={onClose} />}>
+      <Photo place={place} name={name} />
       {openStatus(place.hours) && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Clock color={c.muted} size={14} />

@@ -8,6 +8,7 @@ import { SHEET, SPRING, safeHttp } from "./components/shared";
 import { useSettings } from "./settings-context";
 import { TIPS } from "./tips-data.js";
 import { twoGisPlace } from "./twogis";
+import PHOTOS from "./place-photos.json"; // scripts/fetch-photos.mjs
 
 const PLACE_TIP = { mosque: "mosque-shoes", market: "bazaar-haggle" }; // у места — один совет к случаю
 const SWIPE_PX = 36;
@@ -60,6 +61,21 @@ function Head({ color, Icon, title, sub, closeLabel, onClose }) {
   );
 }
 
+// нет фото или не загрузилось — карточка просто без него; автор и лицензия обязательны по условиям Commons
+function Photo({ place, name }) {
+  const [failed, setFailed] = useState(false);
+  const photo = PHOTOS[place.id];
+  if (!photo || failed) return null;
+  return (
+    <figure className="map-sheet-photo">
+      <img src={photo.src} alt={name} onError={() => setFailed(true)} />
+      <figcaption>
+        <a href={photo.page} target="_blank" rel="noreferrer">{photo.by}</a>
+      </figcaption>
+    </figure>
+  );
+}
+
 function Status({ hours }) {
   const { t, locale } = useSettings();
   const st = openStatus(hours);
@@ -104,6 +120,7 @@ export function PlaceSheet({ place, name, dist, saved, onToggleSave, onRoute, on
       onClose={onClose}
       head={<Head color={cat.color} Icon={cat.Icon} title={name} sub={[t(`map.cat.${place.cat}`), dist].filter(Boolean).join(" · ")} closeLabel={t("map.poi.close")} onClose={onClose} />}
     >
+      <Photo place={place} name={name} />
       {openStatus(place.hours) && (
         <div className="map-sheet-row">
           <Clock size={14} /> <Status hours={place.hours} />

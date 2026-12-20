@@ -47,3 +47,13 @@ test("телефоны, instagram, рядом и избранное", () => {
   assert.deepEqual(nearPlaces(list, "atm", [72.8, 40.53]).map((p) => p.id), ["d"]);
   assert.deepEqual(savedPlaces(new Set(["place:b", "self-center"]), list).map((p) => p.id), ["b"]);
 });
+
+test("фото: место есть на карте, указаны автор и лицензия", () => {
+  const photos = JSON.parse(readFileSync(new URL("./place-photos.json", import.meta.url), "utf8"));
+  const ids = new Set(PLACES.map((p) => p.id));
+  for (const [id, photo] of Object.entries(photos)) {
+    assert.ok(ids.has(id), id);
+    assert.match(photo.by, /^.+ · (CC|FAL|Public)/);
+    assert.match(photo.src, /^https:\/\/[a-z]+\.wikimedia\.org\//);
+  }
+});
