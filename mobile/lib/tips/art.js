@@ -36,6 +36,8 @@ function artClasses(c) {
     "cloth-inner": { fill: "none", stroke: c.line, strokeWidth: 1, strokeDasharray: "1 5", strokeLinecap: "round" },
     "cloth-edge": { fill: "none", stroke: c.line, strokeWidth: 1 },
     awning: { fill: terra, stroke: "none", opacity: 0.85 },
+    dome: { fill: c.bg2, stroke: c.muted2, strokeWidth: 1.2, strokeLinejoin: "round" },
+    crescent: { fill: c.gold, stroke: "none" },
     "counter-top": { fill: c.bg2, stroke: c.line, strokeWidth: 1 },
     // тела вращения: толстая линия снизу, заливка сверху
     "lathe-line": { strokeWidth: 3.2 },

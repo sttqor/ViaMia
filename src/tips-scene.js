@@ -1,5 +1,5 @@
 // Сцены «Советов» (стол, мечеть, базар) как чистые данные, без JSX: их рисует и телефон (mobile/lib/tips).
-// shortcut: пока это копия чисел из TipsParts.jsx — сайт перейдёт на этот файл одной строкой импорта, когда разрешат править TipsParts.jsx.
+// shortcut: пока это копия чисел из TipsParts.jsx — фон (BACKDROP) сайт уже берёт отсюда, числа предметов — пока нет.
 
 export const SCENE_W = 320;
 export const SCENE_H = 214;
@@ -42,6 +42,15 @@ const AWNING_STRIPES = Array.from({ length: 4 }, (_, k) => {
   return `M${x0.toFixed(1)} 10H${x1.toFixed(1)}V38Q${((x0 + x1) / 2).toFixed(1)} 50 ${x0.toFixed(1)} 38Z`;
 }).join("");
 
+// полумесяц: рожки вправо, r — внешний радиус
+const crescent = (x, y, r) => {
+  const h = r * 0.87; // рожки на 60° от оси
+  return `M${x + r / 2} ${(y - h).toFixed(1)}A${r} ${r} 0 1 0 ${x + r / 2} ${(y + h).toFixed(1)}A${(r * 0.88).toFixed(1)} ${(r * 0.88).toFixed(1)} 0 1 1 ${x + r / 2} ${(y - h).toFixed(1)}Z`;
+};
+// минарет по центру x: ствол, балкон, фонарь с куполком и шпилем
+const minaret = (x) =>
+  `M${x - 8} 204V78H${x + 8}V204ZM${x - 12} 78V71H${x + 12}V78ZM${x - 6} 71V54H${x + 6}V71ZM${x - 8} 54C${x - 9} 44 ${x - 2} 42 ${x} 34C${x + 2} 42 ${x + 9} 44 ${x + 8} 54Z`;
+
 // фон сцены: [тег, класс из Tips.css, атрибуты svg]
 export const BACKDROP = {
   table: [
@@ -49,8 +58,14 @@ export const BACKDROP = {
     ["rect", "cloth-inner", { x: 24, y: 46, width: 272, height: 144, rx: 20 }],
   ],
   mosque: [
-    ["path", "cloth", { d: "M24 204V96C24 52 92 26 160 14C228 26 296 52 296 96V204Z" }],
-    ["path", "cloth-inner", { d: "M36 194V98C36 62 98 38 160 27C222 38 284 62 284 98V194Z" }],
+    ["path", "dome", { d: minaret(18) + minaret(302) }],
+    ["path", "dome", { d: "M64 108C42 66 98 50 130 38C148 31 156 28 160 20C164 28 172 31 190 38C222 50 278 66 256 108Z" }],
+    ["path", "dome", { d: "M31 204V116H289V204Z" }],
+    ["path", "dome", { d: "M46 116V108H274V116Z" }],
+    // портал с заострённой аркой — за ковриком
+    ["path", "cloth-inner", { d: "M116 204V142C116 126 148 124 160 112C172 124 204 126 204 142V204" }],
+    ["path", "cloth-inner", { d: "M160 30C136 48 118 74 116 104M160 30C184 48 202 74 204 104" }],
+    ["path", "crescent", { d: crescent(160, 9, 9) + crescent(18, 28, 5) + crescent(302, 28, 5) }],
   ],
   bazaar: [
     ["path", "cloth-inner", { d: "M24 40V106M296 40V106" }],

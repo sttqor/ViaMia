@@ -40,7 +40,7 @@ const AnimatedG = Animated.createAnimatedComponent(G);
 // (на сайте это делает vector-effect: non-scaling-stroke)
 const thinner = (cls, k) => Object.fromEntries(Object.entries(cls).map(([name, v]) => [name, v.strokeWidth ? { ...v, strokeWidth: v.strokeWidth * k } : v]));
 
-// фон сцены: скатерть, михраб, навес с прилавком
+// фон сцены: скатерть, мечеть, навес с прилавком
 export const Backdrop = memo(function Backdrop({ id, cls }) {
   return BACKDROP[id].map(([tag, k, attrs], i) => {
     const El = tag === "rect" ? Rect : Path;
@@ -246,7 +246,7 @@ function Place({ place, width, cls, onFocus, i, pos, w }) {
       <View style={{ minHeight: 132, marginTop: 8, marginHorizontal: 4 }}>
         {tip ? (
           <EnterView key={tip.id} entering={tipIn} exiting={tipOut} accessibilityLiveRegion="polite">
-            <Text style={{ ...FONT.display, fontSize: 28, lineHeight: 31, color: c.accentDark, marginBottom: 6 }}>{item.word}</Text>
+            <Text style={{ fontFamily: "Etno", letterSpacing: 1.4, fontSize: 28, lineHeight: 34, color: c.accentDark, marginBottom: 6 }}>{item.word}</Text>
             <Text style={{ ...FONT.bold, fontSize: 15, color: c.ink, marginBottom: 4 }}>{tip.title}</Text>
             <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 20, color: c.inkSoft }}>{tip.text}</Text>
           </EnterView>
@@ -254,7 +254,7 @@ function Place({ place, width, cls, onFocus, i, pos, w }) {
           <EnterView key="about" entering={touched ? hintIn : undefined} exiting={hintOut}>
             <Animated.View style={aboutStyle}>
             <Text style={{ textAlign: "center", paddingTop: 4, marginBottom: 16, ...FONT.ui, fontSize: 13, color: c.muted }}>{t(place.hint)}</Text>
-            <Animated.Text accessibilityRole="header" style={[{ fontFamily: "OshLetters", letterSpacing: 1.4, fontSize: 28, lineHeight: 34, color: c.accentDark, marginBottom: 6, transformOrigin: "left center" }, titleStyle]}>{about.title}</Animated.Text>
+            <Animated.Text accessibilityRole="header" style={[{ fontFamily: "Etno", letterSpacing: 1.4, fontSize: 28, lineHeight: 34, color: c.accentDark, marginBottom: 6, transformOrigin: "left center" }, titleStyle]}>{about.title}</Animated.Text>
             <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 20, color: c.inkSoft, marginBottom: 8 }}>{about.text}</Text>
             {about.rules.map((x) => (
               <View key={x} style={{ flexDirection: "row", gap: 8 }}>

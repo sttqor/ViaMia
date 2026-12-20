@@ -5,6 +5,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, use
 import { ChevronRight } from "lucide-react";
 import { useSettings } from "./settings-context";
 import { TIP_PLACES, TIPS } from "./tips-data.js";
+import { BACKDROP } from "./tips-scene.js";
 import { TableModel } from "./table-models.jsx";
 import { Q0, qHome, qTurn } from "./quat.js";
 import "./Tips.css";
@@ -25,49 +26,9 @@ const LABEL_DY = {
   scales: 46, melon: 38, money: 34, phone: 41,
 };
 
-// навес ларька: волнистый край из 8 фестонов
-const AWNING_W = 292 / 8;
-const AWNING = `M14 38V18Q14 10 22 10H298Q306 10 306 18V38${Array.from(
-  { length: 8 },
-  (_, i) => `Q${(306 - AWNING_W * (i + 0.5)).toFixed(1)} 50 ${(306 - AWNING_W * (i + 1)).toFixed(1)} 38`,
-).join("")}Z`;
-// каждая вторая полоса навеса — терракотовая
-const AWNING_STRIPES = Array.from({ length: 4 }, (_, k) => {
-  const x0 = 14 + AWNING_W * (k * 2 + 1);
-  const x1 = x0 + AWNING_W;
-  return `M${x0.toFixed(1)} 10H${x1.toFixed(1)}V38Q${((x0 + x1) / 2).toFixed(1)} 50 ${x0.toFixed(1)} 38Z`;
-}).join("");
-
-// фон каждой сцены — тем же тонким контуром, что скатерть
+// фон каждой сцены (скатерть, мечеть, навес) — общий с телефоном
 function Backdrop({ id }) {
-  if (id === "mosque") {
-    return (
-      <>
-        <path className="cloth" d="M24 204V96C24 52 92 26 160 14C228 26 296 52 296 96V204Z" />
-        <path className="cloth-inner" d="M36 194V98C36 62 98 38 160 27C222 38 284 62 284 98V194Z" />
-      </>
-    );
-  }
-  if (id === "bazaar") {
-    return (
-      <>
-        <path className="cloth-inner" d="M24 40V106M296 40V106" />
-        <path className="cloth" d={AWNING} />
-        <path className="awning" d={AWNING_STRIPES} />
-        <path className="cloth-edge" d={AWNING} />
-        {/* прилавок: столешница в перспективе и передняя стенка — товары стоят на столешнице */}
-        <path className="counter-top" d="M14 132 36 104H284L306 132Z" />
-        <rect className="cloth" x="14" y="132" width="292" height="70" rx="6" />
-        <path className="cloth-inner" d="M26 146H294" />
-      </>
-    );
-  }
-  return (
-    <>
-      <rect className="cloth" x="14" y="36" width="292" height="164" rx="28" />
-      <rect className="cloth-inner" x="24" y="46" width="272" height="144" rx="20" />
-    </>
-  );
+  return BACKDROP[id].map(([Tag, cls, attrs], i) => <Tag key={i} className={cls} {...attrs} />);
 }
 
 // выбранный предмет вылетает в центр стола и растёт, остальное гаснет; тап по нему или по столу — назад

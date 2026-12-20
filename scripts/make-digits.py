@@ -4,7 +4,7 @@
   public/fonts/osh-digits-{500,700,800}.woff — сайт (unicode-range в src/index.css: все цифры сами);
   mobile/assets/fonts/osh-digits-{500,700,800}.ttf — телефон (mobile/lib/OshText.js подменяет цифры в любом Text).
 Запуск: python scripts/make-digits.py  (нужен pip install fonttools)
-Буквы А–Я и A–Z — osh-letters-700 (заголовки мест в «Советах»); строчные рисуются как заглавные.
+Буквы А–Я, A–Z и кыргызские Ө Ү Ң — шрифт «Этно», etno-700 (заголовки и слова в «Советах»); строчные рисуются как заглавные.
 Поменять рисунок — правьте DIGITS / LETTERS ниже и запустите снова.
 """
 import os
@@ -92,6 +92,10 @@ LETTERS = {
     "W": (680, D((50, 700), (50, 230), (195, 0), (340, 230), (485, 0), (630, 230), (630, 700))),
     "Y": (500, [[(50, 700), (250, 350), (450, 700)], [(250, 370), (250, 0)]]),
     "Z": (500, D((60, 700), (440, 700), (60, 0), (460, 0))),
+    # кыргызские
+    "Ө": (520, [_O, [(120, 350), (400, 350)]]),
+    "Ү": (500, [[(50, 700), (250, 350), (450, 700)], [(250, 370), (250, 0)]]),
+    "Ң": (560, [[(60, 0), (60, 700)], [(60, 350), (440, 350)], [(440, 700), (440, 0), (530, 0), (530, -150)]]),
 }
 
 
@@ -160,13 +164,21 @@ def stroke(pen, pts, w):
 
 
 def letters():
-    """Отдельный шрифт из заглавных букв; строчные указывают на те же рисунки."""
+    """Шрифт «Этно» из заглавных букв; строчные указывают на те же рисунки."""
     key, (weight, w) = "700Bold", WEIGHTS["700Bold"]
     font = TTFont(os.path.join(SRC, key, f"Manrope_{key}.ttf"))
     cmap = font.getBestCmap()
     for chars, (width, lines) in LETTERS.items():
         for ch in chars:
-            draw(font, cmap[ord(ch)], lines, w, width)
+            name = cmap.get(ord(ch))
+            if not name:  # в Manrope такой буквы нет (Ң) — заводим
+                name = f"uni{ord(ch):04X}"
+                font["hmtx"][name] = (0, 0)
+                font["glyf"][name] = TTGlyphPen(None).glyph()
+                for table in font["cmap"].tables:
+                    if table.isUnicode():
+                        table.cmap[ord(ch)] = name
+            draw(font, name, lines, w, width)
     opts = subset.Options()
     opts.layout_features = []
     sub = subset.Subsetter(opts)
@@ -177,9 +189,15 @@ def letters():
         for code in codes:
             if code in table.cmap:
                 table.cmap[ord(chr(code).lower())] = table.cmap[code]
-    font.save(os.path.join(ROOT, f"mobile/assets/fonts/osh-letters-{weight}.ttf"))
+    # имя шрифта внутри файла; авторство и лицензия Manrope (OFL) остаются
+    for rec in font["name"].names:
+        if rec.nameID in (1, 3, 4, 16, 25):
+            rec.string = "Этно" if rec.isUnicode() else "Etno"
+        elif rec.nameID == 6:  # postscript-имя — только латиница
+            rec.string = "Etno-Bold"
+    font.save(os.path.join(ROOT, f"mobile/assets/fonts/etno-{weight}.ttf"))
     font.flavor = "woff"
-    font.save(os.path.join(ROOT, f"public/fonts/osh-letters-{weight}.woff"))
+    font.save(os.path.join(ROOT, f"public/fonts/etno-{weight}.woff"))
     print("ok letters")
 
 
