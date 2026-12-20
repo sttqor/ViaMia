@@ -553,6 +553,13 @@
 .saved-screen { background: var(--bg); }
 .saved-screen .screen-head .grow { gap: 1px; }
 .saved-search { padding-top: 14px; }
+.saved-places { display: grid; gap: 8px; padding: 14px 16px 0; }
+.saved-places h3 { margin: 0; font-size: var(--fs-md); }
+.saved-place { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; }
+.saved-place-open { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 12px; border: 0; padding: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.saved-place-open > span:last-child { min-width: 0; display: grid; }
+.saved-place-open b { font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saved-place-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; }
 .saved-list { margin-top: 8px; position: relative; }
 
 .saved-route-all {

@@ -8,7 +8,8 @@ export const C_TOUR = "#D4532B";
 export const C_CULTURE = "#1E2638";
 const C_FOOD = "#C98A1E";
 const C_NATURE = "#4F7A55";
-const C_SERVICE = "#6B6459";
+const C_HOTEL = "#4A6FA5";
+const C_MONEY = "#3E8E7E";
 const C_MED = "#C8102E";
 
 // prio — кто важнее при наложении меток (меньше — важнее)
@@ -21,51 +22,65 @@ export const MAP_CATS = [
   { id: "cafe", Icon: Coffee, color: C_FOOD, prio: 3 },
   { id: "food", Icon: UtensilsCrossed, color: C_FOOD, prio: 3 },
   { id: "park", Icon: Trees, color: C_NATURE, prio: 3 },
-  { id: "hotel", Icon: BedDouble, color: C_SERVICE, prio: 4 },
-  { id: "atm", Icon: Banknote, color: C_SERVICE, prio: 5 },
+  { id: "hotel", Icon: BedDouble, color: C_HOTEL, prio: 4 },
+  { id: "atm", Icon: Banknote, color: C_MONEY, prio: 5 },
   { id: "pharmacy", Icon: Pill, color: C_MED, prio: 5 },
   { id: "hospital", Icon: Cross, color: C_MED, prio: 5 },
 ];
+
+export const CAT = Object.fromEntries(MAP_CATS.map((c) => [c.id, c]));
 
 // ── стиль карты в цветах приложения ─────────────────────────────
 
 export const PALETTE = {
   light: {
     base: "positron",
-    bg: "#FAF6F0",
-    water: "#D3DDE0",
-    park: "#E3E8D2",
-    residential: "#F4EDE3",
-    building: "#ECE2D3",
+    bg: "#F4EEE4",
+    water: "#A5CFE4",
+    park: "#CFE3B9",
+    residential: "#F0E8DB",
+    building: "#E2D5C1",
+    buildingLine: "#CBBBA2",
     road: "#FFFFFF",
-    casing: "#E8E0D4",
-    rail: "#D8CFC2",
-    text: "#6B6459",
+    casing: "#D9CBB5",
+    major: "#FFE3A6",
+    majorCasing: "#E0B357",
+    rail: "#BFB3A2",
+    text: "#544D43",
     strong: "#1E2638",
-    halo: "#FAF6F0",
+    halo: "#FFFFFF",
   },
   dark: {
     base: "dark",
     bg: "#12161F",
-    water: "#1A2433",
-    park: "#17201B",
+    water: "#1B3A55",
+    park: "#1C3325",
     residential: "#161B25",
-    building: "#1F2633",
-    road: "#2D3546",
-    casing: "#232A38",
-    rail: "#2D3546",
-    text: "#A59D90",
+    building: "#242C3B",
+    buildingLine: "#333D50",
+    road: "#3B455A",
+    casing: "#1C2230",
+    major: "#6A5937",
+    majorCasing: "#3A3326",
+    rail: "#3B455A",
+    text: "#BDB5A8",
     strong: "#EDE7DD",
     halo: "#12161F",
   },
 };
+
+// шрифт подписей — из самого стиля (его глифы точно есть на сервере), не курсив рек
+export function styleFont(style) {
+  const fonts = (style?.layers || []).map((l) => l.layout?.["text-font"]).filter((f) => typeof f?.[0] === "string");
+  return fonts.find((f) => !/italic/i.test(f[0])) || ["Noto Sans Regular"];
+}
 
 // wrapUrl — как переписать адреса тайлов/шрифтов (веб: osh:// для офлайн-кэша, телефон — как есть)
 export function recolor(style, theme, lang, wrapUrl = (u) => u) {
   const p = PALETTE[theme];
   const nameKey = lang === "ru" || fallbackOf(lang) === "ru" ? "name:ru" : `name:${lang}`;
   // щиты трасс (US/EU) в Оше не нужны и сыплют предупреждениями
-  const layers = style.layers.filter((l) => !/shield/.test(l.id)).map((src) => {
+  const layers = style.layers.filter((l) => !/shield/.test(l.id)).flatMap((src) => {
     const l = { ...src, paint: { ...(src.paint || {}) }, layout: { ...(src.layout || {}) } };
     const id = l.id;
     if (l.type === "background") l.paint["background-color"] = p.bg;
@@ -78,11 +93,21 @@ export function recolor(style, theme, lang, wrapUrl = (u) => u) {
       else if (/residential/.test(id)) l.paint["fill-color"] = p.residential;
       else if (/building/.test(id)) {
         l.paint["fill-color"] = p.building;
-        l.paint["fill-outline-color"] = p.casing;
+        l.paint["fill-outline-color"] = p.buildingLine;
       }
     } else if (l.type === "line") {
       if (/waterway/.test(id)) l.paint["line-color"] = p.water;
       else if (/rail/.test(id)) l.paint["line-color"] = p.rail;
+      // главные улицы и трассы — жёлтые с обводкой, как на привычных картах
+      else if (/highway_(major|motorway).*(casing|subtle)/.test(id)) l.paint["line-color"] = p.majorCasing;
+      else if (/highway_(major|motorway)/.test(id)) l.paint["line-color"] = p.major;
+      else if (id === "highway_minor") {
+        l.paint["line-color"] = p.road;
+        l.paint["line-opacity"] = 1;
+        // у обычных улиц в стиле нет обводки — кладём под них линию чуть шире
+        const casing = { ...l, id: "highway_minor_casing", paint: { ...l.paint, "line-color": p.casing, "line-width": ["interpolate", ["exponential", 1.55], ["zoom"], 13, 2.8, 20, 24] } };
+        return [casing, l];
+      }
       else if (/casing/.test(id)) l.paint["line-color"] = p.casing;
       else if (/highway|road|path|pier/.test(id)) l.paint["line-color"] = p.road;
       else if (/boundary/.test(id)) l.paint["line-color"] = p.rail;
@@ -97,6 +122,16 @@ export function recolor(style, theme, lang, wrapUrl = (u) => u) {
       }
     }
     return l;
+  });
+  // номера домов — вблизи
+  layers.push({
+    id: "housenumber",
+    type: "symbol",
+    source: "openmaptiles",
+    "source-layer": "housenumber",
+    minzoom: 16.5,
+    layout: { "text-field": ["get", "housenumber"], "text-font": styleFont(style), "text-size": 10.5 },
+    paint: { "text-color": p.text, "text-halo-color": p.building, "text-halo-width": 1 },
   });
   const sources = Object.fromEntries(
     Object.entries(style.sources).map(([k, v]) => {

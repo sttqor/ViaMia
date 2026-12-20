@@ -7,7 +7,7 @@ import { flyToRoute } from "../flyToRoute";
 import { ErrorBoundary, Loader } from "../Status.jsx";
 import { SPRING, EASE_OUT, TAP, priceText } from "./shared";
 
-// Карта (maplibre, ~1 МБ) грузится отдельным файлом — только когда её открыли
+// Экран карты — отдельный файл; движок maplibre (~1 МБ) он догружает сам (useMapLibre.js)
 const ExploreMapLazy = lazy(() => import("../OshMap").then((m) => ({ default: m.ExploreMap })));
 const MiniMapLazy = lazy(() => import("../OshMap").then((m) => ({ default: m.MiniMap })));
 export function ExploreMap(props) {

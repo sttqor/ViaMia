@@ -3,6 +3,8 @@
 // Движение (правила «20 ways»): появление — easeOut, перемещение — пружина без отскока,
 // лесенка — 30 мс, нажатие — 0.97. Отскок — только для подтверждения (сердечко, галочка). Только transform и opacity.
 export const SPRING = { type: "spring", bounce: 0, duration: 0.32 };
+// карточки поверх карты снизу
+export const SHEET = { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 24 }, transition: SPRING };
 export const EASE_OUT = [0.22, 1, 0.36, 1];
 export const EASE_IN_OUT = [0.65, 0, 0.35, 1];
 // Появление карточки при прокрутке: один раз, лёгкий подъём; задержка по кругу из 6,

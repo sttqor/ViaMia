@@ -1,239 +1,28 @@
 // Карта на MapLibre + бесплатные векторные тайлы OpenFreeMap (без ключа и лимитов).
-// Стиль перекрашивается в палитру приложения, в тёмной теме — свой.
-// Важные места города (кафе, музеи, мечети…) — из OpenStreetMap,
+// Движок и стиль — useMapLibre.js (грузятся отдельно: поиск и список мест работают сразу),
+// карточки снизу — MapSheets.jsx. Места города (кафе, музеи, мечети…) — из OpenStreetMap,
 // выгружены заранее в places-osm.json скриптом scripts/fetch-places.mjs.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-// воркер maplibre собираем сами: по умолчанию он ищется рядом с бандлом, а Vite его туда не кладёт
-import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  Car,
-  Clock,
-  Footprints,
-  Lightbulb,
-  Globe,
-  Map as MapIcon,
-  MapPin,
-  Navigation,
-  Phone,
-  Route,
-  Search,
-  X,
-} from "lucide-react";
+import { List, MapPin, Navigation, RotateCw, Search, X } from "lucide-react";
 import PLACES from "./places-osm.json";
-import { C_CULTURE, C_TOUR, MAP_CATS, PALETTE, recolor } from "./mapStyle";
+import { SHEET } from "./components/shared";
+import { C_CULTURE, CAT, MAP_CATS, styleFont } from "./mapStyle";
 import { CITY } from "./data";
 import { fallbackOf } from "./i18n";
 import { distKm, fetchRoute, getPosition } from "./routing";
 import { primeSpeech } from "./navigation";
 import { Navigator } from "./Navigator";
 import { NearbyLayer } from "./NearbyLayer.jsx";
-import { Loader } from "./Status";
+import { PlaceList, PlaceSheet, RouteSheet } from "./MapSheets.jsx";
 import { useSettings } from "./settings-context";
 import { useBackClose } from "./useBackClose.js";
-import { TIPS } from "./tips-data.js";
-
-// у места на карте — один совет к случаю (мечеть, базар)
-const PLACE_TIP = { mosque: "mosque-shoes", market: "bazaar-haggle" };
-import { distanceM, twoGisPlace, walkMinutes } from "./twogis";
-import { cachedFetch, registerOshProtocol, toOsh } from "./offlineMap";
+import { distanceM, walkMinutes } from "./twogis";
+import { nearPlaces, savedPlaceId } from "./place-card";
 import { placeMatches, useStreets } from "./place-search";
+import { boundsOf, fc, point, useMapLibre } from "./useMapLibre";
 import "./OshMap.css";
-
-maplibregl.setWorkerUrl(workerUrl);
-// тайлы, шрифты и значки — через кэш (карта Оша работает без интернета)
-registerOshProtocol(maplibregl);
-
-const SPRING = { type: "spring", bounce: 0, duration: 0.32 };
-const SHEET = { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 24 }, transition: SPRING };
-
-// ── категории и метки ────────────────────────────────────────────
-
-const CAT = Object.fromEntries(MAP_CATS.map((c) => [c.id, c]));
-
-// Векторная иконка lucide → строка SVG (без рендера React: берём её iconNode)
-function iconMarkup(Icon) {
-  const nodes = Icon.render({}, null)?.props?.iconNode ?? [];
-  const esc = (v) => String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-  return nodes
-    .map(([tag, attrs]) => {
-      const a = Object.entries(attrs)
-        .filter(([k]) => k !== "key")
-        .map(([k, v]) => `${k}="${esc(v)}"`)
-        .join(" ");
-      return `<${tag} ${a}/>`;
-    })
-    .join("");
-}
-
-// Круглая метка: цветной круг, белая обводка, белая иконка. Рисуется в 2× для чёткости.
-function pinSvg(cat, size) {
-  const r = size / 2 - 1.5;
-  const icon = size * 0.5;
-  const off = (size - icon) / 2;
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size * 2}" height="${size * 2}" viewBox="0 0 ${size} ${size}">` +
-    `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="${cat.color}" stroke="#fff" stroke-width="2"/>` +
-    `<g transform="translate(${off} ${off}) scale(${icon / 24})" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">` +
-    iconMarkup(cat.Icon) +
-    "</g></svg>"
-  );
-}
-
-const imageCache = new Map();
-function loadPin(cat, size) {
-  const key = `${cat.id}-${size}`;
-  if (!imageCache.has(key)) {
-    imageCache.set(
-      key,
-      new Promise((resolve, reject) => {
-        const img = new Image(size * 2, size * 2);
-        img.onload = () => resolve(img);
-        img.onerror = reject;
-        img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(pinSvg(cat, size))}`;
-      }),
-    );
-  }
-  return imageCache.get(key);
-}
-
-// стрелка «я» для навигации: терракотовый наконечник в белом круге, смотрит вверх (на север)
-const ARROW_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 48 48">' +
-  '<circle cx="24" cy="24" r="21" fill="#fff" stroke="#E8E0D4" stroke-width="1.5"/>' +
-  '<path d="M24 9 L35 36 L24 30 L13 36 Z" fill="#D4532B" stroke="#B8431F" stroke-width="1.5" stroke-linejoin="round"/></svg>';
-let arrowImg = null;
-function loadArrow() {
-  arrowImg ||= new Promise((resolve, reject) => {
-    const img = new Image(96, 96);
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(ARROW_SVG)}`;
-  });
-  return arrowImg;
-}
-
-// gone() — карту закрыли, пока рисовались метки: у удалённой карты hasImage падает
-async function addPins(map, gone) {
-  await Promise.all([
-    ...MAP_CATS.map(async (cat) => {
-      const size = cat.id === "tours" ? 38 : 28;
-      const img = await loadPin(cat, size);
-      if (!gone() && !map.hasImage(`pin-${cat.id}`)) map.addImage(`pin-${cat.id}`, img, { pixelRatio: 2 });
-    }),
-    loadArrow().then((img) => {
-      if (!gone() && !map.hasImage("nav-arrow")) map.addImage("nav-arrow", img, { pixelRatio: 2 });
-    }),
-  ]);
-}
-
-// ── стиль карты в цветах приложения ─────────────────────────────
-
-const styleCache = new Map();
-
-async function loadStyle(theme, lang) {
-  const base = PALETTE[theme].base;
-  if (!styleCache.has(base)) {
-    styleCache.set(
-      base,
-      cachedFetch(`https://tiles.openfreemap.org/styles/${base}`).then((r) => r.json()),
-    );
-  }
-  try {
-    return recolor(await styleCache.get(base), theme, lang, toOsh);
-  } catch (err) {
-    styleCache.delete(base); // при следующей попытке — заново
-    throw err;
-  }
-}
-
-// шрифт подписей берём из самого стиля (его глифы точно есть на сервере)
-function styleFont(map) {
-  for (const l of map.getStyle().layers) {
-    const f = l.layout?.["text-font"];
-    if (Array.isArray(f) && typeof f[0] === "string") return f;
-  }
-  return ["Noto Sans Regular"];
-}
-
-// тема, которая реально стоит на <html> (data-theme ставит SettingsProvider)
-function useResolvedTheme() {
-  const read = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
-  const [theme, setTheme] = useState(read);
-  useEffect(() => {
-    const obs = new MutationObserver(() => setTheme(read()));
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => obs.disconnect();
-  }, []);
-  return theme;
-}
-
-// Создаёт карту и держит стиль в актуальной теме/языке. onStyle вызывается после
-// каждой (пере)загрузки стиля — там добавляются свои источники и слои.
-function useMapLibre(ref, options, onStyle) {
-  const { lang } = useSettings();
-  const theme = useResolvedTheme();
-  const mapRef = useRef(null);
-  const onStyleRef = useRef(onStyle);
-  const [failed, setFailed] = useState(false);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    onStyleRef.current = onStyle;
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-    loadStyle(theme, lang)
-      .then((style) => {
-        if (cancelled || !ref.current) return;
-        let map = mapRef.current;
-        if (!map) {
-          const { memo, ...mapOptions } = options;
-          map = new maplibregl.Map({ container: ref.current, style, attributionControl: false, ...mapOptions, ...memo });
-          map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
-          mapRef.current = map;
-        } else {
-          map.setStyle(style, { diff: false });
-        }
-        map.once("style.load", async () => {
-          if (cancelled) return;
-          await addPins(map, () => cancelled);
-          if (cancelled) return;
-          onStyleRef.current?.(map);
-          setReady(true);
-        });
-        setFailed(false);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-    // options — константа места вызова
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [theme, lang]);
-
-  // memo — где была камера: вернулись с экрана тура — карта там же, а не снова в центре
-  const memo = options.memo;
-  useEffect(
-    () => () => {
-      const map = mapRef.current;
-      if (map && memo) Object.assign(memo, { center: map.getCenter().toArray(), zoom: map.getZoom() });
-      map?.remove();
-      mapRef.current = null;
-    },
-    [memo],
-  );
-
-  return { mapRef, failed, ready };
-}
-
-const fc = (features) => ({ type: "FeatureCollection", features });
-const point = (lng, lat, properties) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lng, lat] }, properties });
 
 // ── маленькая карта в карточке тура/факта ───────────────────────
 
@@ -258,7 +47,7 @@ export function MiniMap({ lat, lng, label }) {
         "icon-image": "pin-tours",
         "icon-allow-overlap": true,
         "text-field": ["get", "label"],
-        "text-font": styleFont(map),
+        "text-font": styleFont(map.getStyle()),
         "text-size": 12,
         "text-offset": [0, 1.6],
         "text-anchor": "top",
@@ -336,24 +125,30 @@ function routeStops(r) {
   if (!r) return fc([]);
   return fc(r.stops.map((s, i) => point(s.lng, s.lat, { n: String(i + 1) })));
 }
-function fmtKm(m, locale, t) {
-  const km = Math.max(0.1, m / 1000);
-  return t("unit.km", { n: new Intl.NumberFormat(locale, { maximumFractionDigits: km < 10 ? 1 : 0 }).format(km) });
-}
-
 // дальше этого от центра — значит, человек не в Оше, и маршрут от него не нужен
 const NEAR_OSH_KM = 40;
 const CENTER = [CITY.lng, CITY.lat];
+const SHEET_OFFSET = [0, -110]; // место — выше середины: снизу его карточка
+const SLOW_LIST_MS = 1500; // карта грузится дольше — показываем список мест
+// выбранное место — крупной меткой; обычную под ней прячем
+function showPicked(map, p, label) {
+  map.getSource("picked")?.setData(fc(p ? [point(p.lng, p.lat, { icon: `pin-${p.cat}`, label })] : []));
+  if (map.getLayer("places")) map.setFilter("places", p ? ["!=", ["get", "id"], p.id] : null);
+}
 
 // nav — маршрут дня из вкладки «Маршрут»: { stops: [{ lng, lat, label }] }; onNavEnd — его закрыли
-export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
-  const { t, loc, lang, locale, fmtDuration } = useSettings();
+// placeId — открыть сразу карточку места (ссылка «поделиться», «Избранное»); saved / onToggleSave — избранное
+export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved, onToggleSave }) {
+  const { t, loc, lang } = useSettings();
   const ref = useRef(null);
+  const wrapRef = useRef(null);
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("all");
-  const [picked, setPicked] = useState(null);
+  const [picked, setPicked] = useState(() => PLACES.find((p) => p.id === placeId) || null);
+  const [list, setList] = useState(false); // список «рядом»
   // системная «назад» закрывает карточку места, а не уводит с карты
   const closePicked = useBackClose(Boolean(picked), () => setPicked(null));
+  const pickedRef = useRef(picked);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState(false);
   const [me, setMe] = useState(null); // [lng, lat] — для расстояний
@@ -371,7 +166,10 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
   useEffect(() => {
     routeRef.current = route;
     navModeRef.current = navMode;
+    pickedRef.current = picked;
   });
+  const listOn = list && !picked && !route;
+  const closeList = useBackClose(listOn, () => setList(false));
   // системная «назад»: из навигатора — к обзору маршрута, из обзора — закрыть маршрут (а не уйти с карты)
   useBackClose(Boolean(route), () => {
     if (!navModeRef.current) return endRoute();
@@ -425,7 +223,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
   });
 
   const onStyle = useCallback((map) => {
-    const font = styleFont(map);
+    const font = styleFont(map.getStyle());
     const dark = document.documentElement.dataset.theme === "dark";
     const text = dark ? "#EDE7DD" : "#1E2638";
     const halo = dark ? "#12161F" : "#FFFFFF";
@@ -519,6 +317,26 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
         "icon-ignore-placement": true,
       },
     });
+    // выбранное место — крупнее остальных
+    map.addSource("picked", { type: "geojson", data: fc([]) });
+    map.addLayer({
+      id: "picked",
+      type: "symbol",
+      source: "picked",
+      layout: {
+        "icon-image": ["get", "icon"],
+        "icon-size": 1.6,
+        "icon-allow-overlap": true,
+        "text-field": ["get", "label"],
+        "text-font": font,
+        "text-size": 13,
+        "text-offset": [0, 1.8],
+        "text-anchor": "top",
+        "text-max-width": 10,
+      },
+      paint: { "text-color": text, "text-halo-color": halo, "text-halo-width": 1.8 },
+    });
+    if (pickedRef.current) showPicked(map, pickedRef.current, pickedRef.current.name);
     // номера остановок маршрута — поверх всех меток
     map.addLayer({
       id: "route-stops",
@@ -541,7 +359,9 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
       map.on("click", (ev) => {
         setSearchOpen(false);
         const hit = map.queryRenderedFeatures(ev.point, { layers: ["tours", "places"].filter((l) => map.getLayer(l)) });
-        if (!hit.length) setPicked(null);
+        if (hit.length) return;
+        setPicked(null);
+        setList(false);
       });
       map.on("dragstart", () => setSearchOpen(false));
       map.on("click", "tours", (ev) => {
@@ -554,7 +374,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
         const p = PLACES.find((x) => x.id === id);
         if (!p) return;
         setPicked(p);
-        map.easeTo({ center: [p.lng, p.lat], duration: 400 });
+        map.easeTo({ center: [p.lng, p.lat], offset: SHEET_OFFSET, duration: 400 });
       });
       for (const layer of ["tours", "places"]) {
         map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
@@ -563,7 +383,23 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
     }
   }, []);
 
-  const { mapRef, failed, ready } = useMapLibre(ref, EXPLORE_OPTS, onStyle);
+  const { mapRef, failed, ready, retry } = useMapLibre(ref, EXPLORE_OPTS, onStyle);
+
+  // место выбрали из списка, пока карта грузилась (или пришли по ссылке), — показываем его, как только она готова
+  useEffect(() => {
+    const p = pickedRef.current;
+    if (ready && p) mapRef.current?.easeTo({ center: [p.lng, p.lat], zoom: 16, offset: SHEET_OFFSET, duration: 0 });
+  }, [ready, mapRef]);
+  useEffect(() => {
+    if (ready && mapRef.current) showPicked(mapRef.current, picked, picked && placeName(picked));
+  }, [picked, ready, mapRef, placeName]);
+
+  // связь медленная — не держим человека у пустой карты: открываем список мест
+  useEffect(() => {
+    if (ready) return undefined;
+    const id = setTimeout(() => !routeRef.current && !pickedRef.current && setList(true), SLOW_LIST_MS);
+    return () => clearTimeout(id);
+  }, [ready]);
 
   // фильтр/поиск поменялись — обновляем данные слоёв, карту не трогаем
   useEffect(() => {
@@ -577,6 +413,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
   function pickCat(id) {
     setCat(id);
     setPicked(null);
+    setList(id !== "all" && id !== "tours");
     const map = mapRef.current;
     if (!map || id === "all") return;
     const pts =
@@ -585,8 +422,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
         ? items.filter((x) => x.lat != null && distanceM(CENTER, [x.lng, x.lat]) < 15000).map((x) => [x.lng, x.lat])
         : PLACES.filter((p) => p.cat === id).map((p) => [p.lng, p.lat]);
     if (pts.length === 0) return;
-    const b = pts.reduce((acc, c) => acc.extend(c), new maplibregl.LngLatBounds(pts[0], pts[0]));
-    map.fitBounds(b, { padding: { top: 150, bottom: 140, left: 40, right: 40 }, maxZoom: 16, duration: 600 });
+    map.fitBounds(boundsOf(pts), { padding: { top: 150, bottom: id === "tours" ? 140 : 380, left: 40, right: 40 }, maxZoom: 16, duration: 600 });
   }
 
   // ── маршрут внутри приложения ──
@@ -629,6 +465,22 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
     return () => ctrl.abort();
   }, [routeKey]);
 
+  // весь маршрут в кадр — над карточкой, какой бы высоты она ни была
+  const fitRoute = useCallback(
+    (coords) => {
+      const wrap = wrapRef.current?.getBoundingClientRect();
+      const sheet = wrapRef.current?.querySelector(".map-route")?.getBoundingClientRect();
+      const bottom = wrap && sheet ? Math.min(wrap.bottom - sheet.top + 40, wrap.height - 200) : 320;
+      const map = mapRef.current;
+      if (!map) return;
+      // навигатор мог не успеть вернуть камеру — его отступы сложились бы с нашими
+      map.stop();
+      map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+      map.fitBounds(boundsOf(coords), { padding: { top: 70, bottom, left: 56, right: 56 }, maxZoom: 17, pitch: 0, bearing: 0, duration: 700 });
+    },
+    [mapRef],
+  );
+
   // нарисовать маршрут и показать его целиком
   const routeData = route?.data;
   const routeOn = Boolean(route);
@@ -640,11 +492,8 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
     map.getSource("route-stops")?.setData(routeStops(r));
     const coords = routeData?.coords;
     // в навигации камерой управляет Navigator — весь маршрут в кадр не показываем
-    if (coords?.length > 1 && !navModeRef.current) {
-      const b = coords.reduce((acc, c) => acc.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
-      map.fitBounds(b, { padding: { top: 170, bottom: 270, left: 56, right: 56 }, maxZoom: 17, duration: 700 });
-    }
-  }, [routeData, routeOn, ready, mapRef]);
+    if (coords?.length > 1 && !navModeRef.current) fitRoute(coords);
+  }, [routeData, routeOn, ready, mapRef, fitRoute]);
 
   // маршрут дня пришёл из вкладки «Маршрут»
   useEffect(() => {
@@ -682,12 +531,14 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
     setNavMode(null);
     // обратно к обзору маршрута целиком
     const coords = routeRef.current?.data?.coords;
-    const map = mapRef.current;
-    if (map && coords?.length > 1) {
-      const b = coords.reduce((acc, c) => acc.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
-      // ушли с вкладки за эти 650 мс — карты уже нет, mapRef пуст
-      setTimeout(() => mapRef.current?.fitBounds(b, { padding: { top: 170, bottom: 270, left: 56, right: 56 }, maxZoom: 17, duration: 700 }), 650);
-    }
+    // карточка маршрута за это время вернулась на экран; ушли с вкладки — карты уже нет, mapRef пуст
+    setTimeout(() => {
+      const map = mapRef.current;
+      if (!map) return;
+      map.getSource("route")?.setData(routeLine(routeRef.current)); // навигатор оставил только непройденный кусок
+      if (navMode === "demo") map.getSource("me")?.setData(fc(userPos.current ? [point(userPos.current[0], userPos.current[1], {})] : []));
+      if (coords?.length > 1) fitRoute(coords);
+    }, 650);
   }
 
   function locateMe() {
@@ -738,7 +589,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
     setPicked(p);
     setSearchOpen(false);
     setQuery("");
-    mapRef.current?.flyTo({ center: [p.lng, p.lat], zoom: Math.max(mapRef.current.getZoom(), 16), duration: 600 });
+    mapRef.current?.flyTo({ center: [p.lng, p.lat], zoom: Math.max(mapRef.current.getZoom(), 16), offset: SHEET_OFFSET, duration: 600 });
   }
 
   function openTour(raw) {
@@ -781,12 +632,12 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
     mapRef.current?.flyTo({ center: [st.lng, st.lat], zoom: 16.5, duration: 600 });
   }
   const tourCat = CAT.tours;
-
-  const pickedCat = picked ? CAT[picked.cat] : null;
+  const listPlaces = useMemo(() => (listOn ? nearPlaces(PLACES, cat, me || CENTER) : []), [listOn, cat, me]);
+  const routeTo = (p) => startRoute([{ lng: p.lng, lat: p.lat, label: placeName(p) }], t("map.nav.title"));
 
   if (navMode && route?.data) {
     return (
-      <div className="map-wrap">
+      <div className="map-wrap" ref={wrapRef}>
         <div ref={ref} className="map-canvas" />
         <Navigator mapRef={mapRef} route={route} demo={navMode === "demo"} onReroute={onReroute} onExit={stopNav} />
       </div>
@@ -794,10 +645,11 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
   }
 
   return (
-    <div className="map-wrap">
+    <div className="map-wrap" ref={wrapRef}>
       <div ref={ref} className="map-canvas" />
 
-      <div className="map-search-bar">
+      {/* во время маршрута поиск убираем: карте нужно место */}
+      {!route && <div className="map-search-bar">
         <div className="search map-search-input">
           <Search size={18} color="var(--muted-2)" />
           <input
@@ -894,7 +746,29 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
             </button>
           ))}
         </div>
-      </div>
+        {(failed || !ready) && (
+          <div className="map-status" role="status">
+            {failed ? (
+              <>
+                <span>{t("map.failedTitle")}</span>
+                <button type="button" onClick={retry}>
+                  <RotateCw size={14} /> {t("status.retry")}
+                </button>
+              </>
+            ) : (
+              <>
+                <i className="map-status-dot" /> {t("map.loading")}
+              </>
+            )}
+          </div>
+        )}
+      </div>}
+
+      {!route && cat !== "tours" && (
+        <button type="button" className="map-chip map-list-btn" onClick={() => setList(true)}>
+          <List size={16} /> {t("map.near")}
+        </button>
+      )}
 
       <button className="icon-btn map-locate-btn" onClick={locateMe} aria-label={t("map.locate")} disabled={locating}>
         <Navigation size={18} color={locating ? "var(--muted-2)" : "var(--terracotta)"} />
@@ -906,136 +780,36 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
         me={me}
         onLocate={locateMe}
         locateError={locateError}
-        otherSheet={Boolean(picked || route)}
-        onClaim={() => setPicked(null)}
+        otherSheet={Boolean(picked || route || listOn)}
+        onClaim={() => (setPicked(null), setList(false))}
         onRoute={(p) => startRoute([{ lng: p.lng, lat: p.lat, label: p.name || t("near.anon") }], t("near.walkTo"))}
       />
 
       <AnimatePresence>
-        {route && (
-          <motion.div key="route" className="map-sheet map-route" {...SHEET}>
-            <div className="map-sheet-head">
-              <span className="map-sheet-icon" style={{ background: C_TOUR }}>
-                <Route size={18} color="#fff" />
-              </span>
-              <span className="map-sheet-title">
-                <b>{route.title}</b>
-                <small>
-                  {route.loading || !route.data
-                    ? t("map.nav.loading")
-                    : `${fmtKm(route.data.distance, locale, t)} ·${fmtDuration(Math.max(1, Math.round(route.data.duration / 60)))}`}
-                  {route.stops.length > 1 && ` · ${t("map.nav.stops", { n: route.stops.length })}`}
-                </small>
-              </span>
-              <button type="button" className="map-sheet-close" onClick={endRoute} aria-label={t("map.nav.end")}>
-                <X size={18} />
-              </button>
-            </div>
-            <div className="map-route-modes" role="tablist">
-              {[
-                { id: "foot", Icon: Footprints, label: t("map.nav.walk") },
-                { id: "car", Icon: Car, label: t("map.nav.car") },
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={route.mode === m.id}
-                  className={`map-chip ${route.mode === m.id ? "is-on" : ""}`}
-                  onClick={() => setMode(m.id)}
-                >
-                  <m.Icon size={14} /> {m.label}
-                </button>
-              ))}
-            </div>
-            <ol className="map-route-stops">
-              {route.start && <li className="is-start">{route.startIsMe ? t("map.nav.fromMe") : t("home.city")}</li>}
-              {route.stops.map((s, i) => (
-                <li key={`${s.lng},${s.lat},${i}`}>
-                  <b>{i + 1}</b>
-                  <span>{s.label}</span>
-                </li>
-              ))}
-            </ol>
-            {(route.note || route.data?.approx) && (
-              <div className="map-sheet-row">{t(route.data?.approx ? "map.nav.failed" : route.note)}</div>
-            )}
-            {route.data && !route.loading && !route.startIsMe && !route.note && (
-              <div className="map-sheet-row">{t("nav.demoHint")}</div>
-            )}
-            {route.data && !route.loading && (
-              <div className="map-route-go">
-                {route.startIsMe ? (
-                  <button type="button" className="map-sheet-btn is-main" onClick={() => startNav("live")}>
-                    <Navigation size={18} /> {t("nav.start")}
-                  </button>
-                ) : (
-                  <button type="button" className="map-sheet-btn is-main" onClick={() => startNav("demo")} title={t("nav.demoHint")}>
-                    <Navigation size={18} /> {t("nav.demo")}
-                  </button>
-                )}
-                <a
-                  className="map-sheet-btn"
-                  href={twoGisPlace(route.stops[route.stops.length - 1].lat, route.stops[route.stops.length - 1].lng)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <MapIcon size={16} /> {t("map.poi.open2gis")}
-                </a>
-              </div>
-            )}
-          </motion.div>
+        {route && <RouteSheet key="route" route={route} mapReady={ready} setMode={setMode} onStart={startNav} onClose={endRoute} />}
+        {picked && !route && (
+          <PlaceSheet
+            key={picked.id}
+            place={picked}
+            name={placeName(picked)}
+            dist={distLabel(picked.lat, picked.lng)}
+            saved={Boolean(saved?.has(savedPlaceId(picked)))}
+            onToggleSave={() => onToggleSave(savedPlaceId(picked))}
+            onRoute={() => routeTo(picked)}
+            onClose={closePicked}
+          />
         )}
-        {picked && pickedCat && !route && (
-          <motion.div key={picked.id} className="map-sheet" {...SHEET}>
-            <div className="map-sheet-head">
-              <span className="map-sheet-icon" style={{ background: pickedCat.color }}>
-                <pickedCat.Icon size={18} color="#fff" />
-              </span>
-              <span className="map-sheet-title">
-                <b>{placeName(picked)}</b>
-                <small>
-                  {t(`map.cat.${picked.cat}`)}
-                  {me && ` · ${distLabel(picked.lat, picked.lng)}`}
-                </small>
-              </span>
-              <button type="button" className="map-sheet-close" onClick={closePicked} aria-label={t("map.poi.close")}>
-                <X size={18} />
-              </button>
-            </div>
-            {PLACE_TIP[picked.cat] && (
-              <div className="map-sheet-row map-sheet-tip">
-                <Lightbulb size={14} /> <span>{loc(TIPS.find((x) => x.id === PLACE_TIP[picked.cat])).title}</span>
-              </div>
-            )}
-            {picked.hours && (
-              <div className="map-sheet-row">
-                <Clock size={14} /> <span>{picked.hours}</span>
-              </div>
-            )}
-            <div className="map-sheet-actions">
-              <button
-                type="button"
-                className="map-sheet-btn is-main"
-                onClick={() => startRoute([{ lng: picked.lng, lat: picked.lat, label: placeName(picked) }], t("map.nav.title"))}
-              >
-                <Route size={16} /> {t("map.poi.route")}
-              </button>
-              <a className="map-sheet-btn" href={twoGisPlace(picked.lat, picked.lng)} target="_blank" rel="noreferrer">
-                <MapIcon size={16} /> {t("map.poi.open2gis")}
-              </a>
-              {picked.phone && (
-                <a className="map-sheet-btn" href={`tel:${picked.phone.split(/[;,]/)[0].replace(/\s/g, "")}`} aria-label={t("map.poi.call")}>
-                  <Phone size={16} />
-                </a>
-              )}
-              {picked.web && /^https?:\/\//.test(picked.web) && (
-                <a className="map-sheet-btn" href={picked.web} target="_blank" rel="noreferrer" aria-label={t("map.poi.site")}>
-                  <Globe size={16} />
-                </a>
-              )}
-            </div>
-          </motion.div>
+        {listOn && (
+          <PlaceList
+            key="list"
+            cat={cat}
+            places={listPlaces}
+            placeName={placeName}
+            distOf={(p) => distLabel(p.lat, p.lng)}
+            onPick={openPlace}
+            onRoute={routeTo}
+            onClose={closeList}
+          />
         )}
         {locateError && (
           <motion.div key="locate" className="map-locate-toast" {...SHEET}>
@@ -1048,25 +822,6 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd }) {
           </motion.div>
         )}
       </AnimatePresence>
-
-      <AnimatePresence>
-        {!ready && !failed && (
-          <motion.div key="loading" className="map-loading" initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
-            <Loader />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {failed && (
-        <motion.div className="map-failed" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING}>
-          <MapIcon size={32} color="var(--indigo)" />
-          <b>{t("map.failedTitle")}</b>
-          <span className="muted">{t("map.failedText")}</span>
-          <a className="cta ghost cta-sm" href={twoGisPlace(CITY.lat, CITY.lng)} target="_blank" rel="noreferrer">
-            <MapIcon size={16} /> {t("map.poi.open2gis")}
-          </a>
-        </motion.div>
-      )}
     </div>
   );
 }

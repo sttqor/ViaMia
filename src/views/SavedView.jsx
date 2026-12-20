@@ -1,7 +1,11 @@
 import { useCallback, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronLeft, Heart, Route as RouteIcon, Search, Undo2 } from "lucide-react";
+import { ChevronLeft, Heart, Route as RouteIcon, Search, Undo2, X } from "lucide-react";
 import { CATEGORIES } from "../data";
+import PLACES from "../places-osm.json";
+import { fallbackOf } from "../i18n";
+import { CAT } from "../mapStyle";
+import { savedPlaceId, savedPlaces } from "../place-card";
 import { useContent } from "../content-context";
 import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
@@ -10,8 +14,8 @@ import { SPRING, EASE_OUT, SCREEN_IN, TAP } from "../components/shared";
 import { Ticker, ChipRow, ExperienceCard } from "../components/ui.jsx";
 
 // ИЗБРАННОЕ: отдельный экран из профиля, устроен как вкладка «Туры»
-export function SavedView({ saved, routeItems, onBack, onOpen, onToggleSave, onToggleRoute, onGoToTours }) {
-  const { t, loc, plural } = useSettings();
+export function SavedView({ saved, routeItems, onBack, onOpen, onToggleSave, onToggleRoute, onGoToTours, onOpenPlace }) {
+  const { t, loc, lang, plural } = useSettings();
   const { allTours } = useContent();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
@@ -19,6 +23,7 @@ export function SavedView({ saved, routeItems, onBack, onOpen, onToggleSave, onT
   const hideUndo = useCallback(() => setUndoId(null), []);
 
   const items = allTours.filter((e) => saved.has(e.id));
+  const places = savedPlaces(saved, PLACES);
   const cats = CATEGORIES.filter((c) => c.id === "all" || items.some((x) => x.category === c.id));
   const activeCat = cats.some((c) => c.id === category) ? category : "all";
   const q = query.trim().toLowerCase();
@@ -44,7 +49,7 @@ export function SavedView({ saved, routeItems, onBack, onOpen, onToggleSave, onT
         <span className="grow">
           <b>{t("saved.title")}</b>
           <span className="muted t-xs">
-            <Ticker value={plural("pl.places", items.length)} />
+            <Ticker value={plural("pl.places", items.length + places.length)} />
           </span>
         </span>
         {notInRoute.length > 0 && (
@@ -64,7 +69,32 @@ export function SavedView({ saved, routeItems, onBack, onOpen, onToggleSave, onT
         )}
       </div>
 
-      {items.length === 0 ? (
+      {places.length > 0 && (
+        <section className="saved-places">
+          <h3>{t("saved.places")}</h3>
+          {places.map((p) => {
+            const { Icon, color } = CAT[p.cat];
+            return (
+              <div key={p.id} className="saved-place card">
+                <button type="button" className="saved-place-open" onClick={() => onOpenPlace(p)}>
+                  <span className="saved-place-icon" style={{ background: color }}>
+                    <Icon size={16} color="#fff" />
+                  </span>
+                  <span>
+                    <b>{(fallbackOf(lang) === "ru" ? p.name : p.name_en || p.name) || t("map.poi.noName")}</b>
+                    <small className="muted">{p.addr || t(`map.cat.${p.cat}`)}</small>
+                  </span>
+                </button>
+                <button type="button" className="icon-btn" onClick={() => remove(savedPlaceId(p))} aria-label={t("common.unsave")}>
+                  <X size={18} />
+                </button>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {items.length === 0 && places.length > 0 ? null : items.length === 0 ? (
         <motion.div
           className="saved-empty"
           initial={{ opacity: 0, y: 16 }}

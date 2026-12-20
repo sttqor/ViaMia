@@ -5,6 +5,7 @@ import { useContent } from "../content-context";
 import { deleteMyAccount, fetchAccountRoles, paymentsOn } from "../api";
 import { CURRENCIES, LANGUAGES, currencySymbol, displayName } from "../i18n";
 import { useSettings } from "../settings-context";
+import { savedPlaceCount } from "../place-card";
 import { Toast } from "../Toast";
 import { Segmented } from "../Segmented";
 import { LinkScreen, LoginMethods } from "../AccountMethods.jsx";
@@ -105,6 +106,7 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
   const currentLang = LANGUAGES.find((l) => l.code === lang);
   const { allTours } = useContent();
   const savedRaw = allTours.filter((e) => saved.has(e.id));
+  const savedN = savedRaw.length + savedPlaceCount(saved); // туры + места с карты
 
   // предстоящие — ждут ответа или подтверждены и дата ещё не прошла; остальное — история
   const [tripsTab, setTripsTab] = useState("upcoming");
@@ -294,16 +296,16 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
         <motion.button className="row-btn saved-open" whileTap={{ scale: 0.98 }} onClick={onOpenSavedList}>
           <span className="row">
             <Heart size={16} color="var(--terracotta)" />
-            <b>{t("profile.saved", { n: savedRaw.length })}</b>
+            <b>{t("profile.saved", { n: savedN })}</b>
           </span>
-          {savedRaw.length > 0 && (
+          {savedN > 0 && (
             <span className="row gap-4 saved-open-all">
               {t("saved.all")}
               <ChevronRight size={18} />
             </span>
           )}
         </motion.button>
-        {savedRaw.length === 0 ? (
+        {savedN === 0 ? (
           <div className="muted">{t("profile.noSaved")}</div>
         ) : (
           <div className="h-scroll saved-scroll">

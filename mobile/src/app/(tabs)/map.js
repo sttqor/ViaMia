@@ -2,28 +2,28 @@
 // метки со значками, карточка места (совет к случаю, часы, маршрут, 2ГИС, звонок, сайт), тур — сразу экран тура,
 // маршрут от места и маршрут дня из «Маршрута» (/map?nav=1&ids=… или ?to=lat,lng&label=…), пошаговый навигатор.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Linking, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { withTiming } from "react-native-reanimated";
+import { withTiming } from "react-native-reanimated";
 import { Camera, GeoJSONSource, Layer, Map } from "@maplibre/maplibre-react-native";
-import { Car, Clock, Footprints, Globe, Lightbulb, Map as MapIcon, MapPin, Navigation, Phone, Route, Search, X } from "lucide-react-native";
+import { Car, Footprints, List, MapPin, Navigation, RotateCw, Route, Search, X } from "lucide-react-native";
 import PLACES from "../../../../src/places-osm.json";
 import { CITY } from "../../../../src/data";
 import { fallbackOf } from "../../../../src/i18n";
-import { C_CULTURE, C_TOUR, MAP_CATS } from "../../../../src/mapStyle";
+import { C_CULTURE, C_TOUR, CAT, MAP_CATS } from "../../../../src/mapStyle";
 import { distKm, fetchRoute } from "../../../../src/routing";
-import { TIPS } from "../../../../src/tips-data";
-import { distanceM, twoGisPlace, walkMinutes } from "../../../../src/twogis";
+import { distanceM, walkMinutes } from "../../../../src/twogis";
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
 import { useAuth } from "../../../../src/auth-context";
 import { useNearby } from "../../../../src/useNearby";
 import { useNearbyChat } from "../../../../src/useNearbyChat";
-import { safeHttp } from "../../../../src/components/shared";
+import { nearPlaces, savedPlaceId } from "../../../../src/place-card";
 import { placeMatches, useStreets } from "../../../../src/place-search";
-import { Button, IconButton } from "../../../lib/ui";
-import { Loader } from "../../../lib/Status";
+import { IconButton } from "../../../lib/ui";
+import { useStore } from "../../../lib/store";
+import { PlaceList, PlaceSheet } from "../../../lib/map/PlaceSheets";
 import { spring } from "../../../lib/motion";
 import { FONT, H, RADIUS, useColors } from "../../../lib/theme";
 import { useMapStyle } from "../../../lib/map/useMapStyle";
@@ -35,11 +35,12 @@ import { NearbyButton, NearbyChatButton, NearbyMarkers, NearbySheet } from "../.
 import { EnterText, EnterView } from "../../../lib/Enter";
 
 const SPRING = spring(320);
-const PLACE_TIP = { mosque: "mosque-shoes", market: "bazaar-haggle" }; // у места — один совет к случаю
-const CAT = Object.fromEntries(MAP_CATS.map((x) => [x.id, x]));
 const CENTER = [CITY.lng, CITY.lat];
 const NEAR_OSH_KM = 40; // дальше — человек не в Оше, маршрут от него не нужен
-const ROUTE_PAD = { top: 170, bottom: 270, left: 56, right: 56 };
+const PICK_PAD = { top: 0, bottom: 240, left: 0, right: 0 }; // место — выше середины: снизу его карточка
+const NO_PAD = { top: 0, bottom: 0, left: 0, right: 0 };
+const SLOW_LIST_MS = 1500; // карта грузится дольше — показываем список мест
+const SLOW_FAIL_MS = 30000; // и ещё дольше — предлагаем «повторить»
 const fc = (features) => ({ type: "FeatureCollection", features });
 const point = (lng, lat, properties) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lng, lat] }, properties });
 const bbox = (pts) => [
@@ -64,29 +65,28 @@ const sheetOut = () => {
   "worklet";
   return { initialValues: { opacity: 1, transform: [{ translateY: 0 }] }, animations: { opacity: withTiming(0, SPRING), transform: [{ translateY: withTiming(24, SPRING) }] } };
 };
-const loadingOut = () => {
-  "worklet";
-  return { initialValues: { opacity: 1 }, animations: { opacity: withTiming(0, { duration: 350 }) } };
-};
-const failedIn = () => {
-  "worklet";
-  return { initialValues: { opacity: 0, transform: [{ scale: 0.96 }] }, animations: { opacity: withTiming(1, SPRING), transform: [{ scale: withTiming(1, SPRING) }] } };
-};
-
 export default function MapScreen() {
   const { t, lang, loc, locale, fmtDuration } = useSettings();
   const { allTours, byId } = useContent();
   const c = useColors();
   const above = useAboveTabBar();
+  const sheetBottom = above(16);
   const params = useLocalSearchParams();
   const camera = useRef(null);
-  const { json, font, failed, theme } = useMapStyle();
+  const { height: winH } = useWindowDimensions();
+  const { saved, toggleSave } = useStore();
+  const [attempt, setAttempt] = useState(0);
+  const { json, font, failed: styleFailed, theme } = useMapStyle(attempt);
   const [loaded, setLoaded] = useState(false);
+  const [mapFailed, setMapFailed] = useState(false); // сама карта не открылась или грузится слишком долго
+  const failed = !loaded && (styleFailed || mapFailed);
+  const [list, setList] = useState(false); // список «рядом»
   const [cat, setCat] = useState("all");
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [picked, setPicked] = useState(null);
+  const [picked, setPicked] = useState(() => PLACES.find((p) => p.id === params.place) || null);
   const [me, setMe] = useState(null); // [lng, lat]
+  const [demoPos, setDemoPos] = useState(null); // стрелка демо; в me не пишем — по нему «туристы рядом» видят человека
   const [meHeading, setMeHeading] = useState(null); // в навигации — стрелка по ходу
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState(false);
@@ -96,11 +96,20 @@ export default function MapScreen() {
   const [navLine, setNavLine] = useState(null); // остаток линии в навигации
   const [userMoved, setUserMoved] = useState(0);
   const routeRef = useRef(null);
+  const routeH = useRef(260); // высота карточки маршрута
   const stopWatch = useRef(null);
   useEffect(() => {
     routeRef.current = route;
   });
   useEffect(() => () => stopWatch.current?.(), []);
+  // связь медленная — не держим человека у пустой карты: список мест, потом «повторить»
+  useEffect(() => {
+    if (loaded) return undefined;
+    const a = setTimeout(() => !routeRef.current && setList(true), SLOW_LIST_MS);
+    const b = setTimeout(() => setMapFailed(true), SLOW_FAIL_MS);
+    return () => (clearTimeout(a), clearTimeout(b));
+  }, [loaded, attempt]);
+  const retry = () => (setMapFailed(false), setAttempt((n) => n + 1));
   // «туристы рядом» (src/useNearby.js): включил — виден, пока не выключишь
   const { user } = useAuth();
   const near = useNearby(user?.id, me);
@@ -171,27 +180,39 @@ export default function MapScreen() {
   function pickCat(id) {
     setCat(id);
     setPicked(null);
+    setList(id !== "all" && id !== "tours");
     if (id === "all") return;
     // в кадр — только туры по Ошу: походы на Памир и Иссык-Куль утащили бы карту на всю страну
     const pts =
       id === "tours"
         ? allTours.filter((x) => x.lat != null && distanceM(CENTER, [x.lng, x.lat]) < 15000).map((x) => [x.lng, x.lat])
         : PLACES.filter((p) => p.cat === id).map((p) => [p.lng, p.lat]);
-    if (pts.length) camera.current?.fitBounds(bbox(pts), { padding: { top: 150, bottom: 140, left: 40, right: 40 }, duration: 600 });
+    if (pts.length) camera.current?.fitBounds(bbox(pts), { padding: { top: 150, bottom: id === "tours" ? 140 : 380, left: 40, right: 40 }, duration: 600 });
   }
 
   const openTour = (raw) => {
     setSearchOpen(false);
     setQuery("");
-    camera.current?.flyTo({ center: [raw.lng, raw.lat], zoom: 15, duration: 600 });
+    camera.current?.flyTo({ center: [raw.lng, raw.lat], zoom: 15, padding: NO_PAD, duration: 600 });
     router.push(`/tour/${encodeURIComponent(raw.id)}`);
   };
-  const openPlace = (p) => {
+  const openPlace = useCallback((p) => {
     setPicked(p);
     setSearchOpen(false);
     setQuery("");
-    camera.current?.flyTo({ center: [p.lng, p.lat], zoom: 16, duration: 600 });
-  };
+    camera.current?.flyTo({ center: [p.lng, p.lat], zoom: 16, padding: PICK_PAD, duration: 600 });
+  }, []);
+  // «Избранное» → место на карте (/map?place=ID): вкладка уже могла быть открыта
+  const placeId = params.place;
+  useEffect(() => {
+    const p = placeId && loaded && PLACES.find((x) => x.id === placeId);
+    if (!p) return undefined;
+    const id = setTimeout(() => {
+      openPlace(p);
+      router.setParams({ place: undefined });
+    }, 0);
+    return () => clearTimeout(id);
+  }, [placeId, loaded, openPlace]);
 
   // ── маршрут внутри приложения: старт — где человек (если в Оше); иначе для одной цели — центр города
   const startRoute = useCallback(async (stops, title) => {
@@ -228,8 +249,11 @@ export default function MapScreen() {
   const routeData = route?.data;
   const overview = useCallback(() => {
     const coords = routeRef.current?.data?.coords;
-    if (coords?.length > 1) camera.current?.fitBounds(bbox(coords), { padding: ROUTE_PAD, duration: 700 });
-  }, []);
+    if (!(coords?.length > 1)) return;
+    // весь маршрут — над карточкой, какой бы высоты она ни была
+    const bottom = Math.min(sheetBottom + routeH.current + 40, winH - 200);
+    camera.current?.fitBounds(bbox(coords), { padding: { top: 90, bottom, left: 56, right: 56 }, duration: 700 });
+  }, [sheetBottom, winH]);
   useEffect(() => {
     if (routeData && !navMode) overview();
   }, [routeData, navMode, overview]);
@@ -266,6 +290,7 @@ export default function MapScreen() {
   function stopNav() {
     setNavMode(null);
     setNavLine(null);
+    setTimeout(() => setDemoPos(null), 100); // после уборки навигатора: он ещё раз присылает последнюю точку
     setTimeout(overview, 650); // обратно к обзору маршрута целиком
   }
 
@@ -274,7 +299,7 @@ export default function MapScreen() {
     setLocateError(false);
     if (stopWatch.current && me) {
       setLocating(false);
-      camera.current?.flyTo({ center: me, zoom: 16 });
+      camera.current?.flyTo({ center: me, zoom: 16, padding: NO_PAD });
       return;
     }
     let first = true;
@@ -284,7 +309,7 @@ export default function MapScreen() {
         if (first) {
           first = false;
           setLocating(false);
-          camera.current?.flyTo({ center: p, zoom: 16 });
+          camera.current?.flyTo({ center: p, zoom: 16, padding: NO_PAD });
         }
       },
       () => {
@@ -318,7 +343,7 @@ export default function MapScreen() {
     if (!p) return;
     setSearchOpen(false);
     setPicked(p);
-    camera.current?.easeTo({ center: [p.lng, p.lat], duration: 400 });
+    camera.current?.easeTo({ center: [p.lng, p.lat], padding: PICK_PAD, duration: 400 });
   }
   function onTourPress(e) {
     e.stopPropagation?.();
@@ -330,11 +355,16 @@ export default function MapScreen() {
   const halo = theme === "dark" ? c.bg : c.card;
   const stopsFC = route ? fc(route.stops.map((s, i) => point(s.lng, s.lat, { n: String(i + 1) }))) : fc([]);
   const lineFC = navMode && navLine ? routeLine(navLine, false) : routeLine(route?.data?.coords, route?.data?.approx);
-  const meFC = me ? fc([point(me[0], me[1], meHeading != null ? { heading: meHeading } : {})]) : fc([]);
-  const pickedCat = picked ? CAT[picked.cat] : null;
+  const shown = demoPos || me;
+  const meFC = shown ? fc([point(shown[0], shown[1], meHeading != null ? { heading: meHeading } : {})]) : fc([]);
+  const pickedFC = picked ? fc([point(picked.lng, picked.lat, { icon: `pin-${picked.cat}`, label: placeName(picked) })]) : fc([]);
+  const listOn = list && !picked && !route && !nearAsk && !nearPerson;
+  const listPlaces = useMemo(() => (listOn ? nearPlaces(PLACES, cat, me || CENTER) : []), [listOn, cat, me]);
+  const routeTo = (p) => startRoute([{ lng: p.lng, lat: p.lat, label: placeName(p) }], t("map.nav.title"));
   const tourCat = CAT.tours;
   const shadow = { shadowColor: "#000", shadowOpacity: c.dark ? 0.45 : 0.12, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8 };
   const sheet = [{ position: "absolute", left: 14, right: 14, bottom: above(16), gap: 10, padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }, shadow];
+  const sheetProps = { style: sheet, entering: sheetIn, exiting: sheetOut };
   const sheetBtn = (main) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 40, minWidth: 44, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: main ? c.accent : c.line, backgroundColor: main ? c.accent : c.card, ...(main ? { flex: 1 } : null) });
   const chip = (on, flat) => [{ height: H.chip, borderRadius: 999, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: on ? c.solid : c.card, borderWidth: 1, borderColor: on ? c.solid : c.line }, !flat && shadow];
   const navigating = Boolean(navMode && route?.data);
@@ -343,13 +373,15 @@ export default function MapScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       {json && (
         <Map
+          key={attempt}
           style={{ flex: 1 }}
           mapStyle={json}
           logo={false}
           attributionPosition={{ bottom: above(-8), left: 8 }}
-          onPress={() => (setSearchOpen(false), setPicked(null))}
+          onPress={() => (setSearchOpen(false), setPicked(null), setList(false))}
           onRegionWillChange={(e) => e.nativeEvent.userInteraction && (setSearchOpen(false), setUserMoved((n) => n + 1))}
           onDidFinishLoadingMap={() => setLoaded(true)}
+          onDidFailLoadingMap={() => setMapFailed(true)}
         >
           <Camera ref={camera} initialViewState={{ center: CENTER, zoom: 14 }} minZoom={10} maxZoom={19} />
           <MapPins />
@@ -363,6 +395,7 @@ export default function MapScreen() {
             <Layer
               id="places"
               type="symbol"
+              filter={["!=", ["get", "id"], picked?.id || ""]}
               layout={{
                 "icon-image": ["get", "icon"],
                 "icon-size": ["interpolate", ["linear"], ["zoom"], 12, 0.7, 16, 1],
@@ -406,6 +439,15 @@ export default function MapScreen() {
               layout={{ "icon-image": "nav-arrow", "icon-rotate": ["get", "heading"], "icon-rotation-alignment": "map", "icon-pitch-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true }}
             />
           </GeoJSONSource>
+          {/* выбранное место — крупнее остальных */}
+          <GeoJSONSource id="picked" data={pickedFC}>
+            <Layer
+              id="picked"
+              type="symbol"
+              layout={{ "icon-image": ["get", "icon"], "icon-size": 1.6, "icon-allow-overlap": true, "text-field": ["get", "label"], "text-font": font, "text-size": 13, "text-offset": [0, 1.8], "text-anchor": "top", "text-max-width": 10 }}
+              paint={{ "text-color": text, "text-halo-color": halo, "text-halo-width": 1.8 }}
+            />
+          </GeoJSONSource>
           {/* номера остановок — поверх всех меток */}
           <GeoJSONSource id="route-stops" data={stopsFC}>
             <Layer id="route-stops" type="circle" paint={{ "circle-radius": 11, "circle-color": c.indigo, "circle-stroke-color": c.onDark, "circle-stroke-width": 2.5 }} />
@@ -423,13 +465,13 @@ export default function MapScreen() {
           onReroute={onReroute}
           onExit={stopNav}
           userMoved={userMoved}
-          setMe={(p, h) => (p && setMe(p), setMeHeading(h))}
+          setMe={(p, h) => (p && (navMode === "demo" ? setDemoPos(p) : setMe(p)), setMeHeading(h))}
           setLine={setNavLine}
         />
       ) : (
         <>
-          {/* поиск и чипы */}
-          <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 0, right: 0 }} pointerEvents="box-none">
+          {/* поиск и чипы; во время маршрута убираем: карте нужно место */}
+          {!route && <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 0, right: 0 }} pointerEvents="box-none">
             <View style={{ paddingHorizontal: 14, paddingTop: 14 }} pointerEvents="box-none">
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
                 <Search color={c.muted2} size={18} />
@@ -466,7 +508,7 @@ export default function MapScreen() {
                       <ResultRow key={p.id} c={c} color={CAT[p.cat].color} Icon={CAT[p.cat].Icon} title={placeName(p)} sub={`${t(`map.cat.${p.cat}`)}${me ? ` · ${distLabel(p.lat, p.lng)}` : ""}`} onPress={() => openPlace(p)} />
                     ))}
                     {streets.map((st) => (
-                      <ResultRow key={st.id} c={c} color={c.muted} Icon={MapPin} title={st.name} sub={st.sub} onPress={() => (setSearchOpen(false), setQuery(""), camera.current?.flyTo({ center: [st.lng, st.lat], zoom: 16.5, duration: 600 }))} />
+                      <ResultRow key={st.id} c={c} color={c.muted} Icon={MapPin} title={st.name} sub={st.sub} onPress={() => (setSearchOpen(false), setQuery(""), camera.current?.flyTo({ center: [st.lng, st.lat], zoom: 16.5, padding: NO_PAD, duration: 600 }))} />
                     ))}
                   </ScrollView>
                 </EnterView>
@@ -483,11 +525,31 @@ export default function MapScreen() {
                   );
                 })}
               </ScrollView>
+              {!loaded && (
+                <View accessibilityLiveRegion="polite" style={[{ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 10, minHeight: 36, marginTop: 10, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }, shadow]}>
+                  <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{t(failed ? "map.failedTitle" : "map.loading")}</Text>
+                  {failed && (
+                    <Pressable onPress={retry} accessibilityRole="button" hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36 }}>
+                      <RotateCw color={c.accent} size={14} />
+                      <Text style={{ ...FONT.heavy, fontSize: 13, color: c.accent }}>{t("status.retry")}</Text>
+                    </Pressable>
+                  )}
+                </View>
+              )}
             </View>
-          </SafeAreaView>
+          </SafeAreaView>}
+
+          {!picked && !route && !listOn && !nearAsk && !nearPerson && cat !== "tours" && (
+            <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: above(20), alignItems: "center" }}>
+              <Pressable onPress={() => setList(true)} accessibilityRole="button" style={({ pressed }) => [chip(false), pressed && { transform: [{ scale: 0.96 }] }]}>
+                <List color={c.ink} size={16} />
+                <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{t("map.near")}</Text>
+              </Pressable>
+            </View>
+          )}
 
           {/* под карточкой места или маршрута кнопку не видно (на сайте карточка лежит поверх) */}
-          {!picked && !route && !nearAsk && !nearPerson && (
+          {!picked && !route && !listOn && !nearAsk && !nearPerson && (
           <View style={{ position: "absolute", right: 14, bottom: above(16), gap: 10 }}>
             {near.on && <NearbyChatButton unread={nearChat.unread} onPress={() => router.push("/near-chat")} />}
             <View style={{ borderRadius: H.iconBtn / 2, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
@@ -502,7 +564,18 @@ export default function MapScreen() {
           )}
 
           {route ? (
-            <EnterView key="route" entering={sheetIn} exiting={sheetOut} style={sheet}>
+            <EnterView
+              key="route"
+              entering={sheetIn}
+              exiting={sheetOut}
+              style={sheet}
+              onLayout={(e) => {
+                const h = e.nativeEvent.layout.height;
+                if (Math.abs(h - routeH.current) < 2) return;
+                routeH.current = h;
+                overview();
+              }}
+            >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: C_TOUR }}>
                   <Route color={c.onDark} size={18} />
@@ -551,7 +624,7 @@ export default function MapScreen() {
               {(route.note || route.data?.approx) && <SheetRow c={c} text={t(route.data?.approx ? "map.nav.failed" : route.note)} />}
               {route.data && !route.loading && !route.startIsMe && !route.note && <SheetRow c={c} text={t("nav.demoHint")} />}
               {route.data && !route.loading && (
-                <Pressable onPress={() => setNavMode(route.startIsMe ? "live" : "demo")} style={({ pressed }) => [sheetBtn(true), { height: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
+                <Pressable disabled={!loaded} onPress={() => setNavMode(route.startIsMe ? "live" : "demo")} style={({ pressed }) => [sheetBtn(true), { height: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
                   <Navigation color={c.onDark} size={18} />
                   <Text style={{ ...FONT.heavy, fontSize: 15, color: c.onDark }}>{route.startIsMe ? t("nav.start") : t("nav.demo")}</Text>
                 </Pressable>
@@ -596,44 +669,20 @@ export default function MapScreen() {
                 startRoute([{ lng: p.lng, lat: p.lat, label: p.name || t("near.anon") }], t("near.walkTo"));
               }}
             />
-          ) : picked && pickedCat ? (
-            <EnterView key={picked.id} entering={sheetIn} exiting={sheetOut} style={sheet}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: pickedCat.color }}>
-                  <pickedCat.Icon color={c.onDark} size={18} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{placeName(picked)}</Text>
-                  <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>
-                    {t(`map.cat.${picked.cat}`)}
-                    {me ? ` · ${distLabel(picked.lat, picked.lng)}` : ""}
-                  </Text>
-                </View>
-                <CloseBtn c={c} label={t("map.poi.close")} onPress={() => setPicked(null)} />
-              </View>
-              {PLACE_TIP[picked.cat] && <SheetRow c={c} Icon={Lightbulb} color={c.accentDark} text={loc(TIPS.find((x) => x.id === PLACE_TIP[picked.cat])).title} />}
-              {picked.hours ? <SheetRow c={c} Icon={Clock} text={picked.hours} /> : null}
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                <Pressable onPress={() => startRoute([{ lng: picked.lng, lat: picked.lat, label: placeName(picked) }], t("map.nav.title"))} style={({ pressed }) => [sheetBtn(true), pressed && { transform: [{ scale: 0.97 }] }]}>
-                  <Route color={c.onDark} size={16} />
-                  <Text style={{ ...FONT.bold, fontSize: 13, color: c.onDark }}>{t("map.poi.route")}</Text>
-                </Pressable>
-                <Pressable onPress={() => Linking.openURL(twoGisPlace(picked.lat, picked.lng))} style={sheetBtn(false)}>
-                  <MapIcon color={c.ink} size={16} />
-                  <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{t("map.poi.open2gis")}</Text>
-                </Pressable>
-                {picked.phone ? (
-                  <Pressable accessibilityLabel={t("map.poi.call")} onPress={() => Linking.openURL(`tel:${picked.phone.split(/[;,]/)[0].replace(/\s/g, "")}`)} style={sheetBtn(false)}>
-                    <Phone color={c.ink} size={16} />
-                  </Pressable>
-                ) : null}
-                {safeHttp(picked.web) ? (
-                  <Pressable accessibilityLabel={t("map.poi.site")} onPress={() => Linking.openURL(picked.web)} style={sheetBtn(false)}>
-                    <Globe color={c.ink} size={16} />
-                  </Pressable>
-                ) : null}
-              </View>
-            </EnterView>
+          ) : picked ? (
+            <PlaceSheet
+              key={picked.id}
+              sheet={sheetProps}
+              place={picked}
+              name={placeName(picked)}
+              dist={distLabel(picked.lat, picked.lng)}
+              saved={saved.has(savedPlaceId(picked))}
+              onToggleSave={() => toggleSave(savedPlaceId(picked))}
+              onRoute={() => routeTo(picked)}
+              onClose={() => setPicked(null)}
+            />
+          ) : listOn ? (
+            <PlaceList key={`list-${cat}`} sheet={sheetProps} cat={cat} places={listPlaces} placeName={placeName} distOf={(p) => distLabel(p.lat, p.lng)} onPick={openPlace} onRoute={routeTo} onClose={() => setList(false)} />
           ) : null}
 
           {near.on && near.error && !locateError && (
@@ -656,22 +705,6 @@ export default function MapScreen() {
         </>
       )}
 
-      {!loaded && !failed && (
-        <Animated.View exiting={loadingOut} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg }}>
-          <SafeAreaView edges={["top"]}>
-            <Loader />
-          </SafeAreaView>
-        </Animated.View>
-      )}
-
-      {failed && (
-        <EnterView entering={failedIn} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", gap: 8, padding: 24, backgroundColor: c.bg }}>
-          <MapIcon color={c.indigo} size={32} />
-          <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink }}>{t("map.failedTitle")}</Text>
-          <Text style={{ ...FONT.ui, color: c.muted, textAlign: "center" }}>{t("map.failedText")}</Text>
-          <Button secondary title={t("map.poi.open2gis")} icon={<MapIcon color={c.ink} size={16} />} onPress={() => Linking.openURL(twoGisPlace(CITY.lat, CITY.lng))} />
-        </EnterView>
-      )}
     </View>
   );
 }

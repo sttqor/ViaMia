@@ -250,6 +250,8 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
   const eta = view.at ? new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(new Date(view.at + remainingSec * 1000)) : "—";
   const next = view.next;
   const NextIcon = next?.Icon;
+  // до остановки ещё идти — пишем её название, а не «вы на месте»
+  const toStop = !finished && next?.arrive ? route.stops[stopOfLeg(next.leg, route)]?.label : "";
   const AfterIcon = view.after?.Icon;
   const shadow = { shadowColor: "#000", shadowOpacity: c.dark ? 0.45 : 0.12, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8 };
   const top = Math.max(12, insets.top);
@@ -269,9 +271,9 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
                 </View>
               )}
               <View style={{ flex: 1 }}>
-                <Text style={{ ...FONT.display, fontSize: 28, lineHeight: 31, color: c.onDark }}>{next ? showDist(view.distTo) : ""}</Text>
+                <Text style={{ ...FONT.display, fontSize: 28, lineHeight: 31, color: c.onDark }}>{next && !finished ? showDist(view.distTo) : ""}</Text>
                 <Text numberOfLines={2} style={{ ...FONT.bold, fontSize: 15, color: c.onDark, opacity: 0.92 }}>
-                  {instruction(next, t)}
+                  {toStop || instruction(next, t)}
                 </Text>
               </View>
             </View>

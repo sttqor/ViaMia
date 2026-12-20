@@ -137,7 +137,19 @@ function toPlace(el) {
   if (tags.opening_hours) place.hours = tags.opening_hours;
   const phone = tags.phone ?? tags["contact:phone"];
   if (phone) place.phone = phone;
-  if (tags.website) place.web = tags.website;
+  const web = tags.website ?? tags["contact:website"];
+  if (web) place.web = web;
+  // что ещё честно известно — для карточки места (src/place-card.js)
+  const street = tags["addr:street"];
+  if (street) place.addr = [street, tags["addr:housenumber"]].filter(Boolean).join(", ");
+  if (tags.cuisine) place.cuisine = tags.cuisine;
+  if (/^(wlan|yes|wifi)$/.test(tags.internet_access ?? "")) place.wifi = 1;
+  if ([tags["payment:cards"], tags["payment:visa"], tags["payment:credit_cards"], tags["payment:debit_cards"]].includes("yes")) place.cards = 1;
+  if (tags.outdoor_seating === "yes") place.terrace = 1;
+  if (tags.takeaway === "yes") place.takeaway = 1;
+  if (tags.wheelchair === "yes") place.wheelchair = 1;
+  const insta = tags["contact:instagram"] ?? tags.instagram;
+  if (insta) place.insta = insta.replace(/^.*instagram\.com\//, "").replace(/^@|[/?].*$/g, "");
   return place;
 }
 

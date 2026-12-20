@@ -293,6 +293,8 @@ export function Navigator({ mapRef, route, demo, onReroute, onExit }) {
     : "—";
   const next = view.next;
   const NextIcon = next?.Icon;
+  // до остановки ещё идти — пишем её название, а не «вы на месте»
+  const toStop = !finished && next?.arrive ? route.stops[stopOfLeg(next.leg, route)]?.label : "";
 
   return (
     <>
@@ -312,8 +314,8 @@ export function Navigator({ mapRef, route, demo, onReroute, onExit }) {
                 </span>
               )}
               <span className="nav-banner-text">
-                <b>{next ? showDist(view.distTo) : ""}</b>
-                <span>{instruction(next, t)}</span>
+                <b>{next && !finished ? showDist(view.distTo) : ""}</b>
+                <span>{toStop || instruction(next, t)}</span>
               </span>
             </div>
             {view.after && (

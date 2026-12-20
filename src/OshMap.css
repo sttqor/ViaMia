@@ -6,7 +6,7 @@
 
 /* подпись © OpenStreetMap — над плавающей навигацией, компактная */
 .map-wrap .maplibregl-ctrl-bottom-left {
-  bottom: calc(var(--nav-h) + 22px);
+  bottom: calc(var(--nav-h) + 80px);
 }
 
 .maplibregl-ctrl-attrib.maplibregl-compact {
@@ -22,10 +22,11 @@
 .map-chips {
   display: flex;
   gap: 8px;
-  margin-top: 10px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding-bottom: 2px;
+  /* тень чипов не обрезается краем прокрутки */
+  margin: 0 -14px -20px;
+  padding: 10px 14px 22px;
 }
 
 .map-chips::-webkit-scrollbar {
@@ -47,7 +48,7 @@
   font-size: var(--fs-sm);
   font-weight: 700;
   white-space: nowrap;
-  box-shadow: var(--shadow-float);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
 }
@@ -135,27 +136,39 @@
   font-weight: 600;
 }
 
+/* кнопки одной строкой, лишние — прокруткой вбок */
 .map-sheet-actions {
   display: flex;
   gap: 8px;
+  margin: 0 -14px;
+  padding: 0 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.map-sheet-actions::-webkit-scrollbar { display: none; }
 
 .map-sheet-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: none;
   gap: 6px;
-  height: 40px;
+  height: 44px;
   min-width: 44px;
   padding: 0 14px;
   border-radius: var(--radius-btn);
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--ink);
+  font-family: inherit;
   font-size: var(--fs-sm);
   font-weight: 700;
   text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
 }
+.map-sheet-btn.is-saved { border-color: var(--terracotta); color: var(--terracotta); }
+.map-sheet-btn:disabled { opacity: 0.5; cursor: default; }
 
 /* панель маршрута: способ передвижения и остановки */
 .map-route-modes {
@@ -219,7 +232,7 @@
 }
 
 .map-sheet-btn.is-main {
-  flex: 1;
+  flex: 1 0 auto;
   background: var(--terracotta);
   border-color: var(--terracotta);
   color: var(--on-dark);
@@ -251,15 +264,63 @@
   padding: 12px 10px; color: var(--muted); font-size: var(--fs-sm); font-weight: 600;
 }
 
-/* пока грузится стиль карты — тот же загрузчик, что и до загрузки кода карты */
-.map-loading {
-  position: absolute;
-  inset: 0;
-  z-index: 1300;
-  display: grid;
-  align-content: start;
-  background: var(--bg);
+/* карта грузится или не открылась — плашка под чипами, поиск и список не закрываем */
+.map-status {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: fit-content; min-height: 36px;
+  margin: 10px auto 0; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--card); color: var(--muted); font-size: var(--fs-sm); font-weight: 700; box-shadow: var(--shadow-float);
 }
+.map-status button {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 4px; border: 0; background: none;
+  color: var(--terracotta); font: inherit; cursor: pointer;
+}
+.map-status-dot {
+  width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--terracotta);
+  animation: map-spin 0.9s linear infinite;
+}
+@keyframes map-spin { to { transform: rotate(360deg); } }
+
+/* список «рядом»: кнопка и строки */
+.map-list-btn { position: absolute; left: 50%; bottom: calc(var(--nav-h) + 34px); z-index: 1250; transform: translateX(-50%); }
+.map-list-btn:active { transform: translateX(-50%) scale(0.96); }
+.map-list ul {
+  list-style: none; margin: 0 -6px -6px; padding: 0; max-height: 34svh; overflow-y: auto; overscroll-behavior: contain;
+  transition: max-height 0.3s ease;
+}
+.map-list.is-full ul { max-height: 62svh; }
+.map-list li { display: flex; align-items: center; content-visibility: auto; contain-intrinsic-size: auto 60px; }
+.map-list li + li { border-top: 1px solid var(--line); }
+.map-list-row {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 6px; border: 0; background: none;
+  color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+.map-list-go {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%;
+  background: none; color: var(--terracotta); cursor: pointer;
+}
+.map-list-row:active, .map-list-go:active { background: var(--sand-100); }
+
+/* верх карточки: за него тянут */
+.map-sheet-grip { display: grid; gap: 6px; touch-action: none; cursor: grab; }
+.map-sheet-handle { display: grid; place-items: center; height: 20px; margin: -10px 0 -4px; border: 0; background: none; cursor: pointer; }
+.map-sheet-handle span { width: 36px; height: 4px; border-radius: 2px; background: var(--line); }
+.map-open { color: var(--muted); font-size: var(--fs-sm); font-weight: 700; }
+.map-open.is-open { color: var(--green); }
+.map-result-text .map-open { font-size: var(--fs-xs); }
+
+/* раскрытая карточка места */
+.map-sheet-more { overflow: hidden; }
+.map-sheet-more > div { display: grid; gap: 12px; max-height: 38svh; overflow-y: auto; padding: 12px 0 2px; border-top: 1px solid var(--line); }
+.map-sheet-more .map-sheet-row { gap: 10px; color: var(--ink); text-decoration: none; }
+.map-sheet-more .map-sheet-row svg { flex: none; color: var(--muted); }
+.map-sheet-more .map-sheet-row.is-top { align-items: flex-start; }
+.map-sheet-more .map-sheet-row.is-link { min-height: 32px; color: var(--terracotta-dark); }
+.map-hours { display: grid; gap: 4px; margin: 0; }
+.map-hours div { display: flex; gap: 12px; }
+.map-hours dt { min-width: 52px; color: var(--muted); }
+.map-hours dd { margin: 0; }
+.map-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.map-tags span { padding: 5px 10px; border-radius: 999px; background: var(--sand-100); color: var(--ink); font-size: var(--fs-xs); font-weight: 700; }
 
 /* совет к месту (мечеть, базар) — тёплая строка над часами работы */
 .map-sheet-tip { color: var(--terracotta-dark); }

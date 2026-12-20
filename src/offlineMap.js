@@ -31,18 +31,21 @@ function inOsh(url) {
   return x >= lng2x(BBOX.w, z) && x <= lng2x(BBOX.e, z) && y >= lat2y(BBOX.n, z) && y <= lat2y(BBOX.s, z);
 }
 
+// адрес с версией (тайлы) или вечный (шрифты, значки) — раз скачали, сеть не ждём
+const FOREVER = /\/planet\/[^/]+\/|\/fonts\/|\/sprites\//;
+const STALE_AFTER_MS = 1500; // стиль и список тайлов: сеть медленнее — показываем прошлые, свежие лягут в кэш
+
 export async function cachedFetch(url, signal) {
   const cache = offlineSupported() ? await caches.open(MAP_CACHE).catch(() => null) : null;
-  try {
-    const r = await fetch(url, { signal });
+  const hit = cache && (await cache.match(url).catch(() => null));
+  if (hit && FOREVER.test(url)) return hit;
+  const net = fetch(url, { signal }).then((r) => {
     if (!r.ok) throw new Error(String(r.status));
     if (cache && inOsh(url)) cache.put(url, r.clone()).catch(() => {});
     return r;
-  } catch (err) {
-    const hit = cache && (await cache.match(url));
-    if (hit) return hit;
-    throw err;
-  }
+  });
+  if (!hit) return net;
+  return Promise.race([net.catch(() => hit), new Promise((res) => setTimeout(() => res(hit), STALE_AFTER_MS))]);
 }
 
 export function registerOshProtocol(maplibregl) {

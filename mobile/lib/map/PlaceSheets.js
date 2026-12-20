@@ -1,0 +1,216 @@
+// Нижние карточки карты: место и список «рядом» — как src/MapSheets.jsx на сайте, общая логика — src/place-card.js.
+// Тянутся за верхнюю часть: вверх — раскрыть, вниз — свернуть или закрыть.
+import { useState } from "react";
+import { FlatList, Linking, Pressable, ScrollView, Share, Text, View, useWindowDimensions } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { Bookmark, Camera, Clock, Globe, Lightbulb, Map as MapIcon, MapPin, Phone, Route, Share2, X } from "lucide-react-native";
+import { C_TOUR, CAT } from "../../../src/mapStyle";
+import { instaUrl, openStatus, phones, placeTags, placeUrl, statusText, telUrl, weekRows } from "../../../src/place-card";
+import { safeHttp } from "../../../src/components/shared";
+import { useSettings } from "../../../src/settings-context";
+import { TIPS } from "../../../src/tips-data";
+import { twoGisPlace } from "../../../src/twogis";
+import { EnterView } from "../Enter";
+import { spring } from "../motion";
+import { FONT, RADIUS, useColors } from "../theme";
+
+const PLACE_TIP = { mosque: "mosque-shoes", market: "bazaar-haggle" }; // у места — один совет к случаю
+const SWIPE_PX = 36;
+const open = (url) => Linking.openURL(url).catch(() => {}); // нет звонилки или браузера — просто ничего
+
+function Sheet({ style, entering, exiting, full, setFull, onClose, head, children }) {
+  const c = useColors();
+  const { t } = useSettings();
+  const y = useSharedValue(0);
+  const pan = Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetY([-8, 8])
+    .onUpdate((e) => y.set(e.translationY * 0.25))
+    .onEnd((e) => {
+      if (e.translationY < -SWIPE_PX) setFull?.(true);
+      else if (e.translationY > SWIPE_PX) full ? setFull(false) : onClose();
+    })
+    .onFinalize(() => y.set(withTiming(0, spring(320))));
+  const follow = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  const [pos, ...look] = style; // место на экране — снаружи, вид карточки — на том, что двигается
+  const { position, left, right, bottom, ...box } = pos;
+  return (
+    <EnterView entering={entering} exiting={exiting} style={{ position, left, right, bottom }}>
+      <Animated.View style={[box, ...look, follow]}>
+        <GestureDetector gesture={pan}>
+          <View style={{ gap: 8 }} collapsable={false}>
+            {setFull && (
+              <Pressable onPress={() => setFull(!full)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("common.details")} accessibilityState={{ expanded: full }} style={{ alignSelf: "center", marginTop: -4 }}>
+                <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: c.line }} />
+              </Pressable>
+            )}
+            {head}
+          </View>
+        </GestureDetector>
+        {children}
+      </Animated.View>
+    </EnterView>
+  );
+}
+
+function Head({ color, Icon, title, sub, onClose }) {
+  const c = useColors();
+  const { t } = useSettings();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: color }}>
+        <Icon color={c.onDark} size={18} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 17, color: c.ink }}>{title}</Text>
+        {sub ? <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{sub}</Text> : null}
+      </View>
+      <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t("map.poi.close")} hitSlop={4} style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+        <X color={c.ink} size={18} />
+      </Pressable>
+    </View>
+  );
+}
+
+function Status({ hours, size = 13 }) {
+  const c = useColors();
+  const { t, locale } = useSettings();
+  const st = openStatus(hours);
+  return st && <Text style={{ ...FONT.bold, fontSize: size, color: st.open ? c.success : c.muted }}>{statusText(st, t, locale)}</Text>;
+}
+
+function Row({ Icon, text, color, url }) {
+  const c = useColors();
+  return (
+    <Pressable disabled={!url} onPress={() => open(url)} accessibilityRole={url ? "link" : undefined} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: url ? 32 : 0 }}>
+      <Icon color={color || c.muted} size={16} />
+      <Text style={{ flex: 1, ...FONT.bold, fontSize: 13, color: color || (url ? c.accentDark : c.ink) }}>{text}</Text>
+    </Pressable>
+  );
+}
+
+function Btn({ main, on, Icon, label, onPress }) {
+  const c = useColors();
+  const color = main ? c.onDark : on ? c.accent : c.ink;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={on == null ? undefined : { selected: on }}
+      style={({ pressed }) => [
+        { flexDirection: "row", alignItems: "center", gap: 6, height: 44, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: main || on ? c.accent : c.line, backgroundColor: main ? c.accent : c.card },
+        pressed && { transform: [{ scale: 0.97 }] },
+      ]}
+    >
+      <Icon color={color} size={16} fill={on ? color : "none"} />
+      <Text style={{ ...FONT.bold, fontSize: 13, color }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+// ── карточка места ── sheet — { style, entering, exiting } от экрана карты
+export function PlaceSheet({ sheet, place, name, dist, saved, onToggleSave, onRoute, onClose }) {
+  const c = useColors();
+  const { t, loc, locale } = useSettings();
+  const { height } = useWindowDimensions();
+  const [full, setFull] = useState(false);
+  const cat = CAT[place.cat];
+  const tels = phones(place);
+  const insta = instaUrl(place);
+  const web = safeHttp(place.web);
+  const tags = placeTags(place);
+  const week = weekRows(place.hours, locale);
+  const tip = TIPS.find((x) => x.id === PLACE_TIP[place.cat]);
+  const hasMore = Boolean(place.addr || tels.length || insta || web || tags.length || place.hours || tip);
+  return (
+    <Sheet {...sheet} full={full} setFull={hasMore ? setFull : undefined} onClose={onClose} head={<Head color={cat.color} Icon={cat.Icon} title={name} sub={[t(`map.cat.${place.cat}`), dist].filter(Boolean).join(" · ")} onClose={onClose} />}>
+      {openStatus(place.hours) && (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Clock color={c.muted} size={14} />
+          <Status hours={place.hours} />
+        </View>
+      )}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14 }}>
+        <Btn main Icon={Route} label={t("map.poi.route")} onPress={onRoute} />
+        {tels[0] && <Btn Icon={Phone} label={t("map.poi.call")} onPress={() => open(telUrl(tels[0]))} />}
+        <Btn on={saved} Icon={Bookmark} label={t(saved ? "map.poi.saved" : "common.save")} onPress={onToggleSave} />
+        <Btn Icon={Share2} label={t("map.poi.share")} onPress={() => Share.share({ message: `${name}\n${placeUrl(place)}` }).catch(() => {})} />
+        <Btn Icon={MapIcon} label={t("map.poi.open2gis")} onPress={() => open(twoGisPlace(place.lat, place.lng))} />
+      </ScrollView>
+      {full && (
+        <ScrollView style={{ maxHeight: height * 0.38, borderTopWidth: 1, borderTopColor: c.line }} contentContainerStyle={{ gap: 12, paddingTop: 12 }}>
+          {place.addr ? <Row Icon={MapPin} text={place.addr} /> : null}
+          {week.length > 0 ? (
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <Clock color={c.muted} size={16} />
+              <View style={{ gap: 4 }}>
+                {week.map((r) => (
+                  <View key={r.days} style={{ flexDirection: "row", gap: 12 }}>
+                    <Text style={{ minWidth: 52, ...FONT.bold, fontSize: 13, color: c.muted }}>{r.days}</Text>
+                    <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{r.text || t("map.open.dayOff")}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : place.hours ? (
+            <Row Icon={Clock} text={place.hours} />
+          ) : null}
+          {tels.map((x) => (
+            <Row key={x} Icon={Phone} text={x} url={telUrl(x)} />
+          ))}
+          {web && <Row Icon={Globe} text={web.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]} url={web} />}
+          {insta && <Row Icon={Camera} text={`@${place.insta}`} url={insta} />}
+          {tags.length > 0 && (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              {tags.map((k) => (
+                <Text key={k} style={{ paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999, overflow: "hidden", backgroundColor: c.bg2, color: c.ink, ...FONT.bold, fontSize: 11 }}>{t(k)}</Text>
+              ))}
+            </View>
+          )}
+          {tip && <Row Icon={Lightbulb} color={c.accentDark} text={loc(tip).title} />}
+        </ScrollView>
+      )}
+    </Sheet>
+  );
+}
+
+// ── список «рядом» ──
+export function PlaceList({ sheet, cat, places, placeName, distOf, onPick, onRoute, onClose }) {
+  const c = useColors();
+  const { t, plural } = useSettings();
+  const { height } = useWindowDimensions();
+  const [full, setFull] = useState(false);
+  const one = CAT[cat];
+  return (
+    <Sheet {...sheet} full={full} setFull={setFull} onClose={onClose} head={<Head color={one?.color || C_TOUR} Icon={one?.Icon || MapPin} title={one ? t(`map.cat.${cat}`) : t("map.near")} sub={one && plural("pl.places", places.length)} onClose={onClose} />}>
+      <FlatList
+        data={places}
+        keyExtractor={(p) => p.id}
+        style={{ height: height * (full ? 0.6 : 0.34), marginHorizontal: -6 }}
+        keyboardShouldPersistTaps="handled"
+        ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: c.line }} />}
+        renderItem={({ item: p }) => {
+          const pc = CAT[p.cat];
+          return (
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <Pressable onPress={() => onPick(p)} style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingHorizontal: 6, backgroundColor: pressed ? c.bg2 : "transparent" })}>
+                <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: pc.color }}>
+                  <pc.Icon color={c.onDark} size={14} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 14, color: c.ink }}>{placeName(p)}</Text>
+                  <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 12, color: c.muted }}>{[!one && t(`map.cat.${p.cat}`), distOf(p), p.addr].filter(Boolean).join(" · ") || t(`map.cat.${p.cat}`)}</Text>
+                  <Status hours={p.hours} size={12} />
+                </View>
+              </Pressable>
+              <Pressable onPress={() => onRoute(p)} accessibilityRole="button" accessibilityLabel={`${t("map.poi.route")}: ${placeName(p)}`} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+                <Route color={c.accent} size={18} />
+              </Pressable>
+            </View>
+          );
+        }}
+      />
+    </Sheet>
+  );
+}

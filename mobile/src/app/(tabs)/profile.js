@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearTransition } from "react-native-reanimated";
 import { Bell, Building2, Check, ChevronRight, CloudDownload, DollarSign, FileText, Globe, Heart, HelpCircle, LogOut, MessageSquare, Moon, Pencil, ShieldCheck, Ticket, Trash2, User } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
+import { savedPlaceCount } from "../../../../src/place-card";
 import { useAuth } from "../../../../src/auth-context";
 import { useContent } from "../../../../src/content-context";
 import { deleteMyAccount } from "../../../../src/api";
@@ -82,6 +83,7 @@ export default function ProfileScreen() {
 
   const my = useRoles();
   const savedRaw = allTours.filter((e) => saved.has(e.id));
+  const savedN = savedRaw.length + savedPlaceCount(saved); // туры + места с карты
   const currentLang = LANGUAGES.find((l) => l.code === lang);
 
   const deleteAccount = () => {
@@ -195,11 +197,11 @@ export default function ProfileScreen() {
     <View style={card}>
       <Pressable onPress={() => router.push("/saved")} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Heart color={c.accent} size={16} />
-        <Text style={[label, { flex: 1 }]}>{t("profile.saved", { n: savedRaw.length })}</Text>
+        <Text style={[label, { flex: 1 }]}>{t("profile.saved", { n: savedN })}</Text>
         <Text style={{ ...FONT.heavy, fontSize: 14, color: c.accent }}>{t("saved.all")}</Text>
         <ChevronRight color={c.accent} size={18} />
       </Pressable>
-      {savedRaw.length === 0 ? (
+      {savedN === 0 ? (
         <Text style={[muted, { fontSize: 14, lineHeight: 20 }]}>{t("profile.noSaved")}</Text>
       ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>

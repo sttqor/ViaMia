@@ -1,0 +1,122 @@
+// Карточка места на карте — общая логика сайта и телефона: часы работы, телефоны, instagram, ссылка «поделиться», сортировка «рядом».
+// Пустых полей не выдумываем: чего нет в OpenStreetMap, того нет и в карточке.
+import { distanceM } from "./twogis.js";
+
+const DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+const DAY = 1440;
+const SITE = "https://osh-explorer2.vercel.app";
+
+const SAVED_PREFIX = "place:"; // места лежат в том же «избранном», что и туры
+export const savedPlaceId = (p) => SAVED_PREFIX + p.id;
+export const savedPlaces = (saved, places) => places.filter((p) => saved.has(savedPlaceId(p)));
+export const savedPlaceCount = (saved) => [...saved].filter((id) => String(id).startsWith(SAVED_PREFIX)).length;
+export const placeUrl = (p) => `${SITE}/?place=${encodeURIComponent(p.id)}`;
+
+function dayList(str) {
+  const out = [];
+  for (const part of str.split(",")) {
+    const [a, b = a] = part.split("-").map((d) => DAYS.indexOf(d));
+    if (a < 0 || b < 0) return null;
+    for (let d = a; ; d = (d + 1) % 7) {
+      out.push(d);
+      if (d === b) break;
+    }
+  }
+  return out;
+}
+
+function timeList(str) {
+  const out = [];
+  for (const part of str.split(",")) {
+    const m = /^\s*(\d{1,2}):(\d\d)-(\d{1,2}):(\d\d)\s*$/.exec(part);
+    if (!m) return null;
+    const [h1, m1, h2, m2] = m.slice(1).map(Number);
+    if (h1 > 24 || h2 > 24 || m1 > 59 || m2 > 59) return null;
+    const from = h1 * 60 + m1;
+    const to = h2 * 60 + m2;
+    out.push([from, to <= from ? to + DAY : to]); // 18:00-02:00 — до двух ночи следующего дня
+  }
+  return out.sort((a, b) => a[0] - b[0]);
+}
+
+// «Mo-Fr 09:00-18:00; Sa 10:00-15:00» → неделя [[540, 1080]], …] с понедельника; не разобрали — null
+export function parseHours(hours) {
+  if (!hours) return null;
+  if (hours.trim() === "24/7") return DAYS.map(() => [[0, DAY]]);
+  const week = DAYS.map(() => []);
+  for (const rule of hours.split(";").map((r) => r.trim()).filter(Boolean)) {
+    const m = /^((?:Mo|Tu|We|Th|Fr|Sa|Su)[A-Za-z,-]*)?\s*(.+)$/.exec(rule);
+    const days = m && (m[1] ? dayList(m[1]) : [0, 1, 2, 3, 4, 5, 6]);
+    const times = m && (/^(off|closed)$/.test(m[2]) ? [] : timeList(m[2]));
+    if (!days || !times) return null;
+    for (const d of days) week[d] = times;
+  }
+  return week;
+}
+
+const hhmm = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+
+// время в Оше (UTC+6, без перевода часов), где бы ни был телефон
+function oshNow(now) {
+  const d = new Date(now + 6 * 3600e3);
+  return { day: (d.getUTCDay() + 6) % 7, min: d.getUTCHours() * 60 + d.getUTCMinutes() };
+}
+
+// { always } | { open: true, time } | { open: false, time, day } (day — день недели открытия, если не сегодня) | null
+export function openStatus(hours, now = Date.now()) {
+  const week = parseHours(hours);
+  if (!week || week.every((d) => d.length === 0)) return null;
+  if (week.every((d) => d.length === 1 && d[0][0] === 0 && d[0][1] === DAY)) return { always: true, open: true };
+  const { day, min } = oshNow(now);
+  const late = week[(day + 6) % 7].find(([, to]) => to - DAY > min); // вчерашняя смена ещё идёт
+  const cur = week[day].find(([from, to]) => from <= min && min < to);
+  if (cur || late) return { open: true, time: hhmm(cur ? cur[1] : late[1]) };
+  const today = week[day].find(([from]) => from > min);
+  if (today) return { open: false, time: hhmm(today[0]) };
+  for (let i = 1; i <= 7; i++) {
+    const next = week[(day + i) % 7][0];
+    if (next) return { open: false, time: hhmm(next[0]), day: (day + i) % 7 };
+  }
+  return null;
+}
+
+export const weekday = (day, locale) =>
+  new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + day))); // 1.01.2024 — понедельник
+
+export function statusText(st, t, locale) {
+  if (st.always) return t("map.open.always");
+  if (st.open) return t("map.open.until", { time: st.time });
+  return t("map.open.closed", { time: st.day == null ? st.time : `${weekday(st.day, locale)} ${st.time}` });
+}
+
+// часы на неделю: подряд идущие одинаковые дни — одной строкой; text null — выходной
+export function weekRows(hours, locale) {
+  const week = parseHours(hours);
+  if (!week) return [];
+  const rows = [];
+  week.forEach((times, d) => {
+    const text = times.map(([a, b]) => `${hhmm(a)}–${hhmm(b)}`).join(", ") || null;
+    const last = rows[rows.length - 1];
+    if (last && last.text === text) last.to = d;
+    else rows.push({ from: d, to: d, text });
+  });
+  return rows.map(({ from, to, text }) => ({ days: from === to ? weekday(from, locale) : `${weekday(from, locale)}–${weekday(to, locale)}`, text }));
+}
+
+export const phones = (p) => (p.phone || "").split(/[;,]/).map((x) => x.trim()).filter((x) => /^\+?[\d\s()-]{3,}$/.test(x));
+export const telUrl = (phone) => `tel:${phone.replace(/[^\d+]/g, "")}`;
+export const instaUrl = (p) => (/^[\w.]{1,30}$/.test(p.insta || "") ? `https://www.instagram.com/${p.insta}/` : null);
+
+// удобства, отмеченные в OSM → ключи подписей
+export const placeTags = (p) => ["wifi", "cards", "terrace", "takeaway"].filter((k) => p[k]).map((k) => `map.poi.${k}`);
+
+// список «рядом»: ближайшие сверху, безымянные — в конце; в «всё» — только то, что интересно туристу
+const DAILY = new Set(["atm", "pharmacy", "hospital", "hotel"]);
+export function nearPlaces(places, cat, from) {
+  return places
+    .filter((p) => (cat === "all" ? !DAILY.has(p.cat) : p.cat === cat))
+    .map((p) => ({ p, m: distanceM(from, [p.lng, p.lat]) }))
+    .sort((a, b) => !a.p.name - !b.p.name || a.m - b.m)
+    .slice(0, cat === "all" ? 60 : undefined)
+    .map((x) => x.p);
+}

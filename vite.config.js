@@ -14,8 +14,8 @@ export default defineConfig({
       manifest: false, // свой public/manifest.webmanifest
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff,woff2}'],
-        // карту (≈1,7 МБ) не качаем при первом заходе — она кэшируется, когда её впервые открыли (ниже osh-code)
-        globIgnores: ['**/splash*.mp4', '**/OshMap-*', '**/maplibre-gl-worker-*'],
+        // движок карты (≈1,7 МБ) не качаем при первом заходе — он кэшируется, когда карту впервые открыли (ниже osh-code)
+        globIgnores: ['**/splash*.mp4', '**/map-engine-*', '**/maplibre-gl-worker-*'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/\.html$/], // about.html — обычная страница, не экран приложения
@@ -24,7 +24,7 @@ export default defineConfig({
         runtimeCaching: [
           {
             // код карты, не попавший в precache: имена с хэшем, поэтому раз скачали — берём из кэша
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/(OshMap|maplibre-gl-worker)-/.test(url.pathname),
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/(map-engine|maplibre-gl-worker)-/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'osh-code', expiration: { maxEntries: 10, maxAgeSeconds: 90 * 24 * 3600 } },
           },

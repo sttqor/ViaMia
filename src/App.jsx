@@ -20,10 +20,10 @@ import { PrivacyScreen } from "./Privacy.jsx";
 import { MyReviewsScreen } from "./Reviews.jsx";
 import splashVideo from "./splash.mp4";
 import { ExploreMap } from "./components/ui.jsx";
+import { preloadMap } from "./preload-map";
 import { HomeView } from "./views/HomeView.jsx";
 import { RouteView } from "./views/RouteView.jsx";
 import { ToursView } from "./views/ToursView.jsx";
-import { SavedView } from "./views/SavedView.jsx";
 import { ProfileView } from "./views/ProfileView.jsx";
 import { Detail } from "./views/Detail.jsx";
 import { Booking } from "./views/Booking.jsx";
@@ -117,6 +117,8 @@ const TABS = [
 ];
 
 // кабинет агентства и модерация — экраны внутри приложения, грузятся только когда открыты
+// вместе со списком мест карты — в первый файл не кладём
+const SavedView = lazy(() => import("./views/SavedView.jsx").then((m) => ({ default: m.SavedView })));
 const AgencyScreen = lazy(() => import("./agency/AgencyApp.jsx"));
 const AdminScreen = lazy(() => import("./agency/AdminApp.jsx"));
 const GuideScreen = lazy(() => import("./agency/GuideApp.jsx"));
@@ -161,7 +163,21 @@ export default function App() {
 function AppScreens() {
   const { t, lang, travelMode, setTravelMode } = useSettings();
   const { allTours, byId } = useContent();
-  const [tab, setTab] = useState("home");
+  // место на карте, которое надо открыть: ссылка «поделиться» /?place=ID или «Избранное»
+  const [mapPlace, setMapPlace] = useState(() => {
+    const id = new URLSearchParams(window.location.search).get("place");
+    if (id) window.history.replaceState(window.history.state, "", window.location.pathname);
+    return id;
+  });
+  const [tab, setTabState] = useState(mapPlace ? "map" : "home");
+  const setTab = (next) => {
+    if (next !== "map") setMapPlace(null); // ушли с карты — в следующий раз она откроется обычной
+    setTabState(next);
+  };
+  useEffect(() => {
+    const id = setTimeout(preloadMap, 5000);
+    return () => clearTimeout(id);
+  }, []);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [saved, setSaved] = useState(() => initialStore?.saved || new Set());
@@ -411,6 +427,8 @@ function AppScreens() {
   }
   if (page === "saved") {
     return (
+      <ErrorBoundary full>
+      <Suspense fallback={<Loader full />}>
       <SavedView
         saved={saved}
         routeItems={routeItems}
@@ -418,11 +436,18 @@ function AppScreens() {
         onOpen={setSelected}
         onToggleSave={toggleSave}
         onToggleRoute={toggleRoute}
+        onOpenPlace={(p) => {
+          setMapPlace(p.id);
+          setPage(null);
+          setTab("map");
+        }}
         onGoToTours={() => {
           closeScreen();
           setTab("tours");
         }}
       />
+      </Suspense>
+      </ErrorBoundary>
     );
   }
   if (page === "tips") return <TipsScreen onBack={closeScreen} />;
@@ -465,7 +490,7 @@ function AppScreens() {
       )}
 
       {tab === "map" && (
-        <ExploreMap items={allTours} onOpen={setSelected} nav={navPlan} onNavEnd={() => setNavPlan(null)} />
+        <ExploreMap items={allTours} onOpen={(x) => (setMapPlace(null), setSelected(x))} nav={navPlan} onNavEnd={() => setNavPlan(null)} placeId={mapPlace} saved={saved} onToggleSave={toggleSave} />
       )}
 
       {tab === "route" && (

@@ -3,10 +3,14 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Search, Undo2 } from "lucide-react-native";
+import { Search, Undo2, X } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { useContent } from "../../../src/content-context";
 import { CATEGORIES } from "../../../src/data";
+import PLACES from "../../../src/places-osm.json";
+import { fallbackOf } from "../../../src/i18n";
+import { CAT } from "../../../src/mapStyle";
+import { savedPlaceId, savedPlaces } from "../../../src/place-card";
 import { useStore } from "../../lib/store";
 import { flyToRoute } from "../../lib/fly";
 import { BackButton, Button, ChipRow, Empty, TourCard } from "../../lib/ui";
@@ -18,7 +22,7 @@ import { EnterView } from "../../lib/Enter";
 
 // избранное — как src/views/SavedView.jsx: чипы категорий, «вернуть» в плашке, перестановка и уход строк
 export default function SavedScreen() {
-  const { t, plural } = useSettings();
+  const { t, lang, plural } = useSettings();
   const { byId } = useContent();
   const { saved, routeIds, setRouteIds, toggleSave } = useStore();
   const c = useColors();
@@ -35,6 +39,7 @@ export default function SavedScreen() {
   }, [saved]);
 
   const items = [...saved].map(byId).filter(Boolean);
+  const places = savedPlaces(saved, PLACES);
   const cats = CATEGORIES.filter((x) => x.id === "all" || items.some((e) => e.category === x.id));
   const active = cats.some((x) => x.id === category) ? category : "all";
   const list = items.filter((e) => active === "all" || e.category === active);
@@ -53,7 +58,7 @@ export default function SavedScreen() {
             <BackButton />
             <View style={{ flex: 1 }}>
               <Text style={{ ...FONT.display, fontSize: 28, color: c.ink }}>{t("saved.title")}</Text>
-              <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{plural("pl.places", items.length)}</Text>
+              <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{plural("pl.places", items.length + places.length)}</Text>
             </View>
           </View>
           {notInRoute.length > 0 && (
@@ -63,7 +68,32 @@ export default function SavedScreen() {
           )}
         </View>
 
-        {items.length === 0 ? (
+        {places.length > 0 && (
+          <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 8 }}>
+            <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("saved.places")}</Text>
+            {places.map((p) => {
+              const { Icon, color } = CAT[p.cat];
+              return (
+                <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 8, paddingLeft: 12, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+                  <Pressable onPress={() => router.navigate({ pathname: "/map", params: { place: p.id } })} accessibilityRole="button" style={{ flex: 1, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 12 }}>
+                    <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: color }}>
+                      <Icon color={c.onDark} size={16} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 14, color: c.ink }}>{(fallbackOf(lang) === "ru" ? p.name : p.name_en || p.name) || t("map.poi.noName")}</Text>
+                      <Text numberOfLines={1} style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{p.addr || t(`map.cat.${p.cat}`)}</Text>
+                    </View>
+                  </Pressable>
+                  <Pressable onPress={() => toggleSave(savedPlaceId(p))} accessibilityRole="button" accessibilityLabel={t("common.unsave")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+                    <X color={c.muted} size={18} />
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+        )}
+
+        {items.length === 0 && places.length > 0 ? null : items.length === 0 ? (
           <EnterView entering={enterRow(0)} style={{ paddingHorizontal: 16 }}>
             <Empty title={t("saved.emptyTitle")} text={t("saved.emptyText")} action={t("profile.seeTours")} onAction={() => router.navigate("/tours")} />
           </EnterView>

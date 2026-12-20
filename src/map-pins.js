@@ -1,5 +1,4 @@
 // Метки карты как svg-строки (без JSX и DOM): цветной круг, белая обводка, белый значок lucide.
-// shortcut: на сайте пока своя копия в OshMap.jsx (pinSvg, ARROW_SVG) — заменить импортом, когда разрешат править OshMap.jsx.
 // Телефон берёт готовые PNG из этих строк: playbooks/mobile-parity/toolbox/make-pins.mjs → mobile/assets/pins/.
 
 export const pinSize = (catId) => (catId === "tours" ? 38 : 28);

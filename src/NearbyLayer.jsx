@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import * as maplibregl from "maplibre-gl";
 import { AnimatePresence, motion } from "motion/react";
 import { MessageCircle, Route, Users, X } from "lucide-react";
 import { useAuth } from "./auth-context";
@@ -10,9 +9,8 @@ import { useNearbyChat } from "./useNearbyChat";
 import { NearbyChat } from "./NearbyChat.jsx";
 import { distanceM } from "./twogis";
 import { getPosition } from "./routing";
-
-const SPRING = { type: "spring", bounce: 0, duration: 0.32 };
-const SHEET = { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 24 }, transition: SPRING };
+import { getEngine } from "./useMapLibre";
+import { SHEET } from "./components/shared";
 
 // кружок с фото (или первой буквой) — DOM-метка maplibre, переживает смену стиля карты
 function bubble(p, onPick) {
@@ -65,6 +63,7 @@ export function NearbyLayer({ mapRef, ready, me, onLocate, locateError, onRoute,
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
+    const { Marker } = getEngine(); // карта готова — значит, движок уже загружен
     const seen = new Set();
     for (const p of on ? people : []) {
       seen.add(p.user_id);
@@ -74,7 +73,7 @@ export function NearbyLayer({ mapRef, ready, me, onLocate, locateError, onRoute,
         continue;
       }
       old?.marker.remove();
-      const marker = new maplibregl.Marker({ element: bubble(p, (x) => (onClaimRef.current?.(), setAsk(false), setPicked(x))) }).setLngLat([p.lng, p.lat]).addTo(map);
+      const marker = new Marker({ element: bubble(p, (x) => (onClaimRef.current?.(), setAsk(false), setPicked(x))) }).setLngLat([p.lng, p.lat]).addTo(map);
       markers.current.set(p.user_id, { marker, avatar: p.avatar_url });
     }
     for (const [id, m] of markers.current) {

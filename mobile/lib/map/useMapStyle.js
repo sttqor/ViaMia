@@ -1,34 +1,36 @@
 import { useEffect, useMemo, useState } from "react";
-import { PALETTE, recolor } from "../../../src/mapStyle";
+import { PALETTE, recolor, styleFont } from "../../../src/mapStyle";
 import { useSettings } from "../../../src/settings-context";
 import { useColors } from "../theme";
 
 const cache = new globalThis.Map(); // стиль OpenFreeMap по теме — грузим один раз на всё приложение
 
-// стиль из сети; последний удачный — в хранилище, чтобы карта (и офлайн-пакет) открывалась без интернета
+async function fetchStyle(base, key) {
+  const r = await fetch(`https://tiles.openfreemap.org/styles/${base}`);
+  if (!r.ok) throw new Error(String(r.status));
+  const s = await r.json();
+  try {
+    localStorage.setItem(key, JSON.stringify(s));
+  } catch {
+    /* не сохранили — не страшно */
+  }
+  return s;
+}
+
+// прошлый стиль из хранилища — сразу (медленную сеть не ждём, без интернета карта тоже открывается),
+// свежий скачивается следом и пригодится в следующий раз
 async function loadStyle(base) {
   const key = `osh-map-style-${base}`;
+  const net = fetchStyle(base, key);
+  let saved = null;
   try {
-    const s = await fetch(`https://tiles.openfreemap.org/styles/${base}`).then((r) => {
-      if (!r.ok) throw new Error(String(r.status));
-      return r.json();
-    });
-    try {
-      localStorage.setItem(key, JSON.stringify(s));
-    } catch {
-      /* не сохранили — не страшно */
-    }
-    return s;
-  } catch (err) {
-    let saved = null;
-    try {
-      saved = localStorage.getItem(key);
-    } catch {
-      /* нет хранилища */
-    }
-    if (saved) return JSON.parse(saved);
-    throw err;
+    saved = JSON.parse(localStorage.getItem(key));
+  } catch {
+    /* нет хранилища или запись испорчена */
   }
+  if (!saved) return net;
+  net.catch(() => {}); // нет сети — работаем на сохранённом
+  return saved;
 }
 
 // стиль карты в палитре приложения (как recolor() в src/OshMap.jsx); retry — повторить после ошибки
@@ -55,14 +57,7 @@ export function useMapStyle(retry = 0) {
     };
   }, [theme, lang, retry]);
 
-  // шрифт подписей — тот, что есть в стиле (как styleFont в src/OshMap.jsx)
-  const font = useMemo(() => {
-    for (const l of style?.layers || []) {
-      const f = l.layout?.["text-font"];
-      if (Array.isArray(f) && typeof f[0] === "string") return f;
-    }
-    return ["Noto Sans Regular"];
-  }, [style]);
+  const font = useMemo(() => styleFont(style), [style]);
   const json = useMemo(() => style && JSON.stringify(style), [style]);
   return { style, json, font, failed, theme };
 }

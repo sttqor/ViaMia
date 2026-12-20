@@ -1,0 +1,281 @@
+// Нижние карточки карты: место, список «рядом», маршрут. Тянутся за верхнюю часть: вверх — раскрыть, вниз — свернуть или закрыть.
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useDragControls } from "motion/react";
+import { Bookmark, Camera, Car, Check, Clock, Footprints, Globe, Lightbulb, Map as MapIcon, MapPin, Navigation, Phone, Route, Share2, X } from "lucide-react";
+import { C_TOUR, CAT } from "./mapStyle";
+import { instaUrl, openStatus, phones, placeTags, placeUrl, statusText, telUrl, weekRows } from "./place-card";
+import { SHEET, SPRING, safeHttp } from "./components/shared";
+import { useSettings } from "./settings-context";
+import { TIPS } from "./tips-data.js";
+import { twoGisPlace } from "./twogis";
+
+const PLACE_TIP = { mosque: "mosque-shoes", market: "bazaar-haggle" }; // у места — один совет к случаю
+const SWIPE_PX = 36;
+
+// full/setFull — раскрыта ли карточка; без setFull раскрывать нечего, вниз — закрыть
+function Sheet({ className = "", head, full, setFull, onClose, children }) {
+  const { t } = useSettings();
+  const drag = useDragControls();
+  return (
+    <motion.div
+      className={`map-sheet ${full ? "is-full" : ""} ${className}`}
+      {...SHEET}
+      drag="y"
+      dragControls={drag}
+      dragListener={false}
+      dragConstraints={{ top: 0, bottom: 0 }}
+      dragElastic={0.25}
+      onDragEnd={(_, { offset }) => {
+        if (offset.y < -SWIPE_PX) setFull?.(true);
+        else if (offset.y > SWIPE_PX) full ? setFull(false) : onClose();
+      }}
+    >
+      <div className="map-sheet-grip" onPointerDown={(e) => drag.start(e)}>
+        {setFull && (
+          <button type="button" className="map-sheet-handle" onClick={() => setFull(!full)} aria-expanded={Boolean(full)} aria-label={t("common.details")}>
+            <span />
+          </button>
+        )}
+        {head}
+      </div>
+      {children}
+    </motion.div>
+  );
+}
+
+function Head({ color, Icon, title, sub, closeLabel, onClose }) {
+  return (
+    <div className="map-sheet-head">
+      <span className="map-sheet-icon" style={{ background: color }}>
+        <Icon size={18} color="#fff" />
+      </span>
+      <span className="map-sheet-title">
+        <b>{title}</b>
+        <small>{sub}</small>
+      </span>
+      <button type="button" className="map-sheet-close" onClick={onClose} onPointerDown={(e) => e.stopPropagation()} aria-label={closeLabel}>
+        <X size={18} />
+      </button>
+    </div>
+  );
+}
+
+function Status({ hours }) {
+  const { t, locale } = useSettings();
+  const st = openStatus(hours);
+  return st && <span className={`map-open ${st.open ? "is-open" : ""}`}>{statusText(st, t, locale)}</span>;
+}
+
+// ── карточка места ──
+export function PlaceSheet({ place, name, dist, saved, onToggleSave, onRoute, onClose }) {
+  const { t, loc, locale } = useSettings();
+  const [full, setFull] = useState(false);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return undefined;
+    const id = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(id);
+  }, [copied]);
+
+  const cat = CAT[place.cat];
+  const tels = phones(place);
+  const insta = instaUrl(place);
+  const web = safeHttp(place.web);
+  const tags = placeTags(place);
+  const week = weekRows(place.hours, locale);
+  const tip = TIPS.find((x) => x.id === PLACE_TIP[place.cat]);
+  const hasMore = Boolean(place.addr || tels.length || insta || web || tags.length || place.hours || tip);
+
+  async function share() {
+    const url = placeUrl(place);
+    try {
+      if (navigator.share) return await navigator.share({ title: name, url });
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      /* человек закрыл окно «поделиться» */
+    }
+  }
+
+  return (
+    <Sheet
+      full={full}
+      setFull={hasMore ? setFull : undefined}
+      onClose={onClose}
+      head={<Head color={cat.color} Icon={cat.Icon} title={name} sub={[t(`map.cat.${place.cat}`), dist].filter(Boolean).join(" · ")} closeLabel={t("map.poi.close")} onClose={onClose} />}
+    >
+      {openStatus(place.hours) && (
+        <div className="map-sheet-row">
+          <Clock size={14} /> <Status hours={place.hours} />
+        </div>
+      )}
+      <div className="map-sheet-actions">
+        <button type="button" className="map-sheet-btn is-main" onClick={onRoute}>
+          <Route size={18} /> {t("map.poi.route")}
+        </button>
+        {tels[0] && (
+          <a className="map-sheet-btn" href={telUrl(tels[0])}>
+            <Phone size={16} /> {t("map.poi.call")}
+          </a>
+        )}
+        <button type="button" className={`map-sheet-btn ${saved ? "is-saved" : ""}`} aria-pressed={saved} onClick={onToggleSave}>
+          <Bookmark size={16} fill={saved ? "currentColor" : "none"} /> {t(saved ? "map.poi.saved" : "common.save")}
+        </button>
+        <button type="button" className="map-sheet-btn" onClick={share}>
+          {copied ? <Check size={16} /> : <Share2 size={16} />} {t(copied ? "map.poi.copied" : "map.poi.share")}
+        </button>
+        <a className="map-sheet-btn" href={twoGisPlace(place.lat, place.lng)} target="_blank" rel="noreferrer">
+          <MapIcon size={16} /> {t("map.poi.open2gis")}
+        </a>
+      </div>
+      <AnimatePresence initial={false}>
+        {full && (
+          <motion.div key="more" className="map-sheet-more" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={SPRING}>
+            <div>
+              {place.addr && (
+                <div className="map-sheet-row">
+                  <MapPin size={16} /> <span>{place.addr}</span>
+                </div>
+              )}
+              {week.length > 0 ? (
+                <div className="map-sheet-row is-top">
+                  <Clock size={16} />
+                  <dl className="map-hours">
+                    {week.map((r) => (
+                      <div key={r.days}>
+                        <dt>{r.days}</dt>
+                        <dd>{r.text || t("map.open.dayOff")}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ) : (
+                place.hours && (
+                  <div className="map-sheet-row">
+                    <Clock size={16} /> <span>{place.hours}</span>
+                  </div>
+                )
+              )}
+              {tels.map((x) => (
+                <a key={x} className="map-sheet-row is-link" href={telUrl(x)}>
+                  <Phone size={16} /> <span>{x}</span>
+                </a>
+              ))}
+              {web && (
+                <a className="map-sheet-row is-link" href={web} target="_blank" rel="noreferrer">
+                  <Globe size={16} /> <span>{web.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]}</span>
+                </a>
+              )}
+              {insta && (
+                <a className="map-sheet-row is-link" href={insta} target="_blank" rel="noreferrer">
+                  <Camera size={16} /> <span>@{place.insta}</span>
+                </a>
+              )}
+              {tags.length > 0 && (
+                <div className="map-tags">
+                  {tags.map((k) => (
+                    <span key={k}>{t(k)}</span>
+                  ))}
+                </div>
+              )}
+              {tip && (
+                <div className="map-sheet-row map-sheet-tip">
+                  <Lightbulb size={16} /> <span>{loc(tip).title}</span>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </Sheet>
+  );
+}
+
+// ── список «рядом» ──
+export function PlaceList({ cat, places, placeName, distOf, onPick, onRoute, onClose }) {
+  const { t, plural } = useSettings();
+  const [full, setFull] = useState(false);
+  const c = CAT[cat];
+  return (
+    <Sheet
+      className="map-list"
+      full={full}
+      setFull={setFull}
+      onClose={onClose}
+      head={<Head color={c?.color || C_TOUR} Icon={c?.Icon || MapPin} title={c ? t(`map.cat.${cat}`) : t("map.near")} sub={c && plural("pl.places", places.length)} closeLabel={t("map.poi.close")} onClose={onClose} />}
+    >
+      <ul>
+        {places.map((p) => {
+          const pc = CAT[p.cat];
+          const dist = distOf(p);
+          return (
+            <li key={p.id}>
+              <button type="button" className="map-list-row" onClick={() => onPick(p)}>
+                <span className="map-sheet-icon is-sm" style={{ background: pc.color }}>
+                  <pc.Icon size={14} color="#fff" />
+                </span>
+                <span className="map-result-text">
+                  <b>{placeName(p)}</b>
+                  <small>{[!c && t(`map.cat.${p.cat}`), dist, p.addr].filter(Boolean).join(" · ") || t(`map.cat.${p.cat}`)}</small>
+                  <Status hours={p.hours} />
+                </span>
+              </button>
+              <button type="button" className="map-list-go" onClick={() => onRoute(p)} aria-label={`${t("map.poi.route")}: ${placeName(p)}`}>
+                <Route size={18} />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Sheet>
+  );
+}
+
+function fmtKm(m, locale, t) {
+  const km = Math.max(0.1, m / 1000);
+  return t("unit.km", { n: new Intl.NumberFormat(locale, { maximumFractionDigits: km < 10 ? 1 : 0 }).format(km) });
+}
+
+// ── маршрут: способ, остановки, «начать» ── mapReady — навигатору нужна загруженная карта
+export function RouteSheet({ route, mapReady, setMode, onStart, onClose }) {
+  const { t, locale, fmtDuration } = useSettings();
+  const done = route.data && !route.loading;
+  const last = route.stops[route.stops.length - 1];
+  const sub = done ? [fmtKm(route.data.distance, locale, t), fmtDuration(Math.max(1, Math.round(route.data.duration / 60)))] : [t("map.nav.loading")];
+  if (route.stops.length > 1) sub.push(t("map.nav.stops", { n: route.stops.length }));
+  const note = route.data?.approx ? "map.nav.failed" : route.note || (done && !route.startIsMe && "nav.demoHint");
+  return (
+    <Sheet className="map-route" onClose={onClose} head={<Head color={C_TOUR} Icon={Route} title={route.title} sub={sub.join(" · ")} closeLabel={t("map.nav.end")} onClose={onClose} />}>
+      <div className="map-route-modes" role="tablist">
+        {[
+          { id: "foot", Icon: Footprints, label: t("map.nav.walk") },
+          { id: "car", Icon: Car, label: t("map.nav.car") },
+        ].map((m) => (
+          <button key={m.id} type="button" role="tab" aria-selected={route.mode === m.id} className={`map-chip ${route.mode === m.id ? "is-on" : ""}`} onClick={() => setMode(m.id)}>
+            <m.Icon size={14} /> {m.label}
+          </button>
+        ))}
+      </div>
+      <ol className="map-route-stops">
+        {route.start && <li className="is-start">{route.startIsMe ? t("map.nav.fromMe") : t("home.city")}</li>}
+        {route.stops.map((s, i) => (
+          <li key={`${s.lng},${s.lat},${i}`}>
+            <b>{i + 1}</b>
+            <span>{s.label}</span>
+          </li>
+        ))}
+      </ol>
+      {note && <div className="map-sheet-row">{t(note)}</div>}
+      {done && (
+        <div className="map-sheet-actions">
+          <button type="button" className="map-sheet-btn is-main" disabled={!mapReady} onClick={() => onStart(route.startIsMe ? "live" : "demo")}>
+            <Navigation size={18} /> {t(route.startIsMe ? "nav.start" : "nav.demo")}
+          </button>
+          <a className="map-sheet-btn" href={twoGisPlace(last.lat, last.lng)} target="_blank" rel="noreferrer">
+            <MapIcon size={16} /> {t("map.poi.open2gis")}
+          </a>
+        </div>
+      )}
+    </Sheet>
+  );
+}
