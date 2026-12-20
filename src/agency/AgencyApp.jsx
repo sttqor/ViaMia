@@ -506,13 +506,13 @@ function ToursTab({ agency, onEdit }) {
             </span>
           </button>
           <div className="ag-actions">
-            {(row.status === "draft" || row.status === "rejected") && (
+            {(row.status === "draft" || row.status === "rejected" || (row.status === "hidden" && !(row.price > 0))) && (
               <button className="pill" onClick={() => onEdit(row)}>{t("ag.tour.editSend")}</button>
             )}
             {row.status === "published" && (
               <button className="pill" onClick={() => changeStatus(row, "hidden")}>{t("ag.tour.hide")}</button>
             )}
-            {row.status === "hidden" && (
+            {row.status === "hidden" && row.price > 0 && (
               <button className="pill" onClick={() => changeStatus(row, "review")}>{t("ag.tour.unhide")}</button>
             )}
             {row.status === "review" && <span className="muted t-sm">{t("ag.tour.inReview")}</span>}

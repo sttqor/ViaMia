@@ -172,10 +172,9 @@ function Editor({ agency, tour }) {
         <Field label={t("ag.t.place")} hint={t("ag.t.placeHint")} required><Input value={f.place} onChangeText={set("place")} maxLength={80} /></Field>
         <Field label={t("ag.t.hours")} hint={t("ag.t.hoursHint")} required><Input value={f.hours} onChangeText={set("hours")} keyboardType="decimal-pad" placeholder="2.5" /></Field>
         <Field label={t("ag.t.group")} hint={t("ag.t.groupHint")}><Input value={f.group_size} onChangeText={set("group_size")} maxLength={40} /></Field>
-        <Field label={t("ag.t.price")} hint={f.price && !f.onRequest ? t("ag.t.priceIs", { price: money(priceNum) }) : t("ag.t.priceHint")} required>
-          <Input value={f.onRequest ? "" : f.price} onChangeText={set("price")} keyboardType="decimal-pad" placeholder="25" editable={!f.onRequest} />
+        <Field label={t("ag.t.price")} hint={f.price ? t("ag.t.priceIs", { price: money(priceNum) }) : t("ag.t.priceHint")} required>
+          <Input value={f.price} onChangeText={set("price")} keyboardType="decimal-pad" placeholder="25" />
         </Field>
-        <Toggle label={t("price.request")} value={f.onRequest} onChange={set("onRequest")} />
         <Field label={t("ag.t.langs")} required>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {LANGS.map((l) => {

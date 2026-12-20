@@ -25,7 +25,6 @@ export function fromRow(r) {
     place: r?.place || "",
     hours: r?.duration && /^\d+$/.test(r.duration) ? String(Number(r.duration) / 60) : "",
     price: r?.price == null ? "" : String(r.price),
-    onRequest: r ? r.price == null : false,
     langs: r?.langs ? r.langs.split(/\s*·\s*/).filter(Boolean) : ["RU"],
     group_size: r?.group_size || "",
     meeting: r?.meeting || "",
@@ -50,7 +49,7 @@ export function toRow(f, status) {
     type: f.type.trim() || "—",
     place: f.place.trim() || "Ош",
     duration: Number.isFinite(mins) && mins > 0 ? String(mins) : "60",
-    price: f.onRequest || f.price === "" ? null : Math.max(0, Number(String(f.price).replace(",", "."))),
+    price: f.price.trim() === "" ? null : Math.max(0, Number(String(f.price).replace(",", "."))),
     langs: f.langs.join(" · ") || null,
     group_size: f.group_size.trim() || null,
     meeting: f.meeting.trim() || null,
@@ -68,8 +67,8 @@ export function toRow(f, status) {
   };
 }
 
-// цена введена, но не число («abc») — иначе тихо сохранится как «по запросу». пусто — по запросу, как раньше
-export const badPrice = (f) => !f.onRequest && String(f.price).trim() !== "" && !Number.isFinite(Number(String(f.price).replace(",", ".")));
+// цена введена, но не число («abc») — иначе тихо сохранится без цены. Пусто можно только в черновике (checklist и tours_price_required в базе)
+export const badPrice = (f) => String(f.price).trim() !== "" && !Number.isFinite(Number(String(f.price).replace(",", ".")));
 
 // Что должно быть в туре, чтобы турист понял, за что платит и куда идти.
 // Без этого тур не уходит на проверку (черновик сохранить можно всегда).
@@ -80,7 +79,7 @@ export function checklist(f) {
     ["title", f.title.trim().length >= 8],
     ["type", f.type.trim().length >= 3 && f.place.trim().length >= 2],
     ["duration", hours > 0 && hours <= 24 * 14],
-    ["price", f.onRequest || Number(String(f.price).replace(",", ".")) > 0],
+    ["price", Number(String(f.price).replace(",", ".")) > 0],
     ["langs", f.langs.length > 0],
     ["description", f.description.trim().length >= 120],
     ["highlights", lines(f.highlights).length >= 3],

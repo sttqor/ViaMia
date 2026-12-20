@@ -53,10 +53,14 @@ before(async () => {
 });
 
 test("агентство создаёт тур, но само не публикует", async () => {
-  const add = (status) =>
-    as(owner, `insert into tours (agency_id, title, type, category, place, duration, lat, lng, status) values ('${agency}', 'Новый тур', 'x', 'tours', 'Ош', '2', 40, 72, '${status}') returning status, published`);
+  const add = (status, price = 10) =>
+    as(owner, `insert into tours (agency_id, title, type, category, place, duration, price, lat, lng, status) values ('${agency}', 'Новый тур', 'x', 'tours', 'Ош', '2', ${price}, 40, 72, '${status}') returning status, published`);
   assert.deepEqual(await add("review"), [{ status: "review", published: false }]);
   assert.deepEqual(await add("published"), [{ status: "draft", published: false }]);
+  // без цены — только черновик
+  assert.deepEqual(await add("draft", "null"), [{ status: "draft", published: false }]);
+  await assert.rejects(add("review", "null"), /tours_price_required/);
+  await assert.rejects(add("review", 0), /tours_price_required/);
 });
 
 test("чужой не видит данные агентства и не отменяет чужую бронь", async () => {

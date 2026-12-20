@@ -319,7 +319,7 @@ function ToursReview() {
           )}
           {r.reject_reason && <span className="ag-reason">{t("ag.reason")}: {r.reject_reason}</span>}
           <div className="row wrap gap-6">
-            {r.status !== "published" && (
+            {r.status !== "published" && r.price > 0 && (
               <button className="pill on" onClick={() => act(r, "published")}><BadgeCheck size={14} /> {t("adm.publish")}</button>
             )}
             {r.status !== "rejected" && (

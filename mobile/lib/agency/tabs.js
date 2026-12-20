@@ -164,9 +164,9 @@ export function ToursTab({ agency, tick }) {
             </View>
           </Pressable>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-            {(row.status === "draft" || row.status === "rejected") && <Chip label={t("ag.tour.editSend")} onPress={() => edit(row.id)} />}
+            {(row.status === "draft" || row.status === "rejected" || (row.status === "hidden" && !(row.price > 0))) && <Chip label={t("ag.tour.editSend")} onPress={() => edit(row.id)} />}
             {row.status === "published" && <Chip label={t("ag.tour.hide")} onPress={() => changeStatus(row, "hidden")} />}
-            {row.status === "hidden" && <Chip label={t("ag.tour.unhide")} onPress={() => changeStatus(row, "review")} />}
+            {row.status === "hidden" && row.price > 0 && <Chip label={t("ag.tour.unhide")} onPress={() => changeStatus(row, "review")} />}
             {row.status === "review" && <Txt kind="small">{t("ag.tour.inReview")}</Txt>}
             <Chip Icon={Trash2} label={t("ag.remove")} onPress={() => remove(row)} />
           </View>

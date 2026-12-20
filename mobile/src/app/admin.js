@@ -268,7 +268,7 @@ function ToursReview() {
             <ReasonBox r={r} label={x.status === "published" ? t("adm.unpublish") : t("adm.reject")} done={load} />
           ) : (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {x.status !== "published" && <Chip on Icon={BadgeCheck} label={t("adm.publish")} onPress={() => r.act(x, "published", null, load)} />}
+              {x.status !== "published" && x.price > 0 && <Chip on Icon={BadgeCheck} label={t("adm.publish")} onPress={() => r.act(x, "published", null, load)} />}
               {x.status !== "rejected" && <Chip Icon={X} label={x.status === "published" ? t("adm.unpublish") : t("adm.reject")} onPress={() => r.act(x, "rejected", null, load)} />}
             </View>
           )}

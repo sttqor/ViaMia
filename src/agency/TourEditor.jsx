@@ -149,14 +149,9 @@ export function TourEditor({ agency, tour, onClose, onSaved }) {
               <input className="ag-input" value={f.group_size} onChange={set("group_size")} maxLength={40} />
             </Field>
           </div>
-          <div className="ag-two">
-            <Field label={t("ag.t.price")} hint={f.price && !f.onRequest ? t("ag.t.priceIs", { price: money(Number(String(f.price).replace(",", "."))) }) : t("ag.t.priceHint")} required>
-              <input className="ag-input" value={f.onRequest ? "" : f.price} onChange={set("price")} inputMode="decimal" placeholder="25" disabled={f.onRequest} />
-            </Field>
-            <label className="ag-check mt-16">
-              <input type="checkbox" checked={f.onRequest} onChange={set("onRequest")} /> {t("price.request")}
-            </label>
-          </div>
+          <Field label={t("ag.t.price")} hint={f.price ? t("ag.t.priceIs", { price: money(Number(String(f.price).replace(",", "."))) }) : t("ag.t.priceHint")} required>
+            <input className="ag-input" value={f.price} onChange={set("price")} inputMode="decimal" placeholder="25" />
+          </Field>
           <div className="ag-field">
             <span className="ag-label">{t("ag.t.langs")}<span className="req"> *</span></span>
             <div className="row wrap gap-6">
