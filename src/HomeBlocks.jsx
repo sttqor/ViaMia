@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "motion/react";
 import {
   ChevronRight,
   Cloud,
+  Languages,
   Phone,
   Volume2,
   X,
 } from "lucide-react";
 import { fallbackOf } from "./i18n";
-import { OSH, PHRASES, SOS, deg, toRussianSounds, useOshWeather, weatherKind } from "./home-data";
+import { OSH, PHRASES, SOS, deg, useOshWeather, weatherKind } from "./home-data";
 import { useSettings } from "./settings-context";
+import { canSpeak, useSpeak } from "./useSpeak.js";
 import { useBackClose } from "./useBackClose.js";
 import "./HomeBlocks.css";
 
@@ -182,53 +184,6 @@ export function SosCard() {
 
 // ── фразы: стопка карточек ──────────────────────────────────────
 
-// ── озвучка: синтез речи браузера / системы ─────────────────────
-// Кыргызского голоса почти нигде нет. Порядок: кыргызский → казахский (те же буквы ң ө ү)
-// → русский с заменой кыргызских букв на близкие русские.
-const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
-
-function pickVoice() {
-  const voices = window.speechSynthesis.getVoices();
-  const by = (re) => voices.find((v) => re.test(v.lang));
-  const native = by(/^ky/i) || by(/^kk/i);
-  if (native) return { voice: native, native: true };
-  return { voice: by(/^ru/i) || null, native: false };
-}
-
-function useSpeak() {
-  const [speaking, setSpeaking] = useState(null);
-
-  useEffect(() => {
-    if (!canSpeak) return;
-    // голоса в Chrome приходят не сразу — прогреваем список
-    window.speechSynthesis.getVoices();
-    const synth = window.speechSynthesis;
-    const warm = () => synth.getVoices();
-    synth.addEventListener?.("voiceschanged", warm);
-    return () => {
-      synth.removeEventListener?.("voiceschanged", warm);
-      synth.cancel();
-    };
-  }, []);
-
-  const speak = useCallback((id, text) => {
-    if (!canSpeak) return;
-    const synth = window.speechSynthesis;
-    synth.cancel();
-    const { voice, native } = pickVoice();
-    const u = new SpeechSynthesisUtterance(native ? text : toRussianSounds(text));
-    if (voice) u.voice = voice;
-    u.lang = voice?.lang || "ru-RU";
-    u.rate = 0.82;
-    u.onend = () => setSpeaking((s) => (s === id ? null : s));
-    u.onerror = u.onend;
-    setSpeaking(id);
-    synth.speak(u);
-  }, []);
-
-  return { speaking, speak };
-}
-
 // Кнопка «послушать»: нажатие не должно начинать перетаскивание карточки,
 // поэтому pointerdown гасится нативно — раньше, чем его увидит drag у родителя.
 function SpeakButton({ active, label, onSpeak }) {
@@ -393,5 +348,20 @@ export function PhraseStack() {
         </span>
       </div>
     </section>
+  );
+}
+
+// карточка на главной — вход в переводчик
+export function TranslatorCard({ onOpen }) {
+  const { t } = useSettings();
+  return (
+    <motion.button type="button" className="tr-card" onClick={onOpen} whileTap={{ scale: 0.98 }}>
+      <span className="tr-card-icon"><Languages size={22} /></span>
+      <span className="grow">
+        <b>{t("tr.title")}</b>
+        <span className="muted t-sm">{t("tr.sub")}</span>
+      </span>
+      <ChevronRight size={18} />
+    </motion.button>
   );
 }

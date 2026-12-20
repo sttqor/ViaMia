@@ -1,7 +1,7 @@
 // Политика конфиденциальности — для App Store / Google Play и экрана в профиле.
 // Меняете, что собираем (новый сервис, аналитика, push) — обновите текст и дату.
 // Адрес для магазинов: https://osh-explorer2.vercel.app/privacy
-export const PRIVACY_UPDATED = "2026-12-19";
+export const PRIVACY_UPDATED = "2026-12-21";
 export const SUPPORT_EMAIL = "viamiasupp@gmail.com";
 
 export const PRIVACY = {
@@ -28,7 +28,7 @@ export const PRIVACY = {
       },
       {
         h: "Чего мы не делаем",
-        p: ["Не продаём и не передаём данные рекламщикам. В приложении нет рекламы, трекеров и сторонней аналитики.", "Не используем искусственный интеллект: ваши данные и сообщения не передаются ИИ-сервисам и не используются для обучения моделей.", "Если приложение падает, отчёт об ошибке (модель телефона, версия системы, место сбоя в коде) уходит в Sentry — чтобы мы нашли и исправили баг. Имени, почты и телефона в отчёте нет."],
+        p: ["Не продаём и не передаём данные рекламщикам. В приложении нет рекламы, трекеров и сторонней аналитики.", "Не передаём ИИ-сервисам ваш аккаунт, брони и переписку и не обучаем на них модели. Единственное исключение — фразы, которые вы сами отправили в переводчик: их переводит машина (см. ниже).", "Если приложение падает, отчёт об ошибке (модель телефона, версия системы, место сбоя в коде) уходит в Sentry — чтобы мы нашли и исправили баг. Имени, почты и телефона в отчёте нет."],
       },
       {
         h: "Где хранятся данные",
@@ -37,6 +37,8 @@ export const PRIVACY = {
           "Пароль, если вы его задали, хранится только в виде хэша (bcrypt) — из него нельзя восстановить сам пароль, поэтому его не видим ни мы, ни Supabase. Данные между телефоном и сервером идут по защищённому соединению (HTTPS).",
           "Погода (Open-Meteo), карта (OpenFreeMap), курсы валют (open.er-api.com, запасной — jsDelivr), шрифты (Google Fonts) и фото туров (сайты агентств, Unsplash, Supabase) запрашиваются напрямую с телефона — эти сервисы видят только обычный технический запрос (IP-адрес, тип устройства), без ваших личных данных.",
           "Маршруты и навигатор: координаты точек пути (и ваше место, если вы его включили) отправляются в сервис маршрутов OpenStreetMap (routing.openstreetmap.de, FOSSGIS e.V.) — без имени, почты и аккаунта.",
+          "Переводчик: текст, который вы отправили на перевод, уходит в сервис MyMemory (Translated S.r.l., Италия) — без имени, почты и аккаунта. MyMemory может долго хранить такие фразы, поэтому не пишите личные данные. Мы переводы не сохраняем.",
+          "Голосовой ввод — только когда вы нажали на микрофон. Речь распознаёт ваш телефон или браузер (сервисы Google или Apple, по их правилам); к нам звук не попадает и не записывается.",
           "Вход через Google или Apple проходит на их страницах — дальше действуют их правила. Отчёты о падениях — в Sentry (см. выше).",
           "Ссылки «Открыть в 2ГИС» открывают приложение или сайт 2ГИС — дальше действуют их правила.",
         ],
@@ -92,7 +94,7 @@ export const PRIVACY = {
       },
       {
         h: "What we don't do",
-        p: ["We don't sell data or share it with advertisers. There are no ads, trackers or third-party analytics.", "We don't use artificial intelligence: your data and messages are not sent to AI services or used to train models.", "If the app crashes, an error report (device model, OS version, where in the code it failed) is sent to Sentry so we can fix the bug. It contains no name, email or phone number."],
+        p: ["We don't sell data or share it with advertisers. There are no ads, trackers or third-party analytics.", "We don't send your account, bookings or chats to AI services or use them to train models. The only exception is phrases you send to the translator yourself: those are machine-translated (see below).", "If the app crashes, an error report (device model, OS version, where in the code it failed) is sent to Sentry so we can fix the bug. It contains no name, email or phone number."],
       },
       {
         h: "Where data is stored",
@@ -101,6 +103,8 @@ export const PRIVACY = {
           "If you set a password, only its hash (bcrypt) is stored. The password itself can't be recovered from it, so neither we nor Supabase can see it. Data between your phone and the server travels over an encrypted connection (HTTPS).",
           "Weather (Open-Meteo), maps (OpenFreeMap), exchange rates (open.er-api.com, backup — jsDelivr), fonts (Google Fonts) and tour photos (agency websites, Unsplash, Supabase) are requested directly from your phone — these services only see a regular technical request (IP address, device type), no personal data.",
           "Routes and the navigator: route point coordinates (and your location, if you turned it on) are sent to the OpenStreetMap routing service (routing.openstreetmap.de, FOSSGIS e.V.) — without your name, email or account.",
+          "Translator: the text you submit is sent to the MyMemory service (Translated S.r.l., Italy) — without your name, email or account. MyMemory may store such phrases for a long time, so don't enter personal data. We don't keep translations.",
+          "Voice input — only when you tap the microphone. Your phone or browser recognises the speech (Google or Apple services, under their rules); we never receive or record the audio.",
           "Signing in with Google or Apple happens on their pages — their own rules apply. Crash reports go to Sentry (see above).",
           "“Open in 2GIS” links open the 2GIS app or website — their own rules apply there.",
         ],

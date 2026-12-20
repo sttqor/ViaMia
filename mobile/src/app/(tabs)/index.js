@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { AppState, Linking, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { router, useScrollToTop } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import * as Speech from "expo-speech";
 import { FadeInDown, SlideInDown } from "react-native-reanimated";
-import { ChevronRight, Phone, X } from "lucide-react-native";
-import { OSH, SOS, toRussianSounds, useOshWeather } from "../../../../src/home-data";
+import { ChevronRight, Languages, Phone, X } from "lucide-react-native";
+import { OSH, SOS, useOshWeather } from "../../../../src/home-data";
 import { useSettings } from "../../../../src/settings-context";
-import { BellButton, IconButton } from "../../../lib/ui";
+import { BellButton, IconButton, PressScale } from "../../../lib/ui";
+import { speakText } from "../../../lib/speech";
 import { PhraseStack } from "../../../lib/PhraseStack";
 import { TABBAR_SPACE } from "../../../lib/TabBar";
 import { Weather } from "../../../lib/home/Weather";
@@ -17,28 +17,6 @@ import { FONT, RADIUS, useColors } from "../../../lib/theme";
 import { EASE_OUT, enter } from "../../../lib/motion";
 import { TundukBg } from "../../../lib/Status";
 import { EnterView } from "../../../lib/Enter";
-
-// голос для кыргызской фразы: ky → kk → ru (как useSpeak в src/HomeBlocks.jsx)
-let voicePick = null;
-async function speakKy(text, onDone) {
-  voicePick ??= Speech.getAvailableVoicesAsync()
-    .then((vs) => {
-      const by = (re) => vs.find((v) => re.test(v.language));
-      const native = by(/^ky/i) || by(/^kk/i);
-      return native ? { voice: native, native: true } : { voice: by(/^ru/i), native: false };
-    })
-    .catch(() => ({ native: false }));
-  const { voice, native } = await voicePick;
-  Speech.stop();
-  Speech.speak(native ? text : toRussianSounds(text), {
-    voice: voice?.identifier,
-    language: voice?.language || "ru-RU",
-    rate: 0.82,
-    onDone,
-    onStopped: onDone,
-    onError: onDone,
-  });
-}
 
 // главная — как src/views/HomeView.jsx: «Ош» и погода, сторис фактов, быстрые кнопки, фразы, SOS
 export default function HomeScreen() {
@@ -95,10 +73,22 @@ export default function HomeScreen() {
             speaking={speaking}
             speak={(i, text) => {
               setSpeaking(i);
-              speakKy(text, () => setSpeaking((s) => (s === i ? null : s)));
+              speakText(text, () => setSpeaking((s) => (s === i ? null : s)));
             }}
           />
         </EnterView>
+
+        {/* переводчик — как TranslatorCard на сайте */}
+        <PressScale onPress={() => router.push("/translate")} accessibilityRole="button" scale={0.98} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderWidth: 1, borderColor: c.line, borderRadius: RADIUS.card, backgroundColor: c.card }}>
+          <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: c.bg2 }}>
+            <Languages color={c.accentDark} size={22} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("tr.title")}</Text>
+            <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{t("tr.sub")}</Text>
+          </View>
+          <ChevronRight color={c.muted} size={18} />
+        </PressScale>
 
         {/* SOS */}
         <Pressable

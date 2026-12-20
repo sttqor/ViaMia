@@ -415,6 +415,25 @@ export const DICT = {
     "sos.101": "Пожарная служба",
     "phrase.kicker": "ФРАЗА ДНЯ · КЫРГЫЗСКИЙ",
     "phrase.tap": "Нажмите, чтобы увидеть перевод",
+    "tr.title": "Переводчик",
+    "tr.sub": "С любого языка — на кыргызский или русский",
+    "tr.from": "С языка",
+    "tr.to": "Перевести на",
+    "tr.auto": "Определить сам",
+    "tr.input": "Напишите или скажите фразу…",
+    "tr.go": "Перевести",
+    "tr.mic": "Сказать голосом",
+    "tr.stop": "Остановить запись",
+    "tr.micLang": "Микрофон слушает: {lang}",
+    "tr.listening": "Слушаю… {lang}",
+    "tr.copy": "Скопировать перевод",
+    "tr.copied": "Скопировано",
+    "tr.note": "Переводит сервис MyMemory. Не пишите личные данные и пароли.",
+    "tr.err.net": "Не получилось перевести. Проверьте интернет и попробуйте ещё раз.",
+    "tr.err.limit": "Бесплатные переводы на сегодня закончились. Попробуйте завтра.",
+    "tr.err.mic": "Нет доступа к микрофону. Разрешите его в настройках.",
+    "tr.err.voice": "Этот язык голосом не распознаётся на вашем устройстве. Напишите текстом.",
+    "tr.err.quiet": "Ничего не услышал. Нажмите на микрофон и скажите ещё раз.",
     "phrase.next": "Ещё",
     "facts.summary": "Коротко о главном",
     "facts.close": "Закрыть",
@@ -1011,6 +1030,25 @@ export const DICT = {
     "sos.101": "Fire service",
     "phrase.kicker": "PHRASE OF THE DAY · KYRGYZ",
     "phrase.tap": "Tap to see the translation",
+    "tr.title": "Translator",
+    "tr.sub": "From any language into Kyrgyz or Russian",
+    "tr.from": "From",
+    "tr.to": "Translate into",
+    "tr.auto": "Detect automatically",
+    "tr.input": "Type or say a phrase…",
+    "tr.go": "Translate",
+    "tr.mic": "Speak",
+    "tr.stop": "Stop recording",
+    "tr.micLang": "The microphone listens for: {lang}",
+    "tr.listening": "Listening… {lang}",
+    "tr.copy": "Copy translation",
+    "tr.copied": "Copied",
+    "tr.note": "Translated by MyMemory. Don't enter personal data or passwords.",
+    "tr.err.net": "Couldn't translate. Check your connection and try again.",
+    "tr.err.limit": "Today's free translations have run out. Try again tomorrow.",
+    "tr.err.mic": "No microphone access. Allow it in settings.",
+    "tr.err.voice": "Your device can't recognise speech in this language. Type the text instead.",
+    "tr.err.quiet": "Didn't hear anything. Tap the microphone and try again.",
     "phrase.next": "More",
     "facts.summary": "Key points",
     "facts.close": "Close",
@@ -1385,7 +1423,8 @@ export function displayName(type, code, lang) {
   try {
     const name = new Intl.DisplayNames([localeOf(lang)], { type }).of(code);
     if (!name) return code;
-    return name.charAt(0).toLocaleUpperCase(localeOf(lang)) + name.slice(1);
+    const local = name.replace(/^киргиз/i, "кыргыз"); // браузер пишет «киргизский», в Кыргызстане так не говорят
+    return local.charAt(0).toLocaleUpperCase(localeOf(lang)) + local.slice(1);
   } catch {
     return code;
   }

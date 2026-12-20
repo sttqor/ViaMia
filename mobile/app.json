@@ -51,6 +51,13 @@
       ],
       "expo-task-manager",
       [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "ViaMia слушает фразу, когда вы нажали на микрофон в переводчике.",
+          "speechRecognitionPermission": "ViaMia превращает вашу фразу в текст, чтобы перевести её."
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "ViaMia берёт фото из галереи для вашего профиля.",

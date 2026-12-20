@@ -119,6 +119,7 @@ const TABS = [
 // кабинет агентства и модерация — экраны внутри приложения, грузятся только когда открыты
 // вместе со списком мест карты — в первый файл не кладём
 const SavedView = lazy(() => import("./views/SavedView.jsx").then((m) => ({ default: m.SavedView })));
+const TranslatorScreen = lazy(() => import("./Translator.jsx").then((m) => ({ default: m.TranslatorScreen })));
 const AgencyScreen = lazy(() => import("./agency/AgencyApp.jsx"));
 const AdminScreen = lazy(() => import("./agency/AdminApp.jsx"));
 const GuideScreen = lazy(() => import("./agency/GuideApp.jsx"));
@@ -450,6 +451,15 @@ function AppScreens() {
       </ErrorBoundary>
     );
   }
+  if (page === "translate") {
+    return (
+      <ErrorBoundary full>
+        <Suspense fallback={<Loader full />}>
+          <TranslatorScreen onBack={closeScreen} />
+        </Suspense>
+      </ErrorBoundary>
+    );
+  }
   if (page === "tips") return <TipsScreen onBack={closeScreen} />;
   if (page === "privacy") return <PrivacyScreen onBack={closeScreen} />;
   if (page === "terms") return <PrivacyScreen kind="terms" onBack={closeScreen} />;
@@ -486,7 +496,7 @@ function AppScreens() {
     <div className="gyg-app ornament-bg">
       <OfflineBanner />
       {tab === "home" && (
-        <HomeView onOpenTips={() => setPage("tips")} onOpenBooking={openBookingById} />
+        <HomeView onOpenTips={() => setPage("tips")} onOpenTranslator={() => setPage("translate")} onOpenBooking={openBookingById} />
       )}
 
       {tab === "map" && (
