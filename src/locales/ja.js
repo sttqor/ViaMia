@@ -17,6 +17,8 @@ export default {
   "price.from": "{price}から",
   "price.request": "料金はお問い合わせください",
   "price.free": "無料",
+  "price.avgCheck": "平均予算",
+  "price.checkSoon": "確認中",
 
   "card.inRoute": "✓ ルートに追加済み",
   "card.addRoute": "+ ルートに追加",

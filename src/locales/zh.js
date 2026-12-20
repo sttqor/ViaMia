@@ -16,6 +16,8 @@ export default {
   "price.from": "{price}起",
   "price.request": "价格面议",
   "price.free": "免费",
+  "price.avgCheck": "人均消费",
+  "price.checkSoon": "待确认",
   "card.inRoute": "✓ 已在路线中",
   "card.addRoute": "+ 加入路线",
   "map.search": "在地图上查找地点…",

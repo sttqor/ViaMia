@@ -17,6 +17,8 @@ export default {
   "price.from": "{price} dan",
   "price.request": "narxi soʻrov boʻyicha",
   "price.free": "bepul",
+  "price.avgCheck": "O‘rtacha chek",
+  "price.checkSoon": "aniqlanmoqda",
 
   "card.inRoute": "✓ Marshrutda",
   "card.addRoute": "+ Marshrutga qoʻshish",

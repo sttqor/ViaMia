@@ -86,6 +86,8 @@ export const DICT = {
     "price.from": "от {price}",
     "price.request": "цена по запросу",
     "price.free": "бесплатно",
+    "price.avgCheck": "Средний чек",
+    "price.checkSoon": "уточняем",
 
     "card.inRoute": "✓ В маршруте",
     "card.addRoute": "+ В маршрут",
@@ -666,6 +668,8 @@ export const DICT = {
     "price.from": "from {price}",
     "price.request": "price on request",
     "price.free": "free",
+    "price.avgCheck": "Average bill",
+    "price.checkSoon": "to be confirmed",
 
     "card.inRoute": "✓ In route",
     "card.addRoute": "+ Add to route",

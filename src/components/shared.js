@@ -29,8 +29,12 @@ export const TAP = { scale: 0.97 };
 // ссылка из базы (сайт агентства, фото) — только http(s), иначе не ссылка вовсе
 export const safeHttp = (u) => (/^https?:\/\//i.test(u || "") ? u : undefined);
 
+// место «без гида», где платят за еду: не «бесплатно», а средний чек (avgCheck в USD; null — ещё уточняем)
+export const isEatery = (exp) => !!exp.selfGuided && exp.category === "food";
+
 // «от $17» или «цена по запросу»
 export function priceText(exp, t, money) {
+  if (isEatery(exp)) return exp.type; // «Кафе»: средний чек — внутри карточки
   if (exp.selfGuided) return t("price.free");
   return exp.price == null ? t("price.request") : t("price.from", { price: money(exp.price) });
 }

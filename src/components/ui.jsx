@@ -5,7 +5,7 @@ import { durationMinutes } from "../i18n";
 import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
 import { ErrorBoundary, Loader } from "../Status.jsx";
-import { SPRING, EASE_OUT, TAP } from "./shared";
+import { SPRING, EASE_OUT, TAP, priceText } from "./shared";
 
 // Карта (maplibre, ~1 МБ) грузится отдельным файлом — только когда её открыли
 const ExploreMapLazy = lazy(() => import("../OshMap").then((m) => ({ default: m.ExploreMap })));
@@ -164,7 +164,7 @@ export function ExperienceCard({ exp: raw, saved, inRoute, onOpen, onToggleSave,
       <div className="exp-stub">
         <div className="exp-price">
           {exp.selfGuided ? (
-            <b>{t("price.free")}</b>
+            <b>{priceText(exp, t)}</b>
           ) : exp.price == null ? (
             <b className="t-md">{t("price.request")}</b>
           ) : (

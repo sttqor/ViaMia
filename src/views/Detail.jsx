@@ -8,7 +8,7 @@ import { AgencyProfile } from "../AgencyProfile.jsx";
 import { durationMinutes } from "../i18n";
 import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
-import { SPRING, SCREEN_IN, STAGGER, RISE, HERO_IMG, TAP } from "../components/shared";
+import { SPRING, SCREEN_IN, STAGGER, RISE, HERO_IMG, TAP, isEatery } from "../components/shared";
 import { SaveHeart, Ticker, StarRow } from "../components/ui.jsx";
 
 // раскрывающаяся строка «иконка · заголовок · стрелка», как список свойств у товара
@@ -154,7 +154,12 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
         transition={{ ...SPRING, delay: 0.15 }}
       >
         <div>
-          {self ? (
+          {isEatery(raw) ? (
+            <>
+              <div className="muted t-xs">{t("price.avgCheck")}</div>
+              <div className="price">{raw.avgCheck == null ? t("price.checkSoon") : moneyParts(raw.avgCheck)[0]}</div>
+            </>
+          ) : self ? (
             <div className="price price-lg">{t("price.free")}</div>
           ) : exp.price == null ? (
             <div className="price">{t("price.request")}</div>

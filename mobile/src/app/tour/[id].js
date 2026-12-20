@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import Animated, { FadeIn, FadeInDown, SlideInDown, useAnimatedStyle, useSharedValue, withTiming, Easing } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, ChevronDown, ChevronRight, Clock, Globe, ListChecks, MapPin, MessageSquare, Navigation, Package, Sparkles, Users } from "lucide-react-native";
+import { isEatery } from "../../../../src/components/shared";
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
 import { durationMinutes } from "../../../../src/i18n";
@@ -184,7 +185,12 @@ export default function TourScreen() {
         <BlurView intensity={40} tint={c.dark ? "dark" : "light"} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ backgroundColor: c.glass, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 20, paddingRight: 8, paddingVertical: 8 }}>
           <View>
-            {self ? (
+            {isEatery(raw) ? (
+              <>
+                <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{t("price.avgCheck")}</Text>
+                <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink }}>{raw.avgCheck == null ? t("price.checkSoon") : money(raw.avgCheck)}</Text>
+              </>
+            ) : self ? (
               <Text style={{ ...FONT.heavy, fontSize: 22, color: c.ink }}>{t("price.free")}</Text>
             ) : exp.price == null ? (
               <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("price.request")}</Text>

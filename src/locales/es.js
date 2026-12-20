@@ -16,6 +16,8 @@ export default {
   "price.from": "desde {price}",
   "price.request": "precio a consultar",
   "price.free": "gratis",
+  "price.avgCheck": "Cuenta media",
+  "price.checkSoon": "por confirmar",
   "card.inRoute": "✓ En la ruta",
   "card.addRoute": "+ A la ruta",
   "map.search": "Buscar un lugar en el mapa…",

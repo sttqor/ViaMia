@@ -17,6 +17,8 @@ export default {
   "price.from": "{price} баштап",
   "price.request": "баасы суроо боюнча",
   "price.free": "акысыз",
+  "price.avgCheck": "Орточо чек",
+  "price.checkSoon": "такталууда",
 
   "card.inRoute": "✓ Маршрутта",
   "card.addRoute": "+ Маршрутка кошуу",

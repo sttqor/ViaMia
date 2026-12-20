@@ -17,6 +17,8 @@ export default {
   "price.from": "başlangıç: {price}",
   "price.request": "fiyat talep üzerine",
   "price.free": "ücretsiz",
+  "price.avgCheck": "Ortalama hesap",
+  "price.checkSoon": "netleştiriliyor",
 
   "card.inRoute": "✓ Rotada",
   "card.addRoute": "+ Rotaya ekle",

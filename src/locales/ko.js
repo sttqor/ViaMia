@@ -17,6 +17,8 @@ export default {
   "price.from": "{price}부터",
   "price.request": "가격 문의",
   "price.free": "무료",
+  "price.avgCheck": "평균 가격",
+  "price.checkSoon": "확인 중",
 
   "card.inRoute": "✓ 루트에 추가됨",
   "card.addRoute": "+ 루트에 추가",
