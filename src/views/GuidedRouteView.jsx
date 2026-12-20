@@ -177,7 +177,7 @@ export function GuidedRouteView({ bookings, routeItems, onBookAll, onOpenTicket,
 
   if (!next && wanted.length === 0) {
     return (
-      <div className="section-pad-bottom">
+      <div className="section-pad-bottom gr-empty">
         <motion.div
           className="card ornament-accent empty-state"
           initial={{ opacity: 0, y: 12 }}
@@ -202,7 +202,7 @@ export function GuidedRouteView({ bookings, routeItems, onBookAll, onOpenTicket,
       {next && <NextTrip booking={next} onOpenTicket={onOpenTicket} onOpenChat={onOpenChat} onNavigate={onNavigate} />}
 
       {(rest.length > 0 || wanted.length > 0) && (
-        <div className="section-pad-bottom">
+        <div className={next ? "section-pad-bottom" : "section-pad"}>
           <div className="row between mb-12">
             <b className="t-lg">{t("gr.more")}</b>
             <button className="text-btn" onClick={onGoToTours}>

@@ -186,7 +186,7 @@ export function GuidedRoute() {
 
   if (!next && wanted.length === 0) {
     return (
-      <View style={{ paddingHorizontal: 16, paddingTop: 28, paddingBottom: 12 }}>
+      <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 16, paddingVertical: 20 }}>
         <EnterView entering={enter()} style={{ alignItems: "center", paddingVertical: 36, paddingHorizontal: 20, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
           <EnterView entering={fadeIn(280).delay(100)}>
             <Compass color={c.accent} size={40} />
@@ -205,7 +205,7 @@ export function GuidedRoute() {
     <>
       {next && <NextTrip booking={next} />}
       {(rest.length > 0 || wanted.length > 0) && (
-        <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+        <View style={{ paddingHorizontal: 16, paddingTop: next ? 8 : 16 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
             <Text style={{ ...FONT.bold, fontSize: 17, color: c.ink }}>{t("gr.more")}</Text>
             <PressScale onPress={goTours} style={{ minHeight: 44, paddingHorizontal: 4, justifyContent: "center" }}>

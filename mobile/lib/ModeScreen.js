@@ -106,7 +106,7 @@ export function ModeScreen({ ref, inset = 0, below, self, guided, noSwipe = 0, o
         scrollEventThrottle={16}
         onScrollBeginDrag={onScrollBeginDrag}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: headH, paddingBottom: TABBAR_SPACE + 16 }}
+        contentContainerStyle={{ flexGrow: 1, paddingTop: headH, paddingBottom: TABBAR_SPACE + 16 }}
       >
         {content}
       </Animated.ScrollView>

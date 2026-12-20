@@ -8,13 +8,15 @@ import { PAYMENT, PAYMENT_UPDATED } from "./payment-text";
 
 const DOCS = { privacy: [PRIVACY, PRIVACY_UPDATED], terms: [TERMS, TERMS_UPDATED], payment: [PAYMENT, PAYMENT_UPDATED] };
 
-// shortcut: простые значки карт; когда Freedom Pay пришлёт официальный набор логотипов — заменить
-export function PayLogos() {
+// официальные логотипы с freedompay.kg/anketa
+const PAY_LOGOS = [["visa", "Visa"], ["mastercard", "Mastercard"], ["elcard", "Элкарт"]];
+
+function PayLogos() {
   return (
-    <div className="pay-logos" aria-label="Visa, Mastercard, Элкарт">
-      <svg viewBox="0 0 64 40" aria-hidden="true"><rect width="64" height="40" rx="6" fill="#fff" stroke="#E8E0D4" /><text x="32" y="26" textAnchor="middle" fontFamily="Arial, sans-serif" fontWeight="900" fontStyle="italic" fontSize="16" fill="#1A1F71">VISA</text></svg>
-      <svg viewBox="0 0 64 40" aria-hidden="true"><rect width="64" height="40" rx="6" fill="#fff" stroke="#E8E0D4" /><circle cx="26" cy="20" r="11" fill="#EB001B" /><circle cx="38" cy="20" r="11" fill="#F79E1B" fillOpacity="0.9" /></svg>
-      <svg viewBox="0 0 64 40" aria-hidden="true"><rect width="64" height="40" rx="6" fill="#fff" stroke="#E8E0D4" /><text x="32" y="25" textAnchor="middle" fontFamily="Arial, sans-serif" fontWeight="800" fontSize="12" fill="#00843D">ЭЛКАРТ</text></svg>
+    <div className="pay-logos">
+      {PAY_LOGOS.map(([file, name]) => (
+        <img key={file} src={`/pay/${file}.svg`} alt={name} />
+      ))}
     </div>
   );
 }

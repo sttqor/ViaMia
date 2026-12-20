@@ -12,7 +12,7 @@ export const PAYMENT = {
       {
         h: "Оплата банковской картой",
         p: [
-          "Картой оплачивается только бронь — 10% от цены тура, но не меньше 150 сом. Сам тур вы оплачиваете агентству на месте. Если у тура нет цены («по запросу»), бронь не оплачивается.",
+          "Картой оплачивается только бронь — 10% от цены тура, но не меньше 150 сом. Сам тур вы оплачиваете агентству на месте.",
           "К оплате принимаются карты Visa, Mastercard и Элкарт.",
           "После того как агентство подтвердит заявку, в билете появится кнопка «Оплатить бронь» с точной суммой. Она открывает защищённую страницу платёжного сервиса Freedom Pay.",
           "На странице оплаты введите номер карты, срок действия, имя владельца и код CVV/CVC. Если банк попросит, подтвердите платёж кодом из SMS (3-D Secure).",
@@ -50,7 +50,7 @@ export const PAYMENT = {
       {
         h: "Paying by bank card",
         p: [
-          "Only the booking fee is paid by card: 10% of the tour price, but at least 150 KGS. You pay the agency for the tour itself on site. Tours priced on request have no booking fee.",
+          "Only the booking fee is paid by card: 10% of the tour price, but at least 150 KGS. You pay the agency for the tour itself on site.",
           "We accept Visa, Mastercard and Elcart.",
           "Once the agency confirms your request, a “Pay booking fee” button with the exact amount appears in your ticket. It opens the secure Freedom Pay payment page.",
           "Enter the card number, expiry date, cardholder name and CVV/CVC. If your bank asks, confirm the payment with an SMS code (3-D Secure).",
