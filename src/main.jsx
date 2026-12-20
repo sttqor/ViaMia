@@ -33,8 +33,9 @@ createRoot(document.getElementById('root')).render(
 
 
 // отчёты о падениях — только если задан ключ; без личных данных (почта/ip не уходят)
-if (import.meta.env.VITE_SENTRY_DSN) {
+// только с выложенного сайта: ошибки разработки (localhost) почту не засоряют
+if (import.meta.env.PROD && import.meta.env.VITE_SENTRY_DSN) {
   import('@sentry/react').then((Sentry) =>
-    Sentry.init({ dsn: import.meta.env.VITE_SENTRY_DSN, sendDefaultPii: false }),
+    Sentry.init({ dsn: import.meta.env.VITE_SENTRY_DSN, sendDefaultPii: false, release: import.meta.env.VITE_VERCEL_GIT_COMMIT_SHA }),
   )
 }

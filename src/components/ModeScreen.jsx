@@ -55,6 +55,16 @@ export function ModeScreen({ head, self, guided }) {
     apply(p.get());
   }, [apply, p]);
 
+  // снова обычная страница: одна панель, своя высота
+  const rest = useCallback((el, kids) => {
+    moving.current = false;
+    el.classList.remove("is-moving");
+    el.style.minHeight = "";
+    kids.forEach((x) => {
+      x.style.transform = "";
+    });
+  }, []);
+
   const settle = useCallback((to) => {
     anim.current?.stop();
     anim.current = animate(p, to, {
@@ -62,16 +72,11 @@ export function ModeScreen({ head, self, guided }) {
       onComplete: () => {
         if (!moving.current) return;
         apply(to);
-        moving.current = false;
-        track.current.classList.remove("is-moving");
-        track.current.style.minHeight = "";
-        panes.current.forEach((x) => {
-          x.style.transform = "";
-        });
+        rest(track.current, panes.current);
         window.scrollTo(0, pos.current[to]);
       },
     });
-  }, [apply, p, reduce]);
+  }, [apply, p, reduce, rest]);
 
   useEffect(() => p.on("change", apply), [p, apply]);
   useEffect(() => {
@@ -81,7 +86,16 @@ export function ModeScreen({ head, self, guided }) {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  useEffect(() => () => anim.current?.stop(), []);
+  // экран убрали посреди анимации: refs уже пустые, а её последний кадр ещё может прийти
+  useLayoutEffect(() => {
+    const el = track.current;
+    const kids = [...panes.current];
+    return () => {
+      anim.current?.stop();
+      if (moving.current) rest(el, kids);
+      p.jump(cur.current);
+    };
+  }, [p, rest]);
 
   // режим сменили (палец отпустили или нажали переключатель) — доезжаем до него
   useLayoutEffect(() => {

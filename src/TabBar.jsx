@@ -149,7 +149,11 @@ export function TabBar({ tabs, activeId, onSelect, onReselect, minimized, onExpa
 
   function onPointerDown(e) {
     if (!tabW || (e.pointerType === "mouse" && e.button !== 0)) return;
-    trackRef.current.setPointerCapture?.(e.pointerId);
+    try {
+      trackRef.current.setPointerCapture?.(e.pointerId);
+    } catch {
+      // указатель уже отпущен
+    }
     const r = trackRef.current.getBoundingClientRect();
     drag.current = { id: e.pointerId, startX: e.clientX, left: r.left, moved: false };
     hoverRef.current = activeIndex;

@@ -115,15 +115,16 @@ function loadArrow() {
   return arrowImg;
 }
 
-async function addPins(map) {
+// gone() — карту закрыли, пока рисовались метки: у удалённой карты hasImage падает
+async function addPins(map, gone) {
   await Promise.all([
     ...MAP_CATS.map(async (cat) => {
       const size = cat.id === "tours" ? 38 : 28;
       const img = await loadPin(cat, size);
-      if (!map.hasImage(`pin-${cat.id}`)) map.addImage(`pin-${cat.id}`, img, { pixelRatio: 2 });
+      if (!gone() && !map.hasImage(`pin-${cat.id}`)) map.addImage(`pin-${cat.id}`, img, { pixelRatio: 2 });
     }),
     loadArrow().then((img) => {
-      if (!map.hasImage("nav-arrow")) map.addImage("nav-arrow", img, { pixelRatio: 2 });
+      if (!gone() && !map.hasImage("nav-arrow")) map.addImage("nav-arrow", img, { pixelRatio: 2 });
     }),
   ]);
 }
@@ -199,7 +200,7 @@ function useMapLibre(ref, options, onStyle) {
         }
         map.once("style.load", async () => {
           if (cancelled) return;
-          await addPins(map);
+          await addPins(map, () => cancelled);
           if (cancelled) return;
           onStyleRef.current?.(map);
           setReady(true);

@@ -12,7 +12,7 @@ const ExploreMapLazy = lazy(() => import("../OshMap").then((m) => ({ default: m.
 const MiniMapLazy = lazy(() => import("../OshMap").then((m) => ({ default: m.MiniMap })));
 export function ExploreMap(props) {
   return (
-    <ErrorBoundary>
+    <ErrorBoundary autoReload>
       <Suspense fallback={<div className="map-wrap"><Loader /></div>}>
         <ExploreMapLazy {...props} />
       </Suspense>

@@ -4,6 +4,7 @@ import { Component, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { RotateCw, WifiOff } from "lucide-react";
 import { useSettings } from "./settings-context";
+import { claimReload, isStaleChunk, reloadFresh } from "./stale-chunk";
 import "./Status.css";
 
 export function Loader({ full = false, label }) {
@@ -43,6 +44,12 @@ export class ErrorBoundary extends Component {
   }
   componentDidCatch(error, info) {
     console.error(error);
+    // вышла новая версия — обновляемся сами. Не у мини-карты: там рядом может быть недописанное сообщение
+    if ((this.props.full || this.props.autoReload) && isStaleChunk(error) && claimReload()) {
+      this.setState({ reloading: true });
+      reloadFresh();
+      return;
+    }
     // React 19 не пускает пойманные ошибки дальше — без этого Sentry их не видит
     if (import.meta.env?.VITE_SENTRY_DSN) {
       import("@sentry/react")
@@ -52,10 +59,11 @@ export class ErrorBoundary extends Component {
   }
   render() {
     if (!this.state.error) return this.props.children;
+    if (this.state.reloading) return <Loader full={this.props.full} />;
     const retry = () => {
       // не догрузился кусок кода (обычно нет сети или вышла новая версия) — перезагружаем целиком
-      if (/dynamically imported module|Loading chunk|Importing a module script/i.test(String(this.state.error?.message))) {
-        window.location.reload();
+      if (isStaleChunk(this.state.error)) {
+        reloadFresh();
         return;
       }
       this.setState({ error: null });

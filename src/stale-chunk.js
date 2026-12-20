@@ -1,0 +1,37 @@
+// После выкладки новой версии у открытой вкладки старые куски кода (карта, кабинет) с сервера пропадают:
+// импорт падает, хотя сеть есть. Лечится перезагрузкой — но уже с новой версией приложения.
+const KEY = "osh-chunk-reload";
+const AGAIN_MS = 60_000; // упало снова сразу после перезагрузки — дело не в версии, показываем ошибку
+const SW_WAIT_MS = 8_000;
+
+export const isStaleChunk = (error) => /dynamically imported module|Loading chunk|Importing a module script/i.test(String(error?.message));
+
+// можно ли перезагрузить без спроса: сеть есть и только что этого не делали
+export function claimReload(now = Date.now()) {
+  if (navigator.onLine === false) return false;
+  try {
+    if (now - Number(sessionStorage.getItem(KEY) || 0) < AGAIN_MS) return false;
+    sessionStorage.setItem(KEY, String(now));
+    return true;
+  } catch {
+    return false; // хранилище закрыто — без отметки возможен круг перезагрузок
+  }
+}
+
+// сначала ждём новый сервис-воркер: старый отдал бы из кэша ту же старую страницу
+export async function reloadFresh() {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    await reg?.update();
+    const sw = reg?.installing || reg?.waiting;
+    if (sw) {
+      await Promise.race([
+        new Promise((done) => sw.addEventListener("statechange", () => sw.state === "activated" && done())),
+        new Promise((done) => setTimeout(done, SW_WAIT_MS)),
+      ]);
+    }
+  } catch {
+    // нет воркера или связи с ним — просто перезагружаем
+  }
+  window.location.reload();
+}
