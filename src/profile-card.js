@@ -28,10 +28,38 @@ export const STORY_BOX = [(CARD_W - STORY_UNITS) / 2, (CARD_H - STORY_H) / 2, ST
 const INDIGO = "#1e2638";
 const GOLD = "#e9b44c";
 const TERRACOTTA = "#c0461f";
+const CREAM = "#fbf1e2";
 const CX = CARD_W / 2;
 const MAX_NAME = 24;
 const NAME_Y = 288;
 export const PHOTO = { cx: CX, cy: 142, r: 82 };
+
+// пояс юрты (терме боо) поперёк карточки, фото на нём как пряжка: сплошной ряд узких ромбов двух расцветок
+const STEP = 36; // от ромба до ромба
+const BAND = 37; // половина ширины узора, без каймы
+const COLS = [-5, -4, -3, 3, 4, 5]; // ромбы ближе к середине закрыты фото
+const rhombs = (cols, w, fill) => {
+  const d = cols.map((i) => CX + i * STEP).map((x) => `M${x} ${PHOTO.cy - w * 2}L${x + w} ${PHOTO.cy}L${x} ${PHOTO.cy + w * 2}L${x - w} ${PHOTO.cy}Z`);
+  return ["path", { d: d.join(""), fill }];
+};
+const beltBand = (half, fill) => ["rect", { x: 0, y: PHOTO.cy - half, width: CARD_W, height: half * 2, fill }];
+const teeth = [-5, -4, -3, 2, 3, 4].map((i) => CX + (i + 0.5) * STEP).flatMap((x) => [-1, 1].map((k) => `M${x - 7} ${PHOTO.cy + k * BAND}L${x} ${PHOTO.cy + k * 23}L${x + 7} ${PHOTO.cy + k * BAND}Z`));
+const odd = COLS.filter((i) => i % 2);
+const even = COLS.filter((i) => i % 2 === 0);
+const BELT = [
+  beltBand(45, GOLD),
+  beltBand(42.5, INDIGO),
+  beltBand(BAND, TERRACOTTA),
+  rhombs(COLS, 20.5, INDIGO),
+  rhombs(COLS, 18, CREAM),
+  rhombs(even, 14, TERRACOTTA),
+  rhombs(even, 9, CREAM),
+  rhombs(even, 5.5, INDIGO),
+  rhombs(odd, 14, INDIGO),
+  rhombs(odd, 9, GOLD),
+  rhombs(odd, 5.5, TERRACOTTA),
+  ["path", { d: teeth.join(""), fill: GOLD }],
+];
 
 // имя заглавными, длинное обрезано; w — примерная ширина строки в «Этно»
 function titleOf(name) {
@@ -55,6 +83,7 @@ export function cardShapes({ name, since, photo, stats }) {
   const step = CARD_W / (stats.length * 2);
   return [
     ["rect", { x: 0, y: 0, width: CARD_W, height: CARD_H, rx: 28, fill: INDIGO }],
+    ...BELT,
     ["circle", { cx: CX, cy: PHOTO.cy, r: PHOTO.r + 6, fill: INDIGO, stroke: GOLD, strokeWidth: 2 }],
     ["circle", { ...PHOTO, fill: TERRACOTTA }],
     text([...title.value][0] || "", CX, PHOTO.cy + 28, 80, "etno"),
@@ -65,4 +94,6 @@ export function cardShapes({ name, since, photo, stats }) {
     ...stats.flatMap(([n, label], i) => [text(n, step * (i * 2 + 1), 350, 36, "num", { fontWeight: 800 }), text(label, step * (i * 2 + 1), 371, 14, "ui", { opacity: 0.85 })]),
   ];
 }
-export const storyShapes = (card) => [["rect", { x: STORY_BOX[0], y: STORY_BOX[1], width: STORY_BOX[2], height: STORY_BOX[3], fill: TERRACOTTA }], ...cardShapes(card)];
+const storyRect = (x, width) => ["rect", { x, y: STORY_BOX[1], width, height: STORY_BOX[3], fill: TERRACOTTA }];
+// крайние ромбы выходят за карточку: на экране их срезает svg, на картинке закрывают поля
+export const storyShapes = (card) => [storyRect(STORY_BOX[0], STORY_BOX[2]), ...cardShapes(card), storyRect(STORY_BOX[0], -STORY_BOX[0]), storyRect(CARD_W, -STORY_BOX[0])];
