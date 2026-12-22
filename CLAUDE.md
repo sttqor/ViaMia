@@ -97,6 +97,7 @@ React Native + Expo Router, id `kg.viamia.app`. Для Google Play нужна п
 Плейбуки: выпуск — `playbooks/store-release/PLAYBOOK.md`; кабинет и модерация — `playbooks/agency-cabinet/PLAYBOOK.md`; бронь, чат, уведомления — `playbooks/booking-notifications/PLAYBOOK.md`. Сводка для нового чата — `playbooks/HANDOFF.md`.
 
 ## Правила
+- Все ответы пользователю — всегда по скиллу i-have-adhd (решение 22.12), пока не скажет «stop adhd mode»: @.claude/skills/i-have-adhd/SKILL.md
 - Перед изменениями запускать `npm run lint`, после — `npm run build`.
 - Не коммитить и не пушить без просьбы пользователя.
 - Не придумывать реальные цены/контакты агентств — ставить заглушки.
