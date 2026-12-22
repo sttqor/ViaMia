@@ -1,7 +1,10 @@
-// Озвучка: синтез речи браузера / системы. Кыргызского голоса почти нигде нет. Порядок: кыргызский → казахский (те же буквы ң ө ү)
+// Озвучка: фразы из карточек — готовые кыргызские записи (src/phrase-audio), остальное и пока записи нет — синтез речи браузера / системы. Кыргызского голоса почти нигде нет. Порядок: кыргызский → казахский (те же буквы ң ө ү)
 // → русский с заменой кыргызских букв на близкие русские.
-import { useCallback, useEffect, useState } from "react";
-import { toRussianSounds } from "./home-data";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { phraseAudio, toRussianSounds } from "./home-data";
+
+const RECORDINGS = import.meta.glob("./phrase-audio/*.mp3", { eager: true, query: "?url", import: "default" });
+export const recordingOf = (text) => RECORDINGS[`./phrase-audio/${phraseAudio(text)}.mp3`];
 
 export const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
 
@@ -15,6 +18,9 @@ function pickVoice(lang) {
 
 export function useSpeak() {
   const [speaking, setSpeaking] = useState(null);
+  const audio = useRef(null);
+
+  useEffect(() => () => audio.current?.pause(), []);
 
   useEffect(() => {
     if (!canSpeak) return;
@@ -29,8 +35,8 @@ export function useSpeak() {
     };
   }, []);
 
-  const speak = useCallback((id, text, lang = "ky") => {
-    if (!canSpeak) return;
+  const synthesize = useCallback((id, text, lang) => {
+    if (!canSpeak) return setSpeaking(null);
     const synth = window.speechSynthesis;
     synth.cancel();
     const { voice, native } = pickVoice(lang);
@@ -43,6 +49,20 @@ export function useSpeak() {
     setSpeaking(id);
     synth.speak(u);
   }, []);
+
+  const speak = useCallback((id, text, lang = "ky") => {
+    audio.current?.pause();
+    audio.current = null;
+    const url = lang === "ky" && recordingOf(text);
+    if (!url) return synthesize(id, text, lang);
+    if (canSpeak) window.speechSynthesis.cancel();
+    const a = new Audio(url);
+    audio.current = a;
+    a.onended = () => setSpeaking((s) => (s === id ? null : s));
+    setSpeaking(id);
+    // запись не открылась — читает системный голос; уже нажали другую — молчим
+    a.play().catch(() => audio.current === a && synthesize(id, text, lang));
+  }, [synthesize]);
 
   return { speaking, speak };
 }

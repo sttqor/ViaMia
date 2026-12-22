@@ -12,7 +12,7 @@ import {
 import { fallbackOf } from "./i18n";
 import { OSH, PHRASES, SOS, deg, useOshWeather, weatherKind } from "./home-data";
 import { useSettings } from "./settings-context";
-import { canSpeak, useSpeak } from "./useSpeak.js";
+import { canSpeak, recordingOf, useSpeak } from "./useSpeak.js";
 import { useBackClose } from "./useBackClose.js";
 import "./HomeBlocks.css";
 
@@ -289,7 +289,7 @@ function TopPhrase({ phrase, lang, t, onGone, speaking, onSpeak }) {
           </motion.span>
         </AnimatePresence>
       </button>
-      {canSpeak && (
+      {(canSpeak || recordingOf(phrase.ky)) && (
         <SpeakButton
           active={speaking}
           label={t("phrase.listen")}

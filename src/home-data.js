@@ -141,18 +141,21 @@ export const SOS = [
 
 // Фразы на кыргызском: задел под быстрый переводчик.
 // tr — транскрипция для своего языка, ударный слог заглавными (в кыргызском ударение почти всегда на последнем слоге).
+// audio — имя кыргызской записи: src/phrase-audio/<audio>.mp3 (нет файла — читает системный голос).
 export const PHRASES = [
-  { ky: "Салам!", ru: "Привет!", en: "Hello!", tr: { ru: "са-ЛАМ", en: "sa-LAHM" } },
-  { ky: "Рахмат", ru: "Спасибо", en: "Thank you", tr: { ru: "рах-МАТ", en: "rakh-MAHT" } },
-  { ky: "Кандайсыз?", ru: "Как дела?", en: "How are you?", tr: { ru: "кан-дай-СЫЗ", en: "kahn-dai-SUHZ" } },
-  { ky: "Канча турат?", ru: "Сколько стоит?", en: "How much is it?", tr: { ru: "кан-ЧА ту-РАТ", en: "kahn-CHAH too-RAHT" } },
-  { ky: "Кечиресиз", ru: "Извините", en: "Excuse me", tr: { ru: "ке-чи-ре-СИЗ", en: "keh-chee-reh-SEEZ" } },
-  { ky: "Даамдуу!", ru: "Вкусно!", en: "Delicious!", tr: { ru: "даам-ДУУ", en: "dahm-DOO" } },
-  { ky: "Базар кайда?", ru: "Где базар?", en: "Where is the bazaar?", tr: { ru: "ба-ЗАР кай-ДА", en: "bah-ZAHR kai-DAH" } },
-  { ky: "Жардам бериңизчи", ru: "Помогите, пожалуйста", en: "Please help me", tr: { ru: "жар-ДАМ бе-ри-нгиз-ЧИ", en: "jar-DAHM beh-ring-iz-CHEE" } },
-  { ky: "Ооба / Жок", ru: "Да / Нет", en: "Yes / No", tr: { ru: "оо-БА / ЖОК", en: "oh-BAH / JOHK" } },
-  { ky: "Жакшы калыңыз", ru: "До свидания", en: "Goodbye", tr: { ru: "жак-ШЫ ка-лы-НГЫЗ", en: "jahk-SHUH kah-luh-NGUHZ" } },
+  { ky: "Салам!", audio: "salam", ru: "Привет!", en: "Hello!", tr: { ru: "са-ЛАМ", en: "sa-LAHM" } },
+  { ky: "Рахмат", audio: "rakhmat", ru: "Спасибо", en: "Thank you", tr: { ru: "рах-МАТ", en: "rakh-MAHT" } },
+  { ky: "Кандайсыз?", audio: "kandaisyz", ru: "Как дела?", en: "How are you?", tr: { ru: "кан-дай-СЫЗ", en: "kahn-dai-SUHZ" } },
+  { ky: "Канча турат?", audio: "kancha-turat", ru: "Сколько стоит?", en: "How much is it?", tr: { ru: "кан-ЧА ту-РАТ", en: "kahn-CHAH too-RAHT" } },
+  { ky: "Кечиресиз", audio: "kechiresiz", ru: "Извините", en: "Excuse me", tr: { ru: "ке-чи-ре-СИЗ", en: "keh-chee-reh-SEEZ" } },
+  { ky: "Даамдуу!", audio: "daamduu", ru: "Вкусно!", en: "Delicious!", tr: { ru: "даам-ДУУ", en: "dahm-DOO" } },
+  { ky: "Базар кайда?", audio: "bazar-kaida", ru: "Где базар?", en: "Where is the bazaar?", tr: { ru: "ба-ЗАР кай-ДА", en: "bah-ZAHR kai-DAH" } },
+  { ky: "Жардам бериңизчи", audio: "jardam", ru: "Помогите, пожалуйста", en: "Please help me", tr: { ru: "жар-ДАМ бе-ри-нгиз-ЧИ", en: "jar-DAHM beh-ring-iz-CHEE" } },
+  { ky: "Ооба / Жок", audio: "ooba-jok", ru: "Да / Нет", en: "Yes / No", tr: { ru: "оо-БА / ЖОК", en: "oh-BAH / JOHK" } },
+  { ky: "Жакшы калыңыз", audio: "jakshy-kalynyz", ru: "До свидания", en: "Goodbye", tr: { ru: "жак-ШЫ ка-лы-НГЫЗ", en: "jahk-SHUH kah-luh-NGUHZ" } },
 ];
+
+export const phraseAudio = (text) => PHRASES.find((p) => p.ky === text)?.audio;
 
 // кыргызского голоса почти нигде нет — для русского голоса ң ө ү меняем на близкие звуки
 export const toRussianSounds = (s) =>
