@@ -1,8 +1,9 @@
-import { Linking, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Mail } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { fallbackOf } from "../../../src/i18n";
+import { writeSupport } from "../../lib/support";
 import { PRIVACY, PRIVACY_UPDATED, SUPPORT_EMAIL } from "../../../src/privacy-text";
 import { TERMS, TERMS_UPDATED } from "../../../src/terms-text";
 import { Screen } from "../../lib/Screen";
@@ -29,7 +30,7 @@ export default function PrivacyScreen() {
           ))}
         </View>
       ))}
-      <Button secondary icon={<Mail color={c.ink} size={16} />} title={SUPPORT_EMAIL} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+      <Button secondary icon={<Mail color={c.ink} size={16} />} title={SUPPORT_EMAIL} onPress={() => writeSupport()} />
     </Screen>
   );
 }

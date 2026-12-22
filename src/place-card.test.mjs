@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { instaUrl, nearPlaces, openStatus, parseHours, phones, savedPlaces, weekRows } from "./place-card.js";
+import { CAT_GROUPS, inCat, instaUrl, nearPlaces, openStatus, parseHours, phones, savedPlaces, weekRows } from "./place-card.js";
 
 // 2024-01-01 — понедельник; время Оша = UTC+6
 const osh = (day, h, m = 0) => Date.UTC(2024, 0, day, h - 6, m);
@@ -56,4 +56,14 @@ test("фото: место есть на карте, указаны автор �
     assert.match(photo.by, /^.+ · (CC|FAL|Public)/);
     assert.match(photo.src, /^https:\/\/[a-z]+\.wikimedia\.org\//);
   }
+});
+
+test("быстрые кнопки карты: группы, избранное, каждая категория куда-то попала", () => {
+  const cafe = { id: "a", cat: "cafe", name: "А", lng: 72.8, lat: 40.53 };
+  const atm = { id: "b", cat: "atm", name: "Б", lng: 72.8, lat: 40.53 };
+  const saved = new Set(["place:b", "t1"]);
+  assert.deepEqual([inCat(cafe, "eat", saved), inCat(atm, "eat", saved), inCat(atm, "need", saved), inCat(cafe, "cafe", saved), inCat(cafe, "all", saved)], [true, false, true, true, true]);
+  assert.deepEqual(nearPlaces([cafe, atm], "saved", [72.8, 40.53], saved).map((p) => p.id), ["b"]);
+  const shown = new Set([...Object.values(CAT_GROUPS).flat(), "hotel"]);
+  for (const p of PLACES) assert.ok(shown.has(p.cat), p.cat);
 });

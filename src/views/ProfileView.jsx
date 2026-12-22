@@ -15,6 +15,7 @@ import { Segmented } from "../Segmented";
 import { LinkScreen, LoginMethods } from "../AccountMethods.jsx";
 import { prettyPhone } from "../phone";
 import { useAuth } from "../auth-context";
+import { MailLink } from "../MailLink.jsx";
 import { SUPPORT_EMAIL } from "../privacy-text";
 import { OfflineMapRow } from "../OfflineMapRow.jsx";
 import { NotifsRow } from "../NotifsRow.jsx";
@@ -391,7 +392,7 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
           </div>
 
           <div className="card panel">
-            <a className="row-btn" href={`mailto:${SUPPORT_EMAIL}`}>
+            <MailLink className="row-btn">
               <span className="row">
                 <HelpCircle size={16} color="var(--terracotta)" />
                 <span className="grow">
@@ -400,7 +401,7 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
                 </span>
               </span>
               <ChevronRight size={16} color="var(--muted-2)" />
-            </a>
+            </MailLink>
             <button className="row-btn row-btn-divided" onClick={onOpenPrivacy}>
               <span className="row">
                 <ShieldCheck size={16} color="var(--terracotta)" />

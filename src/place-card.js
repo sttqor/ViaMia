@@ -9,6 +9,17 @@ const SITE = "https://osh-explorer2.vercel.app";
 const SAVED_PREFIX = "place:"; // места лежат в том же «избранном», что и туры
 export const savedPlaceId = (p) => SAVED_PREFIX + p.id;
 export const savedPlaces = (saved, places) => places.filter((p) => saved.has(savedPlaceId(p)));
+// быстрые кнопки карты: группа → категории меток; оформление групп — MAP_GROUPS в mapStyle.js
+export const CAT_GROUPS = {
+  see: ["sight", "museum", "mosque", "park"],
+  eat: ["cafe", "food", "market"],
+  need: ["atm", "pharmacy", "hospital"],
+};
+export function inCat(p, cat, saved) {
+  if (cat === "all") return true;
+  if (cat === "saved") return saved.has(savedPlaceId(p));
+  return CAT_GROUPS[cat]?.includes(p.cat) ?? p.cat === cat;
+}
 export const savedPlaceCount = (saved) => [...saved].filter((id) => String(id).startsWith(SAVED_PREFIX)).length;
 // «отметиться»: места, где человек был, — в том же списке, поэтому едут в аккаунт вместе с избранным
 const BEEN_PREFIX = "been:";
@@ -118,9 +129,9 @@ export const placeTags = (p) => ["wifi", "cards", "terrace", "takeaway"].filter(
 
 // список «рядом»: ближайшие сверху, безымянные — в конце; в «всё» — только то, что интересно туристу
 const DAILY = new Set(["atm", "pharmacy", "hospital", "hotel"]);
-export function nearPlaces(places, cat, from) {
+export function nearPlaces(places, cat, from, saved) {
   return places
-    .filter((p) => (cat === "all" ? !DAILY.has(p.cat) : p.cat === cat))
+    .filter((p) => (cat === "all" ? !DAILY.has(p.cat) : inCat(p, cat, saved)))
     .map((p) => ({ p, m: distanceM(from, [p.lng, p.lat]) }))
     .sort((a, b) => !a.p.name - !b.p.name || a.m - b.m)
     .slice(0, cat === "all" ? 60 : undefined)

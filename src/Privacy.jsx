@@ -2,6 +2,7 @@
 import { ChevronLeft, Mail } from "lucide-react";
 import { useSettings } from "./settings-context";
 import { fallbackOf } from "./i18n";
+import { MailLink } from "./MailLink.jsx";
 import { PRIVACY, PRIVACY_UPDATED, SUPPORT_EMAIL } from "./privacy-text";
 import { TERMS, TERMS_UPDATED } from "./terms-text";
 import { PAYMENT, PAYMENT_UPDATED } from "./payment-text";
@@ -48,9 +49,9 @@ export function PrivacyScreen({ onBack, kind = "privacy" }) {
           </section>
         ))}
         <span className="orn-band privacy-orn" aria-hidden="true" />
-        <a className="cta ghost privacy-mail" href={`mailto:${SUPPORT_EMAIL}`}>
+        <MailLink className="cta ghost privacy-mail">
           <Mail size={16} /> {SUPPORT_EMAIL}
-        </a>
+        </MailLink>
       </div>
     </div>
   );

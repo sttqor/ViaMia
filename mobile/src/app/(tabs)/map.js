@@ -11,7 +11,7 @@ import { Car, Footprints, List, MapPin, Navigation, RotateCw, Route, Search, X }
 import PLACES from "../../../../src/places-osm.json";
 import { CITY } from "../../../../src/data";
 import { fallbackOf } from "../../../../src/i18n";
-import { C_CULTURE, C_TOUR, CAT, MAP_CATS } from "../../../../src/mapStyle";
+import { C_CULTURE, C_TOUR, CAT, MAP_GROUPS } from "../../../../src/mapStyle";
 import { distKm, fetchRoute } from "../../../../src/routing";
 import { distanceM, walkMinutes } from "../../../../src/twogis";
 import { useSettings } from "../../../../src/settings-context";
@@ -19,7 +19,7 @@ import { useContent } from "../../../../src/content-context";
 import { useAuth } from "../../../../src/auth-context";
 import { useNearby } from "../../../../src/useNearby";
 import { useNearbyChat } from "../../../../src/useNearbyChat";
-import { nearPlaces, beenId, savedPlaceId } from "../../../../src/place-card";
+import { CAT_GROUPS, beenId, inCat, nearPlaces, savedPlaceId, savedPlaces } from "../../../../src/place-card";
 import { placeMatches, useStreets } from "../../../../src/place-search";
 import { IconButton } from "../../../lib/ui";
 import { useStore } from "../../../lib/store";
@@ -145,13 +145,13 @@ export default function MapScreen() {
     const places =
       cat === "tours"
         ? []
-        : PLACES.filter((p) => (cat === "all" || p.cat === cat) && (placeMatches(p, q, t(`map.cat.${p.cat}`))));
+        : PLACES.filter((p) => inCat(p, cat, saved) && placeMatches(p, q, t(`map.cat.${p.cat}`)));
     return {
       tourFeatures: fc(tours.map((raw) => point(raw.lng, raw.lat, { id: raw.id, label: loc(raw).title }))),
       placeFeatures: fc(places.map((p) => point(p.lng, p.lat, { id: p.id, cat: p.cat, icon: `pin-${p.cat}`, prio: CAT[p.cat]?.prio ?? 9, label: placeName(p) }))),
       count: tours.length + places.length,
     };
-  }, [allTours, q, cat, loc, t, placeName]);
+  }, [allTours, q, cat, saved, loc, t, placeName]);
 
   // список под поиском: сначала туры в черте Оша, потом места — ближайшие сверху; пусто — «что посмотреть»
   const { tourHits, placeHits } = useMemo(() => {
@@ -163,10 +163,10 @@ export default function MapScreen() {
           .filter((raw) => inOsh(raw) && `${loc(raw).title} ${loc(raw).place} ${raw.title} ${raw.place} ${raw.en?.title || ""}`.toLowerCase().includes(q))
           .slice(0, 3)
       : [];
-    const list = cat === "tours" ? [] : PLACES.filter((p) => (cat === "all" || p.cat === cat) && placeMatches(p, q, t(`map.cat.${p.cat}`)));
+    const list = cat === "tours" ? [] : PLACES.filter((p) => inCat(p, cat, saved) && placeMatches(p, q, t(`map.cat.${p.cat}`)));
     if (me) list.sort((a, b) => distanceM(me, [a.lng, a.lat]) - distanceM(me, [b.lng, b.lat]));
     return { tourHits: tours, placeHits: list.slice(0, 40) };
-  }, [q, cat, me, t, allTours, loc]);
+  }, [q, cat, saved, me, t, allTours, loc]);
   const streets = useStreets(cat === "all" ? q : "");
 
   function distLabel(lat, lng) {
@@ -186,8 +186,10 @@ export default function MapScreen() {
     const pts =
       id === "tours"
         ? allTours.filter((x) => x.lat != null && distanceM(CENTER, [x.lng, x.lat]) < 15000).map((x) => [x.lng, x.lat])
-        : PLACES.filter((p) => p.cat === id).map((p) => [p.lng, p.lat]);
-    if (pts.length) camera.current?.fitBounds(bbox(pts), { padding: { top: 150, bottom: id === "tours" ? 140 : 380, left: 40, right: 40 }, duration: 600 });
+        : PLACES.filter((p) => inCat(p, id, saved)).map((p) => [p.lng, p.lat]);
+    // одно место рамкой не покажешь: масштаб ушёл бы в предел
+    if (pts.length === 1) camera.current?.flyTo({ center: pts[0], zoom: 16, padding: PICK_PAD, duration: 600 });
+    else if (pts.length) camera.current?.fitBounds(bbox(pts), { padding: { top: 150, bottom: id === "tours" ? 140 : 380, left: 40, right: 40 }, duration: 600 });
   }
 
   const openTour = (raw) => {
@@ -361,7 +363,9 @@ export default function MapScreen() {
   const meFC = shown ? fc([point(shown[0], shown[1], meHeading != null ? { heading: meHeading } : {})]) : fc([]);
   const pickedFC = picked ? fc([point(picked.lng, picked.lat, { icon: `pin-${picked.cat}`, label: placeName(picked) })]) : fc([]);
   const listOn = list && !picked && !route && !nearAsk && !nearPerson;
-  const listPlaces = useMemo(() => (listOn ? nearPlaces(PLACES, cat, me || CENTER) : []), [listOn, cat, me]);
+  const listPlaces = useMemo(() => (listOn ? nearPlaces(PLACES, cat, me || CENTER, saved) : []), [listOn, cat, saved, me]);
+  const group = MAP_GROUPS.find((g) => g.id === cat || CAT_GROUPS[g.id]?.includes(cat));
+  const savedCount = useMemo(() => savedPlaces(saved, PLACES).length, [saved]);
   const routeTo = (p) => startRoute([{ lng: p.lng, lat: p.lat, label: placeName(p) }], t("map.nav.title"));
   const tourCat = CAT.tours;
   const shadow = { shadowColor: "#000", shadowOpacity: c.dark ? 0.45 : 0.12, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8 };
@@ -515,18 +519,27 @@ export default function MapScreen() {
                   </ScrollView>
                 </EnterView>
               )}
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, overflow: "visible" }} contentContainerStyle={{ gap: 8, paddingBottom: 2 }} accessibilityRole="tablist">
-                {[{ id: "all" }, ...MAP_CATS].map((x) => {
-                  const on = x.id === cat;
+              <ChipsRow label={t("map.filters")}>
+                {MAP_GROUPS.map((g) => {
+                  const on = group === g;
                   return (
-                    <Pressable key={x.id} onPress={() => pickCat(x.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={({ pressed }) => [chip(on), pressed && { transform: [{ scale: 0.96 }] }]}>
+                    <Pressable key={g.id} onPress={() => pickCat(on ? "all" : g.id)} accessibilityRole="button" accessibilityState={{ selected: on }} style={({ pressed }) => [chip(on), pressed && { transform: [{ scale: 0.96 }] }]}>
                       {/* тёмно-синий значок культуры на тёмном фоне не виден — тогда цвет текста */}
-                      {x.Icon && <x.Icon color={on ? c.onSolid : x.color === C_CULTURE ? c.ink : x.color} size={14} />}
-                      <Text style={{ ...FONT.bold, fontSize: 13, color: on ? c.onSolid : c.ink }}>{t(`map.cat.${x.id}`)}</Text>
+                      <g.Icon color={on ? c.onSolid : g.color === C_CULTURE ? c.ink : g.color} size={14} />
+                      <Text style={{ ...FONT.bold, fontSize: 13, color: on ? c.onSolid : c.ink }}>{t(`map.cat.${g.id}`)}{g.id === "saved" && savedCount > 0 ? ` ${savedCount}` : ""}</Text>
                     </Pressable>
                   );
                 })}
-              </ScrollView>
+              </ChipsRow>
+              {CAT_GROUPS[group?.id] && (
+                <ChipsRow key={group.id} label={t(`map.cat.${group.id}`)}>
+                  {[group.id, ...CAT_GROUPS[group.id]].map((id) => (
+                    <Pressable key={id} onPress={() => pickCat(id)} accessibilityRole="button" accessibilityState={{ selected: cat === id }} style={({ pressed }) => [chip(cat === id), pressed && { transform: [{ scale: 0.96 }] }]}>
+                      <Text style={{ ...FONT.bold, fontSize: 13, color: cat === id ? c.onSolid : c.ink }}>{t(id === group.id ? "map.cat.all" : `map.cat.${id}`)}</Text>
+                    </Pressable>
+                  ))}
+                </ChipsRow>
+              )}
               {!loaded && (
                 <View accessibilityLiveRegion="polite" style={[{ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 10, minHeight: 36, marginTop: 10, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }, shadow]}>
                   <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{t(failed ? "map.failedTitle" : "map.loading")}</Text>
@@ -699,7 +712,7 @@ export default function MapScreen() {
               {t("map.locateError")}
             </EnterText>
           )}
-          {!failed && json && count === 0 && !(searchOpen && q) && (
+          {!failed && json && count === 0 && cat !== "saved" && !(searchOpen && q) && (
             <SafeAreaView edges={["top"]} pointerEvents="none" style={{ position: "absolute", top: 120, left: 14, right: 14 }}>
               <EnterText entering={sheetIn} exiting={sheetOut} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden", backgroundColor: c.toast, color: c.onDark, ...FONT.bold, fontSize: 13, textAlign: "center" }}>
                 {t("common.nothing")}
@@ -741,5 +754,13 @@ function CloseBtn({ c, label, onPress }) {
     <Pressable onPress={onPress} accessibilityLabel={label} hitSlop={4} style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
       <X color={c.ink} size={18} />
     </Pressable>
+  );
+}
+
+function ChipsRow({ label, children }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, overflow: "visible", flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingBottom: 2 }} keyboardShouldPersistTaps="handled" accessibilityLabel={label}>
+      {children}
+    </ScrollView>
   );
 }

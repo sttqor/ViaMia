@@ -1,10 +1,9 @@
-// Переводчик: с любого языка на кыргызский или русский. Общая логика сайта и телефона.
+// Переводчик: с любого языка на любой, в обе стороны. Общая логика сайта и телефона.
 // Сервис — MyMemory (без ключа): до 5000 знаков в сутки с одного ip-адреса, до 500 байт за запрос.
 // shortcut: лимит общий на ip (у мобильных операторов один адрес на многих); станет мало — платный сервис через edge function.
 const API = "https://api.mymemory.translated.net/get";
 const MAX_BYTES = 480;
 export const MAX_TEXT = 500;
-export const TARGETS = ["ky", "ru"];
 
 // код для распознавания речи; первая часть — код языка для перевода
 export const SPEECH_LANGS = [
@@ -12,7 +11,7 @@ export const SPEECH_LANGS = [
   "mn-MN", "vi-VN", "th-TH", "id-ID", "ms-MY", "de-DE", "fr-FR", "es-ES", "it-IT", "pt-PT", "nl-NL", "pl-PL", "uk-UA", "cs-CZ", "sk-SK", "ro-RO",
   "hu-HU", "bg-BG", "sr-RS", "hr-HR", "el-GR", "he-IL", "sv-SE", "da-DK", "fi-FI", "nb-NO", "lt-LT", "lv-LV", "et-EE", "ka-GE", "hy-AM",
 ];
-export const SOURCES = SPEECH_LANGS.map((l) => l.split("-")[0]);
+export const LANGS = SPEECH_LANGS.map((l) => l.split("-")[0]);
 export const speechLang = (code) => SPEECH_LANGS.find((l) => l.startsWith(`${code}-`)) ?? "en-US";
 
 const bytes = (s) => new TextEncoder().encode(s).length;
@@ -50,10 +49,11 @@ export function readAnswer(json, source) {
   return text.replace(/&(quot|#39|amp|lt|gt);/g, (e) => ENTITIES[e]);
 }
 
-// from — код языка или "auto"
+const apiCode = (code) => (code === "zh" ? "zh-CN" : code);
+
 export async function translate(text, from, to, signal) {
   if (from === to) return text;
-  const pair = `${from === "auto" ? "Autodetect" : from === "zh" ? "zh-CN" : from}|${to}`;
+  const pair = `${apiCode(from)}|${apiCode(to)}`;
   const out = [];
   for (const part of chunks(text)) {
     const res = await fetch(`${API}?${new URLSearchParams({ q: part, langpair: pair })}`, { signal });

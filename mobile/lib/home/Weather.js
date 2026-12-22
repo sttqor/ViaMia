@@ -14,7 +14,8 @@ export function Weather({ weather }) {
   const wx = weather.data;
   const kind = wx ? weatherKind(wx.code, wx.isDay) : null;
   const Icon = kind?.Icon || Cloud;
-  const cond = kind ? t(`wx.c.${kind.key}`) : t(weather.failed ? "wx.offline" : "wx.loading");
+  // нет связи — цифра прошлая, и об этом сказано
+  const cond = kind && !weather.failed ? t(`wx.c.${kind.key}`) : t(weather.failed ? "wx.offline" : "wx.loading");
   const temp = wx ? deg(wx.temp) : "—°";
 
   return (

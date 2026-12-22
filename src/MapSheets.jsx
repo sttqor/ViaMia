@@ -232,6 +232,7 @@ export function PlaceList({ cat, places, placeName, distOf, onPick, onRoute, onC
       onClose={onClose}
       head={<Head color={c?.color || C_TOUR} Icon={c?.Icon || MapPin} title={c ? t(`map.cat.${cat}`) : t("map.near")} sub={c && plural("pl.places", places.length)} closeLabel={t("map.poi.close")} onClose={onClose} />}
     >
+      {cat === "saved" && places.length === 0 && <p className="muted">{t("saved.emptyText")}</p>}
       <ul>
         {places.map((p) => {
           const pc = CAT[p.cat];
@@ -244,7 +245,7 @@ export function PlaceList({ cat, places, placeName, distOf, onPick, onRoute, onC
                 </span>
                 <span className="map-result-text">
                   <b>{placeName(p)}</b>
-                  <small>{[!c && t(`map.cat.${p.cat}`), dist, p.addr].filter(Boolean).join(" · ") || t(`map.cat.${p.cat}`)}</small>
+                  <small>{[cat !== p.cat && t(`map.cat.${p.cat}`), dist, p.addr].filter(Boolean).join(" · ") || t(`map.cat.${p.cat}`)}</small>
                   <Status hours={p.hours} />
                 </span>
               </button>

@@ -23,6 +23,7 @@ import { ProfileCard, useShareCard } from "../../../lib/profile/ProfileCard";
 import { LoginMethods } from "../../../lib/profile/Methods";
 import { useAccount } from "../../../lib/profile/account";
 import { SUPPORT_EMAIL } from "../../../../src/privacy-text";
+import { writeSupport } from "../../../lib/support";
 import { TABBAR_SPACE } from "../../../lib/TabBar";
 import { FONT, RADIUS, useColors } from "../../../lib/theme";
 import { EASE_IN_OUT, STAGGER, enter } from "../../../lib/motion";
@@ -301,7 +302,7 @@ export default function ProfileScreen() {
     block(
       "help",
       <View style={[card, { gap: 4 }]}>
-        <Row Icon={HelpCircle} title={t("profile.help")} sub={SUPPORT_EMAIL} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+        <Row Icon={HelpCircle} title={t("profile.help")} sub={SUPPORT_EMAIL} onPress={() => writeSupport()} />
         {divider}
         <Row Icon={ShieldCheck} title={t("profile.privacy")} onPress={() => router.push("/privacy?kind=privacy")} />
         {divider}

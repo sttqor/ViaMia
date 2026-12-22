@@ -1,6 +1,7 @@
 // Озвучка: фразы из карточек — готовые кыргызские записи (src/phrase-audio), остальное и пока записи нет — синтез речи браузера / системы. Кыргызского голоса почти нигде нет. Порядок: кыргызский → казахский (те же буквы ң ө ү)
 // → русский с заменой кыргызских букв на близкие русские.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { speechLang } from "./translate";
 import { phraseAudio, toRussianSounds } from "./home-data";
 
 const RECORDINGS = import.meta.glob("./phrase-audio/*.mp3", { eager: true, query: "?url", import: "default" });
@@ -11,9 +12,11 @@ export const canSpeak = typeof window !== "undefined" && "speechSynthesis" in wi
 function pickVoice(lang) {
   const voices = window.speechSynthesis.getVoices();
   const by = (re) => voices.find((v) => re.test(v.lang));
-  const native = lang === "ru" ? by(/^ru/i) : by(/^ky/i) || by(/^kk/i);
+  // другие языки читает свой голос; нет его — система подберёт по коду языка
+  if (lang !== "ky") return { voice: by(new RegExp(`^${lang}\\b`, "i")) || null, native: true };
+  const native = by(/^ky/i) || by(/^kk/i);
   if (native) return { voice: native, native: true };
-  return { voice: by(/^ru/i) || null, native: lang === "ru" };
+  return { voice: by(/^ru/i) || null, native: false };
 }
 
 export function useSpeak() {
@@ -42,7 +45,7 @@ export function useSpeak() {
     const { voice, native } = pickVoice(lang);
     const u = new SpeechSynthesisUtterance(native ? text : toRussianSounds(text));
     if (voice) u.voice = voice;
-    u.lang = voice?.lang || "ru-RU";
+    u.lang = voice?.lang || speechLang(lang === "ky" ? "ru" : lang);
     u.rate = 0.82;
     u.onend = () => setSpeaking((s) => (s === id ? null : s));
     u.onerror = u.onend;

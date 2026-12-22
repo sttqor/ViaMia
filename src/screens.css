@@ -684,6 +684,8 @@
   line-height: 1.5;
 }
 
+.login-note a { color: inherit; font-weight: 700; text-underline-offset: 2px; }
+
 /* поле кода: шесть цифр в разрядку */
 .code-input {
   width: 100%;

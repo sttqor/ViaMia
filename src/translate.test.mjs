@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chunks, readAnswer, speechLang, toLatin } from "./translate.js";
+import { chunks, readAnswer, speechLang, toLatin, translate } from "./translate.js";
 
 test("длинный текст делится на куски до предела и ничего не теряет", () => {
   const bytes = (s) => new TextEncoder().encode(s).length;
@@ -27,4 +27,16 @@ test("произношение латиницей и язык для микро�
   assert.equal(toLatin("Щука, 5 сом", "ru"), "Shchuka, 5 som");
   assert.equal(speechLang("zh"), "zh-CN");
   assert.equal(speechLang("xx"), "en-US");
+});
+
+test("перевод в обе стороны: пара языков уходит как выбрана, китайский — zh-CN", async (t) => {
+  const pairs = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    pairs.push(new URL(url).searchParams.get("langpair"));
+    return { ok: true, status: 200, json: async () => ({ responseStatus: 200, responseData: { translatedText: "ok" } }) };
+  });
+  await translate("Салам", "ky", "zh");
+  await translate("你好", "zh", "ky");
+  assert.deepEqual(pairs, ["ky|zh-CN", "zh-CN|ky"]);
+  assert.equal(await translate("Салам", "ky", "ky"), "Салам");
 });

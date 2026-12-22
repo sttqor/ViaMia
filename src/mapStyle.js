@@ -1,6 +1,6 @@
 // Оформление карты — общее для сайта (src/OshMap.jsx) и телефона (mobile/):
 // категории меток и стиль OpenFreeMap, перекрашенный в палитру приложения.
-import { Banknote, BedDouble, Camera, Coffee, Compass, Cross, Landmark, MoonStar, Pill, ShoppingBasket, Trees, UtensilsCrossed } from "lucide-react";
+import { Banknote, BedDouble, Camera, Coffee, Compass, Cross, Heart, Landmark, LifeBuoy, MoonStar, Pill, ShoppingBasket, Trees, UtensilsCrossed } from "lucide-react";
 import { fallbackOf } from "./i18n";
 
 // Цвет метки — по группе: туры (акцент), культура, еда, природа, сервисы.
@@ -28,7 +28,17 @@ export const MAP_CATS = [
   { id: "hospital", Icon: Cross, color: C_MED, prio: 5 },
 ];
 
-export const CAT = Object.fromEntries(MAP_CATS.map((c) => [c.id, c]));
+// быстрые кнопки под поиском, по порядку: личное → туры → группы (их состав — CAT_GROUPS в place-card.js)
+export const MAP_GROUPS = [
+  { id: "saved", Icon: Heart, color: C_TOUR },
+  MAP_CATS.find((c) => c.id === "tours"),
+  { id: "see", Icon: Camera, color: C_CULTURE },
+  { id: "eat", Icon: UtensilsCrossed, color: C_FOOD },
+  MAP_CATS.find((c) => c.id === "hotel"),
+  { id: "need", Icon: LifeBuoy, color: C_MED },
+];
+
+export const CAT = Object.fromEntries([...MAP_GROUPS, ...MAP_CATS].map((c) => [c.id, c]));
 
 // ── стиль карты в цветах приложения ─────────────────────────────
 

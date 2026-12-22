@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Text } from "react-native";
+import { router } from "expo-router";
 import { Check, Lock, UserRound } from "lucide-react-native";
 import { useSettings } from "../../src/settings-context";
 import { authErrorKey, useAuth } from "../../src/auth-context";
@@ -151,6 +152,18 @@ export function LoginForm({ note, onDone }) {
       <Button title={t(busy ? "login.sending" : "login.send")} onPress={submitId} disabled={busy || !raw.trim()} />
       <TextButton title={t("login.withPassword")} onPress={toPassword} disabled={busy || !raw.trim()} />
       <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 18, color: c.muted, textAlign: "center" }}>{note || t("login.note")}</Text>
+      <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 20, color: c.muted, textAlign: "center" }}>
+        {t("login.agree")} <DocLink kind="terms" /> · <DocLink kind="privacy" />
+      </Text>
     </EnterView>
+  );
+}
+
+function DocLink({ kind }) {
+  const { t } = useSettings();
+  return (
+    <Text accessibilityRole="link" onPress={() => router.push(`/privacy?kind=${kind}`)} style={{ ...FONT.bold, textDecorationLine: "underline" }}>
+      {t(`profile.${kind}`)}
+    </Text>
   );
 }

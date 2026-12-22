@@ -214,6 +214,7 @@ export function PlaceList({ sheet, cat, places, placeName, distOf, onPick, onRou
         style={{ height: height * (full ? 0.6 : 0.34), marginHorizontal: -6 }}
         keyboardShouldPersistTaps="handled"
         ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: c.line }} />}
+        ListEmptyComponent={cat === "saved" ? <Text style={{ padding: 6, ...FONT.ui, fontSize: 14, color: c.muted }}>{t("saved.emptyText")}</Text> : null}
         renderItem={({ item: p }) => {
           const pc = CAT[p.cat];
           return (
@@ -224,7 +225,7 @@ export function PlaceList({ sheet, cat, places, placeName, distOf, onPick, onRou
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 14, color: c.ink }}>{placeName(p)}</Text>
-                  <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 12, color: c.muted }}>{[!one && t(`map.cat.${p.cat}`), distOf(p), p.addr].filter(Boolean).join(" · ") || t(`map.cat.${p.cat}`)}</Text>
+                  <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 12, color: c.muted }}>{[cat !== p.cat && t(`map.cat.${p.cat}`), distOf(p), p.addr].filter(Boolean).join(" · ") || t(`map.cat.${p.cat}`)}</Text>
                   <Status hours={p.hours} size={12} />
                 </View>
               </Pressable>

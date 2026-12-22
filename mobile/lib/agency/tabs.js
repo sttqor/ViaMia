@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Linking, Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { BadgeCheck, MessageCircle, Pencil, Trash2 } from "lucide-react-native";
@@ -10,7 +10,7 @@ import { Button } from "../ui";
 import { FONT, RADIUS, useColors } from "../theme";
 import { Banner, Card, Chip, Chips, KV, Row, StatusBadge, Title, Txt } from "./ui";
 import { timeOsh, todayOsh } from "./time";
-import { SUPPORT_EMAIL } from "../../../src/privacy-text";
+import { writeSupport } from "../support";
 
 // вкладки кабинета — как ToursTab / AgencyInfo / AgencyStatus (AgencyApp.jsx), BookingsTab.jsx, GuidesTab.jsx
 
@@ -88,7 +88,7 @@ export function AgencyInfo({ agency, onEdit }) {
       <Button
         secondary
         title={t("ag.deleteAccount")}
-        onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(t("ag.deleteMailSubject", { name: agency.name }))}`)}
+        onPress={() => writeSupport(t("ag.deleteMailSubject", { name: agency.name }))}
       />
       <Txt kind="small">{t("ag.deleteAccountNote")}</Txt>
     </Card>

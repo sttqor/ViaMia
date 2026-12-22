@@ -171,6 +171,10 @@ export function LoginScreen({ onBack, initialError = null }) {
                 {t("login.withPassword")}
               </button>
               <p className="muted t-xs login-note">{t("login.note")}</p>
+              {/* в новой вкладке: введённая почта не пропадёт */}
+              <p className="muted t-xs login-note">
+                {t("login.agree")} <a href="/terms" target="_blank" rel="noreferrer">{t("profile.terms")}</a> · <a href="/privacy" target="_blank" rel="noreferrer">{t("profile.privacy")}</a>
+              </p>
             </motion.form>
           ) : step === "code" ? (
             <motion.div key="code" className="login-step" {...SLIDE(1)}>

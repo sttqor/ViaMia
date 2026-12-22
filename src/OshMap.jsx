@@ -8,7 +8,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { List, MapPin, Navigation, RotateCw, Search, X } from "lucide-react";
 import PLACES from "./places-osm.json";
 import { SHEET } from "./components/shared";
-import { C_CULTURE, CAT, MAP_CATS, styleFont } from "./mapStyle";
+import { C_CULTURE, CAT, MAP_GROUPS, styleFont } from "./mapStyle";
 import { CITY } from "./data";
 import { fallbackOf } from "./i18n";
 import { distKm, fetchRoute, getPosition } from "./routing";
@@ -19,7 +19,7 @@ import { PlaceList, PlaceSheet, RouteSheet } from "./MapSheets.jsx";
 import { useSettings } from "./settings-context";
 import { useBackClose } from "./useBackClose.js";
 import { distanceM, walkMinutes } from "./twogis";
-import { nearPlaces, beenId, savedPlaceId } from "./place-card";
+import { CAT_GROUPS, beenId, inCat, nearPlaces, savedPlaceId, savedPlaces } from "./place-card";
 import { placeMatches, useStreets } from "./place-search";
 import { boundsOf, fc, point, useMapLibre } from "./useMapLibre";
 import "./OshMap.css";
@@ -137,8 +137,10 @@ function showPicked(map, p, label) {
 }
 
 // nav — маршрут дня из вкладки «Маршрут»: { stops: [{ lng, lat, label }] }; onNavEnd — его закрыли
+const NONE = new Set();
+
 // placeId — открыть сразу карточку места (ссылка «поделиться», «Избранное»); saved / onToggleSave — избранное
-export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved, onToggleSave }) {
+export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE, onToggleSave }) {
   const { t, loc, lang } = useSettings();
   const ref = useRef(null);
   const wrapRef = useRef(null);
@@ -204,7 +206,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved, onTog
       cat === "tours"
         ? []
         : PLACES.filter((p) => {
-            if (cat !== "all" && p.cat !== cat) return false;
+            if (!inCat(p, cat, saved)) return false;
             if (!q) return true;
             return placeMatches(p, q, t(`map.cat.${p.cat}`));
           });
@@ -215,7 +217,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved, onTog
       ),
       count: tours.length + places.length,
     };
-  }, [items, query, cat, loc, t, placeName]);
+  }, [items, query, cat, saved, loc, t, placeName]);
 
   const dataRef = useRef({ tourFeatures, placeFeatures });
   useEffect(() => {
@@ -420,7 +422,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved, onTog
       // в кадр — только туры по Ошу: походы на Памир и Иссык-Куль утащили бы карту на всю страну
       id === "tours"
         ? items.filter((x) => x.lat != null && distanceM(CENTER, [x.lng, x.lat]) < 15000).map((x) => [x.lng, x.lat])
-        : PLACES.filter((p) => p.cat === id).map((p) => [p.lng, p.lat]);
+        : PLACES.filter((p) => inCat(p, id, saved)).map((p) => [p.lng, p.lat]);
     if (pts.length === 0) return;
     map.fitBounds(boundsOf(pts), { padding: { top: 150, bottom: id === "tours" ? 140 : 380, left: 40, right: 40 }, maxZoom: 16, duration: 600 });
   }
@@ -621,11 +623,11 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved, onTog
       cat === "tours"
         ? []
         : PLACES.filter(
-            (p) => (cat === "all" || p.cat === cat) && placeMatches(p, q, t(`map.cat.${p.cat}`)),
+            (p) => inCat(p, cat, saved) && placeMatches(p, q, t(`map.cat.${p.cat}`)),
           );
     if (me) list.sort((a, b) => distanceM(me, [a.lng, a.lat]) - distanceM(me, [b.lng, b.lat]));
     return { tourHits, placeHits: list.slice(0, 40) };
-  }, [q, cat, me, t, items, loc]);
+  }, [q, cat, saved, me, t, items, loc]);
   const streets = useStreets(cat === "all" ? q : "");
 
   function openStreet(st) {
@@ -634,7 +636,9 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved, onTog
     mapRef.current?.flyTo({ center: [st.lng, st.lat], zoom: 16.5, duration: 600 });
   }
   const tourCat = CAT.tours;
-  const listPlaces = useMemo(() => (listOn ? nearPlaces(PLACES, cat, me || CENTER) : []), [listOn, cat, me]);
+  const listPlaces = useMemo(() => (listOn ? nearPlaces(PLACES, cat, me || CENTER, saved) : []), [listOn, cat, saved, me]);
+  const group = MAP_GROUPS.find((g) => g.id === cat || CAT_GROUPS[g.id]?.includes(cat));
+  const savedCount = useMemo(() => savedPlaces(saved, PLACES).length, [saved]);
   const routeTo = (p) => startRoute([{ lng: p.lng, lat: p.lat, label: placeName(p) }], t("map.nav.title"));
 
   if (navMode && route?.data) {
@@ -732,22 +736,25 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved, onTog
             ))}
           </ul>
         )}
-        <div className="map-chips" role="tablist">
-          {[{ id: "all" }, ...MAP_CATS].map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              role="tab"
-              aria-selected={cat === c.id}
-              className={`map-chip ${cat === c.id ? "is-on" : ""}`}
-              onClick={() => pickCat(c.id)}
-            >
+        <div className="map-chips" role="group" aria-label={t("map.filters")}>
+          {MAP_GROUPS.map((g) => (
+            <button key={g.id} type="button" aria-pressed={group === g} className={`map-chip ${group === g ? "is-on" : ""}`} onClick={() => pickCat(group === g ? "all" : g.id)}>
               {/* тёмно-синий значок культуры на тёмном фоне не виден — тогда цвет текста */}
-              {c.Icon && <c.Icon size={14} color={cat === c.id || c.color === C_CULTURE ? "currentColor" : c.color} />}
-              {t(`map.cat.${c.id}`)}
+              <g.Icon size={14} color={group === g || g.color === C_CULTURE ? "currentColor" : g.color} />
+              {t(`map.cat.${g.id}`)}
+              {g.id === "saved" && savedCount > 0 && ` ${savedCount}`}
             </button>
           ))}
         </div>
+        {CAT_GROUPS[group?.id] && (
+          <div className="map-chips" role="group" aria-label={t(`map.cat.${group.id}`)}>
+            {[group.id, ...CAT_GROUPS[group.id]].map((id) => (
+              <button key={id} type="button" aria-pressed={cat === id} className={`map-chip ${cat === id ? "is-on" : ""}`} onClick={() => pickCat(id)}>
+                {t(id === group.id ? "map.cat.all" : `map.cat.${id}`)}
+              </button>
+            ))}
+          </div>
+        )}
         {(failed || !ready) && (
           <div className="map-status" role="status">
             {failed ? (
@@ -795,9 +802,9 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved, onTog
             place={picked}
             name={placeName(picked)}
             dist={distLabel(picked.lat, picked.lng)}
-            saved={Boolean(saved?.has(savedPlaceId(picked)))}
+            saved={saved.has(savedPlaceId(picked))}
             onToggleSave={() => onToggleSave(savedPlaceId(picked))}
-            been={Boolean(saved?.has(beenId(picked)))}
+            been={saved.has(beenId(picked))}
             onCheckIn={() => onToggleSave(beenId(picked))}
             onRoute={() => routeTo(picked)}
             onClose={closePicked}
@@ -820,7 +827,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved, onTog
             {t("map.locateError")}
           </motion.div>
         )}
-        {!failed && count === 0 && !(searchOpen && q) && (
+        {!failed && count === 0 && cat !== "saved" && !(searchOpen && q) && (
           <motion.div key="nothing" className="map-locate-toast is-top" {...SHEET}>
             {t("common.nothing")}
           </motion.div>

@@ -1,26 +1,26 @@
 import { useEffect, useState } from "react";
 import { AppState, FlatList, Modal, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Check, ChevronDown, Mic, Share2, Square, Volume2, X } from "lucide-react-native";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Mic, Share2, Square, Volume2, X } from "lucide-react-native";
 import { displayName } from "../../../src/i18n";
 import { useSettings } from "../../../src/settings-context";
-import { MAX_TEXT, SOURCES, TARGETS, speechLang, toLatin } from "../../../src/translate";
+import { LANGS, MAX_TEXT, speechLang, toLatin } from "../../../src/translate";
 import { useTranslator } from "../../../src/useTranslator";
 import { Screen } from "../../lib/Screen";
 import { speakText, stopSpeech } from "../../lib/speech";
 import { FONT, RADIUS, useColors } from "../../lib/theme";
-import { Button, IconButton, Segmented } from "../../lib/ui";
+import { Button, IconButton } from "../../lib/ui";
 import { useDictation } from "../../lib/useDictation";
 
 const READS_CYRILLIC = ["ru", "ky", "kk"];
 
-// «Переводчик» — как src/Translator.jsx: текст или голос на любом языке → кыргызский или русский
+// «Переводчик» — как src/Translator.jsx: у каждой стороны свой язык и микрофон, перевод на язык второй стороны
 export default function TranslateScreen() {
   const { t, lang } = useSettings();
   const c = useColors();
   const tr = useTranslator(lang);
   const mic = useDictation();
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState(null); // чей язык выбирают: 0 | 1
   const [speaking, setSpeaking] = useState(false);
   useEffect(() => {
     const sub = AppState.addEventListener("change", (s) => s === "background" && stopSpeech());
@@ -29,24 +29,32 @@ export default function TranslateScreen() {
       stopSpeech();
     };
   }, []);
-  const nameOf = (code) => (code === "auto" ? t("tr.auto") : displayName("language", code, lang));
-  const heardLang = tr.from === "auto" ? lang : tr.from; // микрофон сам язык не узнаёт
+  const nameOf = (code) => displayName("language", code, lang);
 
-  function listen() {
+  function listen(i) {
     if (mic.listening) return mic.stop();
     stopSpeech(); // свой же голос в микрофон не нужен
-    tr.type("");
-    return mic.start(speechLang(heardLang), { onText: tr.type, onDone: (text) => tr.run(text, heardLang), onError: tr.setError });
+    const pair = tr.speakAs(i);
+    return mic.start(speechLang(pair[0]), { onText: tr.type, onDone: (text) => tr.run(text, pair), onError: tr.setError });
   }
+  const Arrow = tr.side ? ArrowLeft : ArrowRight;
+  const langButton = (i) => (
+    <Pressable onPress={() => setPicking(i)} disabled={mic.listening} accessibilityRole="button" accessibilityLabel={`${t(tr.side === i ? "tr.from" : "tr.to")}: ${nameOf(tr.langs[i])}`} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6, height: 44, paddingHorizontal: 12, borderWidth: 1, borderColor: c.line, borderRadius: RADIUS.btn }}>
+      <Text numberOfLines={1} style={{ flex: 1, ...FONT.heavy, fontSize: 15, color: c.ink }}>{nameOf(tr.langs[i])}</Text>
+      <ChevronDown color={c.muted} size={16} />
+    </Pressable>
+  );
 
   return (
     <Screen title={t("tr.title")} subtitle={t("tr.sub")}>
       <View style={{ gap: 12, padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
-        <Pressable onPress={() => setPicking(true)} disabled={mic.listening} accessibilityRole="button" accessibilityLabel={`${t("tr.from")}: ${nameOf(tr.from)}`} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 }}>
-          <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{t("tr.from")}</Text>
-          <Text numberOfLines={1} style={{ flex: 1, ...FONT.heavy, fontSize: 15, color: c.ink }}>{nameOf(tr.from)}</Text>
-          <ChevronDown color={c.muted} size={18} />
-        </Pressable>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {langButton(0)}
+          <IconButton label={`${t("tr.swap")}: ${nameOf(tr.from)} → ${nameOf(tr.to)}`} onPress={() => !mic.listening && tr.turn()}>
+            <Arrow color={c.ink} size={18} />
+          </IconButton>
+          {langButton(1)}
+        </View>
         <TextInput
           value={tr.text}
           onChangeText={tr.type}
@@ -58,29 +66,34 @@ export default function TranslateScreen() {
           accessibilityLabel={t("tr.input")}
           style={{ minHeight: 96, textAlignVertical: "top", ...FONT.ui, fontSize: 20, color: c.ink }}
         />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <Pressable
-            onPress={listen}
-            accessibilityRole="button"
-            accessibilityLabel={t(mic.listening ? "tr.stop" : "tr.mic")}
-            style={({ pressed }) => ({ width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: mic.listening ? c.accent : c.line, backgroundColor: mic.listening ? c.accent : c.card, opacity: pressed ? 0.7 : 1 })}
-          >
-            {mic.listening ? <Square color={c.onDark} fill={c.onDark} size={18} /> : <Mic color={c.accentDark} size={22} />}
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <Button title={t("tr.go")} onPress={() => tr.run()} disabled={!tr.text.trim() || tr.busy || mic.listening} />
-          </View>
+        <Button title={t("tr.go")} onPress={() => tr.run()} disabled={!tr.text.trim() || tr.busy || mic.listening} />
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          {tr.langs.map((code, i) => {
+            const on = mic.listening && tr.side === i;
+            const off = mic.listening && !on;
+            return (
+              <Pressable
+                key={i}
+                onPress={() => listen(i)}
+                disabled={off}
+                accessibilityRole="button"
+                accessibilityLabel={`${t(on ? "tr.stop" : "tr.mic")}: ${nameOf(code)}`}
+                style={({ pressed }) => ({ flex: 1, height: 56, paddingHorizontal: 12, borderRadius: 28, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: on ? c.accent : c.line, backgroundColor: on ? c.accent : c.card, opacity: off ? 0.5 : pressed ? 0.7 : 1 })}
+              >
+                {on ? <Square color={c.onDark} fill={c.onDark} size={18} /> : <Mic color={c.accentDark} size={20} />}
+                <Text numberOfLines={1} style={{ flexShrink: 1, ...FONT.bold, fontSize: 13, color: on ? c.onDark : c.accentDark }}>{nameOf(code)}</Text>
+              </Pressable>
+            );
+          })}
         </View>
-        <Text accessibilityLiveRegion="polite" style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{t(mic.listening ? "tr.listening" : "tr.micLang", { lang: nameOf(heardLang) })}</Text>
+        <Text accessibilityLiveRegion="polite" style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{t(mic.listening ? "tr.listening" : "tr.talk", { lang: nameOf(tr.from) })}</Text>
       </View>
-
-      <Segmented label={t("tr.to")} value={tr.to} onChange={tr.pickTo} options={TARGETS.map((code) => ({ value: code, label: nameOf(code) }))} />
 
       {tr.error && <Text accessibilityLiveRegion="polite" style={{ ...FONT.bold, fontSize: 13, color: c.danger }}>{t(`tr.err.${tr.error}`)}</Text>}
       {(tr.busy || tr.result) && (
         <View accessibilityLiveRegion="polite" style={{ gap: 10, padding: 18, borderRadius: RADIUS.card, backgroundColor: c.indigo }}>
           <Text selectable style={{ ...FONT.heavy, fontSize: 24, lineHeight: 31, color: c.onDark }}>{tr.result || "…"}</Text>
-          {tr.result && !READS_CYRILLIC.includes(lang) ? <Text style={{ ...FONT.ui, fontSize: 16, color: c.onDark, opacity: 0.8 }}>{toLatin(tr.result, tr.to)}</Text> : null}
+          {tr.result && ["ky", "ru"].includes(tr.to) && !READS_CYRILLIC.includes(lang) ? <Text style={{ ...FONT.ui, fontSize: 16, color: c.onDark, opacity: 0.8 }}>{toLatin(tr.result, tr.to)}</Text> : null}
           {tr.result ? (
             <View style={{ flexDirection: "row", gap: 8 }}>
               <RoundButton
@@ -99,29 +112,30 @@ export default function TranslateScreen() {
       )}
       <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{t("tr.note")}</Text>
 
-      <Modal visible={picking} animationType="slide" onRequestClose={() => setPicking(false)} presentationStyle={Platform.OS === "ios" ? "pageSheet" : undefined}>
+      <Modal visible={picking !== null} animationType="slide" onRequestClose={() => setPicking(null)} presentationStyle={Platform.OS === "ios" ? "pageSheet" : undefined}>
         <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
           <View style={{ flexDirection: "row", alignItems: "center", padding: 16 }}>
-            <Text style={{ flex: 1, ...FONT.heavy, fontSize: 18, color: c.ink }}>{t("tr.from")}</Text>
-            <IconButton label={t("common.back")} onPress={() => setPicking(false)}>
+            <Text style={{ flex: 1, ...FONT.heavy, fontSize: 18, color: c.ink }}>{t(tr.side === picking ? "tr.from" : "tr.to")}</Text>
+            <IconButton label={t("common.back")} onPress={() => setPicking(null)}>
               <X color={c.ink} size={18} />
             </IconButton>
           </View>
           <FlatList
-            data={["auto", ...SOURCES]}
+            data={LANGS}
+            extraData={tr.langs}
             keyExtractor={(code) => code}
             renderItem={({ item }) => (
               <Pressable
                 onPress={() => {
-                  tr.pickFrom(item);
-                  setPicking(false);
+                  tr.pick(picking, item);
+                  setPicking(null);
                 }}
                 accessibilityRole="button"
-                accessibilityState={{ selected: tr.from === item }}
+                accessibilityState={{ selected: tr.langs[picking] === item }}
                 style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", minHeight: 52, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: c.line, backgroundColor: pressed ? c.hover : "transparent" })}
               >
                 <Text style={{ flex: 1, ...FONT.bold, fontSize: 15, color: c.ink }}>{nameOf(item)}</Text>
-                {tr.from === item && <Check color={c.accent} size={18} />}
+                {tr.langs[picking] === item && <Check color={c.accent} size={18} />}
               </Pressable>
             )}
           />

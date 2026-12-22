@@ -5,6 +5,7 @@ import { useSettings } from "../settings-context";
 import { LANGUAGES, displayName } from "../i18n";
 import { Segmented } from "../Segmented";
 import { prettyPhone } from "../phone";
+import { MailLink } from "../MailLink.jsx";
 import { SUPPORT_EMAIL } from "../privacy-text";
 import { LinkScreen, LoginMethods } from "../AccountMethods.jsx";
 import { NotifsRow } from "../NotifsRow.jsx";
@@ -101,7 +102,7 @@ export function ProfileTab({ agency, account, onSaveAccount, guide = false }) {
       </section>
 
       <section className="card ag-panel">
-        <a className="row-btn" href={`mailto:${SUPPORT_EMAIL}`}>
+        <MailLink className="row-btn">
           <span className="row">
             <HelpCircle size={16} color="var(--terracotta)" />
             <span className="grow">
@@ -110,7 +111,7 @@ export function ProfileTab({ agency, account, onSaveAccount, guide = false }) {
             </span>
           </span>
           <ChevronRight size={16} color="var(--muted-2)" />
-        </a>
+        </MailLink>
         {row(ShieldCheck, t("profile.privacy"), () => setScreen("privacy"))}
         {row(FileText, t("profile.terms"), () => setScreen("terms"))}
       </section>
@@ -135,15 +136,12 @@ export function ProfileTab({ agency, account, onSaveAccount, guide = false }) {
           </button>
         ) : (
         /* удаление аккаунта агентства запускается из приложения (правило apple 5.1.1(v)); данные стирает поддержка, чтобы не пропали заявки туристов */
-        <a
-          className="row-btn row-btn-divided"
-          href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(t("ag.deleteMailSubject", { name: agency.name }))}`}
-        >
+        <MailLink className="row-btn row-btn-divided" subject={t("ag.deleteMailSubject", { name: agency.name })}>
           <span className="row">
             <Trash2 size={16} color="var(--terracotta)" />
             <span>{t("ag.deleteAccount")}</span>
           </span>
-        </a>
+        </MailLink>
         )}
         {!guide && <p className="muted t-xs mt-8">{t("ag.deleteAccountNote")}</p>}
       </section>

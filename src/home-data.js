@@ -8,10 +8,11 @@ export const OSH = { lat: 40.5283, lng: 72.7985, tz: "Asia/Bishkek" };
 // ── шапка: «Ош» и погода ─────────────────────────────────────────
 
 // Коды погоды WMO → значок и подпись
+// 1 — «в основном ясно»: тоже солнце
 // key — ключ подписи в словаре: t(`wx.c.${key}`)
 export function weatherKind(code, isDay) {
-  if (code === 0) return { Icon: isDay ? Sun : Moon, key: "clear" };
-  if (code <= 2) return { Icon: isDay ? CloudSun : Moon, key: "partly" };
+  if (code <= 1) return { Icon: isDay ? Sun : Moon, key: "clear" };
+  if (code === 2) return { Icon: isDay ? CloudSun : Moon, key: "partly" };
   if (code === 3) return { Icon: Cloud, key: "cloudy" };
   if (code === 45 || code === 48) return { Icon: CloudFog, key: "fog" };
   if (code >= 51 && code <= 57) return { Icon: CloudDrizzle, key: "drizzle" };

@@ -2,6 +2,7 @@
 // голос ky → kk → ru с близкими буквами (как src/useSpeak.js на сайте), русский — русский.
 import * as Speech from "expo-speech";
 import { createVideoPlayer } from "expo-video"; // уже есть в сборке (заставка), играет и mp3
+import { speechLang } from "../../src/translate";
 import { phraseAudio, toRussianSounds } from "../../src/home-data";
 
 const recordings = require.context("../../src/phrase-audio", false, /\.mp3$/);
@@ -49,11 +50,12 @@ async function synthesize(text, onDone, lang, mine) {
   const list = await voices;
   if (mine !== turn) return onDone?.();
   const by = (re) => list.find((v) => re.test(v.language));
-  const own = lang === "ru" ? by(/^ru/i) : by(/^ky/i) || by(/^kk/i);
-  const voice = own || by(/^ru/i);
-  Speech.speak(own || lang === "ru" ? text : toRussianSounds(text), {
+  // другие языки читает свой голос; нет его — система подберёт по коду языка
+  const own = lang === "ky" ? by(/^ky/i) || by(/^kk/i) : by(new RegExp(`^${lang}\\b`, "i"));
+  const voice = own || (lang === "ky" ? by(/^ru/i) : null);
+  Speech.speak(own || lang !== "ky" ? text : toRussianSounds(text), {
     voice: voice?.identifier,
-    language: voice?.language || "ru-RU",
+    language: voice?.language || speechLang(lang === "ky" ? "ru" : lang),
     rate: 0.82,
     onDone,
     onStopped: onDone,
