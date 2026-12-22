@@ -1,13 +1,15 @@
 // Нижние карточки карты: место, список «рядом», маршрут. Тянутся за верхнюю часть: вверх — раскрыть, вниз — свернуть или закрыть.
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useDragControls } from "motion/react";
-import { Bookmark, Camera, Car, Check, Clock, Footprints, Globe, Lightbulb, Map as MapIcon, MapPin, Navigation, Phone, Route, Share2, X } from "lucide-react";
+import { Bookmark, Camera, Car, Check, Clock, Footprints, Globe, Lightbulb, Map as MapIcon, MapPin, Navigation, Phone, Route, Share2, Stamp, X } from "lucide-react";
 import { C_TOUR, CAT } from "./mapStyle";
 import { instaUrl, openStatus, phones, placeTags, placeUrl, statusText, telUrl, weekRows } from "./place-card";
 import { SHEET, SPRING, safeHttp } from "./components/shared";
 import { useSettings } from "./settings-context";
 import { TIPS } from "./tips-data.js";
 import { twoGisPlace } from "./twogis";
+import { getPosition } from "./routing";
+import { useCheckIn } from "./useCheckIn";
 import PHOTOS from "./place-photos.json"; // scripts/fetch-photos.mjs
 
 const PLACE_TIP = { mosque: "mosque-shoes", market: "bazaar-haggle" }; // у места — один совет к случаю
@@ -83,10 +85,11 @@ function Status({ hours }) {
 }
 
 // ── карточка места ──
-export function PlaceSheet({ place, name, dist, saved, onToggleSave, onRoute, onClose }) {
+export function PlaceSheet({ place, name, dist, saved, been, onToggleSave, onCheckIn, onRoute, onClose }) {
   const { t, loc, locale } = useSettings();
   const [full, setFull] = useState(false);
   const [copied, setCopied] = useState(false);
+  const { busy, note, checkIn } = useCheckIn({ place, been, onMark: onCheckIn, getPosition });
   useEffect(() => {
     if (!copied) return undefined;
     const id = setTimeout(() => setCopied(false), 2000);
@@ -138,6 +141,9 @@ export function PlaceSheet({ place, name, dist, saved, onToggleSave, onRoute, on
         <button type="button" className={`map-sheet-btn ${saved ? "is-saved" : ""}`} aria-pressed={saved} onClick={onToggleSave}>
           <Bookmark size={16} fill={saved ? "currentColor" : "none"} /> {t(saved ? "map.poi.saved" : "common.save")}
         </button>
+        <button type="button" className={`map-sheet-btn ${been ? "is-saved" : ""}`} aria-pressed={been} aria-busy={busy} disabled={busy} onClick={checkIn}>
+          <Stamp size={16} /> {t(been ? "map.poi.beenOn" : "map.poi.been")}
+        </button>
         <button type="button" className="map-sheet-btn" onClick={share}>
           {copied ? <Check size={16} /> : <Share2 size={16} />} {t(copied ? "map.poi.copied" : "map.poi.share")}
         </button>
@@ -145,6 +151,11 @@ export function PlaceSheet({ place, name, dist, saved, onToggleSave, onRoute, on
           <MapIcon size={16} /> {t("map.poi.open2gis")}
         </a>
       </div>
+      {note && (
+        <div className="map-sheet-row" role="status">
+          <MapPin size={14} /> {t(note)}
+        </div>
+      )}
       <AnimatePresence initial={false}>
         {full && (
           <motion.div key="more" className="map-sheet-more" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={SPRING}>

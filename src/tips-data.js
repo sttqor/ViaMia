@@ -107,6 +107,17 @@ export const TIPS = [
     },
   },
   {
+    id: "table-komuz",
+    topic: "table",
+    kind: "do",
+    title: "Попросите сыграть на комузе",
+    text: "Комуз — трёхструнный инструмент кыргызов. Его вырезают из цельного куска дерева, часто из урюка, а ладов на грифе нет. Мелодия без слов называется «күү», в ней рассказывают целую историю. Сами со стены не снимайте: попросите хозяина сыграть и дослушайте до конца.",
+    en: {
+      title: "Ask to hear the komuz",
+      text: "The komuz is the three-stringed instrument of the Kyrgyz. It's carved from a single piece of wood, often apricot, and has no frets. A tune without words is called a küü and tells a whole story. Don't take it off the wall yourself: ask your host to play, and listen to the end.",
+    },
+  },
+  {
     id: "table-try",
     topic: "table",
     kind: "do",
@@ -309,13 +320,14 @@ export const TABLE_ITEMS = [
   { id: "plate", word: "боорсок", tip: "table-try" },
   { id: "piala", word: "пиала", tip: "table-enough" },
   { id: "hands", word: "бата", tip: "table-omin" },
+  { id: "komuz", word: "комуз", tip: "table-komuz" },
 ];
 
 // МЕСТА: сцены, которые листают влево — стол, мечеть, базар. title/hint — ключи t(); предметы — как у дастархана.
 export const TIP_PLACES = [
   // about — что внизу, пока предмет не выбран: о месте и как себя вести; заголовок — шрифтом «как на часах» («Этно»)
   {
-    id: "table", title: "tips.table", hint: "tips.tableHint", items: TABLE_ITEMS,
+    id: "table", title: "tips.table", hint: "tips.mosqueHint", items: TABLE_ITEMS,
     about: {
       title: "В гостях",
       text: "Дастархан — скатерть с угощением. За ней встречают гостей и подолгу разговаривают за чаем.",

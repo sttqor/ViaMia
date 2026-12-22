@@ -1,6 +1,5 @@
 // Поворот открытого предмета «Советов» пальцем на 360°: один кватернион на весь предмет.
-// Без JSX и DOM — им пользуется телефон (mobile/lib/tips/TipPlaces.js).
-// shortcut: на сайте пока своя копия в TipsParts.jsx (useRotation) — заменить импортом, когда разрешат править TipsParts.jsx.
+// Без JSX и DOM — общий для сайта (src/TipsParts.jsx) и телефона (mobile/lib/tips/TipPlaces.js).
 import { useEffect, useRef, useState } from "react";
 import { Q0, qHome, qTurn } from "./quat.js";
 import { SPIN_MS } from "./tips-scene.js";

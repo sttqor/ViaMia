@@ -19,7 +19,7 @@ import { PlaceList, PlaceSheet, RouteSheet } from "./MapSheets.jsx";
 import { useSettings } from "./settings-context";
 import { useBackClose } from "./useBackClose.js";
 import { distanceM, walkMinutes } from "./twogis";
-import { nearPlaces, savedPlaceId } from "./place-card";
+import { nearPlaces, beenId, savedPlaceId } from "./place-card";
 import { placeMatches, useStreets } from "./place-search";
 import { boundsOf, fc, point, useMapLibre } from "./useMapLibre";
 import "./OshMap.css";
@@ -797,6 +797,8 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved, onTog
             dist={distLabel(picked.lat, picked.lng)}
             saved={Boolean(saved?.has(savedPlaceId(picked)))}
             onToggleSave={() => onToggleSave(savedPlaceId(picked))}
+            been={Boolean(saved?.has(beenId(picked)))}
+            onCheckIn={() => onToggleSave(beenId(picked))}
             onRoute={() => routeTo(picked)}
             onClose={closePicked}
           />

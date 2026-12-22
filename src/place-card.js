@@ -10,6 +10,12 @@ const SAVED_PREFIX = "place:"; // места лежат в том же «изб�
 export const savedPlaceId = (p) => SAVED_PREFIX + p.id;
 export const savedPlaces = (saved, places) => places.filter((p) => saved.has(savedPlaceId(p)));
 export const savedPlaceCount = (saved) => [...saved].filter((id) => String(id).startsWith(SAVED_PREFIX)).length;
+// «отметиться»: места, где человек был, — в том же списке, поэтому едут в аккаунт вместе с избранным
+const BEEN_PREFIX = "been:";
+const BEEN_M = 200; // дальше от места отметиться нельзя (с запасом на неточный gps)
+export const beenId = (p) => BEEN_PREFIX + p.id;
+export const beenCount = (saved) => [...saved].filter((id) => String(id).startsWith(BEEN_PREFIX)).length;
+export const canCheckIn = (place, me) => distanceM(me, [place.lng, place.lat]) <= BEEN_M;
 export const placeUrl = (p) => `${SITE}/?place=${encodeURIComponent(p.id)}`;
 
 function dayList(str) {

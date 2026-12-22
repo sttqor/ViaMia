@@ -35,7 +35,37 @@ const SCARF_FRINGE = Array.from({ length: 13 }, (_, i) => {
   return `M${(-30 + 30 * t).toFixed(1)} ${(-12 + 32 * t).toFixed(1)}l-2.4 1.6M${(30 - 30 * t).toFixed(1)} ${(-12 + 32 * t).toFixed(1)}l2.4 1.6`;
 }).join("");
 
+// комуз: спереди кузов-груша, гриф и головка одним контуром. Кузов сзади выпуклый — слои к спинке меньше; гриф тонкий
+const KOMUZ = "M-2.4-28-3.6-41H3.6L2.4-28V-8C3-2 7 1 10 9C15 23 11 36 0 36C-11 36-15 23-10 9C-7 1-3-2-2.4-8Z";
+const KOMUZ_BODY = "M0 1C5 1 8 4 10 9C15 23 11 36 0 36C-11 36-15 23-10 9C-8 4-5 1 0 1Z";
+const KOMUZ_WOOD = [
+  ...Array.from({ length: 9 }, (_, i) => [i - 5, KOMUZ_BODY, `translate(0 21) scale(${Math.sqrt(1 - ((8 - i) / 9) ** 2).toFixed(3)}) translate(0 -21)`]),
+  ...[1.5, 2.5, 3.5].map((z) => [z, KOMUZ]),
+].flatMap(([z, d, transform]) => [
+  { kind: "wall", rim: true, p: [0, 0, z], el: <path className="m-rim" d={d} transform={transform} /> },
+  { kind: "wall", p: [0, 0, z], el: <path className="m-wood" d={d} transform={transform} /> },
+]);
+
 export const PLACE_MODELS = {
+  // ── юрта
+  komuz: {
+    e: 0.05, min: 0, max: 0.6,
+    parts: [
+      { kind: "wall", p: [0, -35, 2], el: <path d="M-8-3H8M-8 1H8M-8 5H0" /> },
+      ...KOMUZ_WOOD,
+      {
+        kind: "wall", face: true, a: 0, p: [0, 0, 4],
+        el: (
+          <>
+            <path className="m-copper" d={KOMUZ} />
+            <path className="m-orn" d="M-6 14 0 9 6 14 0 19Z" />
+            <path className="m-engrave" d="M-1.5-37V28M0-37V28M1.5-37V28" />
+            <path d="M-5 28H5" />
+          </>
+        ),
+      },
+    ],
+  },
   // ── мечеть
   kumgan: {
     e: 0.25, min: 0.05, max: 0.8,

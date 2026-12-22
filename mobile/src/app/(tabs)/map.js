@@ -19,7 +19,7 @@ import { useContent } from "../../../../src/content-context";
 import { useAuth } from "../../../../src/auth-context";
 import { useNearby } from "../../../../src/useNearby";
 import { useNearbyChat } from "../../../../src/useNearbyChat";
-import { nearPlaces, savedPlaceId } from "../../../../src/place-card";
+import { nearPlaces, beenId, savedPlaceId } from "../../../../src/place-card";
 import { placeMatches, useStreets } from "../../../../src/place-search";
 import { IconButton } from "../../../lib/ui";
 import { useStore } from "../../../lib/store";
@@ -680,6 +680,8 @@ export default function MapScreen() {
               dist={distLabel(picked.lat, picked.lng)}
               saved={saved.has(savedPlaceId(picked))}
               onToggleSave={() => toggleSave(savedPlaceId(picked))}
+              been={saved.has(beenId(picked))}
+              onCheckIn={() => toggleSave(beenId(picked))}
               onRoute={() => routeTo(picked)}
               onClose={() => setPicked(null)}
             />

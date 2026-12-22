@@ -3,7 +3,7 @@
 // Рисунки, поворот и цифры сцены — общие (src/table-models.jsx, src/tips-rotation.js, src/tips-scene.js).
 import { memo, useContext, useEffect, useMemo, useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
-import Svg, { G, Path, Rect, Text as SvgText } from "react-native-svg";
+import Svg, { Ellipse, G, Path, Rect, Text as SvgText } from "react-native-svg";
 import Animated, { Easing, runOnJS, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSettings } from "../../../src/settings-context";
@@ -11,7 +11,7 @@ import { TIP_PLACES, TIPS } from "../../../src/tips-data";
 import { TableModel } from "../../../src/table-models";
 import { Q0, qTurn } from "../../../src/quat";
 import { useRotation } from "../../../src/tips-rotation";
-import { BACKDROP, BIG, FLICK, FOCUS, HIT_R, ITEM_POS, LABEL_DY, SCENE_H, SCENE_W, SWIPE, TURN } from "../../../src/tips-scene";
+import { BACKDROP, BIG, CARD_VIEW, FLICK, FOCUS, HIT_R, ITEMS, SCENE_H, SCENE_W, SWIPE, TURN, tagWidth } from "../../../src/tips-scene";
 import { ArtClasses, artBase, useArtClasses } from "./art";
 import { FONT, useColors } from "../theme";
 import { EASE_OUT, spring } from "../motion";
@@ -40,17 +40,18 @@ const AnimatedG = Animated.createAnimatedComponent(G);
 // (на сайте это делает vector-effect: non-scaling-stroke)
 const thinner = (cls, k) => Object.fromEntries(Object.entries(cls).map(([name, v]) => [name, v.strokeWidth ? { ...v, strokeWidth: v.strokeWidth * k } : v]));
 
-// фон сцены: скатерть, мечеть, навес с прилавком
+const SHAPES = { rect: Rect, ellipse: Ellipse, path: Path };
+// фон сцены: юрта, мечеть, базар изнутри
 export const Backdrop = memo(function Backdrop({ id, cls }) {
   return BACKDROP[id].map(([tag, k, attrs], i) => {
-    const El = tag === "rect" ? Rect : Path;
+    const El = SHAPES[tag];
     return <El key={i} {...cls[k]} {...attrs} />;
   });
 });
 
 // предмет на сцене: сдвиг и прозрачность — снаружи, рост — внутри (центр роста в самом предмете), подпись не растёт
 const Item = memo(function Item({ it, on, hidden, pressed, q, c }) {
-  const [x, y] = ITEM_POS[it.id];
+  const { x, y, sx, sy, label: dy } = ITEMS[it.id];
   const big = BIG[it.id];
   const p = useSharedValue(0);
   const o = useSharedValue(1);
@@ -69,17 +70,18 @@ const Item = memo(function Item({ it, on, hidden, pressed, q, c }) {
     opacity: o.value,
   }));
   const grow = useAnimatedProps(() => {
-    const s = (1 + (big - 1) * p.value) * tap.value;
-    return { matrix: [s, 0, 0, s, 0, 0] };
+    const kx = (sx + (big - sx) * p.value) * tap.value;
+    const ky = (sy + (big - sy) * p.value) * tap.value;
+    return { matrix: [kx, 0, 0, ky, 0, 0] };
   });
   const label = useAnimatedProps(() => ({ opacity: lo.value }));
   const cls = useContext(ArtClasses);
-  const k = on ? 1 / big : 1;
-  const own = useMemo(() => (k === 1 ? cls : thinner(cls, k)), [cls, k]);
+  const k = 1 / (on ? big : sx);
+  const own = useMemo(() => thinner(cls, k), [cls, k]);
   const base = artBase(c);
   return (
     <AnimatedG animatedProps={move} transform={on ? `translate(${FOCUS.x} ${FOCUS.y})` : `translate(${x} ${y})`}>
-      <AnimatedG animatedProps={grow}>
+      <AnimatedG animatedProps={grow} transform={on ? `scale(${big})` : `scale(${sx} ${sy})`}>
         <G {...base} strokeWidth={base.strokeWidth * k}>
           <ArtClasses.Provider value={own}>
             <TableModel id={it.id} q={q} />
@@ -87,7 +89,8 @@ const Item = memo(function Item({ it, on, hidden, pressed, q, c }) {
         </G>
       </AnimatedG>
       <AnimatedG animatedProps={label}>
-        <SvgText y={LABEL_DY[it.id]} textAnchor="middle" fontWeight="600" fontSize={11} fill={c.muted}>
+        <Rect x={-tagWidth(it.word) / 2} y={dy - 11} width={tagWidth(it.word)} height={15} rx={7.5} fill={c.card} opacity={0.94} />
+        <SvgText y={dy} textAnchor="middle" fontWeight="700" fontSize={10.5} fill={c.ink}>
           {it.word}
         </SvgText>
       </AnimatedG>
@@ -95,13 +98,14 @@ const Item = memo(function Item({ it, on, hidden, pressed, q, c }) {
   );
 });
 
+const CARD_H = Number(CARD_VIEW.split(" ")[3]);
 // неподвижная сцена (карточка «Советы» на главной)
 export function SceneArt({ place, width }) {
   const c = useColors();
   const cls = useArtClasses();
   return (
     <ArtClasses.Provider value={cls}>
-      <Svg width={width} height={(width * SCENE_H) / SCENE_W} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} style={{ overflow: "visible" }}>
+      <Svg width={width} height={(width * CARD_H) / SCENE_W} viewBox={CARD_VIEW} style={{ borderRadius: 14, overflow: "hidden" }}>
         <Backdrop id={place.id} cls={cls} />
         {place.items.map((it) => (
           <Item key={it.id} it={it} c={c} q={Q0} />
@@ -177,7 +181,7 @@ function Place({ place, width, cls, onFocus, i, pos, w }) {
     let best = null;
     let bd = HIT_R;
     for (const it of place.items) {
-      const [x, y] = ITEM_POS[it.id];
+      const { x, y } = ITEMS[it.id];
       const d = Math.hypot(e.x / k - x, e.y / k - y);
       if (d <= bd) [best, bd] = [it, d];
     }
@@ -213,7 +217,7 @@ function Place({ place, width, cls, onFocus, i, pos, w }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sel, k, place]);
 
-  const backdrop = useAnimatedProps(() => ({ opacity: withTiming(sel ? 0 : 1, FLY) }), [sel]);
+  const backdrop = useAnimatedStyle(() => ({ opacity: withTiming(sel ? 0 : 1, FLY) }), [sel]);
 
   return (
     <View>
@@ -231,19 +235,24 @@ function Place({ place, width, cls, onFocus, i, pos, w }) {
             else if (place.items.find((x) => x.id === name)) pick(place.items.find((x) => x.id === name));
           }}
         >
-          <ArtClasses.Provider value={cls}>
-            <Svg width={width} height={SCENE_H * k} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} style={{ overflow: "visible" }}>
-              <AnimatedG animatedProps={backdrop}>
-                <Backdrop id={place.id} cls={cls} />
-              </AnimatedG>
-              {place.items.map((it) => (
-                <Item key={it.id} it={it} c={c} on={sel === it.id} hidden={!!sel && sel !== it.id} pressed={pressed === it.id} q={sel === it.id ? q : Q0} />
-              ))}
+          {/* фон — своим холстом: обрезан по краю сцены и не перерисовывается, пока предмет крутится */}
+          <Animated.View style={[{ position: "absolute" }, backdrop]}>
+            <Svg width={width} height={SCENE_H * k} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} style={{ overflow: "hidden" }}>
+              <Backdrop id={place.id} cls={cls} />
             </Svg>
-          </ArtClasses.Provider>
+          </Animated.View>
+          <View>
+            <ArtClasses.Provider value={cls}>
+              <Svg width={width} height={SCENE_H * k} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} style={{ overflow: "visible" }}>
+                {place.items.map((it) => (
+                  <Item key={it.id} it={it} c={c} on={sel === it.id} hidden={!!sel && sel !== it.id} pressed={pressed === it.id} q={sel === it.id ? q : Q0} />
+                ))}
+              </Svg>
+            </ArtClasses.Provider>
+          </View>
         </View>
       </GestureDetector>
-      <View style={{ minHeight: 132, marginTop: 8, marginHorizontal: 4 }}>
+      <View style={{ minHeight: 132, marginTop: 8, marginHorizontal: 20 }}>
         {tip ? (
           <EnterView key={tip.id} entering={tipIn} exiting={tipOut} accessibilityLiveRegion="polite">
             <Text style={{ fontFamily: "Etno", letterSpacing: 1.4, fontSize: 28, lineHeight: 34, color: c.accentDark, marginBottom: 6 }}>{item.word}</Text>
@@ -275,7 +284,7 @@ function Slot({ i, pos, w, children }) {
   const style = useAnimatedStyle(() => {
     return { transform: [{ translateX: offsetOf(i, pos.value) * w }] };
   });
-  return <Animated.View style={[{ width: w, paddingHorizontal: 16 }, style]}>{children}</Animated.View>;
+  return <Animated.View style={[{ width: w }, style]}>{children}</Animated.View>;
 }
 
 function Dot({ on, label, onPress }) {
@@ -351,7 +360,7 @@ export function TipPlaces({ onLock }) {
                 accessibilityElementsHidden={i !== at}
               >
                 <Slot i={i} pos={pos} w={w}>
-                  <Place place={p} width={w - 32} cls={cls} onFocus={lock} i={i} pos={pos} w={w} />
+                  <Place place={p} width={w} cls={cls} onFocus={lock} i={i} pos={pos} w={w} />
                 </Slot>
               </View>
             ))}

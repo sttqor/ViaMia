@@ -175,7 +175,8 @@ export function TableModel({ id, q = Q0 }) {
     const v = flat ? [0, 0, 1] : [0, 1, 0];
     const normal = flat ? [0, -1, 0] : [Math.sin(a), 0, Math.cos(a)];
     // подложка (тарелка): сверху — под всем, снизу — поверх всего
-    const l = pt.l ? (mApply(m, normal)[2] >= 0 ? pt.l : -pt.l) : 0;
+    // rim — толстый контур силуэта, всегда под остальными частями
+    const l = pt.rim ? -2 : pt.l ? (mApply(m, normal)[2] >= 0 ? pt.l : -pt.l) : 0;
     if (pt.kind === "meridian") {
       // линия на шаре от полюса до полюса: рисуем ту половину, что смотрит на нас
       const side = mApply(m, u)[2] >= 0 ? 1 : 0;

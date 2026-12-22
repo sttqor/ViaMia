@@ -31,3 +31,15 @@ export const RATE_YURT = {
   door: "M43 86V69Q50 63 57 69V86Z",
   band: "M16 58H84 M40 22Q34 40 32 58 M60 22Q66 40 68 58", // пояс и два ребра купола
 };
+
+// «кочкор мүйүз» — бараньи рога, главный узор шырдака: одна пара с центром в x, y; s — размер, a — поворот в радианах
+export const horn = (x, y, s, a = 0) => {
+  const cos = Math.cos(a) * s;
+  const sin = Math.sin(a) * s;
+  const p = (dx, dy) => `${+(x + dx * cos - dy * sin).toFixed(1)} ${+(y + dx * sin + dy * cos).toFixed(1)}`;
+  const side = (k) => `M${p(8 * k, 3)}C${p(9 * k, -4)} ${p(2 * k, -5)} ${p(2 * k, 0)}C${p(2 * k, 2)} ${p(5 * k, 2)} ${p(5 * k, 0)}`;
+  return `${side(-1)}${side(1)}M${p(0, -5)}L${p(0, 4)}`;
+};
+// венок из n пар рогов вокруг точки, остриём наружу — розетка на карточке профиля
+export const hornRing = (cx, cy, r, n, s) =>
+  Array.from({ length: n }, (_, i) => (i / n) * Math.PI * 2).map((a) => horn(cx + r * Math.sin(a), cy - r * Math.cos(a), s, a)).join("");

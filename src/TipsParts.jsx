@@ -1,99 +1,43 @@
 // Экран «Советы»: сцены стол / мечеть / базар с предметами и карточка «Советы» на главной.
 // Рисунки — тонкая линия одной толщины, цвета только токенами (тёмная тема — сама).
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { ChevronRight } from "lucide-react";
 import { useSettings } from "./settings-context";
 import { TIP_PLACES, TIPS } from "./tips-data.js";
-import { BACKDROP } from "./tips-scene.js";
+import { useRotation } from "./tips-rotation.js";
+import { BACKDROP, BIG, CARD_VIEW, FLICK, FOCUS, HIT_R, ITEMS, SCENE_H, SCENE_W, SWIPE, TURN, tagWidth } from "./tips-scene.js";
 import { TableModel } from "./table-models.jsx";
-import { Q0, qHome, qTurn } from "./quat.js";
+import { Q0, qTurn } from "./quat.js";
 import "./Tips.css";
 
 const EASE_OUT = [0.22, 1, 0.36, 1];
 const FLY = { type: "spring", bounce: 0, duration: 0.6 };
 const tipById = (id) => TIPS.find((x) => x.id === id);
 
-// ── места (стол, мечеть, базар): фон-сцена, предметы — кнопки, совет появляется снизу
-const ITEM_POS = {
-  tor: [160, 22], teapot: [70, 98], bread: [160, 100], plate: [250, 100], piala: [112, 158], hands: [208, 160],
-  kumgan: [62, 146], scarf: [100, 66], camera: [222, 66], rug: [160, 124], shoes: [256, 164],
-  scales: [72, 98], melon: [146, 108], money: [252, 120], phone: [200, 103],
-};
-const LABEL_DY = {
-  tor: 28, teapot: 30, bread: 34, plate: 42, piala: 26, hands: 30,
-  kumgan: 30, scarf: 24, camera: 24, rug: 47, shoes: 28,
-  scales: 46, melon: 38, money: 34, phone: 41,
-};
-
-// фон каждой сцены (скатерть, мечеть, навес) — общий с телефоном
+// фон каждой сцены (юрта, мечеть, базар) — общий с телефоном
 function Backdrop({ id }) {
-  return BACKDROP[id].map(([Tag, cls, attrs], i) => <Tag key={i} className={cls} {...attrs} />);
+  // вложенный svg обрезает рисунок по краю сцены: соседняя не вылезает сбоку, а предмет крутится без обрезки
+  return (
+    <svg width={SCENE_W} height={SCENE_H}>
+      {BACKDROP[id].map(([Tag, cls, attrs], i) => (
+        <Tag key={i} className={cls} {...attrs} />
+      ))}
+    </svg>
+  );
 }
 
-// выбранный предмет вылетает в центр стола и растёт, остальное гаснет; тап по нему или по столу — назад
-const FOCUS = { x: 160, y: 104 };
-const BIG = {
-  tor: 1.8, teapot: 2.5, bread: 2.6, plate: 2.6, piala: 4, hands: 3.6,
-  kumgan: 2.6, scarf: 2.6, camera: 3, rug: 2, shoes: 3,
-  scales: 2.5, melon: 2.8, money: 2.6, phone: 2.6,
-}; // крупно, но в пределах сцены
-
-// открытый предмет — тот же рисунок, его крутят пальцем на 360° в любую сторону
-const TURN = 0.012; // радиан на пиксель
-const SPIN_MS = 1600; // один оборот после вылета: видно, что предмет объёмный
-const easeInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
-const easeOut = (p) => 1 - (1 - p) ** 3;
-
-function useRotation() {
-  const [q, setQ] = useState(Q0);
-  const cur = useRef(Q0);
-  const raf = useRef(0);
-  const put = (v) => {
-    cur.current = v;
-    setQ(v);
-  };
-  const stop = () => cancelAnimationFrame(raf.current);
-  // покадрово, пока step не вернёт false
-  const run = (step) => {
-    stop();
-    const t0 = performance.now();
-    const tick = (now) => {
-      if (step(now - t0) !== false) raf.current = requestAnimationFrame(tick);
-    };
-    raf.current = requestAnimationFrame(tick);
-  };
-  const spin = (delay) => {
-    let done = 0;
-    run((ms) => {
-      const p = Math.min(1, Math.max(0, (ms - delay) / SPIN_MS));
-      const a = easeInOut(p) * Math.PI * 2;
-      put(qTurn(cur.current, a - done, 0));
-      done = a;
-      return p < 1;
-    });
-  };
-  // отпустил на ходу — докручивается и плавно останавливается
-  const coast = (vx, vy) =>
-    run(() => {
-      vx *= 0.93;
-      vy *= 0.93;
-      put(qTurn(cur.current, vx, vy));
-      return Math.abs(vx) + Math.abs(vy) > 1e-4;
-    });
-  const home = () => {
-    const from = cur.current;
-    run((ms) => {
-      const p = Math.min(1, ms / 450);
-      put(qHome(from, easeOut(p)));
-      return p < 1;
-    });
-  };
-  useEffect(() => {
-    const r = raf;
-    return () => cancelAnimationFrame(r.current);
-  }, []);
-  return { q, cur, put, stop, spin, coast, home };
+// подпись под предметом — на плашке, чтобы читалась на любом фоне
+function Word({ children }) {
+  const w = tagWidth(children);
+  return (
+    <>
+      <rect className="word-bg" x={-w / 2} y="-11" width={w} height="15" rx="7.5" />
+      <text className="word" textAnchor="middle">
+        {children}
+      </text>
+    </>
+  );
 }
 
 // x — сдвиг сцен в пикселях, off — место этой сцены (−1, 0, 1), view — окно, где они едут
@@ -164,7 +108,7 @@ function Place({ place, onFocus, x, off, view }) {
     <section className={`dastarkhan ${sel ? "is-focus" : ""}`}>
       <svg
         className="dastarkhan-art"
-        viewBox="0 0 320 214"
+        viewBox={`0 0 ${SCENE_W} ${SCENE_H}`}
         role="group"
         aria-label={t(place.title)}
         onPointerDown={onDown}
@@ -179,7 +123,7 @@ function Place({ place, onFocus, x, off, view }) {
           <Backdrop id={place.id} />
         </motion.g>
         {place.items.map((it) => {
-          const [x, y] = ITEM_POS[it.id];
+          const { x, y, sx, sy, label: dy } = ITEMS[it.id];
           const on = sel === it.id;
           const hidden = sel && !on;
           const label = loc(tipById(it.tip)).title;
@@ -209,15 +153,17 @@ function Place({ place, onFocus, x, off, view }) {
               }}
             >
               {/* рост — отдельной группой: у неё центр в самом предмете, сдвиг выше не мешает */}
-              <motion.g initial={false} animate={{ scale: on ? BIG[it.id] : 1 }} whileTap={sel ? undefined : { scale: 0.95 }} transition={FLY}>
-                <circle className="hit" r="34" />
+              <motion.g initial={false} animate={{ scaleX: on ? BIG[it.id] : sx, scaleY: on ? BIG[it.id] : sy }} whileTap={sel ? undefined : { scaleX: sx * 0.95, scaleY: sy * 0.95 }} transition={FLY}>
+                <circle className="hit" r={HIT_R} />
                 <g className="art">
                   <TableModel id={it.id} q={on ? q : Q0} />
                 </g>
               </motion.g>
-              <motion.text className="word" y={LABEL_DY[it.id]} textAnchor="middle" initial={false} animate={{ opacity: on ? 0 : 1 }}>
-                {it.word}
-              </motion.text>
+              <g transform={`translate(0 ${dy})`}>
+                <motion.g initial={false} animate={{ opacity: on ? 0 : 1 }}>
+                  <Word>{it.word}</Word>
+                </motion.g>
+              </g>
             </motion.g>
           );
         })}
@@ -257,8 +203,6 @@ function Place({ place, onFocus, x, off, view }) {
 
 // стол, мечеть, базар — сцена смахивается пальцем (или мышью) влево и вправо, по кругу.
 // Пока предмет открыт и крутится, сцена не листается.
-const SWIPE = 0.2; // доля ширины, после которой сцена переключается
-const FLICK = 0.5; // или быстрый мах, px/мс
 const wrap = (i) => ((i % TIP_PLACES.length) + TIP_PLACES.length) % TIP_PLACES.length;
 
 export function TipPlaces() {
@@ -278,7 +222,9 @@ export function TipPlaces() {
   const slide = (dir) => {
     const w = view.current?.clientWidth || 1;
     setHead(wrap(at + dir));
-    animate(x, -dir * w, { duration: reduce ? 0 : 0.34, ease: EASE_OUT }).then(() => setAt((a) => wrap(a + dir)));
+    const land = () => setAt((a) => wrap(a + dir));
+    if (reduce) land(); // без анимации: animate с duration 0 ставит сдвиг уже после land, и сцена перескакивает
+    else animate(x, -dir * w, { duration: 0.34, ease: EASE_OUT }).then(land);
   };
 
   const onDown = (e) => {
@@ -383,18 +329,18 @@ export function TipsCard({ onOpen }) {
         <b>{t("tips.title")}</b>
         <span className="muted t-sm">{t("tips.subtitle")}</span>
       </span>
-      <svg className="dastarkhan-art" viewBox="0 0 320 214" aria-hidden="true">
+      <svg className="dastarkhan-art" viewBox={CARD_VIEW} aria-hidden="true">
         <Backdrop id={place.id} />
         {place.items.map((it) => {
-          const [x, y] = ITEM_POS[it.id];
+          const { x, y, sx, sy, label } = ITEMS[it.id];
           return (
             <g key={it.id} className="table-item" transform={`translate(${x} ${y})`}>
-              <g className="art">
+              <g className="art" transform={`scale(${sx} ${sy})`}>
                 <TableModel id={it.id} />
               </g>
-              <text className="word" y={LABEL_DY[it.id]} textAnchor="middle">
-                {it.word}
-              </text>
+              <g transform={`translate(0 ${label})`}>
+                <Word>{it.word}</Word>
+              </g>
             </g>
           );
         })}

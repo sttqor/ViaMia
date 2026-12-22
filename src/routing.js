@@ -55,13 +55,13 @@ export async function fetchRoute(points, mode = "foot", signal) {
 }
 
 // текущее местоположение или null (без ошибки — просто нет)
-export function getPosition(timeout = 8000) {
+export function getPosition(timeout = 8000, maximumAge = 60000) {
   return new Promise((resolve) => {
     if (!navigator.geolocation) return resolve(null);
     navigator.geolocation.getCurrentPosition(
       (p) => resolve([p.coords.longitude, p.coords.latitude]),
       () => resolve(null),
-      { enableHighAccuracy: true, timeout, maximumAge: 60000 },
+      { enableHighAccuracy: true, timeout, maximumAge },
     );
   });
 }

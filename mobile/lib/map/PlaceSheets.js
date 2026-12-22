@@ -5,13 +5,15 @@ import { FlatList, Linking, Pressable, ScrollView, Share, Text, View, useWindowD
 import { Image } from "expo-image";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import { Bookmark, Camera, Clock, Globe, Lightbulb, Map as MapIcon, MapPin, Phone, Route, Share2, X } from "lucide-react-native";
+import { Bookmark, Camera, Clock, Globe, Lightbulb, Map as MapIcon, MapPin, Phone, Route, Share2, Stamp, X } from "lucide-react-native";
 import { C_TOUR, CAT } from "../../../src/mapStyle";
 import { instaUrl, openStatus, phones, placeTags, placeUrl, statusText, telUrl, weekRows } from "../../../src/place-card";
 import { safeHttp } from "../../../src/components/shared";
 import { useSettings } from "../../../src/settings-context";
 import { TIPS } from "../../../src/tips-data";
 import { twoGisPlace } from "../../../src/twogis";
+import { useCheckIn } from "../../../src/useCheckIn";
+import { getPosition } from "./position";
 import PHOTOS from "../../../src/place-photos.json";
 import { EnterView } from "../Enter";
 import { spring } from "../motion";
@@ -108,7 +110,7 @@ function Row({ Icon, text, color, url }) {
   );
 }
 
-function Btn({ main, on, Icon, label, onPress }) {
+function Btn({ main, on, solid = true, Icon, label, onPress }) {
   const c = useColors();
   const color = main ? c.onDark : on ? c.accent : c.ink;
   return (
@@ -121,18 +123,19 @@ function Btn({ main, on, Icon, label, onPress }) {
         pressed && { transform: [{ scale: 0.97 }] },
       ]}
     >
-      <Icon color={color} size={16} fill={on ? color : "none"} />
+      <Icon color={color} size={16} fill={on && solid ? color : "none"} />
       <Text style={{ ...FONT.bold, fontSize: 13, color }}>{label}</Text>
     </Pressable>
   );
 }
 
 // ── карточка места ── sheet — { style, entering, exiting } от экрана карты
-export function PlaceSheet({ sheet, place, name, dist, saved, onToggleSave, onRoute, onClose }) {
+export function PlaceSheet({ sheet, place, name, dist, saved, been, onToggleSave, onCheckIn, onRoute, onClose }) {
   const c = useColors();
   const { t, loc, locale } = useSettings();
   const { height } = useWindowDimensions();
   const [full, setFull] = useState(false);
+  const { note, checkIn } = useCheckIn({ place, been, onMark: onCheckIn, getPosition });
   const cat = CAT[place.cat];
   const tels = phones(place);
   const insta = instaUrl(place);
@@ -154,9 +157,11 @@ export function PlaceSheet({ sheet, place, name, dist, saved, onToggleSave, onRo
         <Btn main Icon={Route} label={t("map.poi.route")} onPress={onRoute} />
         {tels[0] && <Btn Icon={Phone} label={t("map.poi.call")} onPress={() => open(telUrl(tels[0]))} />}
         <Btn on={saved} Icon={Bookmark} label={t(saved ? "map.poi.saved" : "common.save")} onPress={onToggleSave} />
+        <Btn on={been} solid={false} Icon={Stamp} label={t(been ? "map.poi.beenOn" : "map.poi.been")} onPress={checkIn} />
         <Btn Icon={Share2} label={t("map.poi.share")} onPress={() => Share.share({ message: `${name}\n${placeUrl(place)}` }).catch(() => {})} />
         <Btn Icon={MapIcon} label={t("map.poi.open2gis")} onPress={() => open(twoGisPlace(place.lat, place.lng))} />
       </ScrollView>
+      {note && <Row Icon={MapPin} text={t(note)} />}
       {full && (
         <ScrollView style={{ maxHeight: height * 0.38, borderTopWidth: 1, borderTopColor: c.line }} contentContainerStyle={{ gap: 12, paddingTop: 12 }}>
           {place.addr ? <Row Icon={MapPin} text={place.addr} /> : null}

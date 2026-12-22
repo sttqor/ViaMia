@@ -908,6 +908,12 @@ a.row-btn { color: inherit; text-decoration: none; }
   border: 3px solid var(--bg);
 }
 .profile-photo-actions { justify-content: center; margin-bottom: 20px; }
+/* карточка «я столько прошёл» (src/ProfileCard.jsx), под ней — «поделиться» и карандаш */
+.profile-card { display: block; width: 100%; max-width: 420px; margin: 0 auto; }
+.profile-acts { display: flex; gap: 10px; margin: 12px auto 0; }
+.profile-acts .cta { flex: 1; }
+.profile-edit-btn { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--ink); cursor: pointer; }
+.profile-hint { margin: 8px 0 14px; text-align: center; min-height: 6px; }
 .profile-label { font-weight: 700; margin-bottom: 8px; }
 .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .profile-head-btn { all: unset; display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; cursor: pointer; }
@@ -955,6 +961,7 @@ a.row-btn { color: inherit; text-decoration: none; }
   -webkit-mask-position: right center, left center;
   mask-position: right center, left center;
 }
+.stack-8 > .booking-row:first-child,
 .wave-divider + .booking-row {
   border-top: none;
 }
