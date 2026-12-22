@@ -6,7 +6,7 @@ import { deleteMyAccount, fetchAccountRoles, paymentsOn } from "../api";
 import { CURRENCIES, LANGUAGES, currencySymbol, displayName } from "../i18n";
 import { dayKey } from "../guided-route";
 import { useSettings } from "../settings-context";
-import { beenCount, savedPlaceCount } from "../place-card";
+import { savedPlaceCount } from "../place-card";
 import { splitTrips, toursDone } from "../profile-card";
 import { ProfileCard } from "../ProfileCard.jsx";
 import { shareCard } from "../share-card";
@@ -123,15 +123,11 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
   const today = dayKey(new Date());
   const { upcoming, history } = splitTrips(bookings, today);
   const tours = toursDone(bookings, today);
-  const places = beenCount(saved);
   const card = {
     name: authUser ? account?.name || t("login.account") : t("profile.guest"),
     since: authUser?.created_at ? t("pc.since", { y: new Date(authUser.created_at).getFullYear() }) : "",
     photo: (authUser && account?.avatar) || null,
-    stats: [
-      [tours, plural("pc.tours", tours)],
-      [places, plural("pc.places", places)],
-    ],
+    stats: [[tours, plural("pc.tours", tours)]],
   };
   const share = async () => {
     if (!account?.name) return setScreen("edit-name"); // карточка без имени никому не нужна
@@ -229,7 +225,7 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
           </motion.button>
         )}
       </motion.div>
-      <p className="muted t-xs profile-hint">{!authUser ? t("profile.guestNote") : places === 0 ? t("pc.hint") : null}</p>
+      <p className="muted t-xs profile-hint">{!authUser ? t("profile.guestNote") : tours === 0 ? t("pc.hint") : null}</p>
 
       <motion.div className="mb-12" variants={RISE}>
         <Segmented

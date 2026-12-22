@@ -6,7 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearTransition } from "react-native-reanimated";
 import { Bell, Building2, Check, ChevronRight, CloudDownload, DollarSign, FileText, Globe, Heart, HelpCircle, LogOut, MessageSquare, Moon, Share2, ShieldCheck, Trash2 } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
-import { beenCount, savedPlaceCount } from "../../../../src/place-card";
+import { savedPlaceCount } from "../../../../src/place-card";
 import { splitTrips, toursDone } from "../../../../src/profile-card";
 import { dayKey } from "../../../../src/guided-route";
 import { useAuth } from "../../../../src/auth-context";
@@ -107,15 +107,11 @@ export default function ProfileScreen() {
   const today = dayKey(new Date());
   const { upcoming, history } = splitTrips(bookings, today);
   const tours = toursDone(bookings, today);
-  const places = beenCount(saved);
   const person = {
     name: user ? account?.name || t("login.account") : t("profile.guest"),
     since: user?.created_at ? t("pc.since", { y: new Date(user.created_at).getFullYear() }) : "",
     photo: (user && account?.avatar) || null,
-    stats: [
-      [tours, plural("pc.tours", tours)],
-      [places, plural("pc.places", places)],
-    ],
+    stats: [[tours, plural("pc.tours", tours)]],
   };
   const { share, sharing, story } = useShareCard(person);
   const onShare = () => {
@@ -156,7 +152,7 @@ export default function ProfileScreen() {
       ) : (
         <Button title={t(enabled ? "login.cta" : "profile.soon")} disabled={!enabled} onPress={() => router.push("/login")} />
       )}
-      {(!user || places === 0) && <Text style={[muted, { textAlign: "center" }]}>{t(user ? "pc.hint" : "profile.guestNote")}</Text>}
+      {(!user || tours === 0) && <Text style={[muted, { textAlign: "center" }]}>{t(user ? "pc.hint" : "profile.guestNote")}</Text>}
     </View>
   );
 

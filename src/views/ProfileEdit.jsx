@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { Camera, ChevronLeft, Image as ImageIcon, Trash2, User } from "lucide-react";
+import { Camera, ChevronLeft, Trash2, User } from "lucide-react";
 import { useSettings } from "../settings-context";
 import { useAuth } from "../auth-context";
 import { avatarPath, clearAvatars, uploadAvatar } from "../api";
@@ -16,7 +16,6 @@ export function ProfileEdit({ account, focusName, onSave, onBack }) {
   const [busy, setBusy] = useState(null); // null | "photo" | "save"
   const [error, setError] = useState(null);
   const fileRef = useRef(null);
-  const camRef = useRef(null);
 
   // ушли без сохранения — загруженное фото не нужно, остаётся только сохранённое
   const saved = useRef(false);
@@ -78,15 +77,10 @@ export function ProfileEdit({ account, focusName, onSave, onBack }) {
           </span>
         </button>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={pick} />
-        <input ref={camRef} type="file" accept="image/*" capture="user" hidden onChange={pick} />
-        <div className="row gap-6 profile-photo-actions">
-          <button type="button" className="pill pill-sm" onClick={() => fileRef.current?.click()} disabled={!!busy}>
-            <ImageIcon size={14} /> {busy === "photo" ? t("profile.photoLoading") : t("profile.photoGallery")}
-          </button>
-          <button type="button" className="pill pill-sm" onClick={() => camRef.current?.click()} disabled={!!busy}>
-            <Camera size={14} /> {t("profile.photoCamera")}
-          </button>
-          {avatar && (
+        {/* галерею или камеру предлагает сам телефон */}
+        <div className="row gap-6 profile-photo-actions" aria-live="polite">
+          {busy === "photo" && <span className="muted t-xs">{t("profile.photoLoading")}</span>}
+          {avatar && busy !== "photo" && (
             <button type="button" className="pill pill-sm" onClick={() => setAvatar("")} disabled={!!busy}>
               <Trash2 size={14} /> {t("profile.photoRemove")}
             </button>

@@ -25,7 +25,6 @@ export const savedPlaceCount = (saved) => [...saved].filter((id) => String(id).s
 const BEEN_PREFIX = "been:";
 const BEEN_M = 200; // дальше от места отметиться нельзя (с запасом на неточный gps)
 export const beenId = (p) => BEEN_PREFIX + p.id;
-export const beenCount = (saved) => [...saved].filter((id) => String(id).startsWith(BEEN_PREFIX)).length;
 export const canCheckIn = (place, me) => distanceM(me, [place.lng, place.lat]) <= BEEN_M;
 export const placeUrl = (p) => `${SITE}/?place=${encodeURIComponent(p.id)}`;
 

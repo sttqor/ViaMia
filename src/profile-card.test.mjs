@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cardShapes, editSpots, splitTrips, toursDone } from "./profile-card.js";
-import { beenCount, beenId, canCheckIn, savedPlaceCount, savedPlaceId } from "./place-card.js";
+import { beenId, canCheckIn, savedPlaceCount, savedPlaceId } from "./place-card.js";
 
 const today = "2026-12-22";
 const b = (status, date, createdAt) => ({ status, date, createdAt });
@@ -20,7 +20,6 @@ test("поездки: сегодня и позже — предстоящие, �
 test("«отметиться» не смешивается с сохранёнными местами и работает только рядом", () => {
   const p = { id: "n1", lng: 72.7985, lat: 40.5283 };
   const saved = new Set(["tour-1", savedPlaceId(p), beenId(p)]);
-  assert.equal(beenCount(saved), 1);
   assert.equal(savedPlaceCount(saved), 1);
   assert.equal(canCheckIn(p, [72.7995, 40.5283]), true); // ~85 м
   assert.equal(canCheckIn(p, [72.803, 40.5283]), false); // ~380 м
