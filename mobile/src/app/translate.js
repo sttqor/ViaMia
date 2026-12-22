@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FlatList, Modal, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
+import { AppState, FlatList, Modal, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Check, ChevronDown, Mic, Share2, Square, Volume2, X } from "lucide-react-native";
 import { displayName } from "../../../src/i18n";
@@ -22,7 +22,13 @@ export default function TranslateScreen() {
   const mic = useDictation();
   const [picking, setPicking] = useState(false);
   const [speaking, setSpeaking] = useState(false);
-  useEffect(() => () => stopSpeech(), []);
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => s === "background" && stopSpeech());
+    return () => {
+      sub.remove();
+      stopSpeech();
+    };
+  }, []);
   const nameOf = (code) => (code === "auto" ? t("tr.auto") : displayName("language", code, lang));
   const heardLang = tr.from === "auto" ? lang : tr.from; // микрофон сам язык не узнаёт
 

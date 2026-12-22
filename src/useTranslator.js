@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { translate } from "./translate";
 
+const TIMEOUT_MS = 15_000; // сеть есть, а ответа нет — не ждать вечно
+
 export function useTranslator(uiLang) {
   const [from, setFrom] = useState("auto");
   const [to, setTo] = useState(uiLang === "ky" ? "ru" : "ky");
@@ -26,12 +28,17 @@ export function useTranslator(uiLang) {
     const ctrl = new AbortController();
     request.current = ctrl;
     setBusy(true);
+    const timer = setTimeout(() => {
+      setError("net");
+      ctrl.abort();
+    }, TIMEOUT_MS);
     try {
       const out = await translate(clean, source, target, ctrl.signal);
       if (!ctrl.signal.aborted) setResult(out);
     } catch (e) {
       if (!ctrl.signal.aborted) setError(e.code === "limit" ? "limit" : "net");
     } finally {
+      clearTimeout(timer);
       if (request.current === ctrl) setBusy(false);
     }
   }
