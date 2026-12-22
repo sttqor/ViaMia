@@ -46,6 +46,12 @@ const KOMUZ_WOOD = [
   { kind: "wall", p: [0, 0, z], el: <path className="m-wood" d={d} transform={transform} /> },
 ]);
 
+// шкура волка: половина контура, вторая — зеркально; голова отдельно, чуть выступает
+const both = (pts) => `M${[...pts, ...pts.slice(1, -1).reverse().map(([x, y]) => [-x, y])].map((p) => p.join(" ")).join("L")}Z`;
+const WOLF = both([[0, -28], [9, -27], [15, -22], [24, -25], [31, -21], [30, -15], [24, -15], [18, -10], [16, -5], [18, -2], [15, 2], [17, 6], [16, 11], [23, 16], [30, 24], [28, 30], [21, 27], [14, 21], [7, 22], [5, 26], [8, 33], [5, 40], [0, 47]]);
+const WOLF_BACK = both([[0, -20], [6, -17], [8, -8], [6, 2], [8, 11], [4, 19], [2, 27], [3, 35], [0, 40]]);
+const WOLF_HEAD = both([[0, -37], [4, -37], [9, -45], [12, -34], [15, -27], [11, -25], [10, -21], [5, -19], [3, -12], [0, -10]]);
+
 export const PLACE_MODELS = {
   // ── юрта
   komuz: {
@@ -61,6 +67,25 @@ export const PLACE_MODELS = {
             <path className="m-orn" d="M-6 14 0 9 6 14 0 19Z" />
             <path className="m-engrave" d="M-1.5-37V28M0-37V28M1.5-37V28" />
             <path d="M-5 28H5" />
+          </>
+        ),
+      },
+    ],
+  },
+  wolf: {
+    e: 0.05, min: 0, max: 0.6,
+    parts: [
+      { kind: "wall", p: [0, 0, -1], el: <path className="m-crust" d={WOLF} /> },
+      { kind: "wall", face: true, a: 0, p: [0, 0, 1], el: <><path className="m-fur" d={WOLF} /><path className="m-fur-dark" d={WOLF_BACK} /></> },
+      ...[2, 3.5].map((z) => ({ kind: "wall", p: [0, 0, z], el: <path className="m-fur" d={WOLF_HEAD} /> })),
+      {
+        kind: "wall", face: true, a: 0, p: [0, 0, 5],
+        el: (
+          <>
+            <path className="m-fur" d={WOLF_HEAD} />
+            <path className="m-fur-light" d="M0-27 6-23 5-19 3-12 0-10-3-12-5-19-6-23Z" />
+            <path className="m-seed" d="M-2.6-14H2.6L0-10.5Z" />
+            <path d="M-8-27.5-4-26M8-27.5 4-26" />
           </>
         ),
       },

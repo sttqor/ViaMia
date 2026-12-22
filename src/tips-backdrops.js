@@ -1,7 +1,6 @@
 // Фоны «Советов»: человек стоит внутри юрты, мечети и базара, предметы лежат на своих местах.
 // Чистые данные без JSX — [тег, класс, атрибуты svg]: рисуют сайт (src/TipsParts.jsx) и телефон (mobile/lib/tips).
 // Цвета классов s-* — в src/Tips.css и mobile/lib/tips/art.js, менять в обоих местах.
-import { horn } from "./ornaments.js";
 
 const f = (v) => +v.toFixed(1);
 const range = (n) => Array.from({ length: n }, (_, i) => i);
@@ -17,10 +16,14 @@ const arch = (x, w, y0, y1) =>
 const curve = (edge, mid) => (t) => (1 - t) ** 2 * edge + 2 * t * (1 - t) * mid + t * t * edge;
 const rim = curve(62, 116);
 const floor = curve(206, 146);
-const rods = range(23).map((i) => {
-  const t = (i - 11) / 11;
-  const u = (t + 1) / 2;
-  return `M${f(160 + t * 40)} ${f(24 + Math.sqrt(1 - t * t * 0.98) * 13)}L${f(u * 320)} ${f(rim(u))}`;
+// уук — жерди купола: от түндүка во все стороны, без разрывов, до обода или края рисунка
+const rods = range(48).map((i) => {
+  const u = (i / 48) * Math.PI * 2;
+  const a = u + Math.sin(2 * u) / 4; // чаще посередине, реже по бокам — на глаз промежутки ровные
+  const at = (k) => [160 + 44 * k * Math.cos(a), 24 + 16 * k * Math.sin(a)];
+  let k = 1;
+  while (k < 12 && at(k)[1] > -4 && at(k)[0] > -4 && at(k)[0] < 324 && at(k)[1] < rim(at(k)[0] / 320) + 4) k += 0.05;
+  return `M${at(1).map(f).join(" ")}L${at(k).map(f).join(" ")}`;
 });
 const kerege = range(27).map((i) => {
   const a = i / 26;
@@ -30,30 +33,22 @@ const kerege = range(27).map((i) => {
 const table = [
   rect("s-wall", 0, 0, 320, 340),
   path("s-roof", "M0 0H320V62Q160 116 0 62Z"),
-  path("s-rods", `${rods.join("")}M116 20 0 8M204 20 320 8M118 14 60 0M202 14 260 0`),
+  path("s-rods", rods.join("")),
   oval("s-sky", 160, 24, 44, 16),
   path("s-tunduk", "M116 24H204M160 8V40M132 12Q142 24 132 36M188 12Q178 24 188 36M122 16Q160 23 198 16M122 32Q160 25 198 32"),
   oval("s-ring", 160, 24, 44, 16),
   path("s-line", kerege.join("")),
   path("s-red", "M0 62Q160 116 320 62V76Q160 130 0 76Z"),
-  path("s-orn", range(12).map((i) => horn((i + 0.5) * (320 / 12), rim((i + 0.5) / 12) + 7.5, 0.85)).join("")),
-  // туш кийиз — вышитый ковёр на стене
-  path("s-dark", "M20 94 72 106V160L20 164Z"),
-  path("s-red", "M25 101 67 111V155L25 158Z"),
-  path("s-orn", horn(46, 122, 1.7) + horn(46, 143, 1.7)),
   // пол — шырдак
   path("s-felt", "M0 206Q160 146 320 206V340H0Z"),
   path("s-red-line", "M0 212Q160 152 320 212"),
-  path("s-felt-orn", range(5).map((i) => horn(24 + i * 68, 316, 2.6)).join("")),
   // жүк: сундук и стопка одеял
   shadow(160, 172, 66, 6),
   rect("s-wood", 106, 150, 108, 22, 3),
-  path("s-orn", range(4).map((i) => horn(120 + i * 27, 161, 1)).join("")),
   rect("s-gold", 112, 141, 96, 10, 5),
   rect("s-dark", 108, 131, 104, 10, 5),
   rect("s-red", 112, 121, 96, 10, 5),
   rect("s-gold", 118, 111, 84, 10, 5),
-  path("s-beam", "M120 34 60 262Q160 296 260 262L200 34Z"),
   // төшөк — подстилки вокруг стола
   path("s-mat", "M12 232Q4 214 30 206L74 196Q58 222 60 262Q28 270 18 262Z"),
   path("s-mat", "M308 232Q316 214 290 206L246 196Q262 222 260 262Q292 270 302 262Z"),
@@ -67,7 +62,7 @@ const table = [
   shadow(126, 269, 12, 3),
 ];
 
-// ── мечеть: михраб, окна, люстра, ковёр рядами и порог, где разуваются
+// ── мечеть: михраб, окна, ковёр рядами и порог, где разуваются
 const column = (x) => [rect("s-pale", x, 62, 13, 132), rect("s-cap", x - 3, 54, 19, 9, 2), rect("s-cap", x - 3, 190, 19, 8, 2)];
 const grille = range(4)
   .map((i) => `M${2 + i * 12} 136l${46 - i * 12} -${46 - i * 12}M2 ${100 + i * 12}l${36 - i * 12} ${36 - i * 12}M${2 + i * 12} 90l${46 - i * 12} ${46 - i * 12}M2 ${126 - i * 12}l${36 - i * 12} -${36 - i * 12}`)
@@ -94,12 +89,9 @@ const mosque = [
   path("s-niche", `${arch(130, 60, 88, 200)}Z`),
   path("s-gold-line", `${arch(118, 84, 68, 200)}${arch(112, 96, 60, 200)}`),
   // полумесяц; звёзд из наложенных фигур в мечети не рисуем — читаются как чужой символ
-  path("s-gold", "M150 100A15 15 0 1 0 170 100A11.5 11.5 0 1 1 150 100Z"),
+  path("s-gold", "M173 102A15 15 0 1 0 173 122A11.5 11.5 0 1 1 173 102Z"),
   ...column(86),
   ...column(221),
-  path("s-line", "M160 0V30"),
-  oval("s-lamp-ring", 160, 36, 32, 7),
-  ...range(5).map((i) => oval("s-bulb", 132 + i * 14, 34 + [1, 5, 7, 5, 1][i], 3, 4.5)),
   path("s-carpet", "M0 194H320V284H0Z"),
   path("s-row", "M0 202H320M0 217H320M0 238H320M0 266H320"),
   path("s-seam", range(13).map((i) => `M${f(160 + ((i - 6) / 6) * 170)} 194L${f(160 + ((i - 6) / 6) * 290)} 284`).join("")),

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Building2, Check, CreditCard, FileText, ChevronLeft, ChevronRight, DollarSign, Globe, Heart, HelpCircle, LogOut, MessageSquare, Moon, Pencil, Search, Share2, ShieldCheck, Trash2 } from "lucide-react";
+import { Building2, Check, CreditCard, FileText, ChevronLeft, ChevronRight, DollarSign, Globe, Heart, HelpCircle, LogOut, MessageSquare, Moon, Search, Share2, ShieldCheck, Trash2 } from "lucide-react";
 import { useContent } from "../content-context";
 import { deleteMyAccount, fetchAccountRoles, paymentsOn } from "../api";
 import { CURRENCIES, LANGUAGES, currencySymbol, displayName } from "../i18n";
@@ -90,7 +90,7 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
     setTheme,
     locale,
   } = useSettings();
-  const [screen, setScreen] = useState(null); // null | "lang" | "currency" | "link-email" | "link-phone" | "link-password"
+  const [screen, setScreen] = useState(null); // null | "edit" | "edit-name" | "lang" | "currency" | "link-email" | "link-phone" | "link-password"
   // удаление аккаунта: первый тап — спросить, второй — удалить
   const [del, setDel] = useState({ ask: false, busy: false, err: null });
   const [deletedToast, setDeletedToast] = useState(false);
@@ -133,7 +133,7 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
     ],
   };
   const share = async () => {
-    if (!account?.name) return setScreen("edit"); // карточка без имени никому не нужна
+    if (!account?.name) return setScreen("edit-name"); // карточка без имени никому не нужна
     setSharing(true);
     try {
       if (await shareCard(card)) setShareNote("pc.saved");
@@ -162,8 +162,8 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
     );
   };
 
-  if (screen === "edit" && authUser) {
-    return <ProfileEdit account={account} onSave={onSaveAccount} onBack={() => setScreen(null)} />;
+  if (screen?.startsWith("edit") && authUser) {
+    return <ProfileEdit focusName={screen === "edit-name"} account={account} onSave={onSaveAccount} onBack={() => setScreen(null)} />;
   }
 
   if (screen?.startsWith("link-") && authUser) {
@@ -214,19 +214,14 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
       </div>
 
       <motion.div variants={RISE}>
-        <ProfileCard card={card} />
+        <ProfileCard card={card} onEdit={authUser ? (what) => setScreen(what === "name" ? "edit-name" : "edit") : undefined} />
       </motion.div>
 
       <motion.div className="profile-acts" variants={RISE}>
         {authUser ? (
-          <>
-            <motion.button className="cta" whileTap={TAP} onClick={share} disabled={sharing} aria-busy={sharing}>
-              <Share2 size={18} /> {t("map.poi.share")}
-            </motion.button>
-            <motion.button className="profile-edit-btn" whileTap={TAP} onClick={() => setScreen("edit")} aria-label={t("profile.edit")}>
-              <Pencil size={18} />
-            </motion.button>
-          </>
+          <motion.button className="cta" whileTap={TAP} onClick={share} disabled={sharing} aria-busy={sharing}>
+            <Share2 size={18} /> {t("map.poi.share")}
+          </motion.button>
         ) : (
           <motion.button className="cta" whileTap={TAP} onClick={onOpenLogin} disabled={!authOn}>
             {t(authOn ? "login.cta" : "profile.soon")}

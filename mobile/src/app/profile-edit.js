@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Camera, Image as ImageIcon, Trash2, User } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
@@ -20,6 +20,7 @@ export default function ProfileEditScreen() {
   const account = useAccount();
   const { updateAccount } = useStore();
   const c = useColors();
+  const { focus } = useLocalSearchParams();
   const [name, setName] = useState(account?.name || "");
   const [avatar, setAvatar] = useState(account?.avatar || "");
   const [busy, setBusy] = useState(null); // null | "photo" | "save"
@@ -109,6 +110,7 @@ export default function ProfileEditScreen() {
           <User color={c.muted2} size={18} />
           <TextInput
             value={name}
+            autoFocus={focus === "name"}
             onChangeText={(v) => {
               setName(v);
               if (error) setError(null);

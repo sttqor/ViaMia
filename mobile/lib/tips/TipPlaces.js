@@ -3,15 +3,15 @@
 // Рисунки, поворот и цифры сцены — общие (src/table-models.jsx, src/tips-rotation.js, src/tips-scene.js).
 import { memo, useContext, useEffect, useMemo, useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
-import Svg, { Ellipse, G, Path, Rect, Text as SvgText } from "react-native-svg";
-import Animated, { Easing, runOnJS, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import Svg, { Ellipse, G, Path, Rect } from "react-native-svg";
+import Animated, { Easing, runOnJS, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSettings } from "../../../src/settings-context";
 import { TIP_PLACES, TIPS } from "../../../src/tips-data";
 import { TableModel } from "../../../src/table-models";
 import { Q0, qTurn } from "../../../src/quat";
 import { useRotation } from "../../../src/tips-rotation";
-import { BACKDROP, BIG, CARD_VIEW, FLICK, FOCUS, HIT_R, ITEMS, SCENE_H, SCENE_W, SWIPE, TURN, tagWidth } from "../../../src/tips-scene";
+import { BACKDROP, BIG, CARD_VIEW, CUE_MS, FLICK, FOCUS, HIT_R, ITEMS, SCENE_H, SCENE_W, SWIPE, TURN } from "../../../src/tips-scene";
 import { ArtClasses, artBase, useArtClasses } from "./art";
 import { FONT, useColors } from "../theme";
 import { EASE_OUT, spring } from "../motion";
@@ -49,19 +49,17 @@ export const Backdrop = memo(function Backdrop({ id, cls }) {
   });
 });
 
-// предмет на сцене: сдвиг и прозрачность — снаружи, рост — внутри (центр роста в самом предмете), подпись не растёт
+// предмет на сцене: сдвиг и прозрачность — снаружи, рост — внутри (центр роста в самом предмете)
 const Item = memo(function Item({ it, on, hidden, pressed, q, c }) {
-  const { x, y, sx, sy, label: dy } = ITEMS[it.id];
+  const { x, y, sx, sy } = ITEMS[it.id];
   const big = BIG[it.id];
   const p = useSharedValue(0);
   const o = useSharedValue(1);
-  const lo = useSharedValue(1);
   const tap = useSharedValue(1);
   useEffect(() => {
     p.set(withTiming(on ? 1 : 0, FLY));
     o.set(withTiming(hidden ? 0 : 1, FLY));
-    lo.set(withTiming(on ? 0 : 1, FADE));
-  }, [on, hidden, p, o, lo]);
+  }, [on, hidden, p, o]);
   useEffect(() => {
     tap.set(withTiming(pressed ? 0.95 : 1, FLY));
   }, [pressed, tap]);
@@ -74,7 +72,6 @@ const Item = memo(function Item({ it, on, hidden, pressed, q, c }) {
     const ky = (sy + (big - sy) * p.value) * tap.value;
     return { matrix: [kx, 0, 0, ky, 0, 0] };
   });
-  const label = useAnimatedProps(() => ({ opacity: lo.value }));
   const cls = useContext(ArtClasses);
   const k = 1 / (on ? big : sx);
   const own = useMemo(() => thinner(cls, k), [cls, k]);
@@ -88,15 +85,27 @@ const Item = memo(function Item({ it, on, hidden, pressed, q, c }) {
           </ArtClasses.Provider>
         </G>
       </AnimatedG>
-      <AnimatedG animatedProps={label}>
-        <Rect x={-tagWidth(it.word) / 2} y={dy - 11} width={tagWidth(it.word)} height={15} rx={7.5} fill={c.card} opacity={0.94} />
-        <SvgText y={dy} textAnchor="middle" fontWeight="700" fontSize={10.5} fill={c.ink}>
-          {it.word}
-        </SvgText>
-      </AnimatedG>
     </AnimatedG>
   );
 });
+
+// точка «на это можно нажать»; волна от неё обходит предметы по очереди (beat 0…1 — один круг)
+const CUE = 8.4;
+function Cue({ it, i, n, k, beat, c }) {
+  const { x, y, dot } = ITEMS[it.id];
+  const wave = useAnimatedStyle(() => {
+    const t = Math.min(1, ((beat.value - i / n + 1) % 1) / 0.3);
+    return { opacity: beat.value < 0 ? 0 : 0.9 * (1 - t), transform: [{ scale: 1 + 2.6 * t }] };
+  });
+  const d = CUE * k;
+  const round = { position: "absolute", width: d, height: d, borderRadius: d / 2 };
+  return (
+    <View style={{ position: "absolute", left: (x + dot[0]) * k - d / 2, top: (y + dot[1]) * k - d / 2 }}>
+      <Animated.View style={[round, { borderWidth: 1.6, borderColor: c.accent }, wave]} />
+      <View style={[round, { borderWidth: 1.6, borderColor: "#fff", backgroundColor: c.accent }]} />
+    </View>
+  );
+}
 
 const CARD_H = Number(CARD_VIEW.split(" ")[3]);
 // неподвижная сцена (карточка «Советы» на главной)
@@ -140,7 +149,7 @@ const hintOut = () => {
 };
 
 // i, pos, w — место сцены в кольце (см. Slot)
-function Place({ place, width, cls, onFocus, i, pos, w }) {
+function Place({ place, width, cls, onFocus, i, pos, w, active }) {
   const { t, loc } = useSettings();
   const c = useColors();
   const reduce = useReducedMotion();
@@ -217,6 +226,14 @@ function Place({ place, width, cls, onFocus, i, pos, w }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sel, k, place]);
 
+  // волна идёт только на той сцене, что на экране, и пока предмет не открыт; -1 — волны нет
+  const beat = useSharedValue(-1);
+  const waving = active && !sel && !reduce;
+  useEffect(() => {
+    beat.set(waving ? 0 : -1);
+    if (waving) beat.set(withRepeat(withTiming(1, { duration: CUE_MS, easing: Easing.linear }), -1));
+  }, [waving, beat]);
+
   const backdrop = useAnimatedStyle(() => ({ opacity: withTiming(sel ? 0 : 1, FLY) }), [sel]);
 
   return (
@@ -250,6 +267,11 @@ function Place({ place, width, cls, onFocus, i, pos, w }) {
               </Svg>
             </ArtClasses.Provider>
           </View>
+          <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0 }, backdrop]}>
+            {place.items.map((it, n) => (
+              <Cue key={it.id} it={it} i={n} n={place.items.length} k={k} beat={beat} c={c} />
+            ))}
+          </Animated.View>
         </View>
       </GestureDetector>
       <View style={{ minHeight: 132, marginTop: 8, marginHorizontal: 20 }}>
@@ -360,7 +382,7 @@ export function TipPlaces({ onLock }) {
                 accessibilityElementsHidden={i !== at}
               >
                 <Slot i={i} pos={pos} w={w}>
-                  <Place place={p} width={w} cls={cls} onFocus={lock} i={i} pos={pos} w={w} />
+                  <Place place={p} width={w} cls={cls} onFocus={lock} i={i} pos={pos} w={w} active={i === at} />
                 </Slot>
               </View>
             ))}

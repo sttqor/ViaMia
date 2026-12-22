@@ -8,7 +8,7 @@ import { SCREEN_IN, TAP } from "../components/shared";
 import { Reveal } from "../components/ui.jsx";
 
 // Изменить профиль: фото и имя с фамилией (то же имя подставляется в бронь)
-export function ProfileEdit({ account, onSave, onBack }) {
+export function ProfileEdit({ account, focusName, onSave, onBack }) {
   const { t } = useSettings();
   const { user } = useAuth();
   const [name, setName] = useState(account?.name || "");
@@ -98,6 +98,7 @@ export function ProfileEdit({ account, onSave, onBack }) {
           <User size={18} color="var(--muted-2)" />
           <input
             id="profile-name"
+            autoFocus={focusName}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t("profile.namePh")}

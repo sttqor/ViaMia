@@ -1,7 +1,6 @@
 // Карточка профиля «я столько прошёл»: цифры и рисунок. Один набор фигур на всех — экран сайта (src/ProfileCard.jsx),
 // экран телефона (mobile/lib/profile/ProfileCard.js) и картинка для соцсетей (там же).
 // Фигура — [тег, атрибуты svg]; у текста font: "etno" | "num" | "ui"; "photo" — круглое фото.
-import { horn, hornRing } from "./ornaments.js";
 
 const PAST = ["confirmed", "done"];
 const WAITING = ["pending", "confirmed", undefined]; // без статуса — ещё не дошла до базы
@@ -30,29 +29,39 @@ const INDIGO = "#1e2638";
 const GOLD = "#e9b44c";
 const TERRACOTTA = "#c0461f";
 const CX = CARD_W / 2;
-const CY = 128;
 const MAX_NAME = 24;
+const NAME_Y = 288;
+export const PHOTO = { cx: CX, cy: 142, r: 82 };
 
-const line = (d, strokeWidth, opacity) => ["path", { d, fill: "none", stroke: GOLD, strokeWidth, strokeLinecap: "round", opacity }];
+// имя заглавными, длинное обрезано; w — примерная ширина строки в «Этно»
+function titleOf(name) {
+  const chars = [...name.trim().toLocaleUpperCase()];
+  const value = chars.length > MAX_NAME ? `${chars.slice(0, MAX_NAME - 1).join("")}…` : chars.join("");
+  const size = Math.max(18, Math.min(38, Math.floor(420 / Math.max(1, value.length))));
+  return { value, size, w: value.length * (size * 0.47 + 1.6) };
+}
+// что на карточке нажимается: круг фото и строка имени — рамки в долях карточки (left, top, width, height)
+const box = (x, y, w, h) => [x / CARD_W, y / CARD_H, w / CARD_W, h / CARD_H];
+export function editSpots(name) {
+  const w = Math.min(CARD_W - 20, titleOf(name).w + 72); // по 36 с каждой стороны, справа — карандаш
+  return { photo: box(PHOTO.cx - PHOTO.r, PHOTO.cy - PHOTO.r, PHOTO.r * 2, PHOTO.r * 2), name: box(CX - w / 2, NAME_Y - 36, w, 48) };
+}
+
 const text = (value, x, y, fontSize, font, more) => ["text", { value: String(value), x, y, fontSize, font, fill: "#ffffff", textAnchor: "middle", ...more }];
 
 // name, since — строки; photo — адрес фото или null; stats — [[число, подпись], …]
 export function cardShapes({ name, since, photo, stats }) {
-  const chars = [...name.trim().toLocaleUpperCase()];
-  const title = chars.length > MAX_NAME ? `${chars.slice(0, MAX_NAME - 1).join("")}…` : chars.join("");
+  const title = titleOf(name);
   const step = CARD_W / (stats.length * 2);
   return [
     ["rect", { x: 0, y: 0, width: CARD_W, height: CARD_H, rx: 28, fill: INDIGO }],
-    line(hornRing(CX, CY, 108, 18, 1.9), 1.6, 0.42),
-    line(hornRing(CX, CY, 84, 12, 2.1), 2.2, 0.95),
-    ["circle", { cx: CX, cy: CY, r: 68, fill: INDIGO, stroke: GOLD, strokeWidth: 2 }],
-    ["circle", { cx: CX, cy: CY, r: 62, fill: TERRACOTTA }],
-    text(chars[0] || "", CX, CY + 21, 60, "etno"),
-    ...(photo ? [["photo", { href: photo, cx: CX, cy: CY, r: 62 }]] : []),
+    ["circle", { cx: CX, cy: PHOTO.cy, r: PHOTO.r + 6, fill: INDIGO, stroke: GOLD, strokeWidth: 2 }],
+    ["circle", { ...PHOTO, fill: TERRACOTTA }],
+    text([...title.value][0] || "", CX, PHOTO.cy + 28, 80, "etno"),
+    ...(photo ? [["photo", { href: photo, ...PHOTO }]] : []),
     text("ViaMia", 20, 34, 18, "ui", { textAnchor: "start", fontWeight: 800 }),
     text(since, CARD_W - 20, 34, 13, "ui", { textAnchor: "end", opacity: 0.8 }),
-    text(title, CX, 284, Math.max(18, Math.min(38, Math.floor(420 / Math.max(1, title.length)))), "etno", { letterSpacing: 1.6 }),
-    line(Array.from({ length: 9 }, (_, i) => horn(CX + (i - 4) * 22, 304, 0.95)).join(""), 1.4, 0.8),
+    text(title.value, CX, NAME_Y, title.size, "etno", { letterSpacing: 1.6 }),
     ...stats.flatMap(([n, label], i) => [text(n, step * (i * 2 + 1), 350, 36, "num", { fontWeight: 800 }), text(label, step * (i * 2 + 1), 371, 14, "ui", { opacity: 0.85 })]),
   ];
 }

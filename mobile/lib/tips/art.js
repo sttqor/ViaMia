@@ -24,6 +24,7 @@ export const mixSrgb = (a, b, p) => toHex(mixWith(hex(a), hex(b), p));
 export const mixOklab = (a, b, p) => toHex(fromLab(mixWith(toLab(hex(a)), toLab(hex(b)), p)));
 
 const WHITE = "#FFFFFF";
+const FUR = "#efe6da"; // мех одного цвета в обеих темах
 
 // классы из src/Tips.css → атрибуты react-native-svg. Цвета — только из темы.
 function artClasses(c) {
@@ -63,7 +64,6 @@ function artClasses(c) {
     "s-melon-line": { fill: "none", stroke: deep, strokeWidth: 0.7, opacity: 0.6 },
     "s-mat": { fill: deep, stroke: gold, strokeWidth: 1.4 },
     "s-lamp": { fill: gold, stroke: deep, strokeWidth: 1 },
-    "s-bulb": { fill: mixSrgb(gold, WHITE, 0.45), stroke: gold, strokeWidth: 1 },
     "s-shadow": { fill: c.indigo, opacity: 0.16 },
     "s-beam": { fill: gold, opacity: 0.15 },
     "s-line": { fill: "none", stroke: c.muted2, strokeWidth: 0.9, opacity: 0.6, strokeLinecap: "round" },
@@ -74,10 +74,7 @@ function artClasses(c) {
     "s-ring": { fill: "none", stroke: terra, strokeWidth: 3.4 },
     "s-red-line": { fill: "none", stroke: terra, strokeWidth: 1.2 },
     "s-trim": { fill: "none", stroke: terra, strokeWidth: 1.2, strokeDasharray: "1 4", strokeLinecap: "round", opacity: 0.8 },
-    "s-orn": { fill: "none", stroke: "#fbe9d6", strokeWidth: 1.2, strokeLinecap: "round" }, // вышивка на терракоте — в обеих темах
-    "s-felt-orn": { fill: "none", stroke: gold, strokeWidth: 2.4, opacity: 0.55, strokeLinecap: "round" },
     "s-gold-line": { fill: "none", stroke: gold, strokeWidth: 1.8 },
-    "s-lamp-ring": { fill: "none", stroke: gold, strokeWidth: 2.6 },
     "s-row": { fill: "none", stroke: gold, strokeWidth: 1.3, opacity: 0.75 },
     "s-seam": { fill: "none", stroke: gold, strokeWidth: 0.8, opacity: 0.35 },
     // тела вращения: толстая линия снизу, заливка сверху
@@ -95,6 +92,9 @@ function artClasses(c) {
     "m-wood": { fill: mixSrgb(gold, deep, 0.38), stroke: mixSrgb(gold, deep, 0.38) },
     "m-rim": { strokeWidth: 4.4 },
     "m-copper": { fill: mixSrgb(gold, terra, 0.5) },
+    "m-fur": { fill: mixSrgb(c.indigo, FUR, 0.48) },
+    "m-fur-dark": { fill: mixSrgb(c.indigo, FUR, 0.72), stroke: "none" },
+    "m-fur-light": { fill: mixSrgb(c.indigo, FUR, 0.12), stroke: "none" },
     "m-engrave": { stroke: mixOklab(gold, WHITE, 0.3) },
     "m-sole": { fill: c.indigo },
     "m-leather": { fill: mixSrgb(deep, c.indigo, 0.7) },

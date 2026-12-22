@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cardShapes, splitTrips, toursDone } from "./profile-card.js";
+import { cardShapes, editSpots, splitTrips, toursDone } from "./profile-card.js";
 import { beenCount, beenId, canCheckIn, savedPlaceCount, savedPlaceId } from "./place-card.js";
 
 const today = "2026-12-22";
@@ -32,4 +32,8 @@ test("карточка: длинное имя обрезается и мельч
   assert.equal([...long.value].length, 24);
   assert.equal(long.fontSize, 18);
   assert.doesNotThrow(() => texts(""));
+  for (const name of ["", "Ая", "Абдурахманова Гульзада Эсенбековна"]) {
+    const [left, , width] = editSpots(name).name; // место нажатия не вылезает за карточку
+    assert.ok(left > 0 && left + width < 1);
+  }
 });

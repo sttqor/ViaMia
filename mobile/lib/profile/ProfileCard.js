@@ -3,7 +3,11 @@ import { PixelRatio, Platform, View } from "react-native";
 import Svg, { Circle, ClipPath, Defs, Image as SvgImage, Path, Rect, Text as SvgText } from "react-native-svg";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
-import { CARD_H, CARD_W, STORY, STORY_BOX, cardShapes, storyShapes } from "../../../src/profile-card";
+import { Camera, Pencil } from "lucide-react-native";
+import { CARD_H, CARD_W, STORY, STORY_BOX, cardShapes, editSpots, storyShapes } from "../../../src/profile-card";
+import { useSettings } from "../../../src/settings-context";
+import { PressScale } from "../ui";
+import { useColors } from "../theme";
 
 // Карточка профиля «я столько прошёл» и её картинка для соцсетей — как src/ProfileCard.jsx и src/share-card.js на сайте.
 // android снимает в пикселях любого размера; ios — в точках и ровно по размеру холста на экране, поэтому холст — в натуральную величину
@@ -30,13 +34,33 @@ const Shapes = ({ shapes, id }) =>
     return <El key={i} {...a} />;
   });
 
-export function ProfileCard({ card }) {
+const place = ([left, top, width, height]) => ({ position: "absolute", left: `${left * 100}%`, top: `${top * 100}%`, width: `${width * 100}%`, height: `${height * 100}%` });
+
+// onEdit("photo" | "name") — фото и имя нажимаются; без него (гость) карточка просто картинка
+export function ProfileCard({ card, onEdit }) {
+  const { t } = useSettings();
+  const c = useColors();
+  const spots = editSpots(card.name);
   const label = [card.name, card.since, ...card.stats.map(([n, word]) => `${n} ${word}`)].filter(Boolean).join(", ");
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: "100%", maxWidth: 420, alignSelf: "center", aspectRatio: CARD_W / CARD_H }}>
-      <Svg width="100%" height="100%" viewBox={`0 0 ${CARD_W} ${CARD_H}`}>
-        <Shapes shapes={cardShapes(card)} id="card-photo" />
-      </Svg>
+    <View style={{ width: "100%", maxWidth: 420, alignSelf: "center", aspectRatio: CARD_W / CARD_H }}>
+      <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: "100%", height: "100%" }}>
+        <Svg width="100%" height="100%" viewBox={`0 0 ${CARD_W} ${CARD_H}`}>
+          <Shapes shapes={cardShapes(card)} id="card-photo" />
+        </Svg>
+      </View>
+      {onEdit && (
+        <>
+          <PressScale onPress={() => onEdit("photo")} accessibilityRole="button" accessibilityLabel={t("profile.photoChange")} style={place(spots.photo)}>
+            <View style={{ position: "absolute", right: "2%", bottom: "2%", width: 40, height: 40, borderRadius: 20, borderWidth: 3, borderColor: c.indigo, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
+              <Camera color="#fff" size={18} />
+            </View>
+          </PressScale>
+          <PressScale onPress={() => onEdit("name")} accessibilityRole="button" accessibilityLabel={t("profile.edit")} style={[place(spots.name), { alignItems: "flex-end", justifyContent: "center", paddingRight: 10 }]}>
+            <Pencil color="#fff" size={16} opacity={0.75} />
+          </PressScale>
+        </>
+      )}
     </View>
   );
 }

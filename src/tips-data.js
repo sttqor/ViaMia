@@ -118,6 +118,17 @@ export const TIPS = [
     },
   },
   {
+    id: "table-wolf",
+    topic: "table",
+    kind: "dont",
+    title: "Не везите домой шкуру волка",
+    text: "Волк — «бөрү» — у кыргызов знак силы и смелости. Шкуру вешают на стену, а клык или коготь носят как оберег. Полюбуйтесь, расспросите хозяина, но покупать не спешите: волк под международной охраной, и на вывоз шкуры, клыков и когтей нужно разрешение.",
+    en: {
+      title: "Don't take a wolf pelt home",
+      text: "The wolf, börü, stands for strength and courage among the Kyrgyz. Pelts hang on the wall, and a fang or claw is worn as a charm. Admire it and ask your host about it, but think twice before buying: wolves are internationally protected, and taking pelts, fangs or claws abroad requires a permit.",
+    },
+  },
+  {
     id: "table-try",
     topic: "table",
     kind: "do",
@@ -312,7 +323,7 @@ export const TIPS = [
   },
 ];
 
-// ДАСТАРХАН: предметы на столе → совет из TIPS. word — как предмет зовут по-кыргызски (подпись под рисунком).
+// ДАСТАРХАН: предметы на столе → совет из TIPS. word — как предмет зовут по-кыргызски (видно, когда предмет открыт).
 export const TABLE_ITEMS = [
   { id: "tor", word: "төр", tip: "table-seat" },
   { id: "teapot", word: "чайнек", tip: "table-tea" },
@@ -321,6 +332,7 @@ export const TABLE_ITEMS = [
   { id: "piala", word: "пиала", tip: "table-enough" },
   { id: "hands", word: "бата", tip: "table-omin" },
   { id: "komuz", word: "комуз", tip: "table-komuz" },
+  { id: "wolf", word: "бөрү", tip: "table-wolf" },
 ];
 
 // МЕСТА: сцены, которые листают влево — стол, мечеть, базар. title/hint — ключи t(); предметы — как у дастархана.

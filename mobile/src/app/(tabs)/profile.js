@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { router, useScrollToTop } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearTransition } from "react-native-reanimated";
-import { Bell, Building2, Check, ChevronRight, CloudDownload, DollarSign, FileText, Globe, Heart, HelpCircle, LogOut, MessageSquare, Moon, Pencil, Share2, ShieldCheck, Trash2 } from "lucide-react-native";
+import { Bell, Building2, Check, ChevronRight, CloudDownload, DollarSign, FileText, Globe, Heart, HelpCircle, LogOut, MessageSquare, Moon, Share2, ShieldCheck, Trash2 } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
 import { beenCount, savedPlaceCount } from "../../../../src/place-card";
 import { splitTrips, toursDone } from "../../../../src/profile-card";
@@ -118,7 +118,7 @@ export default function ProfileScreen() {
   };
   const { share, sharing, story } = useShareCard(person);
   const onShare = () => {
-    if (!account?.name) return router.push("/profile-edit"); // карточка без имени никому не нужна
+    if (!account?.name) return router.push("/profile-edit?focus=name"); // карточка без имени никому не нужна
     share().catch(() => setShareError(true));
   };
 
@@ -145,20 +145,13 @@ export default function ProfileScreen() {
       </PressScale>
     );
   };
-  block("card", <ProfileCard card={person} />);
+  block("card", <ProfileCard card={person} onEdit={user ? (what) => router.push(what === "name" ? "/profile-edit?focus=name" : "/profile-edit") : undefined} />);
 
   block(
     "acts",
     <View style={{ gap: 10 }}>
       {user ? (
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          <View style={{ flex: 1 }}>
-            <Button icon={<Share2 color={c.onDark} size={18} />} title={t("map.poi.share")} onPress={onShare} disabled={sharing} />
-          </View>
-          <PressScale onPress={() => router.push("/profile-edit")} accessibilityRole="button" accessibilityLabel={t("profile.edit")} style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
-            <Pencil color={c.ink} size={18} />
-          </PressScale>
-        </View>
+        <Button icon={<Share2 color={c.onDark} size={18} />} title={t("map.poi.share")} onPress={onShare} disabled={sharing} />
       ) : (
         <Button title={t(enabled ? "login.cta" : "profile.soon")} disabled={!enabled} onPress={() => router.push("/login")} />
       )}

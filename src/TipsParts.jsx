@@ -6,7 +6,7 @@ import { ChevronRight } from "lucide-react";
 import { useSettings } from "./settings-context";
 import { TIP_PLACES, TIPS } from "./tips-data.js";
 import { useRotation } from "./tips-rotation.js";
-import { BACKDROP, BIG, CARD_VIEW, FLICK, FOCUS, HIT_R, ITEMS, SCENE_H, SCENE_W, SWIPE, TURN, tagWidth } from "./tips-scene.js";
+import { BACKDROP, BIG, CARD_VIEW, CUE_MS, FLICK, FOCUS, HIT_R, ITEMS, SCENE_H, SCENE_W, SWIPE, TURN } from "./tips-scene.js";
 import { TableModel } from "./table-models.jsx";
 import { Q0, qTurn } from "./quat.js";
 import "./Tips.css";
@@ -27,16 +27,13 @@ function Backdrop({ id }) {
   );
 }
 
-// подпись под предметом — на плашке, чтобы читалась на любом фоне
-function Word({ children }) {
-  const w = tagWidth(children);
+// точка «на это можно нажать»: i — какой по счёту предмет, волна доходит до него позже
+function Cue({ at: [x, y], i, n }) {
   return (
-    <>
-      <rect className="word-bg" x={-w / 2} y="-11" width={w} height="15" rx="7.5" />
-      <text className="word" textAnchor="middle">
-        {children}
-      </text>
-    </>
+    <g transform={`translate(${x} ${y})`}>
+      <circle className="cue-wave" r="3.2" style={{ animationDuration: `${CUE_MS}ms`, animationDelay: `${(CUE_MS / n) * i}ms` }} />
+      <circle className="cue" r="3.2" />
+    </g>
   );
 }
 
@@ -122,8 +119,8 @@ function Place({ place, onFocus, x, off, view }) {
         <motion.g initial={false} animate={{ opacity: sel ? 0 : 1 }} transition={FLY}>
           <Backdrop id={place.id} />
         </motion.g>
-        {place.items.map((it) => {
-          const { x, y, sx, sy, label: dy } = ITEMS[it.id];
+        {place.items.map((it, i) => {
+          const { x, y, sx, sy, dot } = ITEMS[it.id];
           const on = sel === it.id;
           const hidden = sel && !on;
           const label = loc(tipById(it.tip)).title;
@@ -159,11 +156,9 @@ function Place({ place, onFocus, x, off, view }) {
                   <TableModel id={it.id} q={on ? q : Q0} />
                 </g>
               </motion.g>
-              <g transform={`translate(0 ${dy})`}>
-                <motion.g initial={false} animate={{ opacity: on ? 0 : 1 }}>
-                  <Word>{it.word}</Word>
-                </motion.g>
-              </g>
+              <motion.g initial={false} animate={{ opacity: on ? 0 : 1 }}>
+                <Cue at={dot} i={i} n={place.items.length} />
+              </motion.g>
             </motion.g>
           );
         })}
@@ -332,14 +327,11 @@ export function TipsCard({ onOpen }) {
       <svg className="dastarkhan-art" viewBox={CARD_VIEW} aria-hidden="true">
         <Backdrop id={place.id} />
         {place.items.map((it) => {
-          const { x, y, sx, sy, label } = ITEMS[it.id];
+          const { x, y, sx, sy } = ITEMS[it.id];
           return (
             <g key={it.id} className="table-item" transform={`translate(${x} ${y})`}>
               <g className="art" transform={`scale(${sx} ${sy})`}>
                 <TableModel id={it.id} />
-              </g>
-              <g transform={`translate(0 ${label})`}>
-                <Word>{it.word}</Word>
               </g>
             </g>
           );
