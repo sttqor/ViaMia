@@ -4,6 +4,7 @@ import { Building2, Check, CreditCard, FileText, ChevronLeft, ChevronRight, Doll
 import { useContent } from "../content-context";
 import { deleteMyAccount, fetchAccountRoles, paymentsOn } from "../api";
 import { CURRENCIES, LANGUAGES, currencySymbol, displayName } from "../i18n";
+import { dayKey } from "../guided-route";
 import { useSettings } from "../settings-context";
 import { savedPlaceCount } from "../place-card";
 import { Toast } from "../Toast";
@@ -110,7 +111,7 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
 
   // предстоящие — ждут ответа или подтверждены и дата ещё не прошла; остальное — история
   const [tripsTab, setTripsTab] = useState("upcoming");
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = dayKey(new Date());
   const isUpcoming = (b) => ["pending", "confirmed", undefined].includes(b.status) && !(b.date < today);
   const upcoming = bookings.filter(isUpcoming);
   const history = bookings

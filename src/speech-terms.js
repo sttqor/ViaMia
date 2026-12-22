@@ -11,7 +11,6 @@ const FIXES = {
   "арслан боб": "Арсланбоб",
   "suleiman too": "Sulaiman-Too",
   "sulaiman too": "Sulaiman-Too",
-  "solomon too": "Sulaiman-Too",
   "jayma bazaar": "Jayma Bazaar",
   "jaima bazaar": "Jayma Bazaar",
   "ak bura": "Ak-Buura",

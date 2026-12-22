@@ -3,11 +3,13 @@ import { Modal, Pressable, ScrollView, useWindowDimensions } from "react-native"
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EASE_IN, EASE_OUT, spring } from "../motion";
+import { useSettings } from "../../../src/settings-context";
 import { useColors } from "../theme";
 
 // нижний лист колокольчика (.bell-backdrop + .bell-sheet): затемнение, лист въезжает пружиной 0.32 с
 export function BellSheet({ open, onClose, children }) {
   const c = useColors();
+  const { t } = useSettings();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [shown, setShown] = useState(false);
@@ -33,7 +35,7 @@ export function BellSheet({ open, onClose, children }) {
   return (
     <Modal visible={shown} transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
       <Animated.View style={[{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: c.indigo }, back]} />
-      <Pressable onPress={onClose} style={{ flex: 1 }} accessibilityRole="button" />
+      <Pressable onPress={onClose} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={t("map.poi.close")} />
       <Animated.View
         accessibilityViewIsModal
         style={[{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "75%", maxWidth: 480, width: "100%", alignSelf: "center", borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.card, paddingTop: 16, paddingHorizontal: 16, paddingBottom: Math.max(20, insets.bottom) }, sheet]}

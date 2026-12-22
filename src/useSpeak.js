@@ -59,10 +59,19 @@ export function useSpeak() {
     const a = new Audio(url);
     audio.current = a;
     a.onended = () => setSpeaking((s) => (s === id ? null : s));
+    a.onerror = a.onended; // связь оборвалась посреди записи
     setSpeaking(id);
     // запись не открылась — читает системный голос; уже нажали другую — молчим
     a.play().catch(() => audio.current === a && synthesize(id, text, lang));
   }, [synthesize]);
 
-  return { speaking, speak };
+  // на айфоне после озвучки распознаватель глохнет — перед микрофоном замолкаем
+  const stop = useCallback(() => {
+    audio.current?.pause();
+    audio.current = null;
+    if (canSpeak) window.speechSynthesis.cancel();
+    setSpeaking(null);
+  }, []);
+
+  return { speaking, speak, stop };
 }

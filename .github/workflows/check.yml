@@ -1,4 +1,4 @@
-# Проверка на каждый push и pull request: lint, тесты, сборка сайта.
+# Проверка на каждый push и pull request: lint, тесты, сборка сайта и js-кода приложения (android и ios).
 name: check
 on:
   push:
@@ -18,3 +18,20 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_OFFLINE: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx expo export --platform android --platform ios --output-dir /tmp/export

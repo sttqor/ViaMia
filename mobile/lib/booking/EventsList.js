@@ -6,6 +6,7 @@ import { useAuth } from "../../../src/auth-context";
 import { fetchEvents, markEventsRead, subscribeEvents } from "../../../src/booking/booking-api";
 import { enterRow } from "../motion";
 import { useStore } from "../store";
+import { useRoles } from "../roles";
 import { FONT, useColors } from "../theme";
 import { EnterView } from "../Enter";
 
@@ -15,6 +16,7 @@ export function EventsList({ onPick }) {
   const { t, fmtDate } = useSettings();
   const { user } = useAuth();
   const { bookings } = useStore();
+  const { home } = useRoles();
   const c = useColors();
   const [events, setEvents] = useState(null);
 
@@ -25,9 +27,8 @@ export function EventsList({ onPick }) {
       fetchEvents()
         .then((d) => {
           if (off) return;
-          const mine = d.filter((e) => !e.to_agency); // в кабинете агентства свои события
-          setEvents(mine);
-          if (mine.some((e) => !e.read_at)) markEventsRead().catch(() => {}); // жирным видно только то, что пришло, пока смотрим
+          setEvents(d);
+          if (d.some((e) => !e.read_at)) markEventsRead().catch(() => {}); // жирным видно только то, что пришло, пока смотрим
         })
         .catch(() => !off && setEvents((l) => l ?? []));
     load();
@@ -43,11 +44,14 @@ export function EventsList({ onPick }) {
     const date = p.date ? fmtDate(p.date) : "";
     if (e.kind === "message") return t("bell.message", { text: p.text || "" });
     if (e.kind === "declined") return t("bell.declined", { tour: p.tour || "", date }) + (p.reason ? ` ${t("bell.reason", { reason: p.reason })}` : "");
+    if (e.kind === "guide_message") return t("bell.guideMessage", { name: p.name || "", text: p.text || "" });
+    if (e.kind === "assigned") return t("bell.assigned", { tour: p.tour || "", date: p.time ? `${date}, ${p.time}` : date });
     return t(`bell.${e.kind}`, { tour: p.tour || "", date });
   };
   const open = (bookingId) => {
     const b = bookings.find((x) => x.id === bookingId);
     onPick?.();
+    if (home === "/guide") return router.push(`/guide/${bookingId}`);
     // брони нет в списке на телефоне — «мои поездки» в профиле
     if (b) router.push(`/ticket/${b.code}`);
     else router.navigate("/profile");

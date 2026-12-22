@@ -94,9 +94,32 @@ test("отзыв — только после поездки, имя из про�
   await assert.rejects(review(tourist), /row-level security/);
   await as(owner, `update booking_requests set status = 'confirmed' where id = '${id}'`);
   await assert.rejects(review(tourist), /row-level security/); // поездка ещё впереди
-  await as(owner, `update booking_requests set status = 'done' where id = '${id}'`);
+  const done = () => as(owner, `update booking_requests set status = 'done' where id = '${id}'`);
+  await assert.rejects(done(), /not over yet/);
+  await db.exec(`update booking_requests set date = current_date - 1 where id = '${id}'`);
+  await done();
   await db.exec(`update profiles set name = 'Айжан' where id = '${tourist}'`);
   assert.equal((await review(tourist))[0].author_name, "Айжан");
+  // свой тур не оценить: владелец забронировал его сам у себя
+  const own = await book(owner, "SELF001", "T1", 8);
+  await as(owner, `update booking_requests set status = 'confirmed' where id = '${own}'`);
+  await db.exec(`update booking_requests set date = current_date - 1 where id = '${own}'`);
+  await assert.rejects(review(owner), /own tour/);
+});
+
+test("не больше 30 сообщений в минуту", async () => {
+  const id = await book(tourist, "SPAM001", "T1", 13);
+  await db.exec("delete from booking_messages");
+  for (let i = 0; i < 30; i++) await say(tourist, id, `${i}`);
+  await assert.rejects(say(tourist, id, "ещё"), /rate_limited/);
+  assert.equal((await say(owner, id, "ответ")).length, 1); // другому человеку не мешает
+  await db.exec("update booking_messages set created_at = now() - interval '2 minutes'");
+  assert.equal((await say(tourist, id, "через минуту")).length, 1);
+  await db.exec("delete from booking_messages");
+});
+
+test("счета оплаты из приложения не видны", async () => {
+  await assert.rejects(as(tourist, "select * from payment_attempts"), /permission denied/);
 });
 
 test("тур без кабинета: заявку ведёт админ", async () => {
@@ -135,6 +158,8 @@ test("оплата включена: контакты агентства — т�
   await assert.rejects(as(tourist, `update booking_requests set paid_at = now() where id = '${id}'`), /permission denied/);
   await db.exec(`update booking_requests set paid_at = now() where id = '${id}'`);
   assert.equal(await phone(), "+996700000000");
+  // оплаченную агентство само не отменяет — сначала возврат денег, отменяет админ на сервере
+  await assert.rejects(as(owner, `update booking_requests set status = 'cancelled' where id = '${id}'`), /refund first/);
   await live(false);
 });
 

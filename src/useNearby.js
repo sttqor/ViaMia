@@ -27,6 +27,7 @@ export function useNearby(userId, pos) {
   const [people, setPeople] = useState([]);
   const [error, setError] = useState(false);
   const posRef = useRef(pos);
+  const sending = useRef(null);
   useEffect(() => {
     posRef.current = pos;
   });
@@ -47,7 +48,7 @@ export function useNearby(userId, pos) {
     if (!active || !hasPos) return;
     const send = () => {
       const p = posRef.current;
-      if (p) shareNearby(p[1], p[0]).then(() => setError(false), () => setError(true));
+      if (p) sending.current = shareNearby(p[1], p[0]).then(() => setError(false), () => setError(true));
     };
     send();
     const id = setInterval(send, NEARBY_SEND_MS);
@@ -82,6 +83,8 @@ export function useNearby(userId, pos) {
     setOn(false);
     setPeople([]);
     stopNearby().catch(() => {});
+    // точка, которая ещё летела, легла после удаления — убираем и её (если за это время не включили снова)
+    sending.current?.then(() => !readOn() && stopNearby()).catch(() => {});
   }, []);
 
   return { on: active, people: active ? people : [], error, start, stop };

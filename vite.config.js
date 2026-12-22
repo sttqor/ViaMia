@@ -8,7 +8,6 @@ export default defineConfig({
     react(),
     // Работа без интернета в браузере: сервис-воркер кэширует само приложение,
     // фото туров и ответы базы. Карта кэшируется отдельно (src/offlineMap.js).
-    // В приложении Capacitor файлы и так лежат на телефоне.
     VitePWA({
       registerType: 'autoUpdate',
       manifest: false, // свой public/manifest.webmanifest

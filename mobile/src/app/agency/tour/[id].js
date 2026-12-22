@@ -133,7 +133,7 @@ function Editor({ agency, tour }) {
   );
 
   return (
-    <AgScreen title={tour ? t("ag.tour.edit") : t("ag.tour.new")} sub={tour ? <StatusBadge kind="tour" status={tour.status} /> : null} footer={footer}>
+    <AgScreen title={tour ? t("ag.tour.edit") : t("ag.tour.new")} sub={tour ? <StatusBadge kind="tour" status={tour.status} /> : null} footer={footer} error={error ? t(error) : null}>
       {tour?.status === "rejected" && tour.reject_reason ? <Banner tone="bad" title={t("ag.tour.rejected")}><Txt>{tour.reject_reason}</Txt></Banner> : null}
       {wasPublished ? <Banner><Txt>{t("ag.tour.editPublished")}</Txt></Banner> : null}
 
@@ -142,7 +142,7 @@ function Editor({ agency, tour }) {
         <Txt kind="small">{t("ag.tour.photosHint")}</Txt>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {f.images.map((url, i) => (
-            <Pressable key={url} onPress={() => makeCover(url)} style={{ width: 96, height: 96, borderRadius: 14, overflow: "hidden", backgroundColor: c.bg2 }}>
+            <Pressable key={url} onPress={() => makeCover(url)} accessibilityRole="button" accessibilityLabel={t(i === 0 ? "ag.tour.cover" : "ag.tour.makeCover")} style={{ width: 96, height: 96, borderRadius: 14, overflow: "hidden", backgroundColor: c.bg2 }}>
               <Image source={url} style={{ flex: 1 }} contentFit="cover" />
               {i === 0 ? (
                 <View style={{ position: "absolute", left: 6, bottom: 6, paddingHorizontal: 8, paddingVertical: 2, borderRadius: RADIUS.chip, backgroundColor: c.gold }}>
@@ -220,8 +220,6 @@ function Editor({ agency, tour }) {
           </View>
         ))}
       </Card>
-
-      {error ? <Txt kind="error">{t(error)}</Txt> : null}
     </AgScreen>
   );
 }

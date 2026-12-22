@@ -41,7 +41,7 @@ function Fold({ Icon, title, open, onToggle, children }) {
 export default function TourScreen() {
   const { id } = useLocalSearchParams();
   const { byId } = useContent();
-  const { t, loc, money, plural, fmtDuration } = useSettings();
+  const { t, loc, money, moneyParts, plural, fmtDuration } = useSettings();
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { saved, routeIds, toggleSave, toggleRoute } = useStore();
@@ -184,7 +184,7 @@ export default function TourScreen() {
       >
         <BlurView intensity={40} tint={c.dark ? "dark" : "light"} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ backgroundColor: c.glass, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 20, paddingRight: 8, paddingVertical: 8 }}>
-          <View>
+          <View style={{ flexShrink: 1 }}>
             {isEatery(raw) ? (
               <>
                 <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{t("price.avgCheck")}</Text>
@@ -196,12 +196,13 @@ export default function TourScreen() {
               <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("price.request")}</Text>
             ) : (
               <>
-                <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{t("common.from")}</Text>
-                <Text style={{ ...FONT.heavy, fontSize: 22, color: c.ink }}>{money(exp.price)}</Text>
+                {/* как на сайте: сомы крупно, вторая валюта мелко — на узком экране цена не режется */}
+                <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{[t("common.from"), moneyParts(exp.price)[1]].filter(Boolean).join(" ")}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ ...FONT.heavy, fontSize: 20, color: c.ink }}>{moneyParts(exp.price)[0]}</Text>
               </>
             )}
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 140 }}>
             {self ? (
               <Button ticker title={t(inRoute ? "card.inRoute" : "card.addRoute")} onPress={(e) => {
                   if (!inRoute) flyToRoute({ from: { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }, image: raw.image });

@@ -97,6 +97,7 @@ export function TourReviews({ tourId, onLogin }) {
   };
   const remove = async () => {
     setBusy(true);
+    setErr(false);
     try {
       await deleteReview(mine.id);
       setState((s) => ({ ...s, list: s.list.filter((r) => r.id !== mine.id) }));
@@ -129,7 +130,7 @@ export function TourReviews({ tourId, onLogin }) {
           />
           {err && <div className="t-sm rev-err">{t("rev.err")}</div>}
           <div className="row gap-8">
-            <button className="cta ghost grow" onClick={() => setForm(null)} disabled={busy}>{t("common.cancel")}</button>
+            <button className="cta ghost grow" onClick={() => (setForm(null), setErr(false))} disabled={busy}>{t("common.cancel")}</button>
             <motion.button className="cta grow" whileTap={TAP} disabled={busy || !form.rating || form.body.trim().length < 3} onClick={send}>
               {t("rev.send")}
             </motion.button>
@@ -139,8 +140,9 @@ export function TourReviews({ tourId, onLogin }) {
         <div className="rev-mine">
           <span className="muted t-xs">{t("rev.yours")}</span>
           <ReviewItem r={mine} />
+          {err && <div className="t-sm rev-err" role="alert">{t("profile.deleteErr.other")}</div>}
           <div className="row gap-8">
-            <button className="pill pill-sm" onClick={() => setForm({ rating: mine.rating, body: mine.body })}>{t("rev.edit")}</button>
+            <button className="pill pill-sm" onClick={() => (setErr(false), setForm({ rating: mine.rating, body: mine.body }))}>{t("rev.edit")}</button>
             <button className="pill pill-sm" onClick={remove} disabled={busy}>{t("rev.delete")}</button>
           </div>
         </div>
@@ -151,7 +153,7 @@ export function TourReviews({ tourId, onLogin }) {
           {t(user ? "rev.write" : "rev.login")}
         </motion.button>
       )}
-      {others.length === 0 && !mine && <div className="muted t-sm">{t("detail.noReviews")}</div>}
+      {others.length === 0 && !mine && <div className="muted t-sm">{t(state.error ? "profile.deleteErr.other" : "detail.noReviews")}</div>}
       {others.map((r) => <ReviewItem key={r.id} r={r} />)}
     </div>
   );
@@ -182,7 +184,7 @@ export function MyReviewsScreen({ onBack, onOpenTour }) {
         {state.loading ? (
           <div className="muted t-sm">…</div>
         ) : !state.ready || state.list.length === 0 ? (
-          <div className="muted t-sm">{t("rev.mineEmpty")}</div>
+          <div className="muted t-sm">{t(state.error ? "profile.deleteErr.other" : "rev.mineEmpty")}</div>
         ) : (
           state.list.map((r) => {
             const tour = byId(r.tour_id);

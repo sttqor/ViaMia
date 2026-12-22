@@ -8,7 +8,8 @@
 3. Freedom Pay сообщает результат в функцию `pay-result` → заявка помечается «Бронь оплачена» (видно агентству
    во вкладке «Заявки» и туристу в билете), обоим приходит событие в колокольчик, туристу открываются контакты агентства.
 4. Оплаченную бронь турист сам не отменяет — пишет агентству: отменил сам — бронь не
-   возвращается, отменило агентство — возврат из кабинета Freedom Pay.
+   возвращается, отменяет агентство — оно пишет нам: сначала возврат из кабинета Freedom Pay, потом отмену ставит админ
+   (сама база агентству отменить оплаченную не даёт).
 
 Файлы: `supabase/functions/pay-init`, `supabase/functions/pay-result`, `supabase/functions/_shared/freedompay.js`
 (тест подписи: `node supabase/functions/freedompay.test.mjs`), база — `05-payments.sql` (уже применён).
@@ -26,7 +27,8 @@
    файлов `.github/workflows/mobile-update.yml` и `mobile-android.yml` → Run workflow. Появится кнопка оплаты.
    База (новым файлом в `supabase/migrations/`): контакты агентства — только после оплаты:
    `create or replace function public.payments_live() returns boolean language sql immutable as 'select true';`
-   Функцию `push-send` выложить заново (текст «Бронь оплачена»); `pay-init` и `pay-result` уже новые.
+   Функцию `push-send` выложить заново (текст «Бронь оплачена»); `pay-init` и `pay-result` тоже выложить
+   (правки 22.12: один счёт на бронь; до них применить миграцию `20261222090000_review_fixes.sql`).
 3. В кабинете Freedom Pay указать Result URL: `https://wksvdvqxixyjguvbcqza.supabase.co/functions/v1/pay-result`.
 
 ## Сверить с их документацией (написано по общему протоколу PayBox, их сайт из облака не открывался)
@@ -34,6 +36,7 @@
 - подпись `pg_sig` = md5(«имя скрипта;значения полей по алфавиту ключей;секрет»);
 - для ответа на Result URL имя скрипта — `pay-result` (последняя часть адреса);
 - поля результата: `pg_order_id`, `pg_payment_id`, `pg_amount`, `pg_currency`, `pg_result` (1 = оплачено).
+- срок счёта `pg_lifetime` (секунды): за час счёт сгорает, 50 минут повторное нажатие открывает его же.
 Если что-то отличается — поправить `_shared/freedompay.js` и выложить функции заново.
 
 ## Перед включением для всех

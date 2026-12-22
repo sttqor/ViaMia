@@ -3,6 +3,7 @@ import { Check, Circle, ImagePlus, Save, Send, X } from "lucide-react";
 import { useSettings } from "../settings-context";
 import { CATEGORIES } from "../data";
 import { dropUnusedPhotos, removePhoto, saveTour, uploadPhoto } from "./agency-api";
+import { revealError } from "../components/shared";
 import { AgencyHeader, Field, StatusBadge } from "./ui";
 import { LANGS, MAX_PHOTOS, badPrice, checklist, fromRow, toRow } from "./tour-form";
 
@@ -21,6 +22,7 @@ export function TourEditor({ agency, tour, onClose, onSaved }) {
   const wasPublished = tour?.status === "published";
 
   // ушли без сохранения — новые загрузки не нужны
+  const start = useRef(f);
   const latest = useRef(f);
   useEffect(() => {
     latest.current = f;
@@ -32,6 +34,10 @@ export function TourEditor({ agency, tour, onClose, onSaved }) {
     },
     [tour]
   );
+
+  const close = () => {
+    if (f === start.current || window.confirm(`${t("ag.unsaved.title")} ${t("ag.unsaved.text")}`)) onClose();
+  };
 
   async function addPhotos(e) {
     const files = [...(e.target.files || [])].slice(0, MAX_PHOTOS - f.images.length);
@@ -95,7 +101,7 @@ export function TourEditor({ agency, tour, onClose, onSaved }) {
       <AgencyHeader
         title={tour ? t("ag.tour.edit") : t("ag.tour.new")}
         sub={tour ? <StatusBadge kind="tour" status={tour.status} /> : null}
-        onBack={onClose}
+        onBack={close}
       />
       <div className="ag-body">
         {tour?.status === "rejected" && tour.reject_reason && (
@@ -109,7 +115,7 @@ export function TourEditor({ agency, tour, onClose, onSaved }) {
           <div className="ag-photos">
             {f.images.map((url, i) => (
               <div key={url} className="ag-photo">
-                <img src={url} alt="" onClick={() => makeCover(url)} />
+                <button type="button" className="ag-photo-pick" onClick={() => makeCover(url)} aria-label={t(i === 0 ? "ag.tour.cover" : "ag.tour.makeCover")}><img src={url} alt="" /></button>
                 {i === 0 && <span className="ag-cover-mark">{t("ag.tour.cover")}</span>}
                 <button type="button" className="ag-photo-x" onClick={() => dropPhoto(url)} aria-label={t("ag.remove")}><X size={14} /></button>
               </div>
@@ -219,7 +225,7 @@ export function TourEditor({ agency, tour, onClose, onSaved }) {
           </ul>
         </section>
 
-        {error && <div className="form-error" role="alert">{t(error)}</div>}
+        {error && <div ref={error === "ag.tour.errChecklist" ? undefined : revealError} className="form-error" role="alert">{t(error)}</div>}
       </div>
 
       <div className="ag-sticky">

@@ -30,12 +30,21 @@ function pack(theme, onPct) {
   });
 }
 
-// скачать заново: старые пакеты убираем, светлый и тёмный — по очереди; onProgress(done, total) как на сайте
+const ownPacks = async () => (await OfflineManager.getPacks()).filter((p) => String(p.metadata?.name || "").startsWith("osh-"));
+const drop = (packs) => Promise.all(packs.map((p) => OfflineManager.deletePack(p.id).catch(() => {})));
+
+// скачать заново: светлый и тёмный — по очереди, старые убираем только после новых (сорвалось — карта остаётся); onProgress(done, total) как на сайте
 export async function downloadOshMap(onProgress) {
-  const old = await OfflineManager.getPacks().catch(() => []);
-  await Promise.all(old.filter((p) => String(p.metadata?.name || "").startsWith("osh-")).map((p) => OfflineManager.deletePack(p.id).catch(() => {})));
+  const old = await ownPacks();
   const themes = ["light", "dark"];
-  for (let i = 0; i < themes.length; i++) await pack(themes[i], (pct) => onProgress(i * 100 + pct, themes.length * 100));
+  try {
+    for (let i = 0; i < themes.length; i++) await pack(themes[i], (pct) => onProgress(i * 100 + pct, themes.length * 100));
+  } catch (err) {
+    const kept = new Set(old.map((p) => p.id));
+    await drop((await ownPacks().catch(() => [])).filter((p) => !kept.has(p.id)));
+    throw err;
+  }
+  await drop(old);
   try {
     localStorage.setItem(DONE_KEY, new Date().toISOString());
   } catch {

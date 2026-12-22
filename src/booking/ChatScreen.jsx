@@ -135,14 +135,21 @@ export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
   };
 
   const guard = async (promise) => {
-    if (!(await promise)) showToast(t("chat.actionFailed"));
+    const ok = await promise;
+    if (!ok) showToast(t("chat.actionFailed"));
+    return ok;
   };
 
   function submit() {
     const body = text.trim();
     if (!body) return;
     if (editing) {
-      guard(edit(editing.id, body));
+      const m = editing;
+      guard(edit(m.id, body)).then((ok) => {
+        if (ok || taRef.current?.value) return; // пока ждали ответа, начали писать новое — его не трогаем
+        setEditing(m); // правку не теряем
+        setText(body);
+      });
       setEditing(null);
     } else {
       send(body, replyTo?.id || null);

@@ -21,11 +21,12 @@ export function ProfileEdit({ account, onSave, onBack }) {
   // ушли без сохранения — загруженное фото не нужно, остаётся только сохранённое
   const saved = useRef(false);
   const before = account?.avatar;
+  const uid = user?.id;
   useEffect(
     () => () => {
-      if (!saved.current && user) clearAvatars(user.id, avatarPath(before)).catch(() => {});
+      if (!saved.current && uid) clearAvatars(uid, avatarPath(before)).catch(() => {});
     },
-    [user, before]
+    [uid, before]
   );
 
   async function pick(e) {

@@ -75,6 +75,7 @@ export const AGENCY_RU = {
   "ag.f.docs": "Документы",
   "ag.f.docsHint": "Свидетельство о регистрации, лицензия. Фото или PDF.",
   "ag.f.docsAdd": "Добавить документ",
+  "ag.f.docsBig": "Часть файлов не добавлена: нужны фото или PDF до 10 МБ.",
   "ag.f.docN": "Документ {n}",
 
   "ag.tour.new": "Новый тур",
@@ -95,6 +96,7 @@ export const AGENCY_RU = {
   "ag.tour.photos": "Фото",
   "ag.tour.photosHint": "Минимум 3, лучше 5–8. Первое станет обложкой.",
   "ag.tour.cover": "Обложка",
+  "ag.tour.makeCover": "Сделать обложкой",
   "ag.tour.addPhoto": "Добавить фото",
   "ag.tour.main": "Основное",
   "ag.tour.about": "Описание",
@@ -104,7 +106,7 @@ export const AGENCY_RU = {
   "ag.tour.errPhoto": "Не удалось загрузить фото. Проверьте формат и размер.",
   "ag.tour.errTitle": "Введите название тура.",
   "ag.tour.errPrice": "Цена — только число, например 25.",
-  "ag.tour.errChecklist": "Заполните всё из списка ниже, чтобы отправить на проверку.",
+  "ag.tour.errChecklist": "Заполните всё из списка «Перед отправкой», чтобы отправить на проверку.",
   "ag.tour.errSave": "Не удалось сохранить тур. Попробуйте ещё раз.",
 
   "ag.t.title": "Название",
@@ -389,6 +391,7 @@ export const AGENCY_EN = {
   "ag.f.docs": "Documents",
   "ag.f.docsHint": "Registration certificate, licence. Photo or PDF.",
   "ag.f.docsAdd": "Add document",
+  "ag.f.docsBig": "Some files were not added: photos or PDFs up to 10 MB only.",
   "ag.f.docN": "Document {n}",
 
   "ag.tour.new": "New tour",
@@ -409,6 +412,7 @@ export const AGENCY_EN = {
   "ag.tour.photos": "Photos",
   "ag.tour.photosHint": "At least 3, ideally 5–8. The first one becomes the cover.",
   "ag.tour.cover": "Cover",
+  "ag.tour.makeCover": "Set as cover",
   "ag.tour.addPhoto": "Add photo",
   "ag.tour.main": "Basics",
   "ag.tour.about": "Description",
@@ -418,7 +422,7 @@ export const AGENCY_EN = {
   "ag.tour.errPhoto": "Couldn't upload the photo. Check its format and size.",
   "ag.tour.errTitle": "Enter a tour title.",
   "ag.tour.errPrice": "Price must be a number, e.g. 25.",
-  "ag.tour.errChecklist": "Complete everything in the list below to send it for review.",
+  "ag.tour.errChecklist": "Complete everything in the “Before sending” list to send it for review.",
   "ag.tour.errSave": "Couldn't save the tour. Please try again.",
 
   "ag.t.title": "Title",

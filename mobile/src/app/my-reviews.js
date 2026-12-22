@@ -29,7 +29,7 @@ export default function MyReviews() {
       {state.loading ? (
         <Text style={muted}>…</Text>
       ) : !state.ready || state.list.length === 0 ? (
-        <Text style={muted}>{t("rev.mineEmpty")}</Text>
+        <Text style={muted}>{t(state.error ? "profile.deleteErr.other" : "rev.mineEmpty")}</Text>
       ) : (
         state.list.map((r) => {
           const tour = byId(r.tour_id);

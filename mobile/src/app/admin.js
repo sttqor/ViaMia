@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import { BadgeCheck, Ban, FileText, Search, X } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
+import { durationMinutes } from "../../../src/i18n";
 import { prettyPhone } from "../../../src/phone";
 import { fetchAgencies, fetchIsAdmin, fetchToursForReview, reviewAgency, reviewTour } from "../../../src/agency/agency-api";
 import { LoginForm } from "../../lib/LoginForm";
@@ -252,7 +253,7 @@ function ToursReview() {
             ))}
           </ScrollView>
           <Txt kind="small">
-            {[x.type, x.place, fmtDuration(Number(x.duration) || 0), x.price == null ? t("price.request") : money(Number(x.price)), x.langs, x.group_size].filter(Boolean).join(" · ")}
+            {[x.type, x.place, fmtDuration(durationMinutes(x.duration)), x.price == null ? t("price.request") : money(Number(x.price)), x.langs, x.group_size].filter(Boolean).join(" · ")}
           </Txt>
           {x.description ? <Txt>{x.description}</Txt> : null}
           {x.highlights.map((h) => <Txt key={h}>{`• ${h}`}</Txt>)}

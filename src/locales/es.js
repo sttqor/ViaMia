@@ -148,6 +148,7 @@ export default {
   "nav.voiceOff": "Silenciar voz",
   "nav.arrival": "llegada {time}",
   "nav.noGps": "Buscando GPS…",
+  "nav.geoDenied": "Sin acceso a la ubicación. Permítelo en los ajustes.",
   "nav.stop": "Parar",
 
   "nav.bgTitle": "ViaMia te está guiando",
@@ -297,6 +298,7 @@ export default {
   "tr.err.limit": "Se acabaron las traducciones gratuitas de hoy. Inténtalo mañana.",
   "tr.err.mic": "Sin acceso al micrófono. Permítelo en los ajustes.",
   "tr.err.voice": "Tu dispositivo no reconoce la voz en este idioma. Escribe el texto.",
+  "tr.err.start": "El micrófono no respondió. Inténtalo de nuevo.",
   "tr.err.quiet": "No se oyó nada. Toca el micrófono e inténtalo de nuevo.",
   "phrase.next": "Otra",
   "facts.summary": "Lo esencial",

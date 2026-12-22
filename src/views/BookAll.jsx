@@ -6,7 +6,7 @@ import { monthShort, weekdayShort } from "../i18n";
 import { startTimes } from "../start-times";
 import { isDuplicateBooking, paymentsOn } from "../api";
 import { useSettings } from "../settings-context";
-import { SCREEN_IN, TAP } from "../components/shared";
+import { SCREEN_IN, TAP, revealError } from "../components/shared";
 import { Reveal, StartTimes, Ticker } from "../components/ui.jsx";
 import { useAuth } from "../auth-context";
 import { LoginScreen } from "../Login.jsx";
@@ -194,7 +194,7 @@ export function BookAll({ items, defaults, onBack, onBooked, onDone }) {
         <div className="muted mb-16">{t(paymentsOn ? "ba.notePay" : "ba.note")}</div>
 
         <Reveal show={sendError}>
-          <div className="form-error" role="alert">{sendError}</div>
+          <div ref={revealError} className="form-error" role="alert">{sendError}</div>
         </Reveal>
         <Reveal show={!canSubmit}>
           <div className={`form-hint ${tried ? "is-error" : ""}`} role={tried ? "alert" : undefined}>

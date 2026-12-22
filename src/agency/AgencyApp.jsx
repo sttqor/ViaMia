@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { BadgeCheck, FileText, LogOut, Plus, Send, Trash2, Upload } from "lucide-react";
 import { useAuth } from "../auth-context";
 import { useRoles } from "../roles-context";
@@ -61,7 +61,8 @@ export default function AgencyApp({ onExit, account, onSaveAccount }) {
     return () => {
       off = true;
     };
-  }, [user, reloadKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, reloadKey]);
 
   if (!enabled) {
     return (
@@ -82,7 +83,7 @@ export default function AgencyApp({ onExit, account, onSaveAccount }) {
   );
   const who = user.email || prettyPhone(user.phone);
 
-  if (loadError) {
+  if (loadError && !agency) {
     return (
       <div className="ag-app">
         <AgencyHeader title={t("ag.brand")} sub={who} right={logout} onBack={exit} />
@@ -237,6 +238,8 @@ function AgencyForm({ userId, agency, onSaved }) {
   const [form, setForm] = useState(() => ({ ...EMPTY_AGENCY, ...Object.fromEntries(Object.entries(agency || {}).filter(([, v]) => v != null)) }));
   const [newDocs, setNewDocs] = useState([]); // File[] до сохранения
   const [logoFile, setLogoFile] = useState(null);
+  const logoUrl = useMemo(() => (logoFile ? URL.createObjectURL(logoFile) : null), [logoFile]);
+  useEffect(() => () => logoUrl && URL.revokeObjectURL(logoUrl), [logoUrl]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [tried, setTried] = useState(false);
@@ -355,7 +358,7 @@ function AgencyForm({ userId, agency, onSaved }) {
         <span className="ag-label">{t("ag.f.logo")}</span>
         <div className="row gap-12">
           {(logoFile || form.logo_url) && (
-            <img className="ag-thumb" src={logoFile ? URL.createObjectURL(logoFile) : form.logo_url} alt="" />
+            <img className="ag-thumb" src={logoUrl || form.logo_url} alt="" />
           )}
           <label className="pill pill-sm ag-file-btn">
             <Upload size={14} /> {t("ag.f.logoPick")}
@@ -390,7 +393,9 @@ function AgencyForm({ userId, agency, onSaved }) {
             accept="image/*,application/pdf"
             multiple
             onChange={(e) => {
-              const files = [...(e.target.files || [])].filter((f) => f.size <= 10 * 1024 * 1024);
+              const all = [...(e.target.files || [])];
+              const files = all.filter((f) => f.size <= 10 * 1024 * 1024);
+              setError(files.length < all.length ? "ag.f.docsBig" : null);
               setNewDocs((d) => [...d, ...files].slice(0, 6));
               e.target.value = "";
             }}
@@ -478,7 +483,7 @@ function ToursTab({ agency, onEdit }) {
       setTours((list) => list.filter((x) => x.id !== row.id));
     } catch (err) {
       console.warn(err);
-      window.alert(t("ag.tour.deleteHasBookings"));
+      window.alert(t(err.code === "23503" ? "ag.tour.deleteHasBookings" : "ag.saveError"));
     }
   }
 

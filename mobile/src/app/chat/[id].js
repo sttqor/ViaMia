@@ -141,6 +141,10 @@ export default function ChatScreen() {
   const statusKey = status === "confirmed" || status === "done" ? "chat.statusConfirmed" : closed ? "chat.statusClosed" : "chat.statusPending";
 
   const [text, setText] = useState("");
+  const textRef = useRef(text);
+  useEffect(() => {
+    textRef.current = text;
+  });
   const [replyTo, setReplyTo] = useState(null);
   const [editing, setEditing] = useState(null);
   const [menu, setMenu] = useState(null);
@@ -179,7 +183,12 @@ export default function ChatScreen() {
     if (editing) {
       const e = editing;
       setEditing(null);
-      if (!(await edit(e.id, body))) fail();
+      if (!(await edit(e.id, body))) {
+        fail();
+        if (textRef.current) return; // пока ждали ответа, начали писать новое — его не трогаем
+        setEditing(e); // правку не теряем
+        setText(body);
+      }
       return;
     }
     const r = replyTo;
@@ -329,7 +338,7 @@ export default function ChatScreen() {
               </View>
             ) : null}
             <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, padding: 10 }}>
-              <Pressable onPress={() => setEmojiOpen((v) => !v)} accessibilityRole="button" style={{ width: 40, height: 44, alignItems: "center", justifyContent: "center" }}>
+              <Pressable onPress={() => setEmojiOpen((v) => !v)} accessibilityRole="button" accessibilityLabel={t("chat.emoji")} accessibilityState={{ expanded: emojiOpen }} style={{ width: 40, height: 44, alignItems: "center", justifyContent: "center" }}>
                 <Smile size={24} color={emojiOpen ? c.accent : c.muted} />
               </Pressable>
               <TextInput

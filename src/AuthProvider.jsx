@@ -22,6 +22,12 @@ async function webOAuth(provider) {
   if (error) throw error;
 }
 
+// тот же человек с теми же данными — тот же объект: supabase присылает новый при каждом возврате на вкладку,
+// и всё, что зависит от user, перечитывалось бы посреди работы (терялись формы)
+const keepSame = (next) => (prev) => (prev && next && JSON.stringify(prev) === JSON.stringify(next) ? prev : next);
+
+const CLEANUP_MS = 3000; // без сети уборка перед выходом не держит человека в аккаунте
+
 // beforeSignOut — что сделать, пока вход ещё есть (сайт: отписать push этого браузера, src/push.js)
 export function AuthProvider({ children, oauth = webOAuth, beforeSignOut }) {
   const [user, setUser] = useState(null);
@@ -38,9 +44,9 @@ export function AuthProvider({ children, oauth = webOAuth, beforeSignOut }) {
   useEffect(() => {
     if (!supabase) return;
     // сначала — сохранённая сессия, дальше — все изменения (вход, выход, другая вкладка)
-    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
+    supabase.auth.getSession().then(({ data }) => setUser(keepSame(data.session?.user ?? null)));
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
+      setUser(keepSame(session?.user ?? null));
     });
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -83,24 +89,19 @@ export function AuthProvider({ children, oauth = webOAuth, beforeSignOut }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    try {
-      await beforeSignOut?.();
-    } catch {
-      /* не мешаем выходу */
-    }
     // «туристы рядом» — согласие этого человека: убираем метку, пока сессия ещё жива, и сбрасываем флаг,
     // иначе следующий вошедший на этом устройстве светил бы место без согласия
     try {
       localStorage.removeItem(NEARBY_KEY);
-      await stopNearby();
     } catch {
-      /* метка сама уйдёт через 15 мин */
+      /* хранилище недоступно */
     }
-    try {
-      await supabase.auth.signOut();
-    } catch {
-      /* нет сети — локальная сессия всё равно стёрта supabase-js */
-    }
+    const cleanup = Promise.allSettled([beforeSignOut?.(), stopNearby()]); // не вышло — не мешаем выходу, метка сама уйдёт через 15 мин
+    await Promise.race([cleanup, new Promise((done) => setTimeout(done, CLEANUP_MS))]);
+    // local: только это устройство; без сети supabase-js стирает сессию лишь в этом режиме, иначе «выйти» молча не срабатывало
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (error) console.warn("Выход: сервер не ответил, на устройстве вход стёрт", error);
+    setUser(null);
   }, [beforeSignOut]);
 
   const value = useMemo(

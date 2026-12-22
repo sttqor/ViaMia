@@ -151,6 +151,7 @@ export default {
   "nav.voiceOff": "음성 끄기",
   "nav.arrival": "{time} 도착",
   "nav.noGps": "GPS 찾는 중…",
+  "nav.geoDenied": "위치를 사용할 수 없습니다. 설정에서 허용하세요.",
   "nav.stop": "중지",
 
   "nav.bgTitle": "ViaMia 길안내 중",
@@ -302,6 +303,7 @@ export default {
   "tr.err.limit": "오늘의 무료 번역을 모두 사용했습니다. 내일 다시 시도하세요.",
   "tr.err.mic": "마이크를 사용할 수 없습니다. 설정에서 허용하세요.",
   "tr.err.voice": "기기가 이 언어의 음성을 인식하지 못합니다. 글자로 입력하세요.",
+  "tr.err.start": "마이크가 응답하지 않았습니다. 다시 시도하세요.",
   "tr.err.quiet": "아무 소리도 들리지 않았습니다. 마이크를 누르고 다시 말하세요.",
   "phrase.next": "더 보기",
   "facts.summary": "핵심 요약",

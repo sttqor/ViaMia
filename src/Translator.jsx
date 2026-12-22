@@ -17,15 +17,16 @@ export function TranslatorScreen({ onBack }) {
   const { t, lang } = useSettings();
   const tr = useTranslator(lang);
   const mic = useDictation();
-  const { speaking, speak } = useSpeak();
+  const { speaking, speak, stop } = useSpeak();
   const [copied, setCopied] = useState(null); // какой перевод скопирован
   const nameOf = (code) => displayName("language", code, lang);
   const heardLang = tr.from === "auto" ? lang : tr.from; // микрофон сам язык не узнаёт
 
   function listen() {
     if (mic.listening) return mic.stop();
+    stop(); // свой же голос в микрофон не нужен
     tr.type("");
-    mic.start(speechLang(heardLang), { onText: tr.type, onDone: (text) => tr.run(text, tr.to, heardLang), onError: tr.setError });
+    mic.start(speechLang(heardLang), { onText: tr.type, onDone: (text) => tr.run(text, heardLang), onError: tr.setError });
   }
 
   return (

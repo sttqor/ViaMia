@@ -237,6 +237,7 @@ export default function MapScreen() {
   useEffect(() => {
     const r = routeRef.current;
     if (!routeKey || !r) return undefined;
+    if (r.rerouted && r.rerouted === r.start) return undefined; // навигатор уже проложил этот путь сам
     const pts = [...(r.start ? [r.start] : []), ...r.stops.map((s) => [s.lng, s.lat])];
     const ctrl = new AbortController();
     fetchRoute(pts, r.mode, ctrl.signal)
@@ -285,8 +286,8 @@ export default function MapScreen() {
     setMeHeading(null);
     router.setParams({ nav: undefined, ids: undefined, to: undefined, label: undefined });
   }
-  const setMode = (mode) => setRoute((r) => (r && r.mode !== mode ? { ...r, mode, loading: true } : r));
-  const onReroute = (data, from, restStops) => setRoute((r) => (r ? { ...r, start: from, startIsMe: true, stops: restStops, data, loading: false } : r));
+  const setMode = (mode) => setRoute((r) => (r && r.mode !== mode ? { ...r, mode, rerouted: null, loading: true } : r));
+  const onReroute = (data, from, restStops) => setRoute((r) => (r ? { ...r, start: from, rerouted: from, startIsMe: true, stops: restStops, data, loading: false } : r));
   function stopNav() {
     setNavMode(null);
     setNavLine(null);
@@ -303,6 +304,7 @@ export default function MapScreen() {
       return;
     }
     let first = true;
+    stopWatch.current?.(); // нажали ещё раз, пока ждали первую точку
     stopWatch.current = watchPosition(
       (p) => {
         setMe(p);

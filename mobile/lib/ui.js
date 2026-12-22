@@ -41,6 +41,9 @@ export function Ticker({ value, style }) {
   );
 }
 
+// длинная подпись (французский, кыргызский) на узком экране — две строки внутри кнопки, а не за её краем
+const BTN_LABEL = { flexShrink: 1, textAlign: "center", lineHeight: 20 };
+
 // кнопка-капсула 48 (.cta), как в iOS: основная — терракота, вторичная — серая заливка
 export function Button({ title, onPress, secondary, disabled, icon, ticker }) {
   const c = useColors();
@@ -63,9 +66,9 @@ export function Button({ title, onPress, secondary, disabled, icon, ticker }) {
     >
       {icon}
       {ticker ? (
-        <Ticker value={title} style={{ ...FONT.bold, fontSize: 17, color: secondary ? c.ink : c.onDark }} />
+        <Ticker value={title} style={{ ...FONT.bold, ...BTN_LABEL, fontSize: 17, color: secondary ? c.ink : c.onDark }} />
       ) : (
-        <Text style={{ ...FONT.bold, fontSize: 17, color: secondary ? c.ink : c.onDark }}>{title}</Text>
+        <Text style={{ ...FONT.bold, ...BTN_LABEL, fontSize: 17, color: secondary ? c.ink : c.onDark }}>{title}</Text>
       )}
     </PressScale>
   );
@@ -138,9 +141,9 @@ export function TourCard({ item: raw, onPress }) {
               if (!inRoute) flyToRoute({ from: { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }, image: raw.image });
               toggleRoute(raw.id);
             }}
-            style={{ flex: 1, height: 44, borderRadius: RADIUS.chip, backgroundColor: inRoute ? c.solid : c.fill, alignItems: "center", justifyContent: "center", overflow: "hidden" }}
+            style={{ flex: 1, height: 44, borderRadius: RADIUS.chip, backgroundColor: inRoute ? c.solid : c.fill, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", overflow: "hidden" }}
           >
-            <Ticker value={t(inRoute ? "card.inRoute" : "card.addRoute")} style={{ ...FONT.bold, fontSize: 15, color: inRoute ? c.onSolid : c.ink }} />
+            <Ticker value={t(inRoute ? "card.inRoute" : "card.addRoute")} style={{ ...FONT.bold, ...BTN_LABEL, fontSize: 15, color: inRoute ? c.onSolid : c.ink }} />
           </PressScale>
           <PressScale
             accessibilityRole="button"
@@ -231,7 +234,7 @@ export function BellButton() {
     let off = false;
     const load = () =>
       fetchEvents()
-        .then((d) => !off && setUnread(d.filter((e) => !e.to_agency && !e.read_at).length))
+        .then((d) => !off && setUnread(d.filter((e) => !e.read_at).length))
         .catch(() => {});
     load();
     const unsub = subscribeEvents(`bell-${user.id}`, load);

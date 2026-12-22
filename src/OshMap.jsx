@@ -457,6 +457,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved, onTog
   useEffect(() => {
     const r = routeRef.current;
     if (!routeKey || !r) return undefined;
+    if (r.rerouted && r.rerouted === r.start) return undefined; // навигатор уже проложил этот путь сам
     const pts = [...(r.start ? [r.start] : []), ...r.stops.map((s) => [s.lng, s.lat])];
     const ctrl = new AbortController();
     fetchRoute(pts, r.mode, ctrl.signal)
@@ -506,7 +507,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved, onTog
   }, [nav, startRoute]);
 
   function setMode(mode) {
-    setRoute((r) => (r && r.mode !== mode ? { ...r, mode, loading: true } : r));
+    setRoute((r) => (r && r.mode !== mode ? { ...r, mode, rerouted: null, loading: true } : r));
   }
 
   function endRoute() {
@@ -524,7 +525,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved, onTog
 
   // сошли с пути — Navigator проложил новый маршрут от текущей точки до оставшихся остановок
   function onReroute(data, from, restStops) {
-    setRoute((r) => (r ? { ...r, start: from, startIsMe: true, stops: restStops, data, loading: false } : r));
+    setRoute((r) => (r ? { ...r, start: from, rerouted: from, startIsMe: true, stops: restStops, data, loading: false } : r));
   }
 
   function stopNav() {
@@ -555,6 +556,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved, onTog
       return;
     }
     let first = true;
+    if (watchId.current != null) navigator.geolocation.clearWatch(watchId.current); // нажали ещё раз, пока ждали первую точку
     watchId.current = navigator.geolocation.watchPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;

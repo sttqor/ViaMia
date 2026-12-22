@@ -66,6 +66,7 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
   const [muted, setMuted] = useState(readMuted);
   const [notice, setNotice] = useState(null);
   const [finished, setFinished] = useState(false);
+  const [denied, setDenied] = useState(false); // геолокация запрещена
 
   const S = useRef({ lastIdx: 0, along: 0, off: 0, lastReroute: 0, stop: 0, spoken: new Set(), lastPos: null, heading: 0, simS: 0 });
   const live = useRef({});
@@ -131,7 +132,8 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
         fetchRoute([p, ...rest.map((s) => [s.lng, s.lat])], L.mode)
           .then((data) => {
             setNotice(null);
-            L.onReroute(data, p, rest);
+            // нет сети — пришли прямые линии: старый маршрут по улицам полезнее, через 15 с спросим ещё раз
+            if (!data.approx || L.route.data.approx) L.onReroute(data, p, rest);
           })
           .catch(() => setNotice(null));
       }
@@ -218,7 +220,7 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
     }
     // ведём и в фоне: свернули приложение или погас экран — GPS и голос продолжают
     const { t: tt, mode: m } = live.current;
-    return watchNavPosition((p, h, sp) => fixRef.current(p, h, sp), null, { mode: m, text: { title: tt("nav.bgTitle"), body: tt("nav.bgBody") } });
+    return watchNavPosition((p, h, sp) => fixRef.current(p, h, sp), () => setDenied(true), { mode: m, text: { title: tt("nav.bgTitle"), body: tt("nav.bgBody") } });
   }, [demo]);
 
   // выход: голос замолкает, карта ровно, стрелка снова точка
@@ -261,7 +263,7 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
       {/* плашка манёвра — всегда тёмная, как у навигаторов */}
       <EnterView entering={fromTop(-16)} style={[{ position: "absolute", top, left: 12, right: 12, gap: 8, paddingVertical: 14, paddingHorizontal: 16, borderRadius: RADIUS.card, backgroundColor: c.indigo }, shadow]}>
         {!view.hasFix ? (
-          <Text style={{ ...FONT.display, fontSize: 28, lineHeight: 31, color: c.onDark }}>{t("nav.noGps")}</Text>
+          <Text style={{ ...FONT.display, fontSize: 28, lineHeight: 31, color: c.onDark }}>{t(denied ? "nav.geoDenied" : "nav.noGps")}</Text>
         ) : (
           <>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>

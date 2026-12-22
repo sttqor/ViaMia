@@ -36,12 +36,12 @@ function Loader({ id }) {
   const [b, setB] = useState(undefined);
   const [live, setLive] = useState(0);
   // турист мог отменить или написать, пока карточка открыта — перечитываем по событиям, как список в вебе
-  useEffect(() => subscribeEvents(`agency-bk-${id}`, (e) => e?.booking_id === id && setLive((x) => x + 1)), [id]);
+  useEffect(() => subscribeEvents(`agency-bk-${id}`, (e) => (!e || e.booking_id === id) && setLive((x) => x + 1)), [id]);
   useEffect(() => {
     let off = false;
     fetchAgencyBooking(id)
       .then((d) => !off && setB(d || null))
-      .catch(() => !off && setB(null));
+      .catch(() => !off && setB((x) => x ?? null)); // уже открыта — не стираем то, что вводят
     return () => {
       off = true;
     };

@@ -12,6 +12,7 @@ export function useTranslator(uiLang) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null); // "net" | "limit" | "mic" | "voice" | "quiet"
   const request = useRef(null);
+  const target = useRef(to); // свежий выбор: запись голоса заканчивается позже, чем началась
 
   const reset = () => {
     request.current?.abort();
@@ -21,7 +22,7 @@ export function useTranslator(uiLang) {
   };
   useEffect(() => () => request.current?.abort(), []);
 
-  async function run(value = text, target = to, source = from) {
+  async function run(value = text, source = from) {
     reset();
     const clean = value.trim();
     if (!clean) return;
@@ -33,7 +34,7 @@ export function useTranslator(uiLang) {
       ctrl.abort();
     }, TIMEOUT_MS);
     try {
-      const out = await translate(clean, source, target, ctrl.signal);
+      const out = await translate(clean, source, target.current, ctrl.signal);
       if (!ctrl.signal.aborted) setResult(out);
     } catch (e) {
       if (!ctrl.signal.aborted) setError(e.code === "limit" ? "limit" : "net");
@@ -48,9 +49,10 @@ export function useTranslator(uiLang) {
     type: (v) => (reset(), setText(v)),
     pickFrom: (v) => (reset(), setFrom(v)),
     pickTo: (v) => {
+      target.current = v;
       setTo(v);
-      if (result) run(text, v);
-      else reset();
+      if (result || busy) run();
+      else setError(null);
     },
   };
 }

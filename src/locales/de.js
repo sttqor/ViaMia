@@ -148,6 +148,7 @@ export default {
   "nav.voiceOff": "Sprache ausschalten",
   "nav.arrival": "Ankunft {time}",
   "nav.noGps": "GPS wird gesucht…",
+  "nav.geoDenied": "Kein Zugriff auf den Standort. Erlauben Sie ihn in den Einstellungen.",
   "nav.stop": "Stopp",
 
   "nav.bgTitle": "ViaMia führt Sie",
@@ -303,6 +304,7 @@ export default {
   "tr.err.limit": "Die kostenlosen Übersetzungen für heute sind aufgebraucht. Versuchen Sie es morgen wieder.",
   "tr.err.mic": "Kein Zugriff auf das Mikrofon. Erlauben Sie ihn in den Einstellungen.",
   "tr.err.voice": "Ihr Gerät erkennt diese Sprache nicht. Bitte tippen Sie den Text.",
+  "tr.err.start": "Das Mikrofon hat nicht reagiert. Versuchen Sie es erneut.",
   "tr.err.quiet": "Nichts gehört. Tippen Sie auf das Mikrofon und versuchen Sie es erneut.",
   "phrase.next": "Weitere",
   "facts.summary": "Das Wichtigste",

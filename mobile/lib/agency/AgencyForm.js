@@ -142,7 +142,7 @@ export function AgencyForm({ userId, agency, onSaved }) {
             bad={bad("docs")}
             label={t("ag.f.docsAdd")}
             disabled={newDocs.length >= 6}
-            onPress={() => pick(async () => { const files = await pickDocs(6 - newDocs.length); setNewDocs((d) => [...d, ...files].slice(0, 6)); })}
+            onPress={() => pick(async () => { const { files, skipped } = await pickDocs(6 - newDocs.length); if (skipped) setError("ag.f.docsBig"); setNewDocs((d) => [...d, ...files].slice(0, 6)); })}
           />
         </View>
       </Field>

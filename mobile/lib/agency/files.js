@@ -30,14 +30,15 @@ export async function pickImages({ multiple = false, limit = 1 } = {}) {
   return Promise.all(res.assets.slice(0, limit).map((a) => prepare({ uri: a.uri, name: a.fileName, type: a.mimeType || "image/jpeg" }, 1600)));
 }
 
-// документы агентства: фото или PDF до 10 МБ
+// документы агентства: фото или PDF до 10 МБ. { files, skipped } — skipped: что-то не подошло
 export async function pickDocs(limit) {
   const res = await DocumentPicker.getDocumentAsync({ type: ["image/*", "application/pdf"], multiple: true, copyToCacheDirectory: true });
-  if (res.canceled) return [];
+  if (res.canceled) return { files: [], skipped: false };
   // некоторые провайдеры на Android не отдают mimeType — берём по расширению; бакет принимает только фото и PDF
   const typeOf = (a) => a.mimeType || (/\.pdf$/i.test(a.name || "") ? "application/pdf" : /\.(jpe?g|png|webp|heic|heif)$/i.test(a.name || "") ? "image/jpeg" : null);
-  const ok = res.assets.filter((a) => (!a.size || a.size <= MAX_DOC) && typeOf(a)).slice(0, limit);
-  return Promise.all(ok.map((a) => prepare({ uri: a.uri, name: a.name, type: typeOf(a) }, 2400)));
+  const ok = res.assets.filter((a) => (!a.size || a.size <= MAX_DOC) && typeOf(a));
+  const files = await Promise.all(ok.slice(0, limit).map((a) => prepare({ uri: a.uri, name: a.name, type: typeOf(a) }, 2400)));
+  return { files, skipped: ok.length < res.assets.length };
 }
 
 // документ из приватного бакета — по временной ссылке в браузере телефона

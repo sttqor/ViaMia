@@ -148,6 +148,7 @@ export default {
   "nav.voiceOff": "关闭语音",
   "nav.arrival": "预计 {time} 到达",
   "nav.noGps": "正在搜索 GPS…",
+  "nav.geoDenied": "没有定位权限，请在设置中允许。",
   "nav.stop": "停止",
 
   "nav.bgTitle": "ViaMia 正在导航",
@@ -297,6 +298,7 @@ export default {
   "tr.err.limit": "今天的免费翻译已用完，请明天再试。",
   "tr.err.mic": "没有麦克风权限，请在设置中允许。",
   "tr.err.voice": "您的设备无法识别这种语言的语音，请输入文字。",
+  "tr.err.start": "麦克风没有响应，请重试。",
   "tr.err.quiet": "没有听到声音，请点按麦克风再说一次。",
   "phrase.next": "下一句",
   "facts.summary": "要点",

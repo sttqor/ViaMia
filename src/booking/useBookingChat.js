@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../auth-context";
-import { deleteMessage, editMessage, fetchEvents, fetchMessages, fetchReadState, markChatRead, reactMessage, sendMessage, subscribeMessages } from "./booking-api";
+import { deleteMessage, editMessage, fetchBookingEvents, fetchMessages, fetchReadState, markChatRead, reactMessage, sendMessage, subscribeMessages } from "./booking-api";
 import { draft, feed, isMine, mergeHistory, patch, systemNotes, toggleReaction, upsert } from "./chat-state";
 
 const READ_POLL_MS = 20000; // галочки: прочитала ли другая сторона (booking_requests не в realtime)
@@ -53,7 +53,7 @@ export function useBookingChat({ bookingId, side, booking = null, visible = true
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setList(null);
     setError(false);
-    fetchEvents(50).then((e) => !off && setEvents(e.filter((x) => x.booking_id === bookingId)), () => {});
+    fetchBookingEvents(bookingId).then((e) => !off && setEvents(e), () => {});
     pullRead();
     const unsub = subscribeMessages(
       bookingId,

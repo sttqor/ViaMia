@@ -205,6 +205,7 @@ export const DICT = {
     "nav.voiceOff": "Выключить голос",
     "nav.arrival": "прибытие {time}",
     "nav.noGps": "Ищем GPS…",
+    "nav.geoDenied": "Нет доступа к геолокации. Разрешите его в настройках.",
     "nav.stop": "Стоп",
     "nav.bgTitle": "ViaMia ведёт по маршруту",
     "nav.bgBody": "Голос подскажет повороты. Нажмите, чтобы открыть карту.",
@@ -433,6 +434,7 @@ export const DICT = {
     "tr.err.limit": "Бесплатные переводы на сегодня закончились. Попробуйте завтра.",
     "tr.err.mic": "Нет доступа к микрофону. Разрешите его в настройках.",
     "tr.err.voice": "Этот язык голосом не распознаётся на вашем устройстве. Напишите текстом.",
+    "tr.err.start": "Микрофон не ответил. Попробуйте ещё раз.",
     "tr.err.quiet": "Ничего не услышал. Нажмите на микрофон и скажите ещё раз.",
     "phrase.next": "Ещё",
     "facts.summary": "Коротко о главном",
@@ -820,6 +822,7 @@ export const DICT = {
     "nav.voiceOff": "Mute voice",
     "nav.arrival": "arrive {time}",
     "nav.noGps": "Looking for GPS…",
+    "nav.geoDenied": "No location access. Allow it in settings.",
     "nav.stop": "Stop",
     "nav.bgTitle": "ViaMia is guiding you",
     "nav.bgBody": "Voice will announce turns. Tap to open the map.",
@@ -1048,6 +1051,7 @@ export const DICT = {
     "tr.err.limit": "Today's free translations have run out. Try again tomorrow.",
     "tr.err.mic": "No microphone access. Allow it in settings.",
     "tr.err.voice": "Your device can't recognise speech in this language. Type the text instead.",
+    "tr.err.start": "The microphone didn't respond. Try again.",
     "tr.err.quiet": "Didn't hear anything. Tap the microphone and try again.",
     "phrase.next": "More",
     "facts.summary": "Key points",
@@ -1311,7 +1315,19 @@ export function loadLang(code) {
 export const LANGUAGES = LANG_META.filter((l) => hasLang(l.code));
 
 const metaOf = (lang) => LANG_META.find((l) => l.code === lang) || LANG_META[0];
-export const localeOf = (lang) => metaOf(lang).locale;
+// Chrome знает не все языки: для kk/uz пишет «M12 22, Tue», для ky берёт язык браузера — тогда даты и числа на запасном языке
+const knowsLocale = (locale) => {
+  try {
+    return Intl.DateTimeFormat.supportedLocalesOf(locale).length > 0 && !/^M\d/.test(new Intl.DateTimeFormat(locale, { month: "long" }).format(0));
+  } catch {
+    return true;
+  }
+};
+const localeCache = {};
+export const localeOf = (lang) => {
+  const { locale } = metaOf(lang);
+  return (localeCache[lang] ??= knowsLocale(locale) ? locale : metaOf(fallbackOf(lang)).locale);
+};
 export const isRtl = (lang) => Boolean(metaOf(lang).rtl);
 
 // Чем заменить, если на языке нет перевода карточки/фразы:
@@ -1343,7 +1359,7 @@ export function pluralize(lang, key, n) {
   if (!forms) return String(n);
   let cat;
   try {
-    cat = new Intl.PluralRules(localeOf(lang)).select(n);
+    cat = new Intl.PluralRules(metaOf(lang).locale).select(n);
   } catch {
     cat = pluralCat(forms, n); // в Hermes (телефон) Intl.PluralRules нет
   }
@@ -1460,7 +1476,7 @@ export function weekdayShort(date, lang) {
 // Длительность в минутах. В карточке можно писать число минут (120)
 // или строку: "2 часа", "1.5 часа", "45 мин", "2 h", "3 дня".
 export function durationMinutes(duration) {
-  if (typeof duration === "number") return duration;
+  if (typeof duration === "number" || /^\d+$/.test(duration)) return Number(duration); // в базе число минут лежит текстом
   if (!duration) return 90;
   const hourMatch = String(duration).match(/(\d+(?:[.,]\d+)?)\s*(?:ч|час|h|hour)/i);
   const minMatch = String(duration).match(/(\d+)\s*(?:мин|min)/i);

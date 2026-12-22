@@ -14,7 +14,7 @@ function make(t) {
 test("система не ответила на запуск — ошибка, а не вечное «слушаю»", (t) => {
   const { log, tick } = make(t);
   tick(NO_START_MS);
-  assert.deepEqual(log, ["close", "error:voice", "abort"]);
+  assert.deepEqual(log, ["close", "error:start", "abort"]);
 });
 
 test("«стоп» срабатывает, даже если система молчит, и опоздавшие события ничего не меняют", (t) => {
@@ -27,6 +27,16 @@ test("«стоп» срабатывает, даже если система мо
   session.text("ещё");
   session.fail("net");
   assert.deepEqual(log, ["text:привет", "stop", "close", "done:привет", "abort"]);
+});
+
+test("после «стоп» поздний текст и поздний старт запись не продлевают", (t) => {
+  const { log, session, tick } = make(t);
+  session.stop();
+  session.started();
+  session.text("привет");
+  session.stop();
+  tick(NO_END_MS);
+  assert.deepEqual(log, ["stop", "text:привет", "close", "done:привет", "abort"]);
 });
 
 test("договорил — запись заканчивается сама; ничего не сказал — «не услышал»", (t) => {
@@ -55,5 +65,6 @@ test("хвост прошлой записи не обрывает новую; �
 test("местные названия правятся только целым словом", () => {
   assert.equal(fixTerms("как пройти на Сулейман Тоо?"), "как пройти на Сулайман-Тоо?");
   assert.equal(fixTerms("where is suleiman too"), "where is Sulaiman-Too");
+  assert.equal(fixTerms("I like Solomon too"), "I like Solomon too");
   assert.equal(fixTerms("рак бурая, ак бурасы"), "рак бурая, ак бурасы");
 });

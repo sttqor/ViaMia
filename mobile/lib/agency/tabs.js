@@ -139,7 +139,7 @@ export function ToursTab({ agency, tick }) {
         setTours((list) => list.filter((x) => x.id !== row.id));
       } catch (err) {
         console.warn(err);
-        Alert.alert(t("ag.tour.deleteHasBookings"));
+        Alert.alert(t(err.code === "23503" ? "ag.tour.deleteHasBookings" : "ag.saveError"));
       }
     }, t("common.cancel"));
 

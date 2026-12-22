@@ -6,7 +6,7 @@ import { durationMinutes, monthShort, weekdayShort } from "../i18n";
 import { startTimes } from "../start-times";
 import { isDuplicateBooking, paymentsOn } from "../api";
 import { useSettings } from "../settings-context";
-import { SPRING, SCREEN_IN, TAP } from "../components/shared";
+import { SPRING, SCREEN_IN, TAP, revealError } from "../components/shared";
 import { Reveal, StartTimes, Ticker } from "../components/ui.jsx";
 import { useAuth } from "../auth-context";
 import { LoginScreen } from "../Login.jsx";
@@ -183,7 +183,7 @@ export function Booking({ exp: raw, defaults, onBack, onConfirm }) {
         <div className="muted mb-16">{t("booking.note")}</div>
 
         <Reveal show={sendError}>
-          <div className="form-error" role="alert">{sendError || t("booking.error")}</div>
+          <div ref={revealError} className="form-error" role="alert">{sendError || t("booking.error")}</div>
         </Reveal>
 
         <Reveal show={!canSubmit}>

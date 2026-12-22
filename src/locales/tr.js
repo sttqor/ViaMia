@@ -151,6 +151,7 @@ export default {
   "nav.voiceOff": "Sesi kapat",
   "nav.arrival": "varış {time}",
   "nav.noGps": "GPS aranıyor…",
+  "nav.geoDenied": "Konum izni yok. Ayarlardan izin verin.",
   "nav.stop": "Dur",
 
   "nav.bgTitle": "ViaMia yol gösteriyor",
@@ -302,6 +303,7 @@ export default {
   "tr.err.limit": "Bugünkü ücretsiz çeviriler bitti. Yarın tekrar deneyin.",
   "tr.err.mic": "Mikrofon izni yok. Ayarlardan izin verin.",
   "tr.err.voice": "Cihazınız bu dildeki konuşmayı tanımıyor. Metin olarak yazın.",
+  "tr.err.start": "Mikrofon yanıt vermedi. Tekrar deneyin.",
   "tr.err.quiet": "Bir şey duyulmadı. Mikrofona dokunup tekrar söyleyin.",
   "phrase.next": "Diğeri",
   "facts.summary": "Önemli noktalar",

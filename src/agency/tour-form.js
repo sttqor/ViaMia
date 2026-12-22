@@ -1,4 +1,5 @@
-import { CITY } from "../data";
+import { CITY } from "../data.js";
+import { durationMinutes } from "../i18n.js";
 
 // Форма тура агентства ↔ строка таблицы tours. Общая для веба (TourEditor.jsx) и телефона (mobile/src/app/agency/tour/[id].js).
 
@@ -23,7 +24,7 @@ export function fromRow(r) {
     category: r?.category || "tours",
     type: r?.type || "",
     place: r?.place || "",
-    hours: r?.duration && /^\d+$/.test(r.duration) ? String(Number(r.duration) / 60) : "",
+    hours: r?.duration ? String(Math.round((durationMinutes(r.duration) / 60) * 100) / 100) : "",
     price: r?.price == null ? "" : String(r.price),
     langs: r?.langs ? r.langs.split(/\s*·\s*/).filter(Boolean) : ["RU"],
     group_size: r?.group_size || "",

@@ -7,7 +7,7 @@ import { FONT, H, RADIUS, useColors } from "../theme";
 // общие куски кабинета агентства и модерации — как src/agency/ui.jsx + классы agency.css
 
 // как lib/Screen.js, плюс подпись под заголовком (кто вошёл), кнопка справа и нижняя панель (footer)
-export function AgScreen({ title, sub, right, footer, children, root }) {
+export function AgScreen({ title, sub, right, footer, error, children, root }) {
   const c = useColors();
   return (
     <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: c.bg }}>
@@ -23,6 +23,7 @@ export function AgScreen({ title, sub, right, footer, children, root }) {
           </View>
           {children}
         </ScrollView>
+        {error ? <View style={{ paddingHorizontal: 16, paddingTop: 10 }}><Txt kind="error">{error}</Txt></View> : null}
         {footer ? <View style={{ flexDirection: "row", gap: 10, padding: 16, paddingTop: 10, borderTopWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>{footer}</View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>

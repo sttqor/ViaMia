@@ -36,4 +36,7 @@ jobs:
         if: env.EXPO_TOKEN != ''
         env:
           MSG: ${{ github.event.head_commit.message || 'ручной запуск' }}
-        run: npx eas-cli@latest update --channel production --platform android --non-interactive --message "$(printf '%s' "$MSG" | head -1)"
+        # по одному на платформу: общий --platform all попробовал бы собрать и веб
+        run: |
+          msg="$(printf '%s' "$MSG" | head -1)"
+          for os in android ios; do npx eas-cli@latest update --channel production --platform "$os" --non-interactive --message "$msg"; done

@@ -151,6 +151,7 @@ export default {
   "nav.voiceOff": "Ovozni o'chirish",
   "nav.arrival": "yetib borish {time}",
   "nav.noGps": "GPS qidirilmoqda…",
+  "nav.geoDenied": "Joylashuvga ruxsat yoʻq. Sozlamalarda ruxsat bering.",
   "nav.stop": "Stop",
 
   "nav.bgTitle": "ViaMia yo‘l ko‘rsatmoqda",
@@ -302,6 +303,7 @@ export default {
   "tr.err.limit": "Bugungi bepul tarjimalar tugadi. Ertaga urinib koʻring.",
   "tr.err.mic": "Mikrofonga ruxsat yoʻq. Sozlamalarda ruxsat bering.",
   "tr.err.voice": "Qurilmangiz bu tilni ovozdan tanimaydi. Matn bilan yozing.",
+  "tr.err.start": "Mikrofon javob bermadi. Qayta urinib koʻring.",
   "tr.err.quiet": "Hech narsa eshitilmadi. Mikrofonni bosib, qayta ayting.",
   "phrase.next": "Yana",
   "facts.summary": "Asosiy fikrlar",

@@ -1,4 +1,4 @@
-import { supabase } from "../supabase";
+import { onResume, supabase } from "../supabase";
 
 // Чат по брони, «поездка» и события (колокольчик). Права — в базе:
 // playbooks/booking-notifications/toolbox/01-booking.sql (RLS + триггеры message_fill / booking_guard).
@@ -77,26 +77,43 @@ export async function fetchTrip(bookingId) {
 }
 
 // ── события (уведомления в приложении) ──────────────────────────
+// события туриста и гида; у кабинета агентства свои (to_agency)
 export async function fetchEvents(limit = 50) {
   return check(
     await supabase
       .from("booking_events")
       .select("id, booking_id, kind, payload, created_at, read_at, to_agency")
+      .is("to_agency", null)
       .order("created_at", { ascending: false })
       .limit(limit)
   );
+}
+
+// события одной брони — для системных строк чата (и у туриста, и у агентства)
+export async function fetchBookingEvents(bookingId) {
+  return check(await supabase.from("booking_events").select("id, booking_id, kind, created_at").eq("booking_id", bookingId).in("kind", ["confirmed", "cancelled"]));
 }
 
 export async function markEventsRead() {
   check(await supabase.rpc("mark_events_read"));
 }
 
-// любое новое событие для этого аккаунта (RLS отдаёт только свои)
+// Любое новое событие для этого аккаунта (RLS отдаёт только свои). onEvent() без события — связь вернулась или приложение
+// снова открыли: пропущенное realtime не досылает, надо перечитать.
 export function subscribeEvents(key, onEvent) {
   if (!supabase) return () => {};
+  let joined = false;
   const ch = supabase
     .channel(topic(`events-${key}`))
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "booking_events" }, (p) => onEvent(p.new))
-    .subscribe();
-  return () => supabase.removeChannel(ch);
+    .subscribe((status) => {
+      if (status !== "SUBSCRIBED") return;
+      if (joined) onEvent();
+      joined = true;
+    });
+  const stopResume = onResume(() => onEvent());
+  return () => {
+    stopResume();
+    supabase.removeChannel(ch);
+  };
 }

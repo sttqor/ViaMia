@@ -151,6 +151,7 @@ export default {
   "nav.voiceOff": "音声をオフにする",
   "nav.arrival": "{time}到着",
   "nav.noGps": "GPSを検索中…",
+  "nav.geoDenied": "位置情報を使用できません。設定で許可してください。",
   "nav.stop": "停止",
 
   "nav.bgTitle": "ViaMiaが案内中",
@@ -302,6 +303,7 @@ export default {
   "tr.err.limit": "今日の無料翻訳の上限に達しました。明日またお試しください。",
   "tr.err.mic": "マイクを使用できません。設定で許可してください。",
   "tr.err.voice": "この言語の音声認識に端末が対応していません。文字で入力してください。",
+  "tr.err.start": "マイクが応答しませんでした。もう一度お試しください。",
   "tr.err.quiet": "聞き取れませんでした。マイクを押してもう一度話してください。",
   "phrase.next": "次へ",
   "facts.summary": "ポイント",

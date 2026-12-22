@@ -5,6 +5,7 @@ import { useAuth } from "../auth-context";
 import { useSettings } from "../settings-context";
 import { LoginScreen } from "../Login";
 import { Segmented } from "../Segmented";
+import { durationMinutes } from "../i18n";
 import { prettyPhone } from "../phone";
 import { fetchAgencies, fetchIsAdmin, fetchToursForReview, openDoc, reviewAgency, reviewTour } from "./agency-api";
 import { BookingsTab } from "./BookingsTab";
@@ -281,12 +282,12 @@ function ToursReview() {
           </div>
           {r.agency && r.agency.status !== "approved" && <span className="ag-reason">{t("adm.agencyNotApproved")}</span>}
           <div className="ag-photos">
-            {r.images.map((u) => (
-              <a key={u} className="ag-photo" href={safeHttp(u)} target="_blank" rel="noopener noreferrer"><img src={u} alt="" /></a>
+            {r.images.map((u, i) => (
+              <a key={u} className="ag-photo" href={safeHttp(u)} target="_blank" rel="noopener noreferrer"><img src={u} alt={`${r.title}, ${i + 1}`} /></a>
             ))}
           </div>
           <div className="muted t-sm">
-            {r.type} · {r.place} · {fmtDuration(Number(r.duration) || 0)} ·{" "}
+            {r.type} · {r.place} · {fmtDuration(durationMinutes(r.duration))} ·{" "}
             {r.price == null ? t("price.request") : money(Number(r.price))}
             {r.langs ? ` · ${r.langs}` : ""}
             {r.group_size ? ` · ${r.group_size}` : ""}

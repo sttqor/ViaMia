@@ -58,7 +58,16 @@ export default function GuideApp({ account, onSaveAccount }) {
 
   if (open) {
     const b = list?.find((x) => x.id === open) || null;
-    if (!b) return null;
+    if (!b)
+      return (
+        <div className="ag-app">
+          {header}
+          <div className="ag-body">
+            <button className="text-btn ag-back" onClick={() => setOpen(null)}><ChevronLeft size={16} /> {t("gd.back")}</button>
+            {list || error ? <div className="ag-banner is-bad">{t("ag.loadError")}</div> : <div className="ag-empty">{t("ag.loading")}</div>}
+          </div>
+        </div>
+      );
     const href = contactHref(b.contact);
     return (
       <div className="ag-app">

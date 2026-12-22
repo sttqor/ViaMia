@@ -102,6 +102,7 @@ export function TourReviews({ tourId }) {
   };
   const remove = async () => {
     setBusy(true);
+    setErr(false);
     try {
       await deleteReview(mine.id);
       setState((s) => ({ ...s, list: s.list.filter((r) => r.id !== mine.id) }));
@@ -137,7 +138,7 @@ export function TourReviews({ tourId }) {
           />
           {err && <Text style={{ ...FONT.bold, fontSize: 13, color: c.danger }}>{t("rev.err")}</Text>}
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <View style={{ flex: 1 }}><Button secondary title={t("common.cancel")} onPress={() => setForm(null)} disabled={busy} /></View>
+            <View style={{ flex: 1 }}><Button secondary title={t("common.cancel")} onPress={() => (setForm(null), setErr(false))} disabled={busy} /></View>
             <View style={{ flex: 1 }}><Button title={t("rev.send")} onPress={send} disabled={busy || !form.rating || form.body.trim().length < 3} /></View>
           </View>
         </View>
@@ -145,8 +146,9 @@ export function TourReviews({ tourId }) {
         <View style={box}>
           <Text style={muted}>{t("rev.yours")}</Text>
           <ReviewItem r={mine} />
+          {err && <Text style={{ ...FONT.bold, fontSize: 13, color: c.danger }}>{t("profile.deleteErr.other")}</Text>}
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <View style={{ flex: 1 }}><Button secondary title={t("rev.edit")} onPress={() => setForm({ rating: mine.rating, body: mine.body })} /></View>
+            <View style={{ flex: 1 }}><Button secondary title={t("rev.edit")} onPress={() => (setErr(false), setForm({ rating: mine.rating, body: mine.body }))} /></View>
             <View style={{ flex: 1 }}><Button secondary title={t("rev.delete")} onPress={remove} disabled={busy} /></View>
           </View>
         </View>
@@ -155,7 +157,7 @@ export function TourReviews({ tourId }) {
       ) : (
         <Button secondary title={t(user ? "rev.write" : "rev.login")} onPress={() => (user ? setForm({ rating: 0, body: "" }) : router.push("/login"))} />
       )}
-      {others.length === 0 && !mine && <Text style={muted}>{t("detail.noReviews")}</Text>}
+      {others.length === 0 && !mine && <Text style={muted}>{t(state.error ? "profile.deleteErr.other" : "detail.noReviews")}</Text>}
       {others.map((r) => <ReviewItem key={r.id} r={r} />)}
     </View>
   );

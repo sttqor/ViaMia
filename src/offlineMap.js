@@ -18,7 +18,7 @@ const lat2y = (lat, z) => {
 };
 
 // ── свой протокол для MapLibre: osh://… = https://…, но сначала из кэша ──
-// Работает везде, где есть Cache API (и в приложении Capacitor, где сервис-воркера нет).
+// Работает везде, где есть Cache API.
 // Всё, что карта загрузила по сети, тоже кладём в кэш — тайлы только в пределах Оша.
 const HOST = "https://tiles.openfreemap.org";
 export const toOsh = (url) => (typeof url === "string" ? url.replace(HOST, "osh://tiles.openfreemap.org") : url);

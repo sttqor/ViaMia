@@ -25,13 +25,16 @@ Deno.serve(async (req) => {
   if (!params.pg_sig || (await md5(sigString(SCRIPT, params, secret))) !== params.pg_sig) {
     return reply("rejected", "bad signature");
   }
-  if (params.pg_result !== "1") return reply("ok", "not paid"); // неуспешная оплата: ничего не меняем
-
   const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
+  // неуспешная оплата: бронь не меняем, счёт больше не действует — следующее нажатие выставит новый
+  if (params.pg_result !== "1") {
+    await admin.from("payment_attempts").delete().eq("booking_id", params.pg_order_id);
+    return reply("ok", "not paid");
+  }
   // сбой базы — 500, а не «нет такого заказа» и не «оплачено»: Freedom Pay должен прислать уведомление ещё раз
   const { data: b, error: readError } = await admin
     .from("booking_requests")
-    .select("id, user_id, agency_id, date, status, total_usd, paid_at, tour:tours(title)")
+    .select("id, user_id, agency_id, date, status, total_usd, paid_at, payment_id, tour:tours(title)")
     .eq("id", params.pg_order_id)
     .maybeSingle();
   if (readError) {
@@ -39,7 +42,13 @@ Deno.serve(async (req) => {
     return new Response("db_error", { status: 500 });
   }
   if (!b) return reply("rejected", "unknown order");
-  if (b.paid_at) return reply("ok", "already paid"); // повтор от Freedom Pay
+  if (b.paid_at) {
+    // повтор уведомления — всё в порядке; другой платёж за ту же бронь — отказ, а если уже списан — ручной возврат
+    if (String(b.payment_id) === String(params.pg_payment_id)) return reply("ok", "already paid");
+    if (params.pg_can_reject === "1") return reply("rejected", "already paid");
+    console.error("Freedom Pay: paid twice, refund by hand", b.id, params.pg_payment_id);
+    return reply("ok", "already paid");
+  }
   // пока турист был на странице оплаты, бронь отменили или она сгорела: если Freedom Pay разрешает
   // отказ (pg_can_reject=1) — отказываем, деньги не спишутся; иначе пишем оплату и громко логируем для ручного возврата
   if (b.status !== "confirmed") {
@@ -47,8 +56,20 @@ Deno.serve(async (req) => {
     console.error("Freedom Pay: paid for inactive booking, refund by hand", b.id, b.status);
   }
 
-  // сумма должна совпасть с той, что мы выставили (курс мог смениться — допускаем 1%)
-  const expected = Number(chargeAmount(b.total_usd, params.pg_currency, env("USD_TO_KGS")));
+  // сумма должна совпасть с выставленной в счёте; счёта нет (просрочен, заменён) — считаем по сегодняшнему курсу
+  const { data: attempt, error: attemptError } = await admin
+    .from("payment_attempts")
+    .select("amount, currency")
+    .eq("booking_id", b.id)
+    .maybeSingle();
+  if (attemptError) {
+    console.error("Freedom Pay: attempt not read", b.id, attemptError.message);
+    return new Response("db_error", { status: 500 });
+  }
+  const expected =
+    attempt?.currency === params.pg_currency
+      ? Number(attempt.amount)
+      : Number(chargeAmount(b.total_usd, params.pg_currency, env("USD_TO_KGS")));
   if (!(expected > 0) || Math.abs(Number(params.pg_amount) - expected) > expected * 0.01) {
     console.error("Freedom Pay amount mismatch", params.pg_order_id, params.pg_amount, expected);
     return reply("rejected", "amount mismatch");
@@ -74,7 +95,8 @@ Deno.serve(async (req) => {
     const events = [];
     if (b.agency_id) events.push({ booking_id: b.id, to_agency: b.agency_id, kind: "paid", payload });
     if (b.user_id) events.push({ booking_id: b.id, to_user: b.user_id, kind: "paid", payload });
-    if (events.length) await admin.from("booking_events").insert(events);
+    const { error: eventError } = events.length ? await admin.from("booking_events").insert(events) : {};
+    if (eventError) console.error("Freedom Pay: paid, but nobody notified", b.id, eventError.message);
   }
   return reply("ok", "paid");
 });

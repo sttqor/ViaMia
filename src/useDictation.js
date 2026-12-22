@@ -20,7 +20,6 @@ export function useDictation() {
 
   function start(lang, callbacks) {
     session.current?.cancel();
-    window.speechSynthesis?.cancel(); // на айфоне после озвучки распознаватель глохнет; свой же голос в микрофон не нужен
     const r = new Recognition();
     const mine = createSession(r, { ...callbacks, onClose: () => setListening(false) });
     session.current = mine;

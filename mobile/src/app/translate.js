@@ -36,7 +36,7 @@ export default function TranslateScreen() {
     if (mic.listening) return mic.stop();
     stopSpeech(); // свой же голос в микрофон не нужен
     tr.type("");
-    return mic.start(speechLang(heardLang), { onText: tr.type, onDone: (text) => tr.run(text, tr.to, heardLang), onError: tr.setError });
+    return mic.start(speechLang(heardLang), { onText: tr.type, onDone: (text) => tr.run(text, heardLang), onError: tr.setError });
   }
 
   return (

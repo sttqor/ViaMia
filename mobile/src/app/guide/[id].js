@@ -20,13 +20,13 @@ export default function GuideTripScreen() {
   const [b, setB] = useState(undefined);
   const [live, setLive] = useState(0);
   const key = (guide?.ids || []).join(",");
-  useEffect(() => subscribeEvents(`guide-trip-${id}`, (e) => e?.booking_id === id && setLive((x) => x + 1)), [id]);
+  useEffect(() => subscribeEvents(`guide-trip-${id}`, (e) => (!e || e.booking_id === id) && setLive((x) => x + 1)), [id]);
   useEffect(() => {
     let off = false;
     // shortcut: берём из списка своих броней (их до 200), отдельного запроса на одну бронь нет
     fetchGuideBookings(key ? key.split(",") : [])
       .then((d) => !off && setB(d.find((x) => x.id === String(id)) || null))
-      .catch(() => !off && setB(null));
+      .catch(() => !off && setB((x) => x ?? null));
     return () => {
       off = true;
     };

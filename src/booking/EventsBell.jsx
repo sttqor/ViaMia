@@ -31,8 +31,7 @@ export function EventsBell({ onOpen }) {
     let off = false;
     const load = () =>
       fetchEvents()
-        // в кабинете агентства свои события; здесь — только туристские
-        .then((d) => !off && setEvents(d.filter((e) => !e.to_agency)))
+        .then((d) => !off && setEvents(d))
         .catch(() => {});
     load();
     const unsub = subscribeEvents(`user-${user.id}`, load);
@@ -40,7 +39,7 @@ export function EventsBell({ onOpen }) {
       off = true;
       unsub();
     };
-  }, [user]);
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- новый объект user — не повод переподписываться
 
   if (!user) return null;
   const unread = events.filter((e) => !e.read_at).length;

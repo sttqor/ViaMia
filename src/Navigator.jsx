@@ -47,6 +47,7 @@ export function Navigator({ mapRef, route, demo, onReroute, onExit }) {
   const [muted, setMuted] = useState(readMuted);
   const [notice, setNotice] = useState(null); // строка поверх: «вы прибыли…», «перестраиваем…»
   const [finished, setFinished] = useState(false);
+  const [denied, setDenied] = useState(false); // геолокация запрещена
 
   // изменяемое между фиксами GPS — в ref, чтобы не перерисовывать лишнего
   const S = useRef({ lastIdx: 0, along: 0, off: 0, lastReroute: 0, stop: 0, spoken: new Set(), lastPos: null, heading: 0, simS: 0 });
@@ -116,7 +117,8 @@ export function Navigator({ mapRef, route, demo, onReroute, onExit }) {
         fetchRoute([p, ...rest.map((s) => [s.lng, s.lat])], L.mode)
           .then((data) => {
             setNotice(null);
-            L.onReroute(data, p, rest);
+            // нет сети — пришли прямые линии: старый маршрут по улицам полезнее, через 15 с спросим ещё раз
+            if (!data.approx || L.route.data.approx) L.onReroute(data, p, rest);
           })
           .catch(() => setNotice(null));
       }
@@ -211,7 +213,7 @@ export function Navigator({ mapRef, route, demo, onReroute, onExit }) {
     if (!navigator.geolocation) return undefined;
     const id = navigator.geolocation.watchPosition(
       (pos) => fixRef.current([pos.coords.longitude, pos.coords.latitude], pos.coords.heading, pos.coords.speed),
-      () => {},
+      (err) => err.code === err.PERMISSION_DENIED && setDenied(true),
       { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 },
     );
     return () => navigator.geolocation.clearWatch(id);
@@ -237,9 +239,12 @@ export function Navigator({ mapRef, route, demo, onReroute, onExit }) {
   // экран не гаснет, пока идёт навигация
   useEffect(() => {
     let lock = null;
+    let off = false;
     const request = async () => {
       try {
-        lock = await navigator.wakeLock?.request("screen");
+        const got = await navigator.wakeLock?.request("screen");
+        if (off) got?.release().catch(() => {}); // вышли раньше, чем браузер ответил
+        else lock = got;
       } catch {
         /* браузер не умеет — не страшно */
       }
@@ -250,6 +255,7 @@ export function Navigator({ mapRef, route, demo, onReroute, onExit }) {
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      off = true;
       document.removeEventListener("visibilitychange", onVisible);
       lock?.release?.().catch(() => {});
     };
@@ -302,7 +308,7 @@ export function Navigator({ mapRef, route, demo, onReroute, onExit }) {
         {!view.hasFix ? (
           <div className="nav-banner-main">
             <span className="nav-banner-text">
-              <b>{t("nav.noGps")}</b>
+              <b>{t(denied ? "nav.geoDenied" : "nav.noGps")}</b>
             </span>
           </div>
         ) : (

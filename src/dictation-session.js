@@ -12,6 +12,7 @@ export function createSession(engine, { onText, onDone, onError, onClose }) {
   let heard = "";
   let started = false;
   let closed = false;
+  let stopping = false; // уже попросили закончить: события больше не продлевают запись
   let timer;
   const wait = (ms, next) => {
     clearTimeout(timer);
@@ -34,7 +35,8 @@ export function createSession(engine, { onText, onDone, onError, onClose }) {
     engine.abort();
   };
   const stop = () => {
-    if (closed) return;
+    if (closed || stopping) return;
+    stopping = true;
     wait(NO_END_MS, () => {
       finish();
       engine.abort();
@@ -42,12 +44,12 @@ export function createSession(engine, { onText, onDone, onError, onClose }) {
     engine.stop();
   };
   wait(NO_START_MS, () => {
-    finish("voice");
+    finish("start");
     engine.abort();
   });
   return {
     started: () => {
-      if (closed || started) return;
+      if (closed || started || stopping) return;
       started = true;
       wait(NO_SPEECH_MS, stop);
     },
@@ -56,10 +58,10 @@ export function createSession(engine, { onText, onDone, onError, onClose }) {
       started = true;
       heard = fixTerms(value);
       onText(heard);
-      wait(SILENCE_MS, stop);
+      if (!stopping) wait(SILENCE_MS, stop);
     },
     fail: finish,
-    ended: () => started && finish(), // «конец» до начала — хвост прошлой записи
+    ended: () => (started || stopping) && finish(), // «конец» до начала — хвост прошлой записи
     stop,
     cancel,
   };

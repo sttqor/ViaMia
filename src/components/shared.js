@@ -40,3 +40,6 @@ export function priceText(exp, t, money) {
   if (exp.selfGuided) return t("price.free");
   return exp.price == null ? t("price.request") : t("price.from", { price: money(exp.price) });
 }
+
+// ref для текста ошибки: кнопка прилипает к низу экрана, а ошибка может появиться за его краем
+export const revealError = (el) => el?.scrollIntoView({ block: "center", behavior: "smooth" });
