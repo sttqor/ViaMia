@@ -16,7 +16,8 @@ function loadInitial() {
   } catch {
     /* кэша нет */
   }
-  return { tours: EXPERIENCES, facts: FACTS, source: "local" };
+  // на время проверки (24.12) остальные туры Best of Osh скрыты в базе — без этого они мелькали бы при первом открытии
+  return { tours: EXPERIENCES.filter((e) => e.id === "walking"), facts: FACTS, source: "local" };
 }
 
 export function ContentProvider({ children }) {
