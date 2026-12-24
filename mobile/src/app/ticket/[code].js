@@ -6,7 +6,8 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { Calendar, Check, Clock, CreditCard, MapPin, MessageCircle, Ticket, User, X } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
-import { cancelBookingRequest, paymentsOn, startPayment } from "../../../../src/api";
+import { cancelBookingRequest, paymentsOn } from "../../../../src/api";
+import { usePayment } from "../../../../src/usePayment";
 import { useAuth } from "../../../../src/auth-context";
 import { useUnread } from "../../../../src/booking/useUnread";
 import { cancelLocal } from "../../../../src/account-merge";
@@ -30,19 +31,23 @@ const checkIn = () => {
   return { initialValues: { transform: [{ scale: 0 }] }, animations: { transform: [{ scale: withDelay(350, withTiming(1, spring(300))) }] } };
 };
 
+const openPayPage = (url) => Linking.openURL(url);
+
 // билет и «поездка» — как src/views/TicketView.jsx + src/booking/TripBlock.jsx
 export default function TicketScreen() {
   const { code } = useLocalSearchParams();
   const { user } = useAuth();
-  const { t, loc, money, bookingFee, plural, fmtDate } = useSettings();
+  const { t, loc, money, plural, fmtDate } = useSettings();
   const { bookings, setBookings } = useStore();
   const c = useColors();
   const booking = bookings.find((b) => b.code === code);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState(false);
-  const [paying, setPaying] = useState(false);
-  const [payError, setPayError] = useState(false);
+  // платить можно после подтверждения агентством, если цена известна и бронь уже в базе
+  const canPay = paymentsOn && booking?.status === "confirmed" && !booking.paidAt && booking.total > 0 && Boolean(booking.id);
+  // страница оплаты Freedom Pay — в браузере; вернулись в приложение — брони перечитаются сами (useAccountSync)
+  const { feeText, paying, payError, pay } = usePayment(booking?.id, canPay, openPayPage, { app: true });
 
   // сколько новых сообщений от агентства (для кнопки чата)
   const unread = useUnread(user ? booking?.id : null);
@@ -64,21 +69,6 @@ export default function TicketScreen() {
   if (!booking) return page(t("common.nothing"), null);
   const exp = loc(booking.exp);
   const status = booking.status;
-  // платить можно после подтверждения агентством, если цена известна и бронь уже в базе
-  const canPay = paymentsOn && status === "confirmed" && !booking.paidAt && booking.total > 0 && booking.id;
-
-  async function pay() {
-    setPaying(true);
-    setPayError(false);
-    try {
-      await Linking.openURL(await startPayment(booking.id)); // страница оплаты Freedom Pay
-      setPaying(false);
-    } catch (err) {
-      console.warn("Оплата не началась", err);
-      setPayError(true);
-      setPaying(false);
-    }
-  }
 
   async function doCancel() {
     setCancelling(true);
@@ -157,7 +147,7 @@ export default function TicketScreen() {
         </View>
       ) : null}
 
-      {canPay ? <Button disabled={paying} onPress={pay} icon={<CreditCard size={18} color={c.onDark} />} title={paying ? t("ticket.paying") : t("ticket.pay", { total: money(bookingFee(booking.total)) })} /> : null}
+      {canPay ? <Button disabled={paying} onPress={pay} icon={<CreditCard size={18} color={c.onDark} />} title={paying ? t("ticket.paying") : t("ticket.pay", { total: feeText })} /> : null}
       {canPay ? <Text style={{ ...FONT.ui, fontSize: 12, lineHeight: 17, color: c.muted }}>{t("ticket.feeHint")}</Text> : null}
       <Reveal show={payError}><FormError>{t("ticket.payError")}</FormError></Reveal>
 

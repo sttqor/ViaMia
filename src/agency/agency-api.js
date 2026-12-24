@@ -183,6 +183,25 @@ export async function fetchIsAdmin() {
   return Boolean(data);
 }
 
+// оплаченные брони и платежи, которые надо вернуть руками (события refund пишет pay-result)
+export async function fetchPayments() {
+  const [paid, refunds] = await Promise.all([
+    supabase
+      .from("booking_requests")
+      .select("*, tour:tours(title), agency:agencies(name)")
+      .not("paid_at", "is", null)
+      .order("paid_at", { ascending: false })
+      .limit(200),
+    supabase.from("booking_events").select("id, payload, created_at").eq("kind", "refund").order("created_at", { ascending: false }).limit(50),
+  ]);
+  return { paid: check(paid), refunds: check(refunds) };
+}
+
+// после возврата денег в кабинете Freedom Pay; false — бронь уже не активна
+export async function cancelPaidBooking(id) {
+  return check(await supabase.rpc("admin_cancel_paid", { p_booking: id }));
+}
+
 export async function fetchAgencies() {
   return check(await supabase.from("agencies").select("*").order("created_at", { ascending: false }));
 }

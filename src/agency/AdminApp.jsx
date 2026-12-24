@@ -9,6 +9,7 @@ import { durationMinutes } from "../i18n";
 import { prettyPhone } from "../phone";
 import { fetchAgencies, fetchIsAdmin, fetchToursForReview, openDoc, reviewAgency, reviewTour } from "./agency-api";
 import { BookingsTab } from "./BookingsTab";
+import { PaymentsTab } from "./PaymentsTab";
 import { AgencyHeader, StatusBadge } from "./ui";
 import "./agency.css";
 
@@ -97,10 +98,16 @@ export default function AdminApp({ onExit, onOpenAgency }) {
             { value: "agencies", label: t("adm.tab.agencies") },
             { value: "tours", label: t("adm.tab.tours") },
             { value: "leads", label: t("ag.tab.bookings") },
+            { value: "payments", label: t("adm.tab.payments") },
           ]}
         />
       </div>
-      <div className="ag-body">{tab === "agencies" ? <AgenciesReview /> : tab === "tours" ? <ToursReview /> : <BookingsTab agency={NO_AGENCY} />}</div>
+      <div className="ag-body">
+        {tab === "agencies" && <AgenciesReview />}
+        {tab === "tours" && <ToursReview />}
+        {tab === "leads" && <BookingsTab agency={NO_AGENCY} />}
+        {tab === "payments" && <PaymentsTab />}
+      </div>
     </div>
   );
 }

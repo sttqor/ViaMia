@@ -1,5 +1,6 @@
 // Создать платёж Freedom Pay за бронь (10% от тура, не меньше 150 сом) по подтверждённой заявке и вернуть ссылку на страницу оплаты.
-// Вызывает турист из билета (supabase.functions.invoke("pay-init", { body: { booking_id } })).
+// Вызывает турист из билета (startPayment и fetchPayQuote в src/api.js): { booking_id } → { url };
+// { booking_id, quote: true } → { amount, currency } — сумма для кнопки, та же, что спишется; { app: true } — платят из приложения.
 // Секреты (Supabase → Edge Functions → Secrets): FREEDOMPAY_MERCHANT_ID, FREEDOMPAY_SECRET,
 // FREEDOMPAY_CURRENCY (KGS|USD, по умолчанию KGS), USD_TO_KGS (курс, обязателен), FREEDOMPAY_TESTING=1 (тест),
 // FREEDOMPAY_API (по умолчанию https://api.freedompay.kg), SITE_URL (куда вернуть туриста после оплаты).
@@ -9,6 +10,7 @@ import { md5 } from "../_shared/md5.js";
 
 const REUSE_MS = 50 * 60 * 1000; // выставленный счёт открываем повторно, пока он точно жив
 const LIFETIME_S = 60 * 60;
+const PROVIDER_TIMEOUT_MS = 20_000;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -19,6 +21,15 @@ const json = (body, status = 200) =>
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
+    return await init(req);
+  } catch (err) {
+    console.error("pay-init", err);
+    return json({ error: "server" }, 500);
+  }
+});
+
+async function init(req) {
   const env = (k, d) => Deno.env.get(k) ?? d;
   const merchant = env("FREEDOMPAY_MERCHANT_ID");
   const secret = env("FREEDOMPAY_SECRET");
@@ -32,18 +43,21 @@ Deno.serve(async (req) => {
   const { data: auth } = await userClient.auth.getUser();
   if (!auth?.user) return json({ error: "not_signed_in" }, 401);
 
-  const { booking_id } = await req.json().catch(() => ({}));
+  const { booking_id, quote, app } = await req.json().catch(() => ({}));
   if (!booking_id) return json({ error: "no_booking" }, 400);
 
   const admin = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY"));
-  const { data: b } = await admin
+  const { data: b, error: readError } = await admin
     .from("booking_requests")
-    .select("id, code, user_id, status, total_usd, paid_at, lang, tour:tours(title)")
+    .select("id, code, user_id, status, date, total_usd, paid_at, lang, tour:tours(title)")
     .eq("id", booking_id)
     .maybeSingle();
+  if (readError) throw new Error(readError.message);
   if (!b || b.user_id !== auth.user.id) return json({ error: "not_found" }, 404);
   if (b.paid_at) return json({ error: "already_paid" }, 409);
   if (b.status !== "confirmed") return json({ error: "not_confirmed" }, 409); // платим только после подтверждения агентством
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bishkek" }).format(new Date());
+  if (b.date < today) return json({ error: "past_date" }, 409);
 
   const currency = env("FREEDOMPAY_CURRENCY", "KGS");
   const amount = chargeAmount(b.total_usd, currency, env("USD_TO_KGS"));
@@ -52,15 +66,18 @@ Deno.serve(async (req) => {
   // счёт уже выставлен (второе нажатие, вернулись назад) — открываем его же, второго не создаём
   const attempts = () => admin.from("payment_attempts");
   const current = async () => {
-    const { data, error } = await attempts().select("url, created_at").eq("booking_id", b.id).maybeSingle();
+    const { data, error } = await attempts().select("url, amount, currency, created_at").eq("booking_id", b.id).maybeSingle();
     if (error) throw new Error(error.message);
     return data;
   };
   const attempt = await current();
-  if (attempt && Date.now() - Date.parse(attempt.created_at) < REUSE_MS) return json({ url: attempt.url });
+  const alive = attempt && Date.now() - Date.parse(attempt.created_at) < REUSE_MS;
+  if (quote) return json(alive ? { amount: Number(attempt.amount), currency: attempt.currency } : { amount: Number(amount), currency });
+  if (alive) return json({ url: attempt.url });
   if (attempt) await attempts().delete().eq("booking_id", b.id).eq("created_at", attempt.created_at);
 
   const site = env("SITE_URL", "https://osh-explorer2.vercel.app");
+  const back = app ? "&app=1" : ""; // платили из приложения — сайт предложит вернуться в него
   const params = {
     pg_order_id: b.id,
     pg_merchant_id: merchant,
@@ -69,8 +86,8 @@ Deno.serve(async (req) => {
     pg_description: `ViaMia, бронь: ${b.tour?.title || "тур"} (${b.code})`.slice(0, 250),
     pg_salt: randomSalt(),
     pg_result_url: `${url}/functions/v1/pay-result`,
-    pg_success_url: `${site}/?paid=${b.code}`,
-    pg_failure_url: `${site}/?payfail=${b.code}`,
+    pg_success_url: `${site}/?paid=${b.code}${back}`,
+    pg_failure_url: `${site}/?payfail=${b.code}${back}`,
     pg_language: b.lang === "ru" || b.lang === "ky" ? "ru" : "en",
     pg_lifetime: String(LIFETIME_S),
     pg_testing_mode: env("FREEDOMPAY_TESTING") === "1" ? "1" : "0",
@@ -78,23 +95,36 @@ Deno.serve(async (req) => {
   if (auth.user.email) params.pg_user_contact_email = auth.user.email;
   params.pg_sig = await md5(sigString("init_payment.php", params, secret));
 
-  const res = await fetch(`${env("FREEDOMPAY_API", "https://api.freedompay.kg")}/init_payment.php`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams(params),
-  });
-  const xml = await res.text();
+  let xml;
+  try {
+    const res = await fetch(`${env("FREEDOMPAY_API", "https://api.freedompay.kg")}/init_payment.php`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(params),
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+    });
+    xml = await res.text();
+  } catch (err) {
+    console.error("Freedom Pay unreachable", err);
+    return json({ error: "provider" }, 502);
+  }
   if (xmlTag(xml, "pg_status") !== "ok") {
     console.error("Freedom Pay init failed", xml.slice(0, 500));
     return json({ error: "provider", detail: xmlTag(xml, "pg_error_description") }, 502);
   }
   const payUrl = xmlTag(xml, "pg_redirect_url");
   if (!payUrl) return json({ error: "provider" }, 502);
-  const { error: saveError } = await attempts().insert({ booking_id: b.id, url: payUrl, amount: Number(amount), currency });
+  const { error: saveError } = await attempts().insert({
+    booking_id: b.id,
+    url: payUrl,
+    amount: Number(amount),
+    currency,
+    payment_id: xmlTag(xml, "pg_payment_id"), // по нему pay-result отличает этот счёт от прежнего
+  });
   if (!saveError) return json({ url: payUrl });
   // два нажатия разом: победил счёт, записанный первым; не записался вовсе — по нему не платим, сверить будет не с чем
   const winner = saveError.code === "23505" ? await current() : null;
   if (winner) return json({ url: winner.url });
   console.error("Freedom Pay: attempt not saved", b.id, saveError.message);
   return json({ error: "db_error" }, 500);
-});
+}

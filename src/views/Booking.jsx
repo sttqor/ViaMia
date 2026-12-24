@@ -149,7 +149,7 @@ export function Booking({ exp: raw, defaults, onBack, onConfirm }) {
           )}
         </div>
 
-        {paymentsOn && total > 0 && <div className="muted t-sm mb-16">{t("booking.fee", { fee: money(bookingFee(total)) })}</div>}
+        {paymentsOn && total > 0 && <div className="muted t-sm mb-16">{t("booking.fee", { fee: `≈ ${money(bookingFee(total))}` })}</div>}
 
         <b>{t("booking.contacts")}</b>
         <div className="stack-10 form-fields">

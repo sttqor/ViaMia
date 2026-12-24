@@ -161,7 +161,8 @@ export function SettingsProvider({ children }) {
         const som = formatMoney(usd, "KGS", lang, rates);
         return currency === "KGS" ? som : `${som} · ${formatMoney(usd, currency, lang, rates)}`;
       },
-      bookingFee: (totalUsd) => bookingFeeUsd(totalUsd, rateOf("KGS", rates)), // бронь картой, в USD
+      bookingFee: (totalUsd) => bookingFeeUsd(totalUsd, rateOf("KGS", rates)), // бронь картой, в USD: до подтверждения — примерно, точную сумму даёт сервер (usePayment.js)
+      kgsToUsd: (kgs) => kgs / rateOf("KGS", rates),
       // для крупной цены: сом отдельно, выбранная валюта (или null) — мелкой строкой
       moneyParts: (usd) => [formatMoney(usd, "KGS", lang, rates), currency === "KGS" ? null : formatMoney(usd, currency, lang, rates)],
       // «87,45 сом» за 1 USD; ratesDate — дата курса ("2026-11-17") или null, если курс примерный

@@ -162,10 +162,6 @@
   cursor: pointer;
 }
 
-/* колокольчик на главной — в углу поверх шапки */
-.home-view { position: relative; }
-.home-bell { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 16px; z-index: 5; }
-.home-bell:empty { display: none; }
 
 /* статус поездки в профиле */
 .trip-status { display: inline-block; margin-top: 2px; font-size: var(--fs-xs); font-weight: 700; color: var(--terracotta-dark); }

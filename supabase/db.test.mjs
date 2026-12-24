@@ -160,6 +160,14 @@ test("оплата включена: контакты агентства — т�
   assert.equal(await phone(), "+996700000000");
   // оплаченную агентство само не отменяет — сначала возврат денег, отменяет админ на сервере
   await assert.rejects(as(owner, `update booking_requests set status = 'cancelled' where id = '${id}'`), /refund first/);
+  // отменяет админ: узнают и агентство, и турист; второй раз — нечего
+  await assert.rejects(as(owner, `select admin_cancel_paid('${id}')`), /not admin/);
+  await db.exec("delete from booking_events");
+  const cancel = async () => (await as(admin, `select admin_cancel_paid('${id}') ok`))[0].ok;
+  assert.equal(await cancel(), true);
+  assert.equal(await cancel(), false);
+  const told = await q(`select to_user, to_agency from booking_events where booking_id = '${id}' and kind = 'cancelled'`);
+  assert.deepEqual(told.map((e) => e.to_user || e.to_agency).sort(), [agency, tourist].sort());
   await live(false);
 });
 

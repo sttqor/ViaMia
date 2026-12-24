@@ -1,13 +1,14 @@
 /* ── шапка: Ош и погода ───────────────────────────────── */
 .osh-head {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
   padding: calc(16px + env(safe-area-inset-top)) 16px 16px;
 }
 
 .osh-title {
+  flex: 1;
   min-width: 0;
 }
 
@@ -20,15 +21,15 @@
   color: var(--ink);
 }
 
-.osh-title span {
+.osh-date {
   display: block;
-  margin-top: 6px;
+  flex-basis: 100%;
   font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--muted);
 }
 
-.osh-title span::first-letter {
+.osh-date::first-letter {
   text-transform: uppercase;
 }
 

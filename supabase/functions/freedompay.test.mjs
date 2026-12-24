@@ -9,6 +9,7 @@ const p = { pg_merchant_id: "1", pg_amount: "25.00", pg_salt: "abc", pg_order_id
 assert.equal(sigString("init_payment.php", p, "SECRET"), "init_payment.php;25.00;1;x;abc;SECRET"); // по алфавиту ключей, без pg_sig
 assert.equal(md5(sigString("init_payment.php", p, "SECRET")).length, 32);
 assert.equal(xmlTag("<response><pg_status>ok</pg_status><pg_redirect_url><![CDATA[https://pay/x?a=1]]></pg_redirect_url></response>", "pg_redirect_url"), "https://pay/x?a=1");
+assert.equal(xmlTag("<r><pg_redirect_url>https://pay/x?a=1&amp;lang=ru</pg_redirect_url></r>", "pg_redirect_url"), "https://pay/x?a=1&lang=ru"); // так отвечает настоящий Freedom Pay
 assert.equal(xmlTag("<response></response>", "pg_status"), null);
 assert.match(xmlResponse({ pg_status: "ok", pg_description: "a<b" }), /<pg_description>a&lt;b<\/pg_description>/);
 assert.equal(chargeAmount(100, "KGS", 87.5), "875.00"); // 10% от 8750

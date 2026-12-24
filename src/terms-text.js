@@ -1,7 +1,7 @@
 // Условия использования — для App Store / Google Play и экрана в профиле.
 // Адрес для магазинов: https://osh-explorer2.vercel.app/terms
-// Оператор — физлицо (юрлица нет). Появится ИП или оплата картой — обновить оператора и раздел «Оплата».
-export const TERMS_UPDATED = "2026-12-20";
+// Оператор — ИП. Адрес, ИНН и телефон — только в src/payment-text.js, чтобы не расходились.
+export const TERMS_UPDATED = "2026-12-24";
 
 export const TERMS = {
   ru: {
@@ -13,7 +13,7 @@ export const TERMS = {
         h: "Кто мы и что делаем",
         p: [
           "Мы показываем места, советы и туры, помогаем собрать маршрут и отправить заявку агентству. Сами туры мы не проводим и не являемся стороной договора на тур.",
-          "Оператор сервиса: Рахматов Амир Русланович, Кыргызская Республика, г. Ош, проспект А. Масалиева, д. 118, кв. 129.",
+          "Оператор сервиса: индивидуальный предприниматель Рахматов Амир Русланович, Кыргызская Республика, г. Ош. Адрес, ИНН и телефон — на странице «Оплата, возврат и контакты».",
         ],
       },
       {
@@ -36,6 +36,7 @@ export const TERMS = {
         p: [
           "Вы можете отменить заявку в билете, пока она ждёт ответа или подтверждена. Если у агентства свои правила отмены (например, для групповых туров), оно сообщает о них до подтверждения.",
           "Агентство может отклонить или отменить бронь — вы увидите причину в билете и получите уведомление.",
+          "Плата за бронь картой возвращается по правилам страницы «Оплата, возврат и контакты». Оплаченную бронь отменяют через чат с агентством.",
           "Если вы заплатили агентству заранее, возврат — по правилам агентства, указанным в описании тура или сообщённым до подтверждения.",
         ],
       },
@@ -87,7 +88,7 @@ export const TERMS = {
         h: "Who we are and what we do",
         p: [
           "We show places, tips and tours, help you plan a route and send a request to an agency. We don't run tours ourselves and are not a party to the tour contract.",
-          "Service operator: Amir Ruslanovich Rakhmatov, 118 A. Masaliev Ave., apt. 129, Osh, Kyrgyz Republic.",
+          "Service operator: sole proprietor Amir Ruslanovich Rakhmatov, Osh, Kyrgyz Republic. The address, tax ID and phone are on the “Payment, refunds and contacts” page.",
         ],
       },
       {
@@ -110,6 +111,7 @@ export const TERMS = {
         p: [
           "You can cancel a request in your ticket while it is pending or confirmed. If the agency has its own cancellation rules (for example, for group tours), it tells you before confirming.",
           "The agency may decline or cancel a booking — you'll see the reason in your ticket and get a notification.",
+          "The card booking fee is refunded under the rules on the “Payment, refunds and contacts” page. To cancel a paid booking, message the agency in the chat.",
           "If you paid the agency in advance, refunds follow the agency's rules stated in the tour description or before confirmation.",
         ],
       },

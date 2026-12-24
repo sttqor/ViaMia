@@ -43,14 +43,15 @@ globalThis.fakeDb = { from, auth: { getUser: async () => ({ data: { user: { id: 
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (fn) => (handler = fn) };
 globalThis.fetch = async (_url, init) => {
   invoices.push(Object.fromEntries(init.body));
-  return new Response(`<response><pg_status>ok</pg_status><pg_redirect_url>https://pay/${invoices.length}</pg_redirect_url></response>`);
+  return new Response(`<response><pg_status>ok</pg_status><pg_payment_id>p${invoices.length}</pg_payment_id><pg_redirect_url>https://pay/${invoices.length}</pg_redirect_url></response>`);
 };
 await import("./pay-init/index.js");
 const init = handler;
 await import("./pay-result/index.js");
 const result = handler;
 
-const pay = async () => (await init(new Request("https://x", { method: "POST", body: JSON.stringify({ booking_id: "b" }) }))).json();
+const pay = async (extra = {}) => (await init(new Request("https://x", { method: "POST", body: JSON.stringify({ booking_id: "b", ...extra }) }))).json();
+const kinds = () => tables.booking_events.map((e) => [e.kind, e.to_user ?? e.to_agency, e.payload.why]);
 const notify = async (extra = {}) => {
   const p = { pg_order_id: "b", pg_payment_id: "p1", pg_amount: "875.00", pg_currency: "KGS", pg_result: "1", ...extra };
   p.pg_sig = createHash("md5").update(sigString("pay-result", p, "s")).digest("hex");
@@ -59,8 +60,9 @@ const notify = async (extra = {}) => {
 
 beforeEach(() => {
   env.USD_TO_KGS = "87.5";
+  delete env.FREEDOMPAY_TESTING;
   invoices = [];
-  tables = { booking_requests: [{ id: "b", code: "C", user_id: "u", agency_id: "a", status: "confirmed", total_usd: 100 }], payment_attempts: [], booking_events: [] };
+  tables = { booking_requests: [{ id: "b", code: "C", user_id: "u", agency_id: "a", status: "confirmed", date: "2999-01-01", total_usd: 100 }], payment_attempts: [], booking_events: [], admins: [{ user_id: "adm" }] };
 });
 
 test("повторное и двойное нажатие «оплатить» открывает один и тот же счёт", async () => {
@@ -75,7 +77,7 @@ test("просроченный и отклонённый счёт заменяе
   tables.payment_attempts[0].created_at = new Date(Date.now() - 3600_000).toISOString();
   const second = await pay();
   assert.notEqual(second.url, first.url);
-  assert.match(await notify({ pg_result: "0" }), /not paid/);
+  assert.match(await notify({ pg_result: "0", pg_payment_id: "p2" }), /not paid/);
   assert.notEqual((await pay()).url, second.url);
 });
 
@@ -85,7 +87,7 @@ test("курс сменился между счётом и оплатой — о
   assert.match(await notify({ pg_amount: "10.00" }), /amount mismatch/);
   assert.match(await notify(), /<pg_status>ok/);
   assert.equal(tables.booking_requests[0].paid_amount, 875);
-  assert.equal(tables.booking_events.length, 2);
+  assert.deepEqual(kinds().map(([k]) => k), ["refund", "paid", "paid"]);
 });
 
 test("повтор уведомления ничего не меняет, второй платёж отклоняется, чужая подпись не проходит", async () => {
@@ -96,4 +98,64 @@ test("повтор уведомления ничего не меняет, вто
   assert.equal(tables.booking_requests[0].payment_id, "p1");
   const bad = await result(new Request("https://x?pg_order_id=b&pg_result=1&pg_sig=x"));
   assert.match(await bad.text(), /bad signature/);
+});
+
+test("деньги списаны, а бронь не засчитать — возврат просим у админа, «оплачено» никому не пишем", async () => {
+  await pay();
+  tables.booking_requests[0].status = "cancelled";
+  assert.match(await notify({ pg_can_reject: "1" }), /rejected/);
+  assert.deepEqual(kinds(), []);
+  assert.match(await notify(), /<pg_status>ok/);
+  assert.deepEqual(kinds(), [["refund", "adm", "inactive"]]);
+  assert.match(await notify({ pg_payment_id: "p2" }), /<pg_status>ok/);
+  assert.deepEqual(kinds()[1], ["refund", "adm", "twice"]);
+});
+
+test("не та сумма: отказ, а если уже списано — возврат", async () => {
+  await pay();
+  assert.match(await notify({ pg_amount: "10", pg_can_reject: "1" }), /rejected/);
+  assert.deepEqual(kinds(), []);
+  await notify({ pg_amount: "10" });
+  assert.deepEqual(kinds(), [["refund", "adm", "amount"]]);
+  assert.ok(!tables.booking_requests[0].paid_at);
+});
+
+test("тестовый платёж засчитывается только в тестовом режиме", async () => {
+  await pay();
+  assert.match(await notify({ pg_testing_mode: "1" }), /test payment/);
+  assert.ok(!tables.booking_requests[0].paid_at);
+  env.FREEDOMPAY_TESTING = "1";
+  await notify({ pg_testing_mode: "1" });
+  assert.ok(tables.booking_requests[0].paid_at);
+});
+
+test("поздний отказ по прежнему счёту не стирает новый", async () => {
+  await pay();
+  tables.payment_attempts[0].created_at = new Date(Date.now() - 3600_000).toISOString();
+  const second = await pay();
+  await notify({ pg_result: "0", pg_payment_id: "p1" });
+  assert.deepEqual(await pay(), second);
+});
+
+test("сумма на кнопке — та же, что в счёте; счёт она не создаёт", async () => {
+  assert.deepEqual(await pay({ quote: true }), { amount: 875, currency: "KGS" });
+  assert.equal(invoices.length, 0);
+  await pay({ app: true });
+  assert.equal(invoices[0].pg_amount, "875.00");
+  assert.match(invoices[0].pg_success_url, /paid=C&app=1$/);
+  env.USD_TO_KGS = "95";
+  assert.equal((await pay({ quote: true })).amount, 875);
+});
+
+test("прошедшая дата, Freedom Pay или база недоступны — понятная ошибка", async () => {
+  const { fetch } = globalThis;
+  globalThis.fetch = async () => {
+    throw new TypeError("network");
+  };
+  assert.equal((await pay()).error, "provider");
+  globalThis.fetch = fetch;
+  tables.booking_requests[0].date = "2020-01-01";
+  assert.equal((await pay()).error, "past_date");
+  tables = {};
+  assert.equal((await pay()).error, "server");
 });

@@ -1,7 +1,7 @@
 // Оплата картой, возврат и контакты продавца — требования платёжного сервиса для КР (комплаенс Freedom Pay).
 // Адрес: https://osh-explorer2.vercel.app/payment
 // Места с пометкой [ТРЕБУЕТ ПРОВЕРКИ ЮРИСТОМ] — проверить у юриста до включения оплаты.
-export const PAYMENT_UPDATED = "2026-12-20";
+export const PAYMENT_UPDATED = "2026-12-24";
 
 export const PAYMENT = {
   ru: {
@@ -35,7 +35,7 @@ export const PAYMENT = {
         p: [
           "Индивидуальный предприниматель: Рахматов Амир Русланович",
           "ИНН: 20406200850645",
-          "Адрес: г. Ош, ул. Абсамата Масалиева, 118, кв. 129",
+          "Адрес: г. Ош, проспект А. Масалиева, д. 118, кв. 129",
           "Телефон: +996 559 424 043",
           "Почта: viamiasupp@gmail.com",
         ],
@@ -73,7 +73,7 @@ export const PAYMENT = {
         p: [
           "Sole proprietor: Rakhmatov Amir Ruslanovich",
           "Tax ID (INN): 20406200850645",
-          "Address: 118 Absamat Masaliev St, apt. 129, Osh, Kyrgyzstan",
+          "Address: 118 A. Masaliev Ave., apt. 129, Osh, Kyrgyzstan",
           "Phone: +996 559 424 043",
           "Email: viamiasupp@gmail.com",
         ],

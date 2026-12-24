@@ -35,7 +35,8 @@ function useOshNow() {
   return now;
 }
 
-export function OshHeader() {
+// bell — колокольчик: в одном ряду с погодой, чтобы не ложился на неё
+export function OshHeader({ bell }) {
   const { t, locale } = useSettings();
   const weather = useOshWeather();
   const wx = weather.data;
@@ -63,9 +64,6 @@ export function OshHeader() {
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       >
         <h1>{t("home.city")}</h1>
-        <span>
-          {dateText} · {timeText}
-        </span>
       </motion.div>
 
       {/* погода — одна строка; тап обновляет (сама обновляется раз в 10 мин) */}
@@ -83,6 +81,10 @@ export function OshHeader() {
         <b className="wx-temp">{temp}</b>
         <span className="wx-cond">{cond}</span>
       </motion.button>
+      {bell}
+      <span className="osh-date">
+        {dateText} · {timeText}
+      </span>
     </header>
   );
 }

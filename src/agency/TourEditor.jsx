@@ -7,7 +7,7 @@ import { revealError } from "../components/shared";
 import { AgencyHeader, Field, StatusBadge } from "./ui";
 import { LANGS, MAX_PHOTOS, badPrice, checklist, fromRow, toRow } from "./tour-form";
 
-const PickMap = lazy(() => import("../OshMap").then((m) => ({ default: m.PickMap })));
+const PickMap = lazy(() => import("../SmallMaps.jsx").then((m) => ({ default: m.PickMap })));
 
 export function TourEditor({ agency, tour, onClose, onSaved }) {
   const { t, loc, money } = useSettings();

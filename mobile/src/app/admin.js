@@ -16,6 +16,7 @@ import { router } from "expo-router";
 import { Building2 } from "lucide-react-native";
 import { IconButton } from "../../lib/ui";
 import { BookingsTab } from "../../lib/agency/tabs";
+import { PaymentsTab } from "../../lib/agency/PaymentsTab";
 import { openDoc } from "../../lib/agency/files";
 import { AgScreen, Banner, Card, Chip, Chips, Field, Input, KV, Row, StatusBadge, Title, Txt } from "../../lib/agency/ui";
 
@@ -75,8 +76,11 @@ export default function AdminScreen() {
   }
   return screen(
     <>
-      <Chips value={tab} onChange={setTab} options={[{ value: "agencies", label: t("adm.tab.agencies") }, { value: "tours", label: t("adm.tab.tours") }, { value: "leads", label: t("ag.tab.bookings") }]} />
-      {tab === "agencies" ? <AgenciesReview /> : tab === "tours" ? <ToursReview /> : <BookingsTab agency={NO_AGENCY} tick={tick} />}
+      <Chips value={tab} onChange={setTab} options={[{ value: "agencies", label: t("adm.tab.agencies") }, { value: "tours", label: t("adm.tab.tours") }, { value: "leads", label: t("ag.tab.bookings") }, { value: "payments", label: t("adm.tab.payments") }]} />
+      {tab === "agencies" && <AgenciesReview />}
+      {tab === "tours" && <ToursReview />}
+      {tab === "leads" && <BookingsTab agency={NO_AGENCY} tick={tick} />}
+      {tab === "payments" && <PaymentsTab />}
     </>
   );
 }

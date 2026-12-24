@@ -5,12 +5,18 @@ import { useSettings } from "../settings-context";
 import { EASE_OUT, SCREEN_IN, TAP } from "../components/shared";
 import { Reveal } from "../components/ui.jsx";
 import { TripBlock } from "../booking/TripBlock.jsx";
-import { paymentsOn, startPayment } from "../api";
+import { paymentsOn } from "../api";
+import { usePayment } from "../usePayment.js";
 import { useAuth } from "../auth-context";
 import { useUnread } from "../booking/useUnread";
 
-export function TicketView({ booking, onClose, onCancel, onOpenChat, onNavigate }) {
-  const { t, loc, money, bookingFee, plural, fmtDate } = useSettings();
+// страница оплаты Freedom Pay, потом вернёт на сайт (src/pay-return.js)
+const openPayPage = (url) => {
+  window.location.href = url;
+};
+
+export function TicketView({ booking, payReturn, onClose, onCancel, onOpenChat, onNavigate }) {
+  const { t, loc, money, plural, fmtDate } = useSettings();
   const { user } = useAuth();
   const canChat = Boolean(user && booking.id && onOpenChat);
   const unread = useUnread(canChat ? booking.id : null);
@@ -18,22 +24,12 @@ export function TicketView({ booking, onClose, onCancel, onOpenChat, onNavigate 
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState(false);
-  const [paying, setPaying] = useState(false);
-  const [payError, setPayError] = useState(false);
   // платить можно после подтверждения агентством, если цена известна и бронь уже в базе
-  const canPay = paymentsOn && booking.status === "confirmed" && !booking.paidAt && booking.total > 0 && booking.id;
-
-  async function pay() {
-    setPaying(true);
-    setPayError(false);
-    try {
-      window.location.href = await startPayment(booking.id); // страница оплаты Freedom Pay, потом вернёт на сайт
-    } catch (err) {
-      console.warn("Оплата не началась", err);
-      setPayError(true);
-      setPaying(false);
-    }
-  }
+  const canPay = paymentsOn && booking.status === "confirmed" && !booking.paidAt && booking.total > 0 && Boolean(booking.id);
+  // вернулись после оплаты, а отметки в базе ещё нет: второй раз платить не предлагаем
+  const checking = canPay && Boolean(payReturn?.ok);
+  const payFailed = canPay && payReturn && !payReturn.ok;
+  const { feeText, paying, payError, pay } = usePayment(booking.id, canPay && !checking, openPayPage);
 
   async function doCancel() {
     setCancelling(true);
@@ -109,12 +105,14 @@ export function TicketView({ booking, onClose, onCancel, onOpenChat, onNavigate 
           <div className="card panel mt-16 t-sm">{t("bell.reason", { reason: booking.declineReason })}</div>
         )}
 
-        {canPay && (
+        {checking && <div className="card panel mt-16 t-sm" role="status">{t("ticket.payChecking")}</div>}
+        {payFailed && !payError && <div className="form-error mt-16" role="alert">{t("ticket.payFailed")}</div>}
+        {canPay && !checking && (
           <motion.button className="cta mt-16" whileTap={TAP} disabled={paying} onClick={pay}>
-            <CreditCard size={18} /> {paying ? t("ticket.paying") : t("ticket.pay", { total: money(bookingFee(booking.total)) })}
+            <CreditCard size={18} /> {paying ? t("ticket.paying") : t("ticket.pay", { total: feeText })}
           </motion.button>
         )}
-        {canPay && <p className="muted t-xs mt-8">{t("ticket.feeHint")}</p>}
+        {canPay && !checking && <p className="muted t-xs mt-8">{t("ticket.feeHint")}</p>}
         <Reveal show={payError}>
           <div className="form-error mt-16" role="alert">{t("ticket.payError")}</div>
         </Reveal>
@@ -133,7 +131,7 @@ export function TicketView({ booking, onClose, onCancel, onOpenChat, onNavigate 
         </Reveal>
 
         {booking.paidAt && booking.status === "confirmed" && <p className="muted t-xs mt-16">{t("ticket.paidCancel")}</p>}
-        {onCancel && !booking.paidAt && ["pending", "confirmed"].includes(booking.status) && (
+        {onCancel && !checking && !booking.paidAt && ["pending", "confirmed"].includes(booking.status) && (
           <AnimatePresence mode="wait" initial={false}>
             {confirmCancel ? (
               <motion.div

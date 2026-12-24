@@ -16,6 +16,8 @@ const TEXT = {
     done: ["Тур состоялся", (p) => `Спасибо, что были с нами: ${p.tour || ""}`],
     updated: ["Детали поездки изменились", (p) => `${p.tour || "Тур"} · ${p.date || ""}`],
     paid: ["Бронь оплачена", (p) => `${p.tour || "Тур"} · ${p.date || ""}`],
+    // админу: деньги списаны, а бронь не засчитать
+    refund: ["Нужен возврат денег", (p) => `${p.amount || ""} ${p.currency || ""} · бронь ${p.code || ""} · платёж ${p.payment || ""}`],
     message: ["Новое сообщение", (p) => (p.name ? `${p.name}: ` : "") + (p.text || "")],
     // гиду
     assigned: ["Вы гид на туре", (p) => `${p.tour || "Тур"} · ${p.date || ""}${p.time ? `, ${p.time}` : ""} · гостей: ${p.guests ?? 1}`],
@@ -33,6 +35,7 @@ const TEXT = {
     done: ["Tour completed", (p) => `Thanks for travelling with us: ${p.tour || ""}`],
     updated: ["Trip details changed", (p) => `${p.tour || "Tour"} · ${p.date || ""}`],
     paid: ["Booking fee paid", (p) => `${p.tour || "Tour"} · ${p.date || ""}`],
+    refund: ["Refund needed", (p) => `${p.amount || ""} ${p.currency || ""} · booking ${p.code || ""} · payment ${p.payment || ""}`],
     message: ["New message", (p) => (p.name ? `${p.name}: ` : "") + (p.text || "")],
     assigned: ["You're the guide on a tour", (p) => `${p.tour || "Tour"} · ${p.date || ""}${p.time ? `, ${p.time}` : ""} · guests: ${p.guests ?? 1}`],
     guide_message: ["Message from a tourist", (p) => (p.name ? `${p.name}: ` : "") + (p.text || "")],
@@ -56,6 +59,6 @@ export function pushText(kind, payload, lang) {
 // куда открыть приложение по нажатию
 export function pushUrl(event, code) {
   // агентству, админу и гиду — их кабинет (открывается с главной), не билет туриста
-  if (event.to_agency || ["lead", "stale", "assigned", "guide_message"].includes(event.kind)) return "/";
+  if (event.to_agency || ["lead", "stale", "refund", "assigned", "guide_message"].includes(event.kind)) return "/";
   return code ? `/?ticket=${encodeURIComponent(code)}` : "/";
 }

@@ -160,7 +160,7 @@ export default function BookScreen() {
         )}
       </View>
 
-      {paymentsOn && total > 0 ? <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted }}>{t("booking.fee", { fee: money(bookingFee(total)) })}</Text> : null}
+      {paymentsOn && total > 0 ? <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted }}>{t("booking.fee", { fee: `≈ ${money(bookingFee(total))}` })}</Text> : null}
 
       {label(t("booking.contacts"))}
       {field(nameRef, User, name, setName, t("booking.name"), tried && !nameOk, { autoComplete: "name", textContentType: "name", maxLength: 80 })}

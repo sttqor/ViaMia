@@ -6,8 +6,7 @@ import { EventsBell } from "../booking/EventsBell.jsx";
 export function HomeView({ onOpenTips, onOpenTranslator, onOpenBooking }) {
   return (
     <div className="gyg-scroll home-view">
-      <div className="home-bell"><EventsBell onOpen={onOpenBooking} /></div>
-      <OshHeader />
+      <OshHeader bell={<EventsBell onOpen={onOpenBooking} />} />
       <TipsCard onOpen={onOpenTips} />
       <PhraseStack />
       <TranslatorCard onOpen={onOpenTranslator} />

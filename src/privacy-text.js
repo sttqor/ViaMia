@@ -1,7 +1,7 @@
 // Политика конфиденциальности — для App Store / Google Play и экрана в профиле.
 // Меняете, что собираем (новый сервис, аналитика, push) — обновите текст и дату.
 // Адрес для магазинов: https://osh-explorer2.vercel.app/privacy
-export const PRIVACY_UPDATED = "2026-12-22";
+export const PRIVACY_UPDATED = "2026-12-24";
 export const SUPPORT_EMAIL = "viamiasupp@gmail.com";
 
 export const PRIVACY = {
@@ -65,7 +65,7 @@ export const PRIVACY = {
       {
         h: "Связь",
         p: [
-          "Оператор данных: Рахматов Амир Русланович, Кыргызская Республика, г. Ош, проспект А. Масалиева, д. 118, кв. 129.",
+          "Оператор данных: индивидуальный предприниматель Рахматов Амир Русланович, Кыргызская Республика, г. Ош, проспект А. Масалиева, д. 118, кв. 129.",
           "Вопросы и запросы на удаление — на почту поддержки ниже. Если политика изменится, мы обновим дату вверху.",
         ],
       },
@@ -131,7 +131,7 @@ export const PRIVACY = {
       {
         h: "Contact",
         p: [
-          "Data controller: Amir Ruslanovich Rakhmatov, 118 A. Masaliev Ave., apt. 129, Osh, Kyrgyz Republic.",
+          "Data controller: sole proprietor Amir Ruslanovich Rakhmatov, 118 A. Masaliev Ave., apt. 129, Osh, Kyrgyz Republic.",
           "Questions and deletion requests — email support below. If this policy changes, we'll update the date at the top.",
         ],
       },

@@ -14,7 +14,11 @@ export function sigString(script, params, secret) {
 // значение тега из XML-ответа Freedom Pay
 export function xmlTag(xml, name) {
   const m = String(xml).match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`));
-  return m ? m[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/, "$1").trim() : null;
+  if (!m) return null;
+  const cdata = m[1].match(/<!\[CDATA\[([\s\S]*?)\]\]>/);
+  if (cdata) return cdata[1].trim();
+  // в ссылке на оплату приходит &amp; — &amp; раскрываем последним, чтобы не раскрыть дважды
+  return m[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&").trim();
 }
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

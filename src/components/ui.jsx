@@ -9,7 +9,7 @@ import { SPRING, EASE_OUT, TAP, priceText } from "./shared";
 
 // Экран карты — отдельный файл; движок maplibre (~1 МБ) он догружает сам (useMapLibre.js)
 const ExploreMapLazy = lazy(() => import("../OshMap").then((m) => ({ default: m.ExploreMap })));
-const MiniMapLazy = lazy(() => import("../OshMap").then((m) => ({ default: m.MiniMap })));
+const MiniMapLazy = lazy(() => import("../SmallMaps.jsx").then((m) => ({ default: m.MiniMap })));
 export function ExploreMap(props) {
   return (
     <ErrorBoundary autoReload>

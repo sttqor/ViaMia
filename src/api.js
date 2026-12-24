@@ -217,8 +217,20 @@ export async function clearAvatars(userId, keep) {
 /* global process */
 export const paymentsOn =
   import.meta.env?.VITE_PAYMENTS === "freedompay" || (typeof process !== "undefined" && process.env.EXPO_PUBLIC_PAYMENTS === "freedompay");
-export async function startPayment(bookingId) {
-  const { data, error } = await supabase.functions.invoke("pay-init", { body: { booking_id: bookingId } });
-  if (error || !data?.url) throw error || new Error(data?.error || "no_url");
+async function payInit(body) {
+  const { data, error } = await supabase.functions.invoke("pay-init", { body });
+  if (error) throw error;
+  return data;
+}
+// app — платят из приложения: после оплаты сайт предложит вернуться в него
+export async function startPayment(bookingId, { app = false } = {}) {
+  const data = await payInit({ booking_id: bookingId, app });
+  if (!data?.url) throw new Error("no_url");
   return data.url;
+}
+// сколько спишется: { amount, currency } — считает сервер, счёт не создаёт
+export async function fetchPayQuote(bookingId) {
+  const data = await payInit({ booking_id: bookingId, quote: true });
+  if (!(data?.amount > 0)) throw new Error("no_quote");
+  return data;
 }

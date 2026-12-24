@@ -30,6 +30,8 @@ import { Booking } from "./views/Booking.jsx";
 import { BookAll } from "./views/BookAll.jsx";
 import { bookableInRoute } from "./guided-route";
 import { TicketView } from "./views/TicketView.jsx";
+import { PayBackView } from "./views/PayBackView.jsx";
+import { parsePayReturn } from "./pay-return.js";
 import { ChatScreen } from "./booking/ChatScreen.jsx";
 
 // Заставка при запуске: ролик с иконкой-дорогой — дорога идёт быстро, сборка логотипа в обычном темпе. Лежит поверх приложения,
@@ -148,10 +150,15 @@ function loadStore() {
 const initialStore = loadStore();
 const DEFAULT_ROUTE = ["self-sulaiman", "self-center", "self-jayma"];
 
+// вернулись со страницы оплаты: адрес чистим сразу, чтобы перезагрузка не показала «проверяем оплату» снова
+const payReturn = parsePayReturn(window.location.search);
+if (payReturn) window.history.replaceState(window.history.state, "", window.location.pathname);
+
 // ГЛАВНЫЙ ЭКСПОРТ
 // Слой «полёта в маршрут» живёт рядом с экранами, чтобы работать и на экранах без нижней панели
 export default function App() {
-  const [splash, setSplash] = useState(true);
+  const [splash, setSplash] = useState(!payReturn);
+  if (payReturn?.app) return <PayBackView code={payReturn.code} ok={payReturn.ok} />;
   return (
     <>
       <AppScreens />
@@ -228,7 +235,7 @@ function AppScreens() {
   const [pendingTicket, setPendingTicket] = useState(() => {
     const code = new URLSearchParams(window.location.search).get("ticket");
     if (code) window.history.replaceState(window.history.state, "", window.location.pathname);
-    return code;
+    return code || payReturn?.code || null;
   });
   useEffect(() => onPushOpen((url) => setPendingTicket(url.searchParams.get("ticket"))), []);
   const pushBooking = pendingTicket ? bookings.find((x) => x.code === pendingTicket) : null;
@@ -393,6 +400,7 @@ function AppScreens() {
     return (
       <TicketView
         booking={live}
+        payReturn={payReturn?.code === live.code ? payReturn : null}
         onClose={closeScreen}
         onCancel={cancelBooking}
         onNavigate={(exp) => {
