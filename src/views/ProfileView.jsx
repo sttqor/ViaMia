@@ -470,7 +470,7 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
                     })
                     .catch((e) => {
                       const code = String(e?.message || "");
-                      const err = /agency_owner/.test(code) ? "agency" : /admin/.test(code) ? "admin" : "other";
+                      const err = /agency_owner/.test(code) ? "agency" : /paid_booking/.test(code) ? "paid" : /admin/.test(code) ? "admin" : "other";
                       setDel({ ask: false, busy: false, err });
                     });
                 }}

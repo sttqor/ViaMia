@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useSettings } from "../settings-context";
 import { NotifsRow } from "../NotifsRow.jsx";
 import { StatusBadge } from "./ui";
-import { cancelPaidBooking, fetchPayments } from "./agency-api";
+import { cancelPaidBooking, fetchPayments, markRefunded } from "./agency-api";
 
 export function PaymentsTab() {
   const { t, fmtDate } = useSettings();
@@ -25,12 +25,12 @@ export function PaymentsTab() {
     };
   }, [tick]);
 
-  async function cancel(b) {
-    if (!window.confirm(t("adm.p.confirm"))) return;
-    setBusy(b.id);
+  async function run(id, question, action) {
+    if (!window.confirm(t(question))) return;
+    setBusy(id);
     setError(null);
     try {
-      await cancelPaidBooking(b.id);
+      await action();
       setTick((x) => x + 1);
     } catch (err) {
       console.warn(err);
@@ -52,6 +52,11 @@ export function PaymentsTab() {
           <b>{p.amount} {p.currency} · {t(`adm.p.${p.why}`)}</b>
           <span className="t-sm">{p.tour} · {fmtDate(p.date)} · {p.code}</span>
           <span className="muted t-sm">{t("adm.p.payment")}: {p.payment}</span>
+          {p.done ? (
+            <span className="muted t-sm">{t("adm.p.returned")}</span>
+          ) : (
+            <button className="pill" disabled={busy === id} onClick={() => run(id, "adm.p.doneConfirm", () => markRefunded(p.payment))}>{t("adm.p.done")}</button>
+          )}
         </section>
       ))}
       {data && <h2>{t("adm.p.paid")}</h2>}
@@ -65,7 +70,7 @@ export function PaymentsTab() {
           <span className="t-sm">{[b.agency?.name, fmtDate(b.date), b.name, b.contact].filter(Boolean).join(" · ")}</span>
           <span className="muted t-sm">{b.paid_amount} {b.paid_currency} · {b.code} · {t("adm.p.payment")}: {b.payment_id}</span>
           {b.status === "confirmed" && (
-            <button className="pill" disabled={busy === b.id} onClick={() => cancel(b)}>{t("adm.p.cancel")}</button>
+            <button className="pill" disabled={busy === b.id} onClick={() => run(b.id, "adm.p.confirm", () => cancelPaidBooking(b.id))}>{t("adm.p.cancel")}</button>
           )}
         </section>
       ))}

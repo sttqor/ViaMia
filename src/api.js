@@ -178,7 +178,14 @@ export async function deleteMyAccount() {
   if (!supabase) throw new Error("offline");
   // фото профиля — до удаления аккаунта: потом прав на свою папку уже не будет
   const { data: sess } = await supabase.auth.getSession();
-  if (sess?.session) await clearAvatars(sess.session.user.id).catch(() => {});
+  if (sess?.session) {
+    const uid = sess.session.user.id;
+    // удалить не дадут (решает база) — тогда и фото не трогаем
+    const today = new Date().toISOString().slice(0, 10);
+    const { data: trips } = await supabase.from("booking_requests").select("id").eq("user_id", uid).eq("status", "confirmed").not("paid_at", "is", null).gte("date", today).limit(1);
+    if (trips?.length) throw new Error("paid_booking");
+    await clearAvatars(uid).catch(() => {});
+  }
   const { error } = await supabase.rpc("delete_my_account");
   if (error) throw error;
 }

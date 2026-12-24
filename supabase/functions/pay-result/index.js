@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
       ? Object.fromEntries(new URLSearchParams(await req.text()))
       : Object.fromEntries(new URL(req.url).searchParams);
   if (!params.pg_sig || (await md5(sigString(SCRIPT, params, secret))) !== params.pg_sig) {
-    return reply("rejected", "bad signature");
+    return new Response("bad signature", { status: 403 }); // без нашей подписи: чужому запросу её не даём
   }
   const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
   // в боевом режиме тестовая карта бронь не оплачивает
@@ -56,6 +56,11 @@ Deno.serve(async (req) => {
     }
     return reply("ok", "not paid");
   }
+  return settle({ env, params, admin, reply, dbError });
+});
+
+async function settle(ctx, tries = 3) {
+  const { env, params, admin, reply, dbError } = ctx;
   // сбой базы — 500, а не «нет такого заказа» и не «оплачено»: Freedom Pay должен прислать уведомление ещё раз
   const { data: b, error: readError } = await admin
     .from("booking_requests")
@@ -84,7 +89,8 @@ Deno.serve(async (req) => {
     };
     if (!admins.length) return null;
     const events = admins.map((a) => ({ booking_id: b.id, to_user: a.user_id, kind: "refund", payload }));
-    return (await admin.from("booking_events").insert(events)).error;
+    const { error: insertError } = await admin.from("booking_events").insert(events);
+    return insertError?.code === "23505" ? null : insertError; // об этом платеже админы уже знают
   };
   if (b.paid_at) {
     // повтор уведомления — всё в порядке; другой платёж за ту же бронь — отказ, а если уже списан — ручной возврат
@@ -132,9 +138,12 @@ Deno.serve(async (req) => {
     })
     .eq("id", b.id)
     .is("paid_at", null) // гонка двух уведомлений — пишет только первое
+    .eq("status", b.status) // и бронь не успели отменить
     .select("id");
   if (writeError) return dbError("payment not saved", writeError);
-  if (updated?.length && active) {
+  // пока считали, бронь оплатили или отменили — разбираем заново: может понадобиться возврат
+  if (!updated.length) return tries > 1 ? settle(ctx, tries - 1) : dbError("booking keeps changing", new Error("retry"));
+  if (active) {
     const payload = { tour: b.tour?.title, date: b.date };
     const events = [];
     if (b.agency_id) events.push({ booking_id: b.id, to_agency: b.agency_id, kind: "paid", payload });
@@ -143,4 +152,4 @@ Deno.serve(async (req) => {
     if (eventError) console.error("Freedom Pay: paid, but nobody notified", b.id, eventError.message);
   }
   return reply("ok", "paid");
-});
+}

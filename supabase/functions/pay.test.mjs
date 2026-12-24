@@ -29,6 +29,7 @@ function from(name) {
     update: (p) => ((act = () => ({ data: rows().map((r) => Object.assign(r, p)) })), api),
     insert: (v) => {
       act = () => {
+        if (v[0]?.kind === "refund" && tables[name].some((r) => r.kind === "refund" && r.payload.payment === v[0].payload.payment)) return { error: { code: "23505", message: "dup" } };
         if (name === "payment_attempts" && tables[name].some((r) => r.booking_id === v.booking_id)) return { error: { code: "23505", message: "dup" } };
         tables[name].push(...[v].flat().map((r) => ({ created_at: new Date().toISOString(), ...r })));
         return {};
@@ -97,7 +98,38 @@ test("повтор уведомления ничего не меняет, вто
   assert.match(await notify({ pg_payment_id: "p2", pg_can_reject: "1" }), /rejected/);
   assert.equal(tables.booking_requests[0].payment_id, "p1");
   const bad = await result(new Request("https://x?pg_order_id=b&pg_result=1&pg_sig=x"));
-  assert.match(await bad.text(), /bad signature/);
+  assert.equal(bad.status, 403);
+  assert.doesNotMatch(await bad.text(), /pg_sig/);
+});
+
+// пока pay-result считал, бронь изменилась: правка срабатывает прямо перед записью оплаты
+async function during(change, run) {
+  const { from } = globalThis.fakeDb;
+  globalThis.fakeDb.from = (name) => {
+    const api = from(name);
+    const { update } = api;
+    api.update = (p) => (Object.assign(tables.booking_requests[0], change), update(p));
+    return api;
+  };
+  try {
+    return await run();
+  } finally {
+    globalThis.fakeDb.from = from;
+  }
+}
+
+test("бронь отменили в момент оплаты — возврат, а не «оплачено»", async () => {
+  await pay();
+  assert.match(await during({ status: "cancelled" }, notify), /<pg_status>ok/);
+  assert.deepEqual(kinds(), [["refund", "adm", "inactive"]]);
+  assert.equal(tables.booking_requests[0].payment_id, "p1");
+});
+
+test("два платежа одновременно — о втором узнаёт админ", async () => {
+  await pay();
+  await during({ paid_at: "2026-12-24", payment_id: "p0" }, notify);
+  assert.deepEqual(kinds(), [["refund", "adm", "twice"]]);
+  assert.equal(tables.booking_requests[0].payment_id, "p0");
 });
 
 test("деньги списаны, а бронь не засчитать — возврат просим у админа, «оплачено» никому не пишем", async () => {
@@ -116,6 +148,7 @@ test("не та сумма: отказ, а если уже списано — в
   assert.match(await notify({ pg_amount: "10", pg_can_reject: "1" }), /rejected/);
   assert.deepEqual(kinds(), []);
   await notify({ pg_amount: "10" });
+  await notify({ pg_amount: "10" }); // повтор уведомления — вторая просьба не нужна
   assert.deepEqual(kinds(), [["refund", "adm", "amount"]]);
   assert.ok(!tables.booking_requests[0].paid_at);
 });

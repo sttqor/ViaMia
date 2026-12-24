@@ -197,6 +197,11 @@ export async function fetchPayments() {
   return { paid: check(paid), refunds: check(refunds) };
 }
 
+// деньги по платежу вернули в кабинете Freedom Pay — отметку видят все админы
+export async function markRefunded(payment) {
+  return check(await supabase.rpc("admin_refund_done", { p_payment: payment }));
+}
+
 // после возврата денег в кабинете Freedom Pay; false — бронь уже не активна
 export async function cancelPaidBooking(id) {
   return check(await supabase.rpc("admin_cancel_paid", { p_booking: id }));

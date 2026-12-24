@@ -52,7 +52,7 @@ export const PRIVACY = {
       {
         h: "Как удалить данные",
         p: [
-          "Профиль → «Настройки» → «Удалить аккаунт»: аккаунт, избранное, отметки, маршрут и уведомления удаляются сразу и навсегда. Заявки и переписка по ним остаются у агентства, но больше не связаны с вашим аккаунтом.",
+          "Профиль → «Настройки» → «Удалить аккаунт»: аккаунт, избранное, отметки, маршрут и уведомления удаляются сразу и навсегда. Заявки и переписка по ним остаются у агентства, но больше не связаны с вашим аккаунтом. Если впереди оплаченная поездка, удалить аккаунт можно после неё или через поддержку.",
           "Фото, которые агентство убрало из тура или так и не сохранило, удаляются с сервера; при удалении тура — все его фото.",
           "Аккаунт турагентства: кабинет → «Данные» → «Удалить аккаунт агентства» — откроется письмо в поддержку, удалим агентство, туры, гидов и документы в течение 7 дней (заявки туристов остаются у них).",
           "Данные только на телефоне удаляются вместе с приложением.",
@@ -118,7 +118,7 @@ export const PRIVACY = {
       {
         h: "Deleting your data",
         p: [
-          "Profile → “Settings” → “Delete account”: your account, saved places, check-ins, route and notifications are deleted immediately and permanently. Booking requests and their chat stay with the agency but are no longer linked to your account.",
+          "Profile → “Settings” → “Delete account”: your account, saved places, check-ins, route and notifications are deleted immediately and permanently. Booking requests and their chat stay with the agency but are no longer linked to your account. If you have a paid trip coming up, you can delete the account after it or via support.",
           "Photos an agency removed from a tour or never saved are deleted from the server; deleting a tour deletes all its photos.",
           "Agency accounts: cabinet → “Profile” → “Delete agency account” opens an email to support; we delete the agency, tours, guides and documents within 7 days (tourists keep their bookings).",
           "Data stored only on your phone is removed together with the app.",

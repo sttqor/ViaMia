@@ -171,6 +171,28 @@ test("оплата включена: контакты агентства — т�
   await live(false);
 });
 
+test("возврат: одна просьба на платёж, отмечает только админ", async () => {
+  const id = await book(tourist, "REFUND1", "T1", 14);
+  const ask = () => q(`insert into booking_events (booking_id, to_user, kind, payload) values ('${id}', '${admin}', 'refund', '{"payment":"p9"}')`);
+  await ask();
+  await assert.rejects(ask(), /booking_events_refund_once/);
+  await assert.rejects(as(tourist, "select admin_refund_done('p9')"), /not admin/);
+  const done = async () => (await as(admin, "select admin_refund_done('p9') ok"))[0].ok;
+  assert.equal(await done(), true);
+  assert.equal(await done(), false);
+  await assert.rejects(ask(), /booking_events_refund_once/); // запоздалый повтор не вернёт просьбу
+});
+
+test("аккаунт с оплаченной поездкой впереди не удалить, после поездки — можно", async () => {
+  const id = await book(stranger, "PAIDACC", "T1", 5);
+  await as(owner, `update booking_requests set status = 'confirmed' where id = '${id}'`);
+  await db.exec(`update booking_requests set paid_at = now() where id = '${id}'`);
+  await assert.rejects(as(stranger, "select delete_my_account()"), /paid_booking/);
+  await db.exec(`update booking_requests set date = current_date - 2 where id = '${id}'`);
+  await as(stranger, "select delete_my_account()");
+  assert.equal((await q(`select 1 from auth.users where id = '${stranger}'`)).length, 0);
+});
+
 test("счётчик непрочитанных в my_trip не считает удалённые", async () => {
   const id = await book(tourist, "UNREAD1", "T1", 11);
   const unread = async () => (await as(tourist, `select my_trip('${id}') t`))[0].t.unread;

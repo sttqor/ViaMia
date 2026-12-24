@@ -127,7 +127,7 @@ export function ProfileTab({ agency, account, onSaveAccount, guide = false }) {
           // гид удаляет свой аккаунт сам; карточка гида остаётся у агентства без привязки
           <button
             className="row-btn row-btn-divided"
-            onClick={() => window.confirm(t("profile.deleteWarn")) && deleteMyAccount().then(signOut, () => window.alert(t("ag.saveError")))}
+            onClick={() => window.confirm(t("profile.deleteWarn")) && deleteMyAccount().then(signOut, (e) => window.alert(t(/paid_booking/.test(e?.message) ? "profile.deleteErr.paid" : "ag.saveError")))}
           >
             <span className="row">
               <Trash2 size={16} color="var(--terracotta)" />

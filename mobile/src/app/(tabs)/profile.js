@@ -100,7 +100,7 @@ export default function ProfileScreen() {
       .then(() => (setDel({ ask: false, busy: false, err: null }), setDeletedToast(true), signOut()))
       .catch((e) => {
         const code = String(e?.message || "");
-        setDel({ ask: false, busy: false, err: /agency_owner/.test(code) ? "agency" : /admin/.test(code) ? "admin" : "other" });
+        setDel({ ask: false, busy: false, err: /agency_owner/.test(code) ? "agency" : /paid_booking/.test(code) ? "paid" : /admin/.test(code) ? "admin" : "other" });
       });
   };
 

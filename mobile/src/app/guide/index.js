@@ -119,7 +119,7 @@ function Profile() {
               await signOut();
               router.replace("/");
             },
-            () => Alert.alert(t("ag.saveError"))
+            (e) => Alert.alert(t(/paid_booking/.test(e?.message) ? "profile.deleteErr.paid" : "ag.saveError"))
           ),
       },
     ]);
