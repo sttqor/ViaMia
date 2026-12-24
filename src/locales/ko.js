@@ -522,12 +522,15 @@ export default {
   "org.reviews": "여행사 투어 후기",
   "org.founded": "{n}년 설립",
   "org.tourists": "연간 약 {n}명의 관광객",
-  "org.more": "이 여행사의 모든 투어와 후기",
   "org.open": "{name} 여행사 프로필",
   "profile.photoGallery": "갤러리에서",
   "profile.photoCamera": "사진 찍기",
   "profile.errCamera": "카메라 접근 권한이 없습니다 — 휴대폰 설정에서 허용하세요",
 
+  "detail.schedule": "일정",
+  "detail.about": "투어 소개",
+  "photo.open": "사진 {n}/{total} 열기",
+  "photo.close": "닫기",
   "detail.openMap": "지도에서 열기",
   "detail.pickDate": "날짜 선택",
 

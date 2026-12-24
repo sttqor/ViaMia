@@ -522,12 +522,15 @@ export default {
   "org.reviews": "Агенттиктин турлары тууралуу пикирлер",
   "org.founded": "{n}-жылдан бери",
   "org.tourists": "Жылына ≈ {n} турист",
-  "org.more": "Агенттиктин бардык турлары жана пикирлери",
   "org.open": "{name} агенттигинин профили",
   "profile.photoGallery": "Галереядан",
   "profile.photoCamera": "Сүрөткө тартуу",
   "profile.errCamera": "Камерага уруксат жок — телефондун жөндөөлөрүнөн уруксат бериңиз",
 
+  "detail.schedule": "Программа",
+  "detail.about": "Сүрөттөмө",
+  "photo.open": "{total} сүрөттүн {n}-сүн ачуу",
+  "photo.close": "Жабуу",
   "detail.openMap": "Картада ачуу",
   "detail.pickDate": "Датаны тандаңыз",
 

@@ -522,12 +522,15 @@ export default {
   "org.reviews": "Agentlik turlari haqida sharhlar",
   "org.founded": "{n}-yildan beri",
   "org.tourists": "Yiliga ≈ {n} turist",
-  "org.more": "Agentlikning barcha turlari va sharhlari",
   "org.open": "{name} agentligi profili",
   "profile.photoGallery": "Galereyadan",
   "profile.photoCamera": "Suratga olish",
   "profile.errCamera": "Kameraga ruxsat yo'q — telefon sozlamalarida ruxsat bering",
 
+  "detail.schedule": "Dastur",
+  "detail.about": "Tavsif",
+  "photo.open": "{total} tadan {n}-suratni ochish",
+  "photo.close": "Yopish",
   "detail.openMap": "Xaritada ochish",
   "detail.pickDate": "Sanani tanlang",
 

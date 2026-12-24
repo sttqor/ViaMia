@@ -1,58 +1,86 @@
-import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { Image } from "expo-image";
 import { BlurView } from "expo-blur";
 import { router, useLocalSearchParams } from "expo-router";
-import Animated, { FadeIn, FadeInDown, SlideInDown, useAnimatedStyle, useSharedValue, withTiming, Easing } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, SlideInDown, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { Check, ChevronDown, ChevronRight, Clock, Globe, ListChecks, MapPin, MessageSquare, Navigation, Package, Sparkles, Users } from "lucide-react-native";
+import { BadgeCheck, ChevronDown, ChevronRight } from "lucide-react-native";
 import { isEatery } from "../../../../src/components/shared";
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
-import { durationMinutes } from "../../../../src/i18n";
+import { planDays, tourLength } from "../../../../src/tour-plan";
 import { TourReviews } from "../../../lib/Reviews";
+import { TourHero } from "../../../lib/tour/TourHero";
 import { flyToRoute } from "../../../lib/fly";
-import { FONT, RADIUS, useColors } from "../../../lib/theme";
+import { FONT, useColors } from "../../../lib/theme";
 import { useStore } from "../../../lib/store";
 import { Screen } from "../../../lib/Screen";
-import { BackButton, Button, ModeLabel, SaveButton, StarRow } from "../../../lib/ui";
-import { EnterText, EnterView } from "../../../lib/Enter";
+import { BackButton, Button, SaveButton } from "../../../lib/ui";
+import { EnterView } from "../../../lib/Enter";
 
 const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
-// текст появляется по очереди (STAGGER / RISE в src/components/shared.js)
-const rise = (i) => FadeInDown.duration(320).delay(80 + i * 30).easing(EASE_OUT);
-
-// раскрывающаяся строка «иконка · заголовок · стрелка» (Fold в src/views/Detail.jsx)
-function Fold({ Icon, title, open, onToggle, children }) {
+// раскрывающаяся строка «заголовок · стрелка» (Fold в src/views/Detail.jsx)
+function Fold({ title, open, onToggle, children }) {
   const c = useColors();
   return (
     <View style={{ borderBottomWidth: 1, borderColor: c.line }}>
-      <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54 }}>
-        <Icon color={c.accent} size={18} />
+      <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 }}>
         <Text style={{ flex: 1, ...FONT.heavy, fontSize: 15, color: c.ink }}>{title}</Text>
         <ChevronDown color={c.muted2} size={18} style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }} />
       </Pressable>
-      {open && <EnterView entering={FadeIn.duration(180)} style={{ paddingLeft: 30, paddingBottom: 16 }}>{children}</EnterView>}
+      {open && <EnterView entering={FadeIn.duration(180)} style={{ paddingBottom: 20 }}>{children}</EnterView>}
     </View>
   );
 }
 
-// экран тура — как src/views/Detail.jsx: фото, описание, раскрывашки, отзывы
+// строки без галочек и чипов (.detail-list)
+function Lines({ items }) {
+  const c = useColors();
+  return (
+    <View style={{ gap: 10 }}>
+      {items.map((x) => <Text key={x} style={{ ...FONT.ui, fontSize: 15, lineHeight: 22.5, color: c.inkSoft }}>{x}</Text>)}
+    </View>
+  );
+}
+
+// программа по дням (Schedule в src/views/Detail.jsx)
+function Schedule({ days }) {
+  const c = useColors();
+  return days.map((d, i) => (
+    <View key={i} style={{ paddingLeft: d.label ? 24 : 0, paddingBottom: i < days.length - 1 ? 26 : 0 }}>
+      {d.label ? <View style={{ position: "absolute", left: 0, top: 6, width: 9, height: 9, borderRadius: 5, backgroundColor: c.accent }} /> : null}
+      {d.label && i < days.length - 1 ? <View style={{ position: "absolute", left: 4, top: 22, bottom: 2, width: 1, backgroundColor: c.line }} /> : null}
+      {d.label ? <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 20, color: c.muted }}>{d.label}</Text> : null}
+      {d.title ? <Text style={{ ...FONT.heavy, fontSize: 16, lineHeight: 22, color: c.ink, marginBottom: 4 }}>{d.title}</Text> : null}
+      {d.items.map((p, k) => (
+        <View key={k} style={{ flexDirection: "row", gap: 10, marginTop: 6 }}>
+          {p.time ? <Text style={{ width: 46, ...FONT.ui, fontSize: 15, lineHeight: 22, color: c.muted }}>{p.time}</Text> : null}
+          <Text style={{ flex: 1, ...FONT.ui, fontSize: 15, lineHeight: 22, color: c.inkSoft }}>{p.title}</Text>
+        </View>
+      ))}
+    </View>
+  ));
+}
+
+// экран тура — как src/views/Detail.jsx: фото сжимается в шапку, что включено, расписание, описание, отзывы
 export default function TourScreen() {
   const { id } = useLocalSearchParams();
   const { byId } = useContent();
-  const { t, loc, money, moneyParts, plural, fmtDuration } = useSettings();
+  const { t, loc, money, moneyParts, fmtDuration } = useSettings();
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { saved, routeIds, toggleSave, toggleRoute } = useStore();
-  const [open, setOpen] = useState("whats");
-  const fold = (key) => ({ open: open === key, onToggle: () => setOpen((o) => (o === key ? null : key)) });
-  // фото обложки чуть «оседает» при открытии (HERO_IMG)
-  const zoom = useSharedValue(1.08);
-  useEffect(() => {
-    zoom.set(withTiming(1, { duration: 1100, easing: EASE_OUT }));
-  }, [zoom]);
-  const heroStyle = useAnimatedStyle(() => ({ transform: [{ scale: zoom.value }] }));
+  const [meetOpen, setMeetOpen] = useState(false);
+  // размер самого экрана: useWindowDimensions на android бывает без системных полос, поэтому уточняем по onLayout
+  const win = useWindowDimensions();
+  const [box, setBox] = useState(null);
+  const { width, height } = box || win;
+  const min = insets.top + 190; // высота сжатой шапки
+  const y = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    y.set(e.contentOffset.y);
+  });
 
   const raw = byId(String(id));
   if (!raw) return <Screen title={t("common.nothing")} />;
@@ -61,120 +89,93 @@ export default function TourScreen() {
   const inRoute = routeIds.includes(raw.id);
   const photos = raw.images?.length ? raw.images : [exp.image].filter(Boolean);
 
-  const bold = { ...FONT.heavy, fontSize: 16, color: c.ink };
-  const soft = { ...FONT.ui, fontSize: 15, lineHeight: 22.5, color: c.inkSoft };
+  const days = planDays(exp.itinerary);
+  const highlights = exp.highlights || [];
+  const included = [...(exp.includes || []), exp.freeCancel && t("detail.freeCancel").replace(/^✓\s*/, "")].filter(Boolean);
+  const length = fmtDuration(tourLength(exp));
+  // одна тихая строка под названием
+  const facts = [exp.rating != null && `★ ${exp.rating.toFixed(1)}`, length, exp.lang, exp.group].filter(Boolean);
+  const heading = { ...FONT.heavy, fontSize: 20, lineHeight: 25, color: c.ink, marginBottom: 14 };
+  const divided = { marginTop: 28, paddingTop: 28, borderTopWidth: 1, borderColor: c.line };
   const muted = { ...FONT.ui, fontSize: 13, color: c.muted };
-  const chip = (Icon, text, green) => (
-    <View key={text} style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.chip, backgroundColor: green ? c.successBg : c.bg2 }}>
-      {Icon && <Icon color={green ? c.success : c.inkSoft} size={13} />}
-      <Text style={{ ...FONT.bold, fontSize: 13, color: green ? c.success : c.inkSoft }}>{text}</Text>
-    </View>
-  );
-  let n = 0; // порядок появления блоков
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.card }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 110 + insets.bottom }}>
-        <View style={{ height: 240 + insets.top, overflow: "hidden", backgroundColor: c.bg2 }}>
-          <Animated.View style={[{ flex: 1 }, heroStyle]}>
-            <Image source={exp.image} style={{ flex: 1 }} contentFit="cover" />
-          </Animated.View>
-        </View>
-        <View style={{ padding: 16 }}>
-          <EnterText entering={rise(n++)} style={{ ...FONT.display, fontSize: 22, lineHeight: 27.5, color: c.ink, marginTop: 4, marginBottom: 10 }}>
-            {exp.title}
-          </EnterText>
-          <EnterView entering={rise(n++)} style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, marginBottom: 12, alignItems: "center" }}>
-            <StarRow rating={exp.rating} />
-            {exp.reviews > 0 && <Text style={muted}>{plural("pl.reviews", exp.reviews)}</Text>}
-            <View style={{ flexDirection: "row", gap: 4, alignItems: "center" }}>
-              <Clock color={c.muted} size={14} />
-              <Text style={muted}>{fmtDuration(durationMinutes(exp.duration))}</Text>
+    <View
+      style={{ flex: 1, backgroundColor: c.bg }}
+      onLayout={(e) => {
+        const l = e.nativeEvent.layout;
+        if (l.height !== height || l.width !== width) setBox({ width: l.width, height: l.height });
+      }}
+    >
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never" contentContainerStyle={{ paddingBottom: 110 + insets.bottom, minHeight: height * 2 - min }}>
+        <TourHero y={y} width={width} height={height} min={min} photos={photos} title={exp.title} facts={facts.join(" · ")} />
+        <View style={{ paddingHorizontal: 24, paddingTop: 28, paddingBottom: 32 }}>
+          {included.length > 0 && (
+            <View>
+              <Text style={heading}>{t("detail.includes")}</Text>
+              <Lines items={included} />
             </View>
-          </EnterView>
-          <EnterView entering={rise(n++)} style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
-            {exp.freeCancel && chip(null, t("detail.freeCancel"), true)}
-            {exp.group && chip(Users, exp.group)}
-            {exp.lang && chip(Globe, exp.lang)}
-          </EnterView>
-          <EnterText entering={rise(n++)} style={[soft, { marginBottom: 16 }]}>{exp.description}</EnterText>
-          {photos.length > 1 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-              {photos.map((src) => <Image key={src} source={src} style={{ width: 280, height: 200, borderRadius: RADIUS.card, backgroundColor: c.bg2 }} contentFit="cover" />)}
-            </ScrollView>
           )}
-          <View style={{ borderTopWidth: 1, borderColor: c.line, marginBottom: 16 }}>
-            {exp.highlights?.length > 0 && (
-              <Fold Icon={Sparkles} title={t("detail.whatsOn")} {...fold("whats")}>
-                <View style={{ gap: 8 }}>
-                  {exp.highlights.map((x) => (
-                    <View key={x} style={{ flexDirection: "row", gap: 8 }}>
-                      <Check color={c.accent} size={15} style={{ marginTop: 3 }} />
-                      <Text style={{ flex: 1, ...FONT.ui, fontSize: 15, lineHeight: 21, color: c.ink }}>{x}</Text>
-                    </View>
-                  ))}
-                </View>
-              </Fold>
-            )}
-            {exp.includes?.length > 0 && (
-              <Fold Icon={Package} title={t("detail.includes")} {...fold("inc")}>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{exp.includes.map((x) => chip(null, x))}</View>
-              </Fold>
-            )}
-            <Fold Icon={MapPin} title={t(self ? "detail.start" : "detail.meeting")} {...fold("meet")}>
-              <Text style={[muted, { marginBottom: 12 }]}>{exp.meeting}</Text>
+          {(days.length > 0 || highlights.length > 0) && (
+            <View style={included.length > 0 && divided}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+                <Text style={[heading, { flexShrink: 1 }]}>{t(days.length ? "detail.schedule" : "detail.whatsOn")}</Text>
+                <Text style={[heading, { color: c.accentDark }]}>{length}</Text>
+              </View>
+              {days.length > 0 ? <Schedule days={days} /> : <Lines items={highlights} />}
+            </View>
+          )}
+          {exp.description ? (
+            <View style={(included.length > 0 || days.length > 0 || highlights.length > 0) && divided}>
+              <Text style={heading}>{t("detail.about")}</Text>
+              <Lines items={[exp.description]} />
+              {/* есть программа — «что посмотрим» не теряется, а дополняет описание */}
+              {days.length > 0 && highlights.length > 0 && <View style={{ marginTop: 12 }}><Lines items={highlights} /></View>}
+            </View>
+          ) : null}
+          <View style={{ marginTop: 28, borderTopWidth: 1, borderColor: c.line }}>
+            <Fold title={t(self ? "detail.start" : "detail.meeting")} open={meetOpen} onToggle={() => setMeetOpen((o) => !o)}>
+              <Lines items={[exp.meeting].filter(Boolean)} />
               {exp.lat != null && exp.lng != null && (
-                <Button secondary icon={<Navigation color={c.ink} size={16} />} title={t("detail.openMap")} onPress={() => router.push(`/map?to=${exp.lat},${exp.lng}&label=${encodeURIComponent(exp.title)}`)} />
+                <Pressable accessibilityRole="button" onPress={() => router.push(`/map?to=${exp.lat},${exp.lng}&label=${encodeURIComponent(exp.title)}`)} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
+                  <Text style={{ ...FONT.heavy, fontSize: 15, color: c.accentDark }}>{t("detail.openMap")}</Text>
+                </Pressable>
               )}
             </Fold>
-            {!self && (
-              <Fold Icon={ListChecks} title={t("detail.howTitle")} {...fold("how")}>
-              <View style={{ gap: 8 }}>
-                {[t("detail.how1"), t("detail.how2"), t(exp.freeCancel ? "detail.how3cancel" : "detail.how3")].map((s, i) => (
-                  <View key={i} style={{ flexDirection: "row", gap: 10 }}>
-                    <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.accentGlow, alignItems: "center", justifyContent: "center" }}>
-                      <Text style={{ ...FONT.heavy, fontSize: 11, color: c.accentDark }}>{i + 1}</Text>
+            {!self && exp.agencyName ? (
+              <Pressable onPress={() => router.push(`/org?tour=${encodeURIComponent(raw.id)}`)} accessibilityRole="button" accessibilityLabel={t("org.open", { name: exp.agencyName })} style={({ pressed }) => ({ paddingVertical: 16, borderBottomWidth: 1, borderColor: c.line, opacity: pressed ? 0.7 : 1 })}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                  {raw.agencyLogo ? (
+                    <Image source={raw.agencyLogo} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
+                  ) : (
+                    <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.solid, alignItems: "center", justifyContent: "center" }}>
+                      <Text style={{ ...FONT.display, fontSize: 22, color: c.onSolid }}>{exp.agencyName.slice(0, 1)}</Text>
                     </View>
-                    <Text style={{ flex: 1, ...FONT.ui, fontSize: 13, lineHeight: 18.85, color: c.inkSoft }}>{s}</Text>
+                  )}
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{exp.agencyName}</Text>
+                    {raw.agencyVerified ? (
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                        <BadgeCheck color={c.success} size={14} />
+                        <Text style={[muted, { color: c.success }]}>{t("label.verified")}</Text>
+                      </View>
+                    ) : (
+                      <Text style={muted}>{t("detail.fromSite")}</Text>
+                    )}
                   </View>
-                ))}
-              </View>
-              </Fold>
-            )}
-          </View>
-          {!self && exp.agencyName ? (
-            <EnterView entering={rise(n)} style={{ marginBottom: 16 }}>
-              <Pressable onPress={() => router.push(`/org?tour=${encodeURIComponent(raw.id)}`)} accessibilityRole="button" accessibilityLabel={t("org.open", { name: exp.agencyName })} style={({ pressed }) => ({ padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, opacity: pressed ? 0.85 : 1 })}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                {raw.agencyLogo ? (
-                  <Image source={raw.agencyLogo} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
-                ) : (
-                  <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.solid, alignItems: "center", justifyContent: "center" }}>
-                    <Text style={{ ...FONT.display, fontSize: 22, color: c.onSolid }}>{exp.agencyName.slice(0, 1)}</Text>
-                  </View>
-                )}
-                <View style={{ flex: 1, gap: 1 }}>
-                  <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{t("detail.organizer")}</Text>
-                  <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{exp.agencyName}</Text>
+                  <ChevronRight color={c.muted2} size={18} />
                 </View>
-                {raw.agencyVerified && <ModeLabel self verified>{t("label.verified")}</ModeLabel>}
-                <ChevronRight color={c.muted} size={18} />
-              </View>
-              <Text style={[muted, { marginTop: 8 }]}>{t(raw.agencyVerified ? "detail.verifiedText" : "detail.fromSite")}</Text>
-              <Text style={{ marginTop: 8, ...FONT.heavy, fontSize: 13, color: c.accentDark }}>{`${t("org.more")} →`}</Text>
               </Pressable>
-            </EnterView>
-          ) : null}
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 }}>
-            <MessageSquare color={c.ink} size={16} />
-            <Text style={bold}>{t("detail.reviews")}</Text>
+            ) : null}
           </View>
+          <Text style={[heading, { marginTop: 32 }]}>{t("detail.reviews")}</Text>
           <TourReviews tourId={raw.id} />
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       <SafeAreaView edges={["top"]} style={{ position: "absolute", left: 12, right: 12, top: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <BackButton />
+        {/* под кнопкой — стекло, как у сердечка: на тёмном фото стрелка иначе не видна */}
+        <View style={{ borderRadius: 22, backgroundColor: c.glass }}><BackButton /></View>
         <SaveButton saved={saved.has(raw.id)} onPress={() => toggleSave(raw.id)} />
       </SafeAreaView>
 

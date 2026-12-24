@@ -9,33 +9,12 @@ import { useAuth } from "../auth-context";
 import { fetchTrip } from "../booking/booking-api";
 import { EASE_OUT, TAP } from "../components/shared";
 import { MiniMap } from "../components/ui.jsx";
-import { durationMinutes } from "../i18n";
-import { bookableInRoute } from "../guided-route";
+import { bookableInRoute, nowIndex, tourMinutes } from "../guided-route";
 import "../booking/booking.css";
 
 const TZ = "Asia/Bishkek";
 const ACTIVE = ["pending", "confirmed", undefined];
 const dayKey = (d) => d.toLocaleDateString("en-CA", { timeZone: TZ });
-
-// какой пункт программы идёт сейчас (только в день тура): последний, чьё время уже наступило
-function nowIndex(plan) {
-  const hm = new Date().toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
-  let at = -1;
-  plan.forEach((p, i) => {
-    if (/^\d{1,2}:\d{2}$/.test(p.time || "") && p.time.padStart(5, "0") <= hm) at = i;
-  });
-  return at;
-}
-
-// сколько длится тур: от первого до последнего пункта программы, а без времени в программе — из карточки тура
-function tourMinutes(exp, plan) {
-  const ts = plan
-    .map((p) => /^(\d{1,2}):(\d{2})$/.exec(p.time || ""))
-    .filter(Boolean)
-    .map((m) => Number(m[1]) * 60 + Number(m[2]));
-  if (ts.length > 1 && ts[ts.length - 1] > ts[0]) return ts[ts.length - 1] - ts[0];
-  return exp.duration ? durationMinutes(exp.duration) : 0;
-}
 
 // гид и время встречи приходят из базы после подтверждения; нет сети — карточка просто без них
 function useTrip(booking) {

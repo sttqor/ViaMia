@@ -1,22 +1,22 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Globe, ListChecks, MapPin, MessageSquare, Navigation, Package, Sparkles, Users } from "lucide-react";
+import { BadgeCheck, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuth } from "../auth-context";
 import { LoginScreen } from "../Login.jsx";
 import { TourReviews } from "../Reviews.jsx";
 import { AgencyProfile } from "../AgencyProfile.jsx";
-import { durationMinutes } from "../i18n";
+import { planDays, tourLength } from "../tour-plan";
+import { TourHero } from "./TourHero.jsx";
 import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
-import { SPRING, SCREEN_IN, STAGGER, RISE, HERO_IMG, TAP, isEatery } from "../components/shared";
-import { SaveHeart, Ticker, StarRow } from "../components/ui.jsx";
+import { SPRING, SCREEN_IN, STAGGER, RISE, TAP, isEatery } from "../components/shared";
+import { SaveHeart, Ticker } from "../components/ui.jsx";
 
-// раскрывающаяся строка «иконка · заголовок · стрелка», как список свойств у товара
-function Fold({ icon: Icon, title, open, onToggle, children }) {
+// раскрывающаяся строка «заголовок · стрелка»
+function Fold({ title, open, onToggle, children }) {
   return (
     <div className="fold">
       <button className="fold-head" onClick={onToggle} aria-expanded={open}>
-        <Icon size={18} />
         <span className="grow">{title}</span>
         <ChevronDown size={18} className={open ? "fold-chev open" : "fold-chev"} />
       </button>
@@ -31,17 +31,38 @@ function Fold({ icon: Icon, title, open, onToggle, children }) {
   );
 }
 
+// программа по дням: день, его название, пункты со временем
+function Schedule({ days }) {
+  return (
+    <ol className="tour-days">
+      {days.map((d, i) => (
+        <li key={i} className={d.label ? undefined : "is-plain"}>
+          {d.label && <span className="tour-day">{d.label}</span>}
+          {d.title && <h3>{d.title}</h3>}
+          {d.items.map((p, k) => <div key={k} className="tour-step">{p.time && <time>{p.time}</time>}<span>{p.title}</span></div>)}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 // 5. ДЕТАЛЬНЫЙ ЭКРАН И БРОНИРОВАНИЕ
 export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggleRoute, onBook, onOpenMap, onOpenTour }) {
   const { user, enabled: authOn } = useAuth();
   const [askLogin, setAskLogin] = useState(false);
   const [showAgency, setShowAgency] = useState(false);
-  const [open, setOpen] = useState("whats");
-  const fold = (key) => ({ open: open === key, onToggle: () => setOpen((o) => (o === key ? null : key)) });
-  const { t, loc, moneyParts, plural, fmtDuration } = useSettings();
+  const [meetOpen, setMeetOpen] = useState(false);
+  const { t, loc, moneyParts, fmtDuration } = useSettings();
   const exp = loc(raw);
   const self = !!raw.selfGuided;
   const photos = raw.images?.length ? raw.images : [exp.image].filter(Boolean);
+  const days = planDays(exp.itinerary);
+  const highlights = exp.highlights || [];
+  const included = [...(exp.includes || []), exp.freeCancel && t("detail.freeCancel").replace(/^✓\s*/, "")].filter(Boolean);
+  const length = fmtDuration(tourLength(exp));
+  // одна тихая строка под названием
+  const facts = [exp.rating != null && `★ ${exp.rating.toFixed(1)}`, length, exp.lang, exp.group].filter(Boolean);
+  const [price, price2] = exp.price == null ? [] : moneyParts(exp.price);
   // профиль и тур — в одном окне прокрутки: без этого профиль открывается с середины списка
   const toggleAgency = (on) => {
     setShowAgency(on);
@@ -60,91 +81,66 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
       />
     );
   return (
-    <motion.div className="gyg-scroll screen" {...SCREEN_IN}>
-      <div className="detail-media">
-        <motion.img src={exp.image} alt="" {...HERO_IMG} />
+    <motion.div className="gyg-scroll screen detail" {...SCREEN_IN}>
+      <TourHero photos={photos} title={exp.title} facts={facts.join(" · ")}>
         <button className="icon-btn detail-back" onClick={onBack} aria-label={t("common.back")}>
           <ChevronLeft size={20} />
         </button>
         <button className="save-btn detail-save" onClick={() => onToggleSave(exp.id)} aria-label={saved ? t("common.unsave") : t("common.save")}>
           <SaveHeart saved={saved} />
         </button>
-      </div>
-      <motion.div className="screen-body" variants={STAGGER} initial="hidden" animate="show">
-        <motion.h1 variants={RISE} className="detail-title">{exp.title}</motion.h1>
-        <motion.div variants={RISE} className="row wrap gap-14 mb-12 muted">
-          <StarRow rating={exp.rating} />
-          {exp.reviews > 0 && <span>{plural("pl.reviews", exp.reviews)}</span>}
-          <span className="row gap-4"><Clock size={14} /> {fmtDuration(durationMinutes(exp.duration))}</span>
-        </motion.div>
-        <motion.div variants={RISE} className="detail-chips">
-          {exp.freeCancel && <span className="detail-chip green">{t("detail.freeCancel")}</span>}
-          {exp.group && <span className="detail-chip"><Users size={13} /> {exp.group}</span>}
-          {exp.lang && <span className="detail-chip"><Globe size={13} /> {exp.lang}</span>}
-        </motion.div>
-        <motion.p variants={RISE} className="body-text">{exp.description}</motion.p>
-        {photos.length > 1 && (
-          <div className="detail-gallery mb-16">
-            {photos.map((src, i) => (
-              <img key={src} src={src} alt={`${exp.place} ${i + 1}/${photos.length}`} loading="lazy" />
-            ))}
-          </div>
+      </TourHero>
+      <motion.div className="screen-body detail-sheet" variants={STAGGER} initial="hidden" animate="show">
+        {included.length > 0 && (
+          <motion.section variants={RISE}>
+            <h2 className="detail-h">{t("detail.includes")}</h2>
+            <ul className="detail-list">{included.map((x) => <li key={x}>{x}</li>)}</ul>
+          </motion.section>
         )}
-        <div className="folds mb-16">
-          {exp.highlights?.length > 0 && (
-            <Fold icon={Sparkles} title={t("detail.whatsOn")} {...fold("whats")}>
-              <ul className="check-list">
-                {exp.highlights.map((h) => <li key={h}><Check size={15} color="var(--terracotta)" /> {h}</li>)}
-              </ul>
-            </Fold>
-          )}
-          {exp.includes?.length > 0 && (
-            <Fold icon={Package} title={t("detail.includes")} {...fold("inc")}>
-              <div className="detail-chips">
-                {exp.includes.map((i) => <span key={i} className="detail-chip">{i}</span>)}
-              </div>
-            </Fold>
-          )}
-          <Fold icon={MapPin} title={t(self ? "detail.start" : "detail.meeting")} {...fold("meet")}>
-            <div className="muted mb-12">{exp.meeting}</div>
+        {(days.length > 0 || highlights.length > 0) && (
+          <motion.section variants={RISE}>
+            <div className="detail-head">
+              <h2 className="detail-h">{t(days.length ? "detail.schedule" : "detail.whatsOn")}</h2>
+              <b>{length}</b>
+            </div>
+            {days.length > 0 ? <Schedule days={days} /> : <ul className="detail-list">{highlights.map((h) => <li key={h}>{h}</li>)}</ul>}
+          </motion.section>
+        )}
+        {exp.description && (
+          <motion.section variants={RISE}>
+            <h2 className="detail-h">{t("detail.about")}</h2>
+            <p className="detail-text">{exp.description}</p>
+            {/* есть программа — «что посмотрим» не теряется, а дополняет описание */}
+            {days.length > 0 && highlights.length > 0 && <ul className="detail-list mt-12">{highlights.map((h) => <li key={h}>{h}</li>)}</ul>}
+          </motion.section>
+        )}
+        <div className="folds">
+          <Fold title={t(self ? "detail.start" : "detail.meeting")} open={meetOpen} onToggle={() => setMeetOpen((o) => !o)}>
+            <div>{exp.meeting}</div>
             {exp.lat != null && exp.lng != null && (
-              <motion.button className="cta ghost detail-open-map" whileTap={TAP} onClick={() => onOpenMap(raw)}>
-                <Navigation size={16} /> {t("detail.openMap")}
-              </motion.button>
+              <button className="text-link" onClick={() => onOpenMap(raw)}>{t("detail.openMap")}</button>
             )}
           </Fold>
-          {!self && (
-            <Fold icon={ListChecks} title={t("detail.howTitle")} {...fold("how")}>
-              <ol className="how-steps">
-                <li>{t("detail.how1")}</li>
-                <li>{t("detail.how2")}</li>
-                <li>{t(exp.freeCancel ? "detail.how3cancel" : "detail.how3")}</li>
-              </ol>
-            </Fold>
-          )}
-        </div>
-        {!self && exp.agencyName && (
-          <motion.button variants={RISE} className="card organizer mb-16" onClick={() => toggleAgency(true)} aria-label={t("org.open", { name: exp.agencyName })}>
-            <div className="row gap-12">
+          {!self && exp.agencyName && (
+            <button className="fold organizer" onClick={() => toggleAgency(true)} aria-label={t("org.open", { name: exp.agencyName })}>
               {raw.agencyLogo ? (
                 <img className="agency-logo" src={raw.agencyLogo} alt="" />
               ) : (
                 <div className="agency-logo">{exp.agencyName.slice(0, 1)}</div>
               )}
               <div className="grow">
-                <span className="muted t-xs">{t("detail.organizer")}</span>
                 <b className="t-md">{exp.agencyName}</b>
+                {raw.agencyVerified ? (
+                  <span className="organizer-ok"><BadgeCheck size={14} /> {t("label.verified")}</span>
+                ) : (
+                  <span className="muted t-sm">{t("detail.fromSite")}</span>
+                )}
               </div>
-              {raw.agencyVerified && (
-                <span className="mode-label self"><BadgeCheck size={13} /> {t("label.verified")}</span>
-              )}
-              <ChevronRight size={18} className="muted" />
-            </div>
-            <div className="muted t-sm mt-8">{t(raw.agencyVerified ? "detail.verifiedText" : "detail.fromSite")}</div>
-            <div className="org-more mt-8">{t("org.more")} →</div>
-          </motion.button>
-        )}
-        <div className="row mb-8"><MessageSquare size={16} /> <b>{t("detail.reviews")}</b></div>
+              <ChevronRight size={18} className="fold-chev" />
+            </button>
+          )}
+        </div>
+        <h2 className="detail-h">{t("detail.reviews")}</h2>
         <TourReviews tourId={raw.id} onLogin={() => setAskLogin(true)} />
       </motion.div>
       <motion.div
@@ -165,9 +161,8 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
             <div className="price">{t("price.request")}</div>
           ) : (
             <>
-              <div className="muted t-xs">{t("common.from")}</div>
-              <div className="price price-lg">{moneyParts(exp.price)[0]}</div>
-              {moneyParts(exp.price)[1] && <div className="muted t-xs">{moneyParts(exp.price)[1]}</div>}
+              <div className="muted t-xs">{[t("common.from"), price2].filter(Boolean).join(" ")}</div>
+              <div className="price price-lg">{price}</div>
             </>
           )}
         </div>

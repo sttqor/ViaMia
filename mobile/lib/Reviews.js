@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import Svg, { Path } from "react-native-svg";
+import * as Haptics from "expo-haptics";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
+import { rateAt, YURTS, yurtLift } from "../../src/rating";
 import { RATE_YURT } from "../../src/ornaments";
 import { useSettings } from "../../src/settings-context";
 import { useAuth } from "../../src/auth-context";
@@ -13,31 +17,78 @@ import { Button } from "./ui";
 // одна «звезда» — маленькая юрта (Yurt в src/Reviews.jsx)
 export function Yurt({ on, size }) {
   const c = useColors();
-  const main = on ? c.gold : c.muted2;
+  const main = on ? c.inkSoft : c.muted2;
   const accent = on ? c.accent : main;
   return (
     <Svg width={size} height={size} viewBox={RATE_YURT.viewBox}>
-      <Path d={RATE_YURT.body} fill={on ? main : "none"} stroke={main} strokeWidth={5} strokeLinejoin="round" />
+      <Path d={RATE_YURT.body} fill={on ? RATE_YURT.fill : "none"} stroke={main} strokeWidth={5} strokeLinejoin="round" />
       <Path d={RATE_YURT.band} fill="none" stroke={accent} strokeWidth={4} strokeLinecap="round" />
       <Path d={RATE_YURT.door} fill={on ? accent : "none"} stroke={accent} strokeWidth={4} strokeLinejoin="round" />
     </Svg>
   );
 }
 
-export function Stars({ value, onPick, size = 16 }) {
+export function Stars({ value, size = 16 }) {
   return (
-    <View style={{ flexDirection: "row", gap: onPick ? 4 : 2 }}>
-      {[1, 2, 3, 4, 5].map((n) => {
-        const icon = <Yurt on={n <= value} size={size} />;
-        return onPick ? (
-          <Pressable key={n} onPress={() => onPick(n)} hitSlop={6} accessibilityRole="radio" accessibilityState={{ checked: n === value }} accessibilityLabel={`${n}/5`} style={{ padding: 4 }}>
-            {icon}
-          </Pressable>
-        ) : (
-          <View key={n}>{icon}</View>
-        );
-      })}
+    <View accessible accessibilityLabel={`${value}/5`} style={{ flexDirection: "row", gap: 2 }}>
+      {YURTS.map((n) => <Yurt key={n} on={n <= value} size={size} />)}
     </View>
+  );
+}
+
+const BOUNCE = { stiffness: 520, damping: 13, mass: 1 };
+
+function LiftYurt({ n, value, drag }) {
+  const scale = useSharedValue(1);
+  const y = useSharedValue(0);
+  const calm = useReducedMotion();
+  useEffect(() => {
+    const to = yurtLift(n, value, drag && !calm);
+    scale.set(withSpring(to.scale, BOUNCE));
+    y.set(withSpring(to.y, BOUNCE));
+  }, [n, value, drag, calm, scale, y]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }, { scale: scale.value }] }));
+  return (
+    <Animated.View style={[{ flex: 1, alignItems: "center" }, style]}>
+      <Yurt on={n <= value} size={40} />
+    </Animated.View>
+  );
+}
+
+// выбор оценки: палец ведёт по юртам, как по ползунку (RatePicker в src/Reviews.jsx)
+export function RatePicker({ value, onPick }) {
+  const { t } = useSettings();
+  const [drag, setDrag] = useState(false);
+  const [width, setWidth] = useState(0);
+  const pick = (n) => {
+    if (n === value) return;
+    Haptics.selectionAsync().catch(() => {});
+    onPick(n);
+  };
+  const move = (x) => width && pick(rateAt(x, width));
+  // палец вниз — сразу волна; повёл вверх или вниз — это прокрутка экрана, ползунок отпускает
+  const pan = Gesture.Pan()
+    .activeOffsetX([-6, 6])
+    .failOffsetY([-12, 12])
+    .onBegin(() => runOnJS(setDrag)(true))
+    .onUpdate((e) => runOnJS(move)(e.x))
+    .onFinalize(() => runOnJS(setDrag)(false));
+  const tap = Gesture.Tap().onEnd((e) => runOnJS(move)(e.x));
+  return (
+    <GestureDetector gesture={Gesture.Simultaneous(pan, tap)}>
+      <View
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={t("rev.rate")}
+        accessibilityValue={{ min: 1, max: 5, now: value || undefined, text: value ? `${value}/5` : "—" }}
+        accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+        onAccessibilityAction={(e) => pick(Math.min(5, Math.max(1, value + (e.nativeEvent.actionName === "increment" ? 1 : -1))))}
+        style={{ flexDirection: "row", width: "100%", maxWidth: 300, paddingTop: 14, paddingBottom: 6 }}
+      >
+        {YURTS.map((n) => <LiftYurt key={n} n={n} value={value} drag={drag} />)}
+      </View>
+    </GestureDetector>
   );
 }
 
@@ -114,7 +165,7 @@ export function TourReviews({ tourId }) {
 
   if (state.loading) return <Text style={muted}>…</Text>;
 
-  const box = { gap: 10, padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg2 };
+  const box = { gap: 10, padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card };
   return (
     <View style={{ gap: 10 }}>
       {avg != null && (
@@ -125,7 +176,7 @@ export function TourReviews({ tourId }) {
       )}
       {form ? (
         <View style={box}>
-          <Stars value={form.rating} onPick={(rating) => setForm((f) => ({ ...f, rating }))} size={32} />
+          <RatePicker value={form.rating} onPick={(rating) => setForm((f) => ({ ...f, rating }))} />
           <TextInput
             value={form.body}
             onChangeText={(body) => setForm((f) => ({ ...f, body }))}
@@ -153,9 +204,11 @@ export function TourReviews({ tourId }) {
           </View>
         </View>
       ) : user && !can ? (
-        <Text style={muted}>{t("rev.afterTrip")}</Text>
+        state.list.length > 0 && <Text style={muted}>{t("rev.afterTrip")}</Text>
       ) : (
-        <Button secondary title={t(user ? "rev.write" : "rev.login")} onPress={() => (user ? setForm({ rating: 0, body: "" }) : router.push("/login"))} />
+        <Pressable accessibilityRole="button" onPress={() => (user ? setForm({ rating: 0, body: "" }) : router.push("/login"))} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
+          <Text style={{ ...FONT.heavy, fontSize: 15, color: c.accentDark }}>{t(user ? "rev.write" : "rev.login")}</Text>
+        </Pressable>
       )}
       {others.length === 0 && !mine && <Text style={muted}>{t(state.error ? "profile.deleteErr.other" : "detail.noReviews")}</Text>}
       {others.map((r) => <ReviewItem key={r.id} r={r} />)}

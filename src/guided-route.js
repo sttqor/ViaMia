@@ -1,5 +1,5 @@
 // Чистая часть вкладки «Маршрут» с гидом (без JSX): её берёт и сайт, и телефон.
-import { durationMinutes } from "./i18n";
+import { dayCount, tourLength } from "./tour-plan.js";
 
 export const TZ = "Asia/Bishkek";
 export const ACTIVE = ["pending", "confirmed", undefined];
@@ -7,6 +7,7 @@ export const dayKey = (d) => d.toLocaleDateString("en-CA", { timeZone: TZ });
 
 // какой пункт программы идёт сейчас (только в день тура): последний, чьё время уже наступило
 export function nowIndex(plan) {
+  if (dayCount(plan) > 1) return -1; // тур на несколько дней: по одному времени день не угадать
   const hm = new Date().toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
   let at = -1;
   plan.forEach((p, i) => {
@@ -17,12 +18,13 @@ export function nowIndex(plan) {
 
 // сколько длится тур: от первого до последнего пункта программы, а без времени в программе — из карточки тура
 export function tourMinutes(exp, plan) {
+  if (dayCount(plan) > 1) return tourLength(exp);
   const ts = plan
     .map((p) => /^(\d{1,2}):(\d{2})$/.exec(p.time || ""))
     .filter(Boolean)
     .map((m) => Number(m[1]) * 60 + Number(m[2]));
   if (ts.length > 1 && ts[ts.length - 1] > ts[0]) return ts[ts.length - 1] - ts[0];
-  return exp.duration ? durationMinutes(exp.duration) : 0;
+  return exp.duration ? tourLength(exp) : 0;
 }
 
 // предстоящие брони (ждут ответа или подтверждены, дата не прошла), ближайшая — первой; wanted — туры маршрута без брони

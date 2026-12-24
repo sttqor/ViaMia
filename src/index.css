@@ -860,25 +860,6 @@ img {
   color: var(--green);
 }
 
-.check-list {
-  list-style: none;
-  padding: 0;
-  margin: 8px 0 16px;
-}
-
-.check-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 8px;
-  line-height: 1.4;
-}
-
-.check-list li svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
 .sticky-buy {
   position: sticky;
   bottom: 0;

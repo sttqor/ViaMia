@@ -426,33 +426,64 @@
 }
 
 /* ── экран тура ──────────────────────────────────────────── */
-.detail-media {
-  position: relative;
-  height: 240px;
-  overflow: hidden;
-}
+.detail { display: flex; flex-direction: column; min-height: 100svh; background: var(--bg); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+/* фото на весь экран сжимается в шапку: --y (прокрутка) и --p (доля сжатия) ставит TourHero.jsx, 220px — MIN там же */
+.tour-hold { position: sticky; top: 0; height: 0; z-index: 20; --y: 0px; --p: 0; }
+.tour-hero { position: absolute; inset: 0 0 auto; height: max(220px, calc(100svh - var(--y))); overflow: hidden; background: var(--indigo); border-radius: 0 0 calc(28px * var(--p)) calc(28px * var(--p)); }
+.tour-space { flex: none; height: 100svh; }
+.tour-photos { display: flex; height: 100%; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.tour-photos::-webkit-scrollbar { display: none; }
+.tour-photos > * { flex: 0 0 100%; min-width: 0; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; scroll-snap-align: start; scroll-snap-stop: always; }
+.tour-photos > :focus-visible { outline-offset: -6px; }
+.tour-photos img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* затемнение под белым текстом — поверх фото, одинаковое в обеих темах */
+.tour-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(11, 14, 20, 0.4), transparent 30%, transparent 40%, rgba(11, 14, 20, 0.9) 88%); }
+.tour-cap { position: absolute; z-index: 1; left: 24px; right: 24px; bottom: calc(18px + (90px + env(safe-area-inset-bottom)) * (1 - var(--p))); color: var(--on-dark); pointer-events: none; }
+.tour-cap h1 { margin: 0; font-family: var(--display); font-size: 34px; line-height: 1.14; letter-spacing: -0.02em; text-wrap: balance; hyphens: auto; overflow-wrap: anywhere; transform-origin: 0 100%; transform: scale(calc(1 - 0.32 * var(--p))); }
+.tour-cap > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: calc(12px - 6px * var(--p)); }
+.tour-facts { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.tour-dots { display: flex; flex: none; gap: 6px; }
+.tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--on-dark); opacity: 0.5; transition: width 0.25s ease, opacity 0.25s ease; }
+.tour-dots .on { width: 18px; opacity: 1; }
+.tour-hero .detail-back, .tour-hero .detail-save { z-index: 2; }
 
-.detail-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+/* просмотр фото: всегда тёмный */
+.photo-viewer { position: fixed; inset: 0; z-index: 200; background: #07090d; color: var(--on-dark); }
+.photo-viewer .tour-photos img { object-fit: contain; cursor: default; }
+.photo-count { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 0; right: 0; line-height: 44px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
+.photo-close { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.16); color: inherit; cursor: pointer; }
+.photo-viewer .tour-dots { position: absolute; left: 0; right: 0; bottom: max(28px, env(safe-area-inset-bottom)); justify-content: center; }
 
 .detail-back,
 .detail-save {
   position: absolute;
-  top: 12px;
+  top: max(12px, env(safe-area-inset-top));
 }
 
 .detail-back { left: 12px; }
 .detail-save { right: 12px; left: auto; }
 
-.detail-title {
-  margin: 4px 0 10px;
-  font-family: var(--display);
-  font-size: var(--fs-xl);
-  line-height: 1.25;
-}
+.detail-sheet { padding: 28px 24px 32px; min-height: calc(100svh - 220px); }
+.detail-sheet > section + section { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--line); }
+.detail-text { margin: 0; font-size: var(--fs-md); line-height: 1.65; color: var(--ink-soft); white-space: pre-line; }
+.detail-h { margin: 32px 0 14px; font-size: 20px; font-weight: 700; line-height: 1.25; }
+.detail-sheet > section .detail-h { margin-top: 0; }
+.detail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.detail-head b { flex: none; font-size: 20px; color: var(--terracotta-dark); }
+.tour-days { margin: 0; padding: 0; list-style: none; }
+.tour-days > li { position: relative; padding: 0 0 26px 24px; }
+.tour-days > li:last-child { padding-bottom: 0; }
+.tour-days > .is-plain { padding-left: 0; }
+.tour-days > li:not(.is-plain)::before { content: ""; position: absolute; left: 0; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--terracotta); }
+.tour-days > li:not(.is-plain, :last-child)::after { content: ""; position: absolute; left: 4px; top: 22px; bottom: 2px; width: 1px; background: var(--line); }
+.tour-day { display: block; font-size: var(--fs-sm); color: var(--muted); }
+.tour-days h3 { margin: 0 0 10px; font-size: 16px; font-weight: 700; line-height: 1.35; }
+.tour-step { display: flex; gap: 10px; margin-top: 6px; font-size: var(--fs-md); line-height: 1.45; color: var(--ink-soft); }
+.tour-step time { flex: 0 0 46px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.detail-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: var(--fs-md); line-height: 1.5; color: var(--ink-soft); }
+.text-link { align-self: flex-start; min-height: 44px; padding: 0; background: none; border: 0; font: inherit; font-size: var(--fs-md); font-weight: 700; color: var(--terracotta-dark); cursor: pointer; }
+/* цена и кнопка — плавающая капсула, как в приложении */
+.detail .sticky-buy { bottom: max(8px, env(safe-area-inset-bottom)); margin: auto 12px 0; padding: 8px 8px 8px 20px; border: 1px solid var(--line); border-radius: 32px; }
 
 .price-lg { font-size: var(--fs-xl); }
 
@@ -764,35 +795,11 @@ div.method-row { cursor: default; }
 
 /* ── тур агентства: организатор и как проходит бронь ─────── */
 .mode-label { gap: 4px; }
-.organizer { padding: 14px; }
-.organizer .grow { gap: 1px; }
-.organizer img.agency-logo { object-fit: cover; }
-.how-steps { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; counter-reset: how; }
-.how-steps li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: start; font-size: var(--fs-sm); line-height: 1.45; color: var(--ink-soft); }
-.how-steps li::before {
-  counter-increment: how;
-  content: counter(how);
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--terracotta-glow);
-  color: var(--terracotta-dark);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-}
 a.row-btn { color: inherit; text-decoration: none; }
 
 /* кнопки 2ГИС под картой точки встречи */
 .gis-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .gis-actions .cta { font-size: var(--fs-sm); padding: 0 10px; text-decoration: none; }
-.detail-gallery { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 4px -16px 0; padding: 0 16px; scrollbar-width: none; }
-.detail-gallery::-webkit-scrollbar { display: none; }
-.detail-gallery img { flex: 0 0 86%; height: 220px; object-fit: cover; border-radius: 20px; background: var(--sand-100); scroll-snap-align: center; }
-.detail-gallery img:only-child { flex-basis: 100%; }
-.detail-open-map { width: 100%; margin-top: 12px; text-decoration: none; }
-.detail-reviews { padding: 16px; margin-bottom: 16px; }
 
 /* узор на билете — тонкая полоса под фото */
 .ticket-orn { width: 100%; margin: 10px 0 -4px; opacity: 0.7; }
@@ -1000,25 +1007,29 @@ a.row-btn { color: inherit; text-decoration: none; }
 .trip-akjol { margin: -2px 0 4px; }
 
 /* экран тура: раскрывающиеся строки (Detail.jsx, Fold) */
-.folds { border-top: 1px solid var(--line); }
+.folds { margin-top: 32px; border-top: 1px solid var(--line); }
 .fold { border-bottom: 1px solid var(--line); }
-.fold-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 0 2px; background: none; border: 0; color: var(--ink); font: inherit; font-size: var(--fs-md); font-weight: 700; text-align: left; cursor: pointer; }
-.fold-head > svg:first-child { color: var(--terracotta); flex: none; }
+.fold-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 0; background: none; border: 0; color: var(--ink); font: inherit; font-size: var(--fs-md); font-weight: 700; text-align: left; cursor: pointer; }
 .fold-chev { color: var(--muted-2); transition: transform 0.22s ease; flex: none; }
 .fold-chev.open { transform: rotate(180deg); }
 .fold-body { overflow: hidden; }
-.fold-inner { padding: 0 2px 16px 32px; }
-.fold-inner .check-list { margin: 0; }
+.fold-inner { padding: 0 0 20px; font-size: var(--fs-md); line-height: 1.5; color: var(--ink-soft); }
+.organizer { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px 0; background: none; border: 0; border-bottom: 1px solid var(--line); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.organizer .grow { display: grid; gap: 2px; }
+.organizer img.agency-logo { object-fit: cover; }
+.organizer-ok { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--green); }
 
 /* отзывы (src/Reviews.jsx) */
 .rev-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
 .rev-avg { align-items: center; }
 .rev-stars { display: inline-flex; gap: 2px; align-items: center; }
-.rev-stars button { background: none; border: 0; padding: 4px; min-width: var(--hit); min-height: var(--hit); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.rate-picker { display: flex; width: 100%; max-width: 300px; padding: 14px 0 6px; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; border-radius: var(--radius-btn); }
+.rate-picker > span { flex: 1; display: grid; place-items: center; transform-origin: 50% 90%; }
+.rate-picker path { transition: fill 0.18s ease, stroke 0.18s ease; }
 .rev-item { display: block; width: 100%; text-align: left; font: inherit; color: var(--ink); padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--card); }
 button.rev-item { cursor: pointer; }
 .rev-body { margin: 6px 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-soft); }
-.rev-form, .rev-mine { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--sand-50); }
+.rev-form, .rev-mine { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--card); }
 .rev-mine .rev-item { background: var(--card); }
 .rev-input { width: 100%; min-height: 100px; resize: vertical; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-btn); background: var(--card); color: var(--ink); font: inherit; line-height: 1.45; }
 .rev-input:focus { outline: none; border-color: var(--terracotta); }
@@ -1026,8 +1037,6 @@ button.rev-item { cursor: pointer; }
 .rev-mine-list { display: flex; flex-direction: column; gap: 10px; }
 
 /* профиль агентства (src/AgencyProfile.jsx) */
-button.organizer { display: block; width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
-.org-more { font-weight: 700; font-size: 13px; color: var(--terracotta); }
 .org-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; margin-bottom: 16px; }
 .org-logo { width: 80px; height: 80px; border-radius: var(--radius-card); font-size: 34px; object-fit: cover; }
 .org-name { margin: 4px 0 0; }

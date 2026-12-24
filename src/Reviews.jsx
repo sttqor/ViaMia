@@ -2,38 +2,81 @@ import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { ChevronLeft } from "lucide-react";
 import { RATE_YURT } from "./ornaments";
+import { rateAt, YURTS, yurtLift } from "./rating";
 import { useSettings } from "./settings-context";
 import { useAuth } from "./auth-context";
 import { useContent } from "./content-context";
 import { avgRating, canReview, deleteReview, fetchMyReviews, fetchReviews, saveReview } from "./reviews-api";
 import { SCREEN_IN, TAP } from "./components/shared";
 
-// одна «звезда» — маленькая юрта: золотая с терракотовой дверью и поясом, пустая — контур
+// одна «звезда» — маленькая юрта: белая с терракотовой дверью и поясом, пустая — контур
 export function Yurt({ on, size }) {
-  const main = on ? "var(--gold)" : "var(--muted-2)";
+  const main = on ? "var(--ink-soft)" : "var(--muted-2)";
   const accent = on ? "var(--terracotta)" : main;
   return (
     <svg width={size} height={size} viewBox={RATE_YURT.viewBox} aria-hidden="true">
-      <path d={RATE_YURT.body} fill={on ? main : "none"} stroke={main} strokeWidth="5" strokeLinejoin="round" />
+      <path d={RATE_YURT.body} fill={on ? RATE_YURT.fill : "none"} stroke={main} strokeWidth="5" strokeLinejoin="round" />
       <path d={RATE_YURT.band} fill="none" stroke={accent} strokeWidth="4" strokeLinecap="round" />
       <path d={RATE_YURT.door} fill={on ? accent : "none"} stroke={accent} strokeWidth="4" strokeLinejoin="round" />
     </svg>
   );
 }
 
-export function Stars({ value, onPick, size = 16 }) {
-  const { t } = useSettings();
+export function Stars({ value, size = 16 }) {
   return (
-    <span className="rev-stars" role={onPick ? "radiogroup" : undefined} aria-label={onPick ? t("rev.rate") : `${value}/5`}>
-      {[1, 2, 3, 4, 5].map((n) => {
-        const icon = <Yurt on={n <= value} size={size} />;
-        return onPick ? (
-          <button key={n} type="button" role="radio" aria-checked={n === value} aria-label={`${n}/5`} onClick={() => onPick(n)}>{icon}</button>
-        ) : (
-          <span key={n}>{icon}</span>
-        );
-      })}
+    <span className="rev-stars" role="img" aria-label={`${value}/5`}>
+      {YURTS.map((n) => <Yurt key={n} on={n <= value} size={size} />)}
     </span>
+  );
+}
+
+const BOUNCE = { type: "spring", stiffness: 520, damping: 13 };
+
+// выбор оценки: палец ведёт по юртам, как по ползунку, — они поднимаются волной
+export function RatePicker({ value, onPick }) {
+  const { t } = useSettings();
+  const [drag, setDrag] = useState(false);
+  const pick = (n) => {
+    if (n === value) return;
+    navigator.vibrate?.(8);
+    onPick(n);
+  };
+  const move = (e) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    pick(rateAt(e.clientX - box.left, box.width));
+  };
+  const onKeyDown = (e) => {
+    const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    pick(Math.min(5, Math.max(1, value + step)));
+  };
+  return (
+    <div
+      className="rate-picker"
+      role="slider"
+      tabIndex={0}
+      aria-label={t("rev.rate")}
+      aria-valuemin={1}
+      aria-valuemax={5}
+      aria-valuenow={value || undefined}
+      aria-valuetext={value ? `${value}/5` : "—"}
+      onKeyDown={onKeyDown}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setDrag(true);
+        move(e);
+      }}
+      onPointerMove={(e) => drag && move(e)}
+      onPointerUp={() => setDrag(false)}
+      onPointerCancel={() => setDrag(false)}
+    >
+      {YURTS.map((n) => (
+        <motion.span key={n} animate={yurtLift(n, value, drag)} transition={BOUNCE}>
+          <Yurt on={n <= value} size={40} />
+        </motion.span>
+      ))}
+    </div>
   );
 }
 
@@ -119,7 +162,7 @@ export function TourReviews({ tourId, onLogin }) {
       )}
       {form ? (
         <div className="rev-form">
-          <Stars value={form.rating} onPick={(rating) => setForm((f) => ({ ...f, rating }))} size={32} />
+          <RatePicker value={form.rating} onPick={(rating) => setForm((f) => ({ ...f, rating }))} />
           <textarea
             className="rev-input"
             rows={4}
@@ -147,11 +190,11 @@ export function TourReviews({ tourId, onLogin }) {
           </div>
         </div>
       ) : user && !can ? (
-        <div className="muted t-sm">{t("rev.afterTrip")}</div>
+        state.list.length > 0 && <div className="muted t-sm">{t("rev.afterTrip")}</div>
       ) : (
-        <motion.button className="cta ghost" whileTap={TAP} onClick={() => (user ? setForm({ rating: 0, body: "" }) : onLogin?.())}>
+        <button className="text-link" onClick={() => (user ? setForm({ rating: 0, body: "" }) : onLogin?.())}>
           {t(user ? "rev.write" : "rev.login")}
-        </motion.button>
+        </button>
       )}
       {others.length === 0 && !mine && <div className="muted t-sm">{t(state.error ? "profile.deleteErr.other" : "detail.noReviews")}</div>}
       {others.map((r) => <ReviewItem key={r.id} r={r} />)}

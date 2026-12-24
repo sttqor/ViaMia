@@ -522,12 +522,15 @@ export default {
   "org.reviews": "この会社のツアーのレビュー",
   "org.founded": "{n}年設立",
   "org.tourists": "年間約{n}人の観光客",
-  "org.more": "この会社のツアーとレビューをすべて見る",
   "org.open": "{name} のプロフィール",
   "profile.photoGallery": "ギャラリーから",
   "profile.photoCamera": "写真を撮る",
   "profile.errCamera": "カメラにアクセスできません。端末の設定で許可してください",
 
+  "detail.schedule": "スケジュール",
+  "detail.about": "ツアーについて",
+  "photo.open": "写真を開く {n}/{total}",
+  "photo.close": "閉じる",
   "detail.openMap": "地図で開く",
   "detail.pickDate": "日付を選ぶ",
 

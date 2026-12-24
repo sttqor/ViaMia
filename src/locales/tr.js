@@ -522,12 +522,15 @@ export default {
   "org.reviews": "Acentenin turlarına ait yorumlar",
   "org.founded": "{n} yılından beri",
   "org.tourists": "Yılda ≈ {n} turist",
-  "org.more": "Acentenin tüm turları ve yorumları",
   "org.open": "{name} acente profili",
   "profile.photoGallery": "Galeriden",
   "profile.photoCamera": "Fotoğraf çek",
   "profile.errCamera": "Kamera erişimi yok — telefon ayarlarından izin verin",
 
+  "detail.schedule": "Program",
+  "detail.about": "Açıklama",
+  "photo.open": "Fotoğraf {n}/{total} aç",
+  "photo.close": "Kapat",
   "detail.openMap": "Haritada aç",
   "detail.pickDate": "Tarih seçin",
 
