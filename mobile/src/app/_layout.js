@@ -68,7 +68,7 @@ function Screens() {
 export default function RootLayout() {
   const [fontsReady, fontsError] = useFonts({
     Manrope_500Medium, Manrope_700Bold, Manrope_800ExtraBold, PlayfairDisplay_700Bold,
-    // цифры как на часах — подставляет lib/OshText.js в любой Text
+    // цифры как на часах — подставляет lib/osh-text/OshText.js в любой Text
     EtnoDigits500: require("../../assets/fonts/etno-digits-500.ttf"),
     EtnoDigits700: require("../../assets/fonts/etno-digits-700.ttf"),
     EtnoDigits800: require("../../assets/fonts/etno-digits-800.ttf"),

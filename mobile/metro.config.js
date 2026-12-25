@@ -11,7 +11,9 @@ const SRC = path.join(root, "src") + path.sep;
 const SUPABASE = path.join(__dirname, "lib", "supabase.js");
 const WEB_SUPABASE = path.join(root, "src", "supabase.js");
 const SVG_JSX = path.join(__dirname, "lib", "tips", "jsx-runtime.js");
-const OSH_TEXT = path.join(__dirname, "lib", "OshText.js");
+// В этой папке — только OshText.js. Metro запоминает, куда ведёт "react-native", один раз на папку: рядом с другими
+// файлами OshText получал сам себя, и сборка (через раз — кто первый) падала при запуске. Сторожит src/osh-text.test.mjs
+const OSH_TEXT = path.join(__dirname, "lib", "osh-text", "OshText.js");
 const NODE_MODULES = path.sep + "node_modules" + path.sep;
 const base = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (ctx, name, platform) => {

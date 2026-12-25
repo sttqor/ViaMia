@@ -26,11 +26,18 @@ appId: kg.viamia.app
 - waitForAnimationToEnd
 - takeScreenshot: 05-translate
 - openLink: "viamia://tours"
+- tapOn: "С гидом"
 - extendedWaitUntil:
-    visible: ".*\\$.*"
+    visible: "Подробнее"
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: 06-tours
+- tapOn: "Подробнее"
+- extendedWaitUntil:
+    visible: "Выбрать дату"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 06-tour
 - openLink: "viamia://route"
 - waitForAnimationToEnd
 - takeScreenshot: 07-route

@@ -25,4 +25,8 @@ if grep -E "FATAL EXCEPTION|ReactNativeJS.*(TypeError|ReferenceError|Invariant)"
   grep ReactNativeJS e2e/logcat.txt | cut -c1-3000 | head -80
   awk -v p="$pid" '$3 == p' e2e/logcat.txt | grep -v "embeddedAssetFileMap\|SoLoader\|dev.expo.updates" | cut -c1-3000 | tail -220
   echo "::error::приложение упало"; code=1; fi
+# снимки гостя — мелкими картинками и в журнал: Artifacts открываются не из каждой сети
+for f in $(find e2e -name "*.png" | sort); do
+  echo "SHOT $(basename "$f") $(convert "$f" -resize 400x -quality 60 jpg:- | base64 -w0)"
+done
 exit $code

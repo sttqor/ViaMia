@@ -2,7 +2,7 @@
 
 Берёт метрики Manrope из mobile/node_modules, рисует цифры 0–9 и пишет шрифты только из цифр:
   public/fonts/etno-digits-{500,700,800}.woff — сайт (unicode-range в src/index.css: все цифры сами);
-  mobile/assets/fonts/etno-digits-{500,700,800}.ttf — телефон (mobile/lib/OshText.js подменяет цифры в любом Text).
+  mobile/assets/fonts/etno-digits-{500,700,800}.ttf — телефон (mobile/lib/osh-text/OshText.js подменяет цифры в любом Text).
 Запуск: python scripts/make-digits.py  (нужен pip install fonttools)
 Буквы А–Я, A–Z и кыргызские Ө Ү Ң — шрифт «Этно», etno-700 (заголовки и слова в «Советах»); строчные рисуются как заглавные.
 Поменять рисунок — правьте DIGITS / LETTERS ниже и запустите снова.
