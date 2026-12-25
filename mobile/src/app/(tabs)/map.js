@@ -479,7 +479,7 @@ export default function MapScreen() {
           {/* поиск и чипы; во время маршрута убираем: карте нужно место */}
           {!route && <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 0, right: 0 }} pointerEvents="box-none">
             <View style={{ paddingHorizontal: 14, paddingTop: 14 }} pointerEvents="box-none">
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.bg, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
                 <Search color={c.muted2} size={18} />
                 <TextInput
                   value={query}
