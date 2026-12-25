@@ -50,15 +50,12 @@ async function init(req) {
   const admin = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY"));
   const { data: b, error: readError } = await admin
     .from("booking_requests")
-    .select("id, code, user_id, status, date, total_usd, paid_at, lang, tour:tours(title)")
+    .select("id, code, user_id, status, date, total_usd, paid_at, lang, contact, tour:tours(title)")
     .eq("id", booking_id)
     .maybeSingle();
   if (readError) throw new Error(readError.message);
   if (!b || b.user_id !== auth.user.id) return json({ error: "not_found" }, 404);
   if (b.paid_at) return json({ error: "already_paid" }, 409);
-  if (b.status !== "confirmed") return json({ error: "not_confirmed" }, 409); // платим только после подтверждения агентством
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bishkek" }).format(new Date());
-  if (b.date < today) return json({ error: "past_date" }, 409);
 
   const currency = env("FREEDOMPAY_CURRENCY", "KGS");
   const amount = chargeAmount(b.total_usd, currency, env("USD_TO_KGS"));
@@ -73,10 +70,14 @@ async function init(req) {
   };
   const attempt = await current();
   // уведомление об оплате потерялось — узнаём сами: билет открыли или нажали «оплатить» снова, второй раз деньги не берём
-  if (attempt?.payment_id && (await settleLost(env, { merchant, secret, url, bookingId: b.id, paymentId: attempt.payment_id }))) {
-    return json({ error: "already_paid" }, 409);
-  }
-  const alive = attempt && Date.now() - Date.parse(attempt.created_at) < REUSE_MS;
+  const state = attempt?.payment_id && (await settleLost(env, { merchant, secret, url, bookingId: b.id, paymentId: attempt.payment_id }));
+  if (state === "settled") return json({ error: "already_paid" }, 409);
+  if (b.status !== "confirmed") return json({ error: "not_confirmed" }, 409); // платим только после подтверждения агентством
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bishkek" }).format(new Date());
+  if (b.date < today) return json({ error: "past_date" }, 409);
+  // карту ввели и ушли со страницы банка — эту оплату Freedom Pay заново не открывает, нужен новый счёт.
+  // Если прежняя всё же пройдёт второй, pay-result её отклонит и деньги вернутся
+  const alive = attempt && Date.now() - Date.parse(attempt.created_at) < REUSE_MS && (!state || state === "new");
   if (quote) return json(alive ? { amount: Number(attempt.amount), currency: attempt.currency } : { amount: Number(amount), currency });
   if (alive) return json({ url: attempt.url });
   if (attempt) await attempts().delete().eq("booking_id", b.id).eq("created_at", attempt.created_at);
@@ -99,6 +100,8 @@ async function init(req) {
     pg_testing_mode: env("FREEDOMPAY_TESTING") === "1" ? "1" : "0",
   };
   if (auth.user.email) params.pg_user_contact_email = auth.user.email;
+  const phone = b.contact?.match(/^\+[\d\s()-]{9,20}$/)?.[0].replace(/\D/g, "");
+  if (phone) params.pg_user_phone = phone; // иначе форма оплаты спросит телефон ещё раз
   params.pg_sig = await md5(sigString("init_payment.php", params, secret));
 
   let xml;
@@ -136,7 +139,8 @@ async function init(req) {
 }
 
 // Спросить Freedom Pay о счёте; оплачен — передать в pay-result то же подписанное уведомление, что прислали бы они:
-// все проверки (сумма, отмена, вторая оплата) остаются в одном месте. Не ответили — false, работаем как обычно.
+// все проверки (сумма, отмена, вторая оплата) остаются в одном месте. Засчитано — "settled", иначе статус счёта
+// у Freedom Pay (new — карту ещё не вводили, process, success…); не ответили — null, работаем как обычно.
 async function settleLost(env, { merchant, secret, url, bookingId, paymentId }) {
   const post = async (address, script, params) => {
     const body = new URLSearchParams({ ...params, pg_sig: await md5(sigString(script, params, secret)) });
@@ -149,8 +153,11 @@ async function settleLost(env, { merchant, secret, url, bookingId, paymentId }) 
       pg_payment_id: paymentId,
       pg_salt: randomSalt(),
     });
-    const paid = xmlTag(xml, "pg_status") === "ok" && xmlTag(xml, "pg_payment_status") === "success";
-    if (!paid || Number(xmlTag(xml, "pg_refund_amount"))) return false; // возвращённый платёж бронь не оплачивает
+    const state = xmlTag(xml, "pg_status") === "ok" ? xmlTag(xml, "pg_payment_status") : null;
+    const refund = Number(xmlTag(xml, "pg_refund_amount"));
+    console.log("Freedom Pay: status", paymentId, state, "refund", refund);
+    if (state !== "success") return xmlTag(xml, "pg_card_name") ? state : "new"; // карту не вводили — счёт ещё годится
+    if (refund) return state; // возвращённый платёж бронь не оплачивает
     const notice = {
       pg_order_id: bookingId,
       pg_payment_id: paymentId,
@@ -161,9 +168,9 @@ async function settleLost(env, { merchant, secret, url, bookingId, paymentId }) 
       pg_salt: randomSalt(),
     };
     if (xmlTag(xml, "pg_testing_mode") === "1") notice.pg_testing_mode = "1";
-    return xmlTag(await post(`${url}/functions/v1/pay-result`, "pay-result", notice), "pg_status") === "ok";
+    return xmlTag(await post(`${url}/functions/v1/pay-result`, "pay-result", notice), "pg_status") === "ok" ? "settled" : null; // оплачен, но не записался — нового счёта не даём
   } catch (err) {
     console.error("Freedom Pay: status not checked", bookingId, paymentId, err);
-    return false;
+    return null;
   }
 }

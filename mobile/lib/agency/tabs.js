@@ -243,7 +243,7 @@ function StatusBadgeText({ text }) {
 
 // ── заявки ───────────────────────────────────────────
 export function BookingsTab({ agency, tick, onUnread }) {
-  const { t, money, plural, fmtDate } = useSettings();
+  const { t, money, paidText, plural, fmtDate } = useSettings();
   const c = useColors();
   const [list, setList] = useState(null);
   const [unread, setUnread] = useState({});
@@ -312,6 +312,7 @@ export function BookingsTab({ agency, tick, onUnread }) {
             <Txt kind="small">
               {`${fmtDate(b.date)}${b.meet_at || b.start_time ? `, ${timeOsh(b.meet_at) || b.start_time}` : ""} · ${plural("pl.guests", b.guests)} · ${b.total_usd == null ? t("price.request") : money(Number(b.total_usd))}`}
             </Txt>
+            {b.paid_at ? <Txt style={{ ...FONT.bold, fontSize: 13, color: c.success }}>{t("ag.bk.paidSum", { sum: paidText(b.paid_amount, b.paid_currency) })}</Txt> : null}
             <Row>
               <Txt>{b.name}</Txt>
               {unread[b.id] > 0 ? (

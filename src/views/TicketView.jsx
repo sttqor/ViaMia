@@ -16,7 +16,7 @@ const openPayPage = (url) => {
 };
 
 export function TicketView({ booking, payReturn, onClose, onCancel, onOpenChat, onNavigate }) {
-  const { t, loc, money, plural, fmtDate } = useSettings();
+  const { t, loc, money, paidText, plural, fmtDate } = useSettings();
   const { user } = useAuth();
   const canChat = Boolean(user && booking.id && onOpenChat);
   const unread = useUnread(canChat ? booking.id : null);
@@ -28,8 +28,11 @@ export function TicketView({ booking, payReturn, onClose, onCancel, onOpenChat, 
   const canPay = paymentsOn && booking.status === "confirmed" && !booking.paidAt && booking.total > 0 && Boolean(booking.id);
   // вернулись после оплаты, а отметки в базе ещё нет: второй раз платить не предлагаем
   const checking = canPay && Boolean(payReturn?.ok);
+  const dead = ["declined", "cancelled", "expired"].includes(booking.status);
+  // бронь отменили, пока турист платил: Freedom Pay получил отказ (pay-result) и возвращает деньги сам
+  const refunding = dead && Boolean(payReturn?.ok) && !booking.paidAt;
   const payFailed = canPay && payReturn && !payReturn.ok;
-  const { feeText, paying, payError, pay } = usePayment(booking.id, canPay && !checking, openPayPage);
+  const { feeText, paying, payError, pay } = usePayment(booking.id, canPay, openPayPage);
 
   async function doCancel() {
     setCancelling(true);
@@ -89,14 +92,14 @@ export function TicketView({ booking, payReturn, onClose, onCancel, onOpenChat, 
                 <div className="row muted"><User size={14} /> {booking.name} · {booking.contact}</div>
               )}
               {booking.paidAt && (
-                <div className="row ticket-paid"><CreditCard size={14} /> {t("ticket.paid")} <b className="ink">{booking.paidSum}</b></div>
+                <div className="row ticket-paid"><CreditCard size={14} /> {t("ticket.paid")} <b className="ink">{paidText(booking.paidAmount, booking.paidCurrency)}</b></div>
               )}
-              <div className="row muted"><Ticket size={14} /> {t("ticket.payOnSite")} <b className="ink">{booking.total == null ? t("price.request") : money(booking.total)}</b></div>
+              {!dead && <div className="row muted"><Ticket size={14} /> {t("ticket.payOnSite")} <b className="ink">{booking.total == null ? t("price.request") : money(booking.total)}</b></div>}
             </div>
           </div>
           <div className="ticket-cut" />
           <div className="ticket-code">
-            <span className="muted t-xs">{t("ticket.code")}</span>
+            {!dead && <span className="muted t-xs">{t("ticket.code")}</span>}
             <div>{booking.code}</div>
           </div>
         </motion.div>
@@ -105,6 +108,8 @@ export function TicketView({ booking, payReturn, onClose, onCancel, onOpenChat, 
           <div className="card panel mt-16 t-sm">{t("bell.reason", { reason: booking.declineReason })}</div>
         )}
 
+        {dead && booking.paidAt && <p className="muted t-xs mt-16">{t("ticket.feeRefund")}</p>}
+        {refunding && <div className="card panel mt-16 t-sm" role="status">{t("ticket.payReturned")}</div>}
         {checking && <div className="card panel mt-16 t-sm" role="status">{t("ticket.payChecking")}</div>}
         {payFailed && !payError && <div className="form-error mt-16" role="alert">{t("ticket.payFailed")}</div>}
         {canPay && !checking && (
@@ -112,7 +117,7 @@ export function TicketView({ booking, payReturn, onClose, onCancel, onOpenChat, 
             <CreditCard size={18} /> {paying ? t("ticket.paying") : t("ticket.pay", { total: feeText })}
           </motion.button>
         )}
-        {canPay && !checking && <p className="muted t-xs mt-8">{t("ticket.feeHint")}</p>}
+        {canPay && !checking && <p className="muted t-xs mt-8">{t("ticket.feeHint")} {t("ticket.feeRefund")}</p>}
         <Reveal show={payError}>
           <div className="form-error mt-16" role="alert">{t("ticket.payError")}</div>
         </Reveal>

@@ -130,7 +130,8 @@ export function bookingFromRow(r, byId) {
     note: r.agency_note,
     declineReason: r.decline_reason,
     paidAt: r.paid_at || null, // бронь (10%) оплачена картой через Freedom Pay — пишет только сервер
-    paidSum: r.paid_amount ? `${Number(r.paid_amount)} ${r.paid_currency || ""}`.trim() : null,
+    paidAmount: r.paid_amount ?? null,
+    paidCurrency: r.paid_currency || null,
     createdAt: r.created_at,
     synced: true,
   };

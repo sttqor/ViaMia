@@ -52,7 +52,7 @@ function Loader({ id }) {
 }
 
 function Detail({ booking: b, onChanged }) {
-  const { t, money, plural, fmtDate } = useSettings();
+  const { t, money, paidText, plural, fmtDate } = useSettings();
   const c = useColors();
   const [guides, setGuides] = useState([]);
   const [f, setF] = useState(() => ({ guide_id: b.guide_id || "", time: timeOsh(b.meet_at) || b.start_time || "", note: b.agency_note || "" }));
@@ -100,6 +100,7 @@ function Detail({ booking: b, onChanged }) {
   return (
     <AgScreen title={b.tour?.title || b.tour_id} sub={<StatusBadge kind="bk" status={b.status} />}>
       <Card>
+        {b.paid_at ? <Txt style={{ ...FONT.bold, color: c.success }}>{t("ag.bk.paidSum", { sum: paidText(b.paid_amount, b.paid_currency) })}</Txt> : null}
         <KV
           rows={[
             ["ag.bk.date", `${fmtDate(b.date)}${b.meet_at || b.start_time ? `, ${timeOsh(b.meet_at) || b.start_time}` : ""}`],

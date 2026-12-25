@@ -35,9 +35,9 @@ const openPayPage = (url) => Linking.openURL(url);
 
 // билет и «поездка» — как src/views/TicketView.jsx + src/booking/TripBlock.jsx
 export default function TicketScreen() {
-  const { code } = useLocalSearchParams();
+  const { code, paid } = useLocalSearchParams(); // paid=1|0 — вернулись со страницы оплаты (src/views/PayBackView.jsx)
   const { user } = useAuth();
-  const { t, loc, money, plural, fmtDate } = useSettings();
+  const { t, loc, money, paidText, plural, fmtDate } = useSettings();
   const { bookings, setBookings } = useStore();
   const c = useColors();
   const booking = bookings.find((b) => b.code === code);
@@ -46,6 +46,8 @@ export default function TicketScreen() {
   const [cancelError, setCancelError] = useState(false);
   // платить можно после подтверждения агентством, если цена известна и бронь уже в базе
   const canPay = paymentsOn && booking?.status === "confirmed" && !booking.paidAt && booking.total > 0 && Boolean(booking.id);
+  // вернулись после оплаты: отметки в базе ещё нет — второй раз платить не предлагаем
+  const checking = canPay && paid === "1";
   // страница оплаты Freedom Pay — в браузере; вернулись в приложение — брони перечитаются сами (useAccountSync)
   const { feeText, paying, payError, pay } = usePayment(booking?.id, canPay, openPayPage, { app: true });
 
@@ -93,8 +95,14 @@ export default function TicketScreen() {
       </Text>
     </View>
   );
+  const note = (text) => (
+    <View style={{ padding: 16, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+      <Text style={{ ...FONT.ui, fontSize: 14, color: c.ink }}>{text}</Text>
+    </View>
+  );
   const ok = status === "confirmed" || status === "done";
   const closed = ["declined", "cancelled", "expired", "done"].includes(status);
+  const dead = closed && status !== "done";
   const statusText = status === "confirmed" ? t("ticket.confirmed") : closed ? t(`ticket.${status}`) : t("ticket.pending");
   const statusColor = ok ? c.success : closed ? c.muted : c.accent;
   const StatusIcon = ok ? Check : closed ? X : Clock;
@@ -121,8 +129,8 @@ export default function TicketScreen() {
             {line(Calendar, `${fmtDate(booking.date)}${booking.startTime && booking.status === "pending" ? `, ${booking.startTime}` : ""} · ${plural("pl.guests", booking.guests)}`)}
             {exp.meeting ? line(MapPin, exp.meeting) : null}
             {booking.name ? line(User, `${booking.name} · ${booking.contact}`) : null}
-            {booking.paidAt ? line(CreditCard, `${t("ticket.paid")} `, <Text style={bold}>{booking.paidSum}</Text>) : null}
-            {line(Ticket, `${t("ticket.payOnSite")} `, <Text style={bold}>{booking.total == null ? t("price.request") : money(booking.total)}</Text>)}
+            {booking.paidAt ? line(CreditCard, `${t("ticket.paid")} `, <Text style={bold}>{paidText(booking.paidAmount, booking.paidCurrency)}</Text>) : null}
+            {dead ? null : line(Ticket, `${t("ticket.payOnSite")} `, <Text style={bold}>{booking.total == null ? t("price.request") : money(booking.total)}</Text>)}
           </View>
         </View>
         {/* перфорация (.ticket-cut): пунктир и вырезы по краям цвета фона */}
@@ -134,21 +142,21 @@ export default function TicketScreen() {
           <View style={{ position: "absolute", right: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: c.bg }} />
         </View>
         <View style={{ paddingTop: 14, paddingHorizontal: 16, paddingBottom: 18, alignItems: "center" }}>
-          <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{t("ticket.code")}</Text>
+          {dead ? null : <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{t("ticket.code")}</Text>}
           <View style={{ alignSelf: "stretch", marginTop: 6, padding: 12, borderRadius: 12, backgroundColor: c.indigo, alignItems: "center" }}>
             <Text style={{ ...FONT.heavy, fontSize: 18, letterSpacing: 3, color: c.onDark }}>{booking.code}</Text>
           </View>
         </View>
       </EnterView>
 
-      {status === "declined" && booking.declineReason ? (
-        <View style={{ padding: 16, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
-          <Text style={{ ...FONT.ui, fontSize: 14, color: c.ink }}>{t("bell.reason", { reason: booking.declineReason })}</Text>
-        </View>
-      ) : null}
+      {status === "declined" && booking.declineReason ? note(t("bell.reason", { reason: booking.declineReason })) : null}
 
-      {canPay ? <Button disabled={paying} onPress={pay} icon={<CreditCard size={18} color={c.onDark} />} title={paying ? t("ticket.paying") : t("ticket.pay", { total: feeText })} /> : null}
-      {canPay ? <Text style={{ ...FONT.ui, fontSize: 12, lineHeight: 17, color: c.muted }}>{t("ticket.feeHint")}</Text> : null}
+      {checking ? note(t("ticket.payChecking")) : null}
+      {dead && paid === "1" && !booking.paidAt ? note(t("ticket.payReturned")) : null}
+      {dead && booking.paidAt ? <Text style={{ ...FONT.ui, fontSize: 12, lineHeight: 17, color: c.muted }}>{t("ticket.feeRefund")}</Text> : null}
+      <Reveal show={canPay && paid === "0" && !payError}><FormError>{t("ticket.payFailed")}</FormError></Reveal>
+      {canPay && !checking ? <Button disabled={paying} onPress={pay} icon={<CreditCard size={18} color={c.onDark} />} title={paying ? t("ticket.paying") : t("ticket.pay", { total: feeText })} /> : null}
+      {canPay && !checking ? <Text style={{ ...FONT.ui, fontSize: 12, lineHeight: 17, color: c.muted }}>{`${t("ticket.feeHint")} ${t("ticket.feeRefund")}`}</Text> : null}
       <Reveal show={payError}><FormError>{t("ticket.payError")}</FormError></Reveal>
 
       <TripBlock booking={booking} />
@@ -164,7 +172,7 @@ export default function TicketScreen() {
       <Reveal show={cancelError}><FormError>{t("ticket.cancelError")}</FormError></Reveal>
 
       {booking.paidAt && status === "confirmed" ? <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{t("ticket.paidCancel")}</Text> : null}
-      {!booking.paidAt && ["pending", "confirmed"].includes(status) &&
+      {!booking.paidAt && !checking && ["pending", "confirmed"].includes(status) &&
         (confirmCancel ? (
           <EnterView key="confirm" entering={fadeIn(180)} style={{ flexDirection: "row", gap: 8 }}>
             <View style={{ flex: 1 }}><Button secondary title={t("ticket.keep")} disabled={cancelling} onPress={() => setConfirmCancel(false)} /></View>

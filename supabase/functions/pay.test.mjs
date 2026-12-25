@@ -199,6 +199,41 @@ test("прошедшая дата, Freedom Pay или база недоступ�
 const paidStatus = (extra = "") =>
   `<response><pg_status>ok</pg_status><pg_payment_status>success</pg_payment_status><pg_amount>875</pg_amount><pg_currency>KGS</pg_currency>${extra}</response>`;
 
+test("начатую и брошенную оплату заменяет новый счёт, поздняя вторая отклоняется", async () => {
+  const first = await pay();
+  const process = (card) => `<response><pg_status>ok</pg_status><pg_payment_status>process</pg_payment_status>${card}</response>`;
+  status = process("");
+  assert.deepEqual(await pay(), first); // только открыли страницу — счёт тот же
+  status = process("<pg_card_name>QA</pg_card_name>");
+  assert.equal((await pay({ quote: true })).amount, 875);
+  assert.equal(invoices.length, 1);
+  assert.notEqual((await pay()).url, first.url);
+  await notify({ pg_payment_id: "p2" });
+  assert.match(await notify({ pg_payment_id: "p1", pg_can_reject: "1" }), /rejected/);
+  assert.equal(tables.booking_requests[0].payment_id, "p2");
+});
+
+test("оплачено, но база не записала — нового счёта нет", async () => {
+  const first = await pay();
+  status = paidStatus();
+  const { fetch } = globalThis;
+  globalThis.fetch = async (url, init) => (url.endsWith("/pay-result") ? new Response("db_error", { status: 500 }) : fetch(url, init));
+  const again = await pay();
+  globalThis.fetch = fetch;
+  assert.deepEqual(again, first);
+  assert.equal(invoices.length, 1);
+});
+
+test("телефон из брони уходит в форму оплаты, другой контакт — нет", async () => {
+  tables.booking_requests[0].contact = "+996 (555) 12-34-56";
+  await pay();
+  assert.equal(invoices[0].pg_user_phone, "996555123456");
+  tables.payment_attempts = [];
+  tables.booking_requests[0].contact = "@tourist";
+  await pay();
+  assert.equal(invoices[1].pg_user_phone, undefined);
+});
+
 test("уведомление потерялось — билет сам узнаёт об оплате, второго счёта нет", async () => {
   await pay();
   tables.payment_attempts[0].created_at = new Date(Date.now() - 3600_000).toISOString();

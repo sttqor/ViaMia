@@ -8,7 +8,7 @@ export function PayBackView({ code, ok }) {
       <div className="screen-body">
         <div className="card panel mt-16">
           <b>{t(ok ? "ticket.payChecking" : "ticket.payFailed")}</b>
-          <a className="cta mt-16" href={`viamia://ticket/${encodeURIComponent(code)}`}>{t("ticket.openApp")}</a>
+          <a className="cta mt-16" href={`viamia://ticket/${encodeURIComponent(code)}?paid=${ok ? 1 : 0}`}>{t("ticket.openApp")}</a>
         </div>
       </div>
     </div>

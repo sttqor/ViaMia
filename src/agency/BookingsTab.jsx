@@ -113,7 +113,7 @@ export function BookingsTab({ agency, onUnread }) {
 }
 
 function BookingDetail({ agency, booking: b, onBack, onChanged }) {
-  const { t, money, plural, fmtDate } = useSettings();
+  const { t, money, paidText, plural, fmtDate } = useSettings();
   const [guides, setGuides] = useState([]);
   const [chatOpen, setChatOpen] = useState(false);
   const [f, setF] = useState(() => ({ guide_id: b.guide_id || "", time: timeOsh(b.meet_at) || b.start_time || "", note: b.agency_note || "" }));
@@ -173,7 +173,7 @@ function BookingDetail({ agency, booking: b, onBack, onChanged }) {
         <div className="row between gap-6">
           <h2>{b.tour?.title || b.tour_id}</h2>
           <span className="row gap-6">
-            {b.paid_at && <span className="ag-paid">{t("ag.bk.paidSum", { sum: `${b.paid_amount} ${b.paid_currency || ""}`.trim() })}</span>}
+            {b.paid_at && <span className="ag-paid">{t("ag.bk.paidSum", { sum: paidText(b.paid_amount, b.paid_currency) })}</span>}
             <StatusBadge kind="bk" status={b.status} />
           </span>
         </div>
