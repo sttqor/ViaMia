@@ -1,0 +1,52 @@
+# Проход по настоящей сборке без входа: запускает job e2e в .github/workflows/mobile-android.yml
+appId: kg.viamia.app
+---
+- launchApp:
+    clearState: true
+    permissions: { all: deny }
+- extendedWaitUntil:
+    visible: "Карта, маршрут, туры и советы.*"
+    timeout: 60000
+- takeScreenshot: 01-first
+- tapOn: "Карта, маршрут, туры и советы.*"
+- extendedWaitUntil:
+    visible: "Советы"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 02-home
+- tapOn: "Советы"
+- waitForAnimationToEnd
+- takeScreenshot: 03-tips
+- back
+- scrollUntilVisible:
+    element: "Переводчик"
+- waitForAnimationToEnd
+- takeScreenshot: 04-home-bottom
+- openLink: "viamia://translate"
+- waitForAnimationToEnd
+- takeScreenshot: 05-translate
+- openLink: "viamia://tours"
+- extendedWaitUntil:
+    visible: ".*\\$.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 06-tours
+- openLink: "viamia://route"
+- waitForAnimationToEnd
+- takeScreenshot: 07-route
+- openLink: "viamia://map"
+- waitForAnimationToEnd
+- takeScreenshot: 08-map
+- openLink: "viamia://profile"
+- waitForAnimationToEnd
+- takeScreenshot: 09-profile
+- openLink: "viamia://login"
+- waitForAnimationToEnd
+- takeScreenshot: 10-login
+- openLink: "viamia://saved"
+- waitForAnimationToEnd
+- takeScreenshot: 11-saved
+# возврат со страницы оплаты: сайт открывает эту же ссылку
+- openLink: "viamia://ticket/OSH-E2E0-TEST?paid=1"
+- waitForAnimationToEnd
+- takeScreenshot: 12-pay-return

@@ -18,6 +18,10 @@ on:
         description: Кнопка «Оплатить бронь» — для всех только с боевой кассой Freedom Pay
         type: boolean
         default: false
+      e2e:
+        description: Проверить apk на Android-эмуляторе (снимки экранов — Artifacts → e2e-screens)
+        type: boolean
+        default: true
 
 jobs:
   apk:
@@ -114,3 +118,35 @@ jobs:
           releaseFiles: mobile/android/app/build/outputs/bundle/release/*.aab
           track: ${{ inputs.track }}
           status: completed
+
+  # настоящая сборка на эмуляторе: приложение запускается, экраны открываются, падений нет (mobile/.maestro/guest.yaml)
+  e2e:
+    if: inputs.e2e
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: viamia-android
+          path: apk
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -change-locale ru-RU
+          script: bash mobile/.maestro/run.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-screens
+          path: e2e
+          retention-days: 14
