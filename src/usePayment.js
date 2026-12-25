@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchPayQuote, startPayment } from "./api";
+import { onResume } from "./supabase";
 import { useSettings } from "./settings-context";
 
 // Кнопка «Оплатить бронь» в билете (сайт и телефон). Сумма на ней — с сервера, ровно та, что спишется:
@@ -13,11 +14,16 @@ export function usePayment(bookingId, canPay, openUrl, { app = false } = {}) {
   useEffect(() => {
     if (!canPay) return undefined;
     let off = false;
-    fetchPayQuote(bookingId)
-      .then((q) => !off && setQuote({ ...q, id: bookingId }))
-      .catch((err) => console.warn("Сумма брони не пришла", err)); // кнопка работает и без неё: сумма есть на странице оплаты
+    // этот же запрос сверяет прежний счёт: оплачен, а уведомление потерялось — сервер отметит бронь
+    const load = () =>
+      fetchPayQuote(bookingId)
+        .then((q) => !off && setQuote({ ...q, id: bookingId }))
+        .catch((err) => console.warn("Сумма брони не пришла", err)); // кнопка работает и без неё: сумма есть на странице оплаты
+    load();
+    const stop = onResume(load); // вернулись со страницы оплаты
     return () => {
       off = true;
+      stop();
     };
   }, [bookingId, canPay]);
 

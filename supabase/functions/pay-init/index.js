@@ -80,6 +80,8 @@ async function init(req) {
   const alive = attempt && Date.now() - Date.parse(attempt.created_at) < REUSE_MS && (!state || state === "new");
   if (quote) return json(alive ? { amount: Number(attempt.amount), currency: attempt.currency } : { amount: Number(amount), currency });
   if (alive) return json({ url: attempt.url });
+  // о прежнем счёте ничего не узнали, а он мог быть оплачен — новый не выдаём, пусть нажмут ещё раз
+  if (attempt?.payment_id && !state) return json({ error: "provider" }, 502);
   if (attempt) await attempts().delete().eq("booking_id", b.id).eq("created_at", attempt.created_at);
 
   const site = env("SITE_URL", "https://osh-explorer2.vercel.app");
@@ -156,6 +158,7 @@ async function settleLost(env, { merchant, secret, url, bookingId, paymentId }) 
     const state = xmlTag(xml, "pg_status") === "ok" ? xmlTag(xml, "pg_payment_status") : null;
     const refund = Number(xmlTag(xml, "pg_refund_amount"));
     console.log("Freedom Pay: status", paymentId, state, "refund", refund);
+    if (!state) return null;
     if (state !== "success") return xmlTag(xml, "pg_card_name") ? state : "new"; // карту не вводили — счёт ещё годится
     if (refund) return state; // возвращённый платёж бронь не оплачивает
     const notice = {

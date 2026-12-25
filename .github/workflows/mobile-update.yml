@@ -6,6 +6,11 @@
 name: mobile-update
 on:
   workflow_dispatch:
+    inputs:
+      payments:
+        description: Кнопка «Оплатить бронь» — для всех только с боевой кассой Freedom Pay
+        type: boolean
+        default: false
 
 jobs:
   update:
@@ -16,8 +21,8 @@ jobs:
         working-directory: mobile
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-      # кнопка «Оплатить бронь» (Freedom Pay); убрать строку — кнопки нет
-      EXPO_PUBLIC_PAYMENTS: freedompay
+      # кнопка «Оплатить бронь» (Freedom Pay). Касса в тестовом режиме — не включать: тестовая карта «оплатит» бронь
+      EXPO_PUBLIC_PAYMENTS: ${{ inputs.payments && 'freedompay' || '' }}
       # те же публичные значения, что в mobile-android.yml
       EXPO_PUBLIC_SUPABASE_URL: https://wksvdvqxixyjguvbcqza.supabase.co
       # адрес для отчётов о падениях (sentry, проект viamia-mobile) — публичный, только приём

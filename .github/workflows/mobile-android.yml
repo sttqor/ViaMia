@@ -14,6 +14,10 @@ on:
         type: choice
         options: [alpha, production]
         default: alpha
+      payments:
+        description: Кнопка «Оплатить бронь» — для всех только с боевой кассой Freedom Pay
+        type: boolean
+        default: false
 
 jobs:
   apk:
@@ -24,8 +28,8 @@ jobs:
         working-directory: mobile
     env:
       # anon-ключ публичный (доступ ограничивает RLS в базе); service_role сюда не класть
-      # кнопка «Оплатить бронь» (Freedom Pay); убрать строку — кнопки нет
-      EXPO_PUBLIC_PAYMENTS: freedompay
+      # кнопка «Оплатить бронь» (Freedom Pay). Касса в тестовом режиме — не включать: тестовая карта «оплатит» бронь
+      EXPO_PUBLIC_PAYMENTS: ${{ inputs.payments && 'freedompay' || '' }}
       EXPO_PUBLIC_SUPABASE_URL: https://wksvdvqxixyjguvbcqza.supabase.co
       # есть ли ключ служебного аккаунта Google Play (сам ключ не печатается)
       HAS_PLAY_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT != '' }}

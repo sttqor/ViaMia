@@ -219,8 +219,12 @@ test("оплачено, но база не записала — нового с�
   const { fetch } = globalThis;
   globalThis.fetch = async (url, init) => (url.endsWith("/pay-result") ? new Response("db_error", { status: 500 }) : fetch(url, init));
   const again = await pay();
+  tables.payment_attempts[0].created_at = new Date(Date.now() - 3600_000).toISOString();
+  const late = await pay();
   globalThis.fetch = fetch;
   assert.deepEqual(again, first);
+  assert.equal(late.error, "provider");
+  assert.equal(tables.payment_attempts.length, 1);
   assert.equal(invoices.length, 1);
 });
 
