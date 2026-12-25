@@ -26,7 +26,7 @@ appId: kg.viamia.app
 - waitForAnimationToEnd
 - takeScreenshot: 05-translate
 - openLink: "viamia://tours"
-- tapOn: "С гидом"
+- tapOn: "Без гида" # заголовок-переключатель: нажали — стало «С гидом»
 - extendedWaitUntil:
     visible: "Подробнее"
     timeout: 20000
