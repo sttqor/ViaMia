@@ -16,6 +16,8 @@ jobs:
         working-directory: mobile
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      # кнопка «Оплатить бронь» (Freedom Pay); убрать строку — кнопки нет
+      EXPO_PUBLIC_PAYMENTS: freedompay
       # те же публичные значения, что в mobile-android.yml
       EXPO_PUBLIC_SUPABASE_URL: https://wksvdvqxixyjguvbcqza.supabase.co
       # адрес для отчётов о падениях (sentry, проект viamia-mobile) — публичный, только приём

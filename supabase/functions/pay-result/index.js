@@ -37,6 +37,7 @@ Deno.serve(async (req) => {
     console.error(`Freedom Pay: ${what}`, params.pg_order_id, params.pg_payment_id, error.message);
     return new Response("db_error", { status: 500 });
   };
+  if (params.pg_result === "2") return reply("ok", "not finished"); // ещё платит — счёт остаётся в силе
   // неуспешная оплата: бронь не меняем, счёт больше не действует — следующее нажатие выставит новый.
   // Поздний отказ по прежнему счёту новый не трогает
   if (params.pg_result !== "1") {
@@ -72,7 +73,7 @@ async function settle(ctx, tries = 3) {
     console.error("Freedom Pay: paid for unknown order", params.pg_order_id, params.pg_payment_id);
     return reply("rejected", "unknown order");
   }
-  // отказ разрешён (pg_can_reject=1) — деньги не спишутся; иначе списаны, и вернуть их может только человек
+  // отказ разрешён (pg_can_reject=1) — Freedom Pay вернёт деньги сам; иначе вернуть их может только человек
   const canReject = params.pg_can_reject === "1";
   const askRefund = async (why) => {
     console.error("Freedom Pay: refund by hand", why, b.id, b.status, params.pg_payment_id);

@@ -1,6 +1,5 @@
 // Freedom Pay (протокол PayBox): общие куски для pay-init и pay-result.
-// shortcut: формат подписи и ответов — по общей документации Freedom Pay/PayBox (их сайт из облака недоступен);
-// при подключении сверить с документацией в кабинете мерчанта: имя скрипта, порядок полей, валюту.
+// Сверено 25.12.2026 с https://docs.freedompay.kz (Merchant API, Callbacks) — протокол общий, адрес в КР: api.freedompay.kg.
 
 // Строка для подписи: имя скрипта; значения параметров по алфавиту ключей; секретный ключ. pg_sig не участвует.
 export function sigString(script, params, secret) {

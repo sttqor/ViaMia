@@ -6,9 +6,14 @@ on:
   workflow_dispatch:
     inputs:
       play:
-        description: Отправить сборку в Google Play (закрытое тестирование)
+        description: Отправить сборку в Google Play
         type: boolean
         default: false
+      track:
+        description: Куда — alpha (закрытое тестирование) или production (для всех)
+        type: choice
+        options: [alpha, production]
+        default: alpha
 
 jobs:
   apk:
@@ -19,6 +24,8 @@ jobs:
         working-directory: mobile
     env:
       # anon-ключ публичный (доступ ограничивает RLS в базе); service_role сюда не класть
+      # кнопка «Оплатить бронь» (Freedom Pay); убрать строку — кнопки нет
+      EXPO_PUBLIC_PAYMENTS: freedompay
       EXPO_PUBLIC_SUPABASE_URL: https://wksvdvqxixyjguvbcqza.supabase.co
       # есть ли ключ служебного аккаунта Google Play (сам ключ не печатается)
       HAS_PLAY_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT != '' }}
@@ -90,16 +97,16 @@ jobs:
           path: mobile/android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: ignore
           retention-days: 30
-      # в закрытое тестирование (дорожка alpha) через Google Play API — только с галочкой play;
+      # в выбранную дорожку (track) через Google Play API — только с галочкой play;
       # без неё сборка просто лежит в Artifacts.
       # Секрет PLAY_SERVICE_ACCOUNT — JSON-ключ служебного аккаунта с доступом к выпускам в Play Console
       # (инструкция — playbooks/store-release/toolbox/play-upload.md). Нет секрета или aab — шаг пропускается.
-      - name: загрузка в Google Play (закрытое тестирование)
+      - name: загрузка в Google Play
         if: inputs.play && env.HAS_PLAY_KEY == 'true' && hashFiles('mobile/android/app/build/outputs/bundle/release/*.aab') != ''
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
           packageName: kg.viamia.app
           releaseFiles: mobile/android/app/build/outputs/bundle/release/*.aab
-          track: alpha
+          track: ${{ inputs.track }}
           status: completed

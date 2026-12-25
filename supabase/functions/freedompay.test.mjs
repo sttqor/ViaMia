@@ -8,6 +8,9 @@ const md5 = (s) => createHash("md5").update(s).digest("hex");
 const p = { pg_merchant_id: "1", pg_amount: "25.00", pg_salt: "abc", pg_order_id: "x", pg_sig: "skip" };
 assert.equal(sigString("init_payment.php", p, "SECRET"), "init_payment.php;25.00;1;x;abc;SECRET"); // по алфавиту ключей, без pg_sig
 assert.equal(md5(sigString("init_payment.php", p, "SECRET")).length, 32);
+// пример из их документации (Merchant API → Signature)
+const doc = { pg_merchant_id: "12345", pg_order_id: "order_1001", pg_amount: "100", pg_currency: "KZT", pg_description: "Order #1001", pg_salt: "a1b2c3d4" };
+assert.equal(md5(sigString("init_payment.php", doc, "test_secret_key")), "b9ad75871668ca040f80f5f6b530e6ed");
 assert.equal(xmlTag("<response><pg_status>ok</pg_status><pg_redirect_url><![CDATA[https://pay/x?a=1]]></pg_redirect_url></response>", "pg_redirect_url"), "https://pay/x?a=1");
 assert.equal(xmlTag("<r><pg_redirect_url>https://pay/x?a=1&amp;lang=ru</pg_redirect_url></r>", "pg_redirect_url"), "https://pay/x?a=1&lang=ru"); // так отвечает настоящий Freedom Pay
 assert.equal(xmlTag("<response></response>", "pg_status"), null);

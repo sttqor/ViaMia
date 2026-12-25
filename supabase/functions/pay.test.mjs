@@ -13,7 +13,7 @@ const STUBS = {
 registerHooks({ resolve: (name, ctx, next) => (STUBS[name] ? { url: `data:text/javascript,${encodeURIComponent(STUBS[name])}`, shortCircuit: true } : next(name, ctx)) });
 
 const env = { FREEDOMPAY_MERCHANT_ID: "1", FREEDOMPAY_SECRET: "s", USD_TO_KGS: "87.5", SUPABASE_URL: "https://db" };
-let tables, invoices, handler;
+let tables, invoices, handler, status;
 // ровно те цепочки запросов, что есть в функциях
 function from(name) {
   const filters = [];
@@ -42,7 +42,9 @@ function from(name) {
 }
 globalThis.fakeDb = { from, auth: { getUser: async () => ({ data: { user: { id: "u" } } }) } };
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (fn) => (handler = fn) };
-globalThis.fetch = async (_url, init) => {
+globalThis.fetch = async (url, init) => {
+  if (url.endsWith("/get_status3.php")) return new Response(status);
+  if (url.endsWith("/pay-result")) return result(new Request("https://x", { method: "POST", body: init.body }));
   invoices.push(Object.fromEntries(init.body));
   return new Response(`<response><pg_status>ok</pg_status><pg_payment_id>p${invoices.length}</pg_payment_id><pg_redirect_url>https://pay/${invoices.length}</pg_redirect_url></response>`);
 };
@@ -63,6 +65,7 @@ beforeEach(() => {
   env.USD_TO_KGS = "87.5";
   delete env.FREEDOMPAY_TESTING;
   invoices = [];
+  status = "<response><pg_status>ok</pg_status><pg_payment_status>new</pg_payment_status></response>";
   tables = { booking_requests: [{ id: "b", code: "C", user_id: "u", agency_id: "a", status: "confirmed", date: "2999-01-01", total_usd: 100 }], payment_attempts: [], booking_events: [], admins: [{ user_id: "adm" }] };
 });
 
@@ -191,4 +194,33 @@ test("прошедшая дата, Freedom Pay или база недоступ�
   assert.equal((await pay()).error, "past_date");
   tables = {};
   assert.equal((await pay()).error, "server");
+});
+
+const paidStatus = (extra = "") =>
+  `<response><pg_status>ok</pg_status><pg_payment_status>success</pg_payment_status><pg_amount>875</pg_amount><pg_currency>KGS</pg_currency>${extra}</response>`;
+
+test("уведомление потерялось — билет сам узнаёт об оплате, второго счёта нет", async () => {
+  await pay();
+  tables.payment_attempts[0].created_at = new Date(Date.now() - 3600_000).toISOString();
+  status = paidStatus();
+  assert.equal((await pay({ quote: true })).error, "already_paid");
+  assert.equal(tables.booking_requests[0].payment_id, "p1");
+  assert.deepEqual(kinds().map(([k]) => k), ["paid", "paid"]);
+  assert.equal(invoices.length, 1);
+});
+
+test("возвращённый или тестовый платёж по статусу бронь не оплачивает", async () => {
+  await pay();
+  for (const extra of ["<pg_refund_amount>-875.00</pg_refund_amount>", "<pg_testing_mode>1</pg_testing_mode>"]) {
+    status = paidStatus(extra);
+    assert.equal((await pay({ quote: true })).amount, 875);
+    assert.ok(!tables.booking_requests[0].paid_at);
+  }
+});
+
+test("«ещё платит» не отменяет счёт; деньги списываются сразу", async () => {
+  const first = await pay();
+  await notify({ pg_result: "2" });
+  assert.deepEqual(await pay(), first);
+  assert.equal(invoices[0].pg_auto_clearing, "1");
 });

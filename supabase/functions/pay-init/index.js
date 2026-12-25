@@ -11,6 +11,7 @@ import { md5 } from "../_shared/md5.js";
 const REUSE_MS = 50 * 60 * 1000; // выставленный счёт открываем повторно, пока он точно жив
 const LIFETIME_S = 60 * 60;
 const PROVIDER_TIMEOUT_MS = 20_000;
+const STATUS_TIMEOUT_MS = 8_000;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -66,11 +67,15 @@ async function init(req) {
   // счёт уже выставлен (второе нажатие, вернулись назад) — открываем его же, второго не создаём
   const attempts = () => admin.from("payment_attempts");
   const current = async () => {
-    const { data, error } = await attempts().select("url, amount, currency, created_at").eq("booking_id", b.id).maybeSingle();
+    const { data, error } = await attempts().select("url, amount, currency, payment_id, created_at").eq("booking_id", b.id).maybeSingle();
     if (error) throw new Error(error.message);
     return data;
   };
   const attempt = await current();
+  // уведомление об оплате потерялось — узнаём сами: билет открыли или нажали «оплатить» снова, второй раз деньги не берём
+  if (attempt?.payment_id && (await settleLost(env, { merchant, secret, url, bookingId: b.id, paymentId: attempt.payment_id }))) {
+    return json({ error: "already_paid" }, 409);
+  }
   const alive = attempt && Date.now() - Date.parse(attempt.created_at) < REUSE_MS;
   if (quote) return json(alive ? { amount: Number(attempt.amount), currency: attempt.currency } : { amount: Number(amount), currency });
   if (alive) return json({ url: attempt.url });
@@ -88,7 +93,8 @@ async function init(req) {
     pg_result_url: `${url}/functions/v1/pay-result`,
     pg_success_url: `${site}/?paid=${b.code}${back}`,
     pg_failure_url: `${site}/?payfail=${b.code}${back}`,
-    pg_language: b.lang === "ru" || b.lang === "ky" ? "ru" : "en",
+    pg_language: { ru: "ru", ky: "kg" }[b.lang] ?? "en",
+    pg_auto_clearing: "1", // списать сразу: иначе решает настройка мерчанта и деньги могут только заморозиться
     pg_lifetime: String(LIFETIME_S),
     pg_testing_mode: env("FREEDOMPAY_TESTING") === "1" ? "1" : "0",
   };
@@ -127,4 +133,37 @@ async function init(req) {
   if (winner) return json({ url: winner.url });
   console.error("Freedom Pay: attempt not saved", b.id, saveError.message);
   return json({ error: "db_error" }, 500);
+}
+
+// Спросить Freedom Pay о счёте; оплачен — передать в pay-result то же подписанное уведомление, что прислали бы они:
+// все проверки (сумма, отмена, вторая оплата) остаются в одном месте. Не ответили — false, работаем как обычно.
+async function settleLost(env, { merchant, secret, url, bookingId, paymentId }) {
+  const post = async (address, script, params) => {
+    const body = new URLSearchParams({ ...params, pg_sig: await md5(sigString(script, params, secret)) });
+    const res = await fetch(address, { method: "POST", body, signal: AbortSignal.timeout(STATUS_TIMEOUT_MS) });
+    return res.text();
+  };
+  try {
+    const xml = await post(`${env("FREEDOMPAY_API", "https://api.freedompay.kg")}/get_status3.php`, "get_status3.php", {
+      pg_merchant_id: merchant,
+      pg_payment_id: paymentId,
+      pg_salt: randomSalt(),
+    });
+    const paid = xmlTag(xml, "pg_status") === "ok" && xmlTag(xml, "pg_payment_status") === "success";
+    if (!paid || Number(xmlTag(xml, "pg_refund_amount"))) return false; // возвращённый платёж бронь не оплачивает
+    const notice = {
+      pg_order_id: bookingId,
+      pg_payment_id: paymentId,
+      pg_amount: xmlTag(xml, "pg_amount"),
+      pg_currency: xmlTag(xml, "pg_currency"),
+      pg_result: "1",
+      pg_can_reject: "0",
+      pg_salt: randomSalt(),
+    };
+    if (xmlTag(xml, "pg_testing_mode") === "1") notice.pg_testing_mode = "1";
+    return xmlTag(await post(`${url}/functions/v1/pay-result`, "pay-result", notice), "pg_status") === "ok";
+  } catch (err) {
+    console.error("Freedom Pay: status not checked", bookingId, paymentId, err);
+    return false;
+  }
 }
