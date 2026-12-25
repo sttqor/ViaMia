@@ -336,7 +336,7 @@ export function Segmented({ label, value, onChange, options }) {
           const on = value === o.value;
           return (
             <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="radio" accessibilityState={{ checked: on }} style={({ pressed }) => ({ flex: 1, height: H.chip, paddingHorizontal: options.length > 3 ? 2 : 8, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
-              <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 13, color: on ? c.onSolid : c.muted }}>{o.label}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit={options.length > 3} minimumFontScale={0.7} style={{ ...FONT.heavy, fontSize: 13, color: on ? c.onSolid : c.muted }}>{o.label}</Text>
             </Pressable>
           );
         })}

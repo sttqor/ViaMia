@@ -2,18 +2,18 @@
 // метки со значками, карточка места (совет к случаю, часы, маршрут, 2ГИС, звонок, сайт), тур — сразу экран тура,
 // маршрут от места и маршрут дня из «Маршрута» (/map?nav=1&ids=… или ?to=lat,lng&label=…), пошаговый навигатор.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { Linking, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { withTiming } from "react-native-reanimated";
 import { Camera, GeoJSONSource, Layer, Map } from "@maplibre/maplibre-react-native";
-import { Car, Footprints, List, MapPin, Navigation, RotateCw, Route, Search, X } from "lucide-react-native";
+import { Car, Footprints, List, Map as MapIcon, MapPin, Navigation, RotateCw, Route, Search, X } from "lucide-react-native";
 import PLACES from "../../../../src/places-osm.json";
 import { CITY } from "../../../../src/data";
 import { fallbackOf } from "../../../../src/i18n";
 import { C_CULTURE, C_TOUR, CAT, MAP_GROUPS } from "../../../../src/mapStyle";
 import { distKm, fetchRoute } from "../../../../src/routing";
-import { distanceM, walkMinutes } from "../../../../src/twogis";
+import { distanceM, twoGisPlace, walkMinutes } from "../../../../src/twogis";
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
 import { useAuth } from "../../../../src/auth-context";
@@ -41,6 +41,7 @@ const PICK_PAD = { top: 0, bottom: 240, left: 0, right: 0 }; // место — �
 const NO_PAD = { top: 0, bottom: 0, left: 0, right: 0 };
 const SLOW_LIST_MS = 1500; // карта грузится дольше — показываем список мест
 const SLOW_FAIL_MS = 30000; // и ещё дольше — предлагаем «повторить»
+const open2gis = (p) => Linking.openURL(twoGisPlace(p.lat, p.lng)).catch(() => {}); // нет браузера — просто ничего
 const fc = (features) => ({ type: "FeatureCollection", features });
 const point = (lng, lat, properties) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lng, lat] }, properties });
 const bbox = (pts) => [
@@ -639,10 +640,16 @@ export default function MapScreen() {
               {(route.note || route.data?.approx) && <SheetRow c={c} text={t(route.data?.approx ? "map.nav.failed" : route.note)} />}
               {route.data && !route.loading && !route.startIsMe && !route.note && <SheetRow c={c} text={t("nav.demoHint")} />}
               {route.data && !route.loading && (
-                <Pressable disabled={!loaded} onPress={() => setNavMode(route.startIsMe ? "live" : "demo")} style={({ pressed }) => [sheetBtn(true), { height: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
-                  <Navigation color={c.onDark} size={18} />
-                  <Text style={{ ...FONT.heavy, fontSize: 15, color: c.onDark }}>{route.startIsMe ? t("nav.start") : t("nav.demo")}</Text>
-                </Pressable>
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  <Pressable accessibilityRole="button" disabled={!loaded} onPress={() => setNavMode(route.startIsMe ? "live" : "demo")} style={({ pressed }) => [sheetBtn(true), { height: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
+                    <Navigation color={c.onDark} size={18} />
+                    <Text numberOfLines={1} style={{ flexShrink: 1, ...FONT.heavy, fontSize: 15, color: c.onDark }}>{route.startIsMe ? t("nav.start") : t("nav.demo")}</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="link" onPress={() => open2gis(route.stops.at(-1))} style={({ pressed }) => [sheetBtn(false), { height: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
+                    <MapIcon color={c.ink} size={16} />
+                    <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{t("map.poi.open2gis")}</Text>
+                  </Pressable>
+                </View>
               )}
             </EnterView>
           ) : nearAsk || nearPerson ? (
