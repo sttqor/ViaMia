@@ -22,6 +22,7 @@ adb logcat -d > e2e/logcat.txt
 if grep -E "FATAL EXCEPTION|ReactNativeJS.*(TypeError|ReferenceError|Invariant)" e2e/logcat.txt; then
   # причина — сразу в журнал: строки приложения и стек, без остальной системы
   pid=$(grep -m1 "FATAL EXCEPTION\|ReactNativeJS" e2e/logcat.txt | awk '{print $3}')
+  grep ReactNativeJS e2e/logcat.txt | cut -c1-3000 | head -80
   awk -v p="$pid" '$3 == p' e2e/logcat.txt | grep -v "embeddedAssetFileMap\|SoLoader\|dev.expo.updates" | cut -c1-3000 | tail -220
   echo "::error::приложение упало"; code=1; fi
 exit $code
