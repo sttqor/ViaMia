@@ -21,6 +21,7 @@ adb exec-out screencap -p > e2e/zz-last.png
 adb logcat -d > e2e/logcat.txt
 if grep -E "FATAL EXCEPTION|ReactNativeJS.*(TypeError|ReferenceError|Invariant)" e2e/logcat.txt; then
   # причина — сразу в журнал: строки приложения и стек, без остальной системы
-  grep -E "ReactNativeJS|AndroidRuntime|expo|Expo|SoLoader|DEBUG  " e2e/logcat.txt | cut -c1-600 | head -150
+  pid=$(grep -m1 "FATAL EXCEPTION\|ReactNativeJS" e2e/logcat.txt | awk '{print $3}')
+  awk -v p="$pid" '$3 == p' e2e/logcat.txt | grep -v "embeddedAssetFileMap\|SoLoader\|dev.expo.updates" | cut -c1-900 | tail -220
   echo "::error::приложение упало"; code=1; fi
 exit $code
