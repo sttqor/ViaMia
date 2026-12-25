@@ -40,7 +40,7 @@ export function usePayment(bookingId, canPay, openUrl, { app = false } = {}) {
     }
   }
 
-  const known = quote?.id === bookingId;
+  const known = Boolean(quote) && quote.id === bookingId;
   const feeText = known ? money(quote.currency === "KGS" ? kgsToUsd(quote.amount) : quote.amount) : "…";
   return { feeText, paying, payError, pay };
 }

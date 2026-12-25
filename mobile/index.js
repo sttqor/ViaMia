@@ -2,6 +2,7 @@
 import "expo-sqlite/localStorage/install";
 // отчёты о падениях — как можно раньше, чтобы поймать и ошибки запуска
 import "./lib/sentry";
+import "./lib/display-names";
 import { getRandomValues } from "expo-crypto";
 import { getLocales } from "expo-localization";
 

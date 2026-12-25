@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { Image } from "expo-image";
 import { BlurView } from "expo-blur";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useIsFocused, useLocalSearchParams } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import Animated, { Easing, FadeIn, SlideInDown, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { BadgeCheck, ChevronDown, ChevronRight } from "lucide-react-native";
@@ -82,6 +83,8 @@ export default function TourScreen() {
     y.set(e.contentOffset.y);
   });
 
+  const focused = useIsFocused(); // часы и батарея светлые: вверху тёмное фото
+
   const raw = byId(String(id));
   if (!raw) return <Screen title={t("common.nothing")} />;
   const exp = loc(raw);
@@ -107,6 +110,7 @@ export default function TourScreen() {
         if (l.height !== height || l.width !== width) setBox({ width: l.width, height: l.height });
       }}
     >
+      {focused && <StatusBar style="light" />}
       <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never" contentContainerStyle={{ paddingBottom: 110 + insets.bottom, minHeight: height * 2 - min }}>
         <TourHero y={y} width={width} height={height} min={min} photos={photos} title={exp.title} facts={facts.join(" · ")} />
         <View style={{ paddingHorizontal: 24, paddingTop: 28, paddingBottom: 32 }}>

@@ -24,6 +24,7 @@ appId: kg.viamia.app
 - takeScreenshot: 04-home-bottom
 - openLink: "viamia://translate"
 - waitForAnimationToEnd
+- assertVisible: "Русский" # не код «ru»: в Hermes нет Intl.DisplayNames
 - takeScreenshot: 05-translate
 - openLink: "viamia://tours"
 - tapOn: "Без гида" # заголовок-переключатель: нажали — стало «С гидом»
@@ -57,3 +58,4 @@ appId: kg.viamia.app
 - openLink: "viamia://ticket/OSH-E2E0-TEST?paid=1"
 - waitForAnimationToEnd
 - takeScreenshot: 12-pay-return
+- assertNotVisible: "Что-то пошло не так"
