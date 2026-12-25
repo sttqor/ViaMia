@@ -64,14 +64,14 @@ export default function AccountScreen() {
   }
 
   const title = t(`link.${mode}Title`);
-  const box = { gap: 12 };
+  const box = { gap: 12, width: "100%", maxWidth: 320, alignSelf: "center", paddingTop: 16 };
   const onChange = (v) => {
     setRaw(v);
     if (error) setError(null);
   };
 
   return (
-    <Screen title={title}>
+    <Screen sand title={title}>
       {step === "done" ? (
         <EnterView key="done" entering={popIn} style={[box, { paddingVertical: 16 }]}>
           <StepIcon Icon={Check} ok />

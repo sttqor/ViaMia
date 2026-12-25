@@ -81,16 +81,16 @@ export default function ProfileEditScreen() {
     }
   }
 
-  const pill = { height: H.chip, paddingHorizontal: 14, borderRadius: RADIUS.chip, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, opacity: busy ? 0.5 : 1 };
+  const pill = { height: H.chip, paddingHorizontal: 14, borderRadius: RADIUS.chip, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.fill, opacity: busy ? 0.5 : 1 };
   const pillText = { ...FONT.bold, fontSize: 13, color: c.ink };
   return (
     <Screen title={t("profile.edit")}>
       <View style={{ alignItems: "center", gap: 12, paddingTop: 8 }}>
-        <PressScale onPress={choose} disabled={!!busy} accessibilityRole="button" accessibilityLabel={t("profile.photoChange")} style={{ width: 96, height: 96 }}>
-          <View style={{ width: 96, height: 96, borderRadius: 48, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.accentGlow }}>
-            {avatar ? <Image source={avatar} style={{ width: 96, height: 96 }} contentFit="cover" transition={200} /> : <User color={c.accent} size={40} />}
+        <PressScale onPress={choose} disabled={!!busy} accessibilityRole="button" accessibilityLabel={t("profile.photoChange")} style={{ width: 112, height: 112 }}>
+          <View style={{ width: 112, height: 112, borderRadius: 56, borderWidth: 1, borderColor: c.line, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.accentGlow }}>
+            {avatar ? <Image source={avatar} style={{ width: 112, height: 112 }} contentFit="cover" transition={200} /> : <User color={c.accent} size={40} />}
           </View>
-          <View style={{ position: "absolute", right: 0, bottom: 0, width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: c.accent, borderWidth: 2, borderColor: c.bg }}>
+          <View style={{ position: "absolute", right: 0, bottom: 0, width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: c.accent, borderWidth: 2, borderColor: c.card }}>
             <Camera color={c.onDark} size={16} />
           </View>
         </PressScale>
@@ -106,8 +106,8 @@ export default function ProfileEditScreen() {
       </View>
 
       <View style={{ gap: 8 }}>
-        <Text style={{ ...FONT.heavy, fontSize: 13, color: c.ink }}>{t("profile.name")}</Text>
-        <View style={{ height: H.btn, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Text style={{ ...FONT.heavy, fontSize: 16, color: c.ink }}>{t("profile.name")}</Text>
+        <View style={{ height: H.btn, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.bg, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
           <User color={c.muted2} size={18} />
           <TextInput
             value={name}
@@ -121,7 +121,7 @@ export default function ProfileEditScreen() {
             autoComplete="name"
             textContentType="name"
             maxLength={80}
-            style={{ flex: 1, height: "100%", padding: 0, ...FONT.ui, fontSize: 16, color: c.ink }}
+            style={{ flex: 1, height: "100%", padding: 0, ...FONT.ui, fontSize: 15, color: c.ink }}
           />
         </View>
         <Text style={{ ...FONT.ui, fontSize: 11, lineHeight: 15, color: c.muted }}>{t("profile.nameNote")}</Text>

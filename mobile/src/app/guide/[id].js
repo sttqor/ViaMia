@@ -62,7 +62,7 @@ export default function GuideTripScreen() {
       </Card>
       <Card>
         <Title>{t("chat.title")}</Title>
-        <Button icon={<MessageCircle color={c.onDark} size={18} />} title={t("chat.title")} onPress={() => router.push({ pathname: "/chat/[id]", params: { id: b.id, code: b.code, side: "agency", name: b.name, title: b.tour?.title || b.tour_id, status: b.status } })} />
+        <Button icon={<MessageCircle color={c.onDark} size={18} />} title={t("chat.title")} onPress={() => router.push({ pathname: "/chat/[id]", params: { id: b.id, code: b.code, side: "agency", name: b.name, title: b.tour?.title || b.tour_id, date: b.date, status: b.status } })} />
       </Card>
     </AgScreen>
   );

@@ -110,9 +110,9 @@ const onAppState = (cb) => {
 const isActive = () => AppState.currentState === "active";
 
 export default function ChatScreen() {
-  const { id, code, side: sideParam, name, title: titleParam, status: statusParam } = useLocalSearchParams();
+  const { id, code, side: sideParam, name, title: titleParam, date: dateParam, status: statusParam } = useLocalSearchParams();
   const side = sideParam === "agency" ? "agency" : "tourist";
-  const { t, loc, locale } = useSettings();
+  const { t, loc, locale, fmtDate } = useSettings();
   const { user } = useAuth();
   const { bookings } = useStore();
   const c = useColors();
@@ -136,6 +136,7 @@ export default function ChatScreen() {
   const status = trip?.status || stored?.status || statusParam || "pending";
   const closed = CLOSED.includes(status);
   const tourTitle = stored ? loc(stored.exp).title : titleParam;
+  const tourDate = stored?.date || dateParam;
   const ticketCode = code || stored?.code;
   const peer = side === "tourist" ? trip?.agency?.name || t("chat.agency") : name || t("chat.tourist");
   const statusTone = status === "confirmed" || status === "done" ? c.success : closed ? c.muted : c.accent;
@@ -249,10 +250,10 @@ export default function ChatScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.line, backgroundColor: c.card }}>
           <BackButton />
           <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ ...FONT.heavy, fontSize: 17, color: c.onDark }}>{peer.trim().charAt(0).toUpperCase()}</Text>
+            <Text style={{ ...FONT.heavy, fontSize: 15, color: c.onDark }}>{peer.trim().charAt(0).toUpperCase()}</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 16, color: c.ink }}>{peer}</Text>
+            <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{peer}</Text>
             {ticketCode ? <Text numberOfLines={1} style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{t("chat.booking", { code: ticketCode })}</Text> : null}
           </View>
           {side === "tourist" && ticketCode ? (
@@ -262,15 +263,16 @@ export default function ChatScreen() {
               style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: RADIUS.chip, backgroundColor: c.fill }}
             >
               <Ticket size={15} color={c.ink} />
-              <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{t("chat.ticket")}</Text>
+              <Text style={{ ...FONT.heavy, fontSize: 13, color: c.ink }}>{t("chat.ticket")}</Text>
             </PressScale>
           ) : null}
         </View>
 
         {tourTitle ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: c.bg2 }}>
-            <Text numberOfLines={1} style={{ flex: 1, ...FONT.bold, fontSize: 13, color: c.ink }}>{tourTitle}</Text>
-            <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: RADIUS.chip, borderWidth: 1, borderColor: statusTone }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.line, backgroundColor: c.bg2 }}>
+            <Text numberOfLines={1} style={{ flexShrink: 1, ...FONT.heavy, fontSize: 13, color: c.ink }}>{tourTitle}</Text>
+            {tourDate ? <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{fmtDate(tourDate)}</Text> : null}
+            <View style={{ marginLeft: "auto", paddingHorizontal: 10, paddingVertical: 2, borderRadius: RADIUS.chip, borderWidth: 1, borderColor: statusTone }}>
               <Text style={{ ...FONT.bold, fontSize: 11, color: statusTone }}>{t(statusKey)}</Text>
             </View>
           </View>
@@ -287,9 +289,9 @@ export default function ChatScreen() {
             </View>
           ) : null}
           {empty ? (
-            <EnterView entering={fadeIn(200)} style={{ alignItems: "center", paddingHorizontal: 28, paddingTop: 24, gap: 6 }}>
-              <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink, textAlign: "center" }}>{side === "agency" ? t("chat.tourist") : t("chat.helloTitle")}</Text>
-              <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted, textAlign: "center" }}>{side === "agency" ? t("chat.emptyAgency") : t("chat.helloText")}</Text>
+            <EnterView entering={fadeIn(200)} pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 72, alignSelf: "center", justifyContent: "center", maxWidth: 260, gap: 6 }}>
+              <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink, textAlign: "center" }}>{t(side === "agency" ? "chat.emptyAgency" : "chat.helloTitle")}</Text>
+              {side === "tourist" ? <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted, textAlign: "center" }}>{t("chat.helloText")}</Text> : null}
             </EnterView>
           ) : null}
           <FlatList
@@ -321,7 +323,7 @@ export default function ChatScreen() {
                 style={{ flexGrow: 0 }}
                 renderItem={({ item: k }) => (
                   <PressScale accessibilityRole="button" onPress={() => quick(k)} style={{ height: 36, paddingHorizontal: 14, borderRadius: RADIUS.chip, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, justifyContent: "center" }}>
-                    <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{t(k)}</Text>
+                    <Text style={{ ...FONT.ui, fontSize: 13, color: c.ink }}>{t(k)}</Text>
                   </PressScale>
                 )}
               />
@@ -339,28 +341,29 @@ export default function ChatScreen() {
               </View>
             ) : null}
             <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, padding: 10 }}>
-              <Pressable onPress={() => setEmojiOpen((v) => !v)} accessibilityRole="button" accessibilityLabel={t("chat.emoji")} accessibilityState={{ expanded: emojiOpen }} style={{ width: 40, height: 44, alignItems: "center", justifyContent: "center" }}>
-                <Smile size={24} color={emojiOpen ? c.accent : c.muted} />
+              <Pressable onPress={() => setEmojiOpen((v) => !v)} accessibilityRole="button" accessibilityLabel={t("chat.emoji")} accessibilityState={{ expanded: emojiOpen }} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: emojiOpen ? c.accent : c.line, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}>
+                <Smile size={20} color={emojiOpen ? c.accent : c.ink} />
               </Pressable>
               <TextInput
                 value={text}
                 onChangeText={setText}
                 onFocus={() => setEmojiOpen(false)}
                 multiline
+                rows={1}
                 maxLength={2000}
                 placeholder={t("chat.placeholder")}
                 placeholderTextColor={c.muted}
                 accessibilityLabel={t("chat.placeholder")}
-                style={{ flex: 1, minHeight: 44, maxHeight: 120, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, borderRadius: 22, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg, ...FONT.ui, fontSize: 15, color: c.ink }}
+                style={{ flex: 1, minHeight: 44, maxHeight: 120, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, borderRadius: 22, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.bg, ...FONT.ui, fontSize: 16, color: c.ink }}
               />
               <Pressable
                 onPress={submit}
                 disabled={!text.trim()}
                 accessibilityRole="button"
                 accessibilityLabel={editing ? t("chat.save") : t("chat.send")}
-                style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: c.accent, opacity: text.trim() ? 1 : 0.4 }}
+                style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: text.trim() ? c.accent : c.fill }}
               >
-                {editing ? <Check size={20} color={c.onDark} /> : <SendHorizontal size={20} color={c.onDark} />}
+                {editing ? <Check size={20} color={c.onDark} /> : <SendHorizontal size={20} color={text.trim() ? c.onDark : c.muted2} />}
               </Pressable>
             </View>
             {emojiOpen ? (
