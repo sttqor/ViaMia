@@ -95,7 +95,7 @@ export default function ProfileEditScreen() {
           </View>
         </PressScale>
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6 }}>
-          {busy === "photo" ? <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{t("profile.photoLoading")}</Text> : null}
+          {busy === "photo" ? <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{t("profile.photoLoading")}</Text> : null}
           {avatar && busy !== "photo" ? (
             <Pressable onPress={() => setAvatar("")} disabled={!!busy} accessibilityRole="button" style={pill}>
               <Trash2 color={c.ink} size={14} />
@@ -124,7 +124,7 @@ export default function ProfileEditScreen() {
             style={{ flex: 1, height: "100%", padding: 0, ...FONT.ui, fontSize: 16, color: c.ink }}
           />
         </View>
-        <Text style={{ ...FONT.ui, fontSize: 12, lineHeight: 17, color: c.muted }}>{t("profile.nameNote")}</Text>
+        <Text style={{ ...FONT.ui, fontSize: 11, lineHeight: 15, color: c.muted }}>{t("profile.nameNote")}</Text>
       </View>
 
       {error ? <ErrorNote text={t(error)} /> : null}

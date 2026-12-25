@@ -20,9 +20,9 @@ const Day = memo(function Day({ d, label, month, on, plain, onChange, onHeight }
       accessibilityState={{ selected: on }}
       style={{ width: CHIP_W, marginRight: STEP - CHIP_W, paddingVertical: 10, borderRadius: 12, alignItems: "center", borderWidth: 1, borderColor: on ? (plain ? c.accent : "transparent") : c.line, backgroundColor: on ? (plain ? c.accentGlow : "transparent") : c.card }}
     >
-      <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 12, color: c.muted }}>{label}</Text>
-      <Text style={{ ...FONT.heavy, fontSize: 20, color: c.ink }}>{d.date.getDate()}</Text>
-      <Text numberOfLines={1} style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{month}</Text>
+      <Text numberOfLines={1} style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{label}</Text>
+      <Text style={{ ...FONT.heavy, fontSize: 15, lineHeight: 20, color: c.ink }}>{d.date.getDate()}</Text>
+      <Text numberOfLines={1} style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{month}</Text>
     </PressScale>
   );
 });

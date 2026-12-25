@@ -81,9 +81,9 @@ function TopPhrase({ phrase, onGone, speaking, onSpeak }) {
           onPress={onSpeak}
           accessibilityRole="button"
           accessibilityLabel={t("phrase.listen")}
-          style={{ position: "absolute", right: 16, bottom: 16, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: speaking ? c.accent : "rgba(255,255,255,0.3)", backgroundColor: speaking ? c.accent : "rgba(255,255,255,0.12)" }}
+          style={{ position: "absolute", right: 16, bottom: 16, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: speaking ? c.accent : c.line, backgroundColor: speaking ? c.accent : c.card }}
         >
-          <Volume2 color={c.onDark} size={20} />
+          <Volume2 color={speaking ? c.onDark : c.ink} size={20} />
         </Pressable>
       </Animated.View>
     </GestureDetector>
@@ -101,7 +101,7 @@ export function PhraseStack({ speaking, speak }) {
 
   return (
     <View>
-      <View style={{ height: 188, marginBottom: 34 }}>
+      <View style={{ height: 188, marginBottom: 36 }}>
         {order
           .slice(0, STACK)
           .map((idx, pos) =>
@@ -117,13 +117,13 @@ export function PhraseStack({ speaking, speak }) {
           .reverse()}
       </View>
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{t("phrase.swipe")}</Text>
-        <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{`${number}/${PHRASES.length}`}</Text>
+        <Text style={{ ...FONT.heavy, fontSize: 13, color: c.muted }}>{t("phrase.swipe")}</Text>
+        <Text style={{ ...FONT.heavy, fontSize: 13, color: c.muted }}>{`${number}/${PHRASES.length}`}</Text>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: RADIUS.card, overflow: "hidden", transformOrigin: "50% 100%" },
+  card: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: RADIUS.card, overflow: "hidden", boxShadow: "0 10px 24px rgba(30,38,56,0.18)", transformOrigin: "50% 100%" },
 });

@@ -13,7 +13,7 @@ import { useLeaveGuard } from "../../../../lib/agency/useLeaveGuard";
 import { AgScreen, Card, Chip, Field, Input, Toggle, Txt } from "../../../../lib/agency/ui";
 
 // гид агентства: добавить / изменить — как GuideForm в src/agency/GuidesTab.jsx. id = "new" — новый
-const EMPTY = { name: "", photo_url: "", langs: "", phone: "", show_phone: false, active: true };
+const EMPTY = { name: "", photo_url: "", langs: "", phone: "", email: "", show_phone: false, active: true };
 
 export default function GuideScreen() {
   const { id } = useLocalSearchParams();
@@ -47,7 +47,7 @@ function Loader({ agency, id }) {
 function GuideForm({ agency, guide }) {
   const { t } = useSettings();
   const c = useColors();
-  const [start] = useState(() => (guide ? { ...guide, langs: (guide.langs || []).join(", "), phone: guide.phone || "", photo_url: guide.photo_url || "" } : EMPTY));
+  const [start] = useState(() => (guide ? { ...guide, langs: (guide.langs || []).join(", "), phone: guide.phone || "", email: guide.email || "", photo_url: guide.photo_url || "" } : EMPTY));
   const [f, setF] = useState(start);
   const allowLeave = useLeaveGuard(JSON.stringify(f) !== JSON.stringify(start));
   const [busy, setBusy] = useState(false);
@@ -82,6 +82,7 @@ function GuideForm({ agency, guide }) {
           photo_url: f.photo_url || null,
           langs: f.langs.split(/[,;]/).map((s) => s.trim()).filter(Boolean),
           phone: f.phone.trim() || null,
+          email: f.email.trim() || null,
           show_phone: f.show_phone,
           active: f.active,
         },
@@ -109,9 +110,12 @@ function GuideForm({ agency, guide }) {
           )}
           <Chip Icon={Upload} label={t("ag.g.photo")} onPress={pickPhoto} disabled={busy} />
         </View>
+        {/* гид вошёл в кабинет — его фото из профиля заменяет загруженное здесь (guide_photo_sync в базе) */}
+        {guide?.user_id ? <Txt kind="small">{t("ag.g.photoFromProfile")}</Txt> : null}
         <Field label={t("ag.g.name")} required><Input value={f.name} onChangeText={set("name")} maxLength={80} /></Field>
         <Field label={t("ag.g.langs")} hint={t("ag.g.langsHint")}><Input value={f.langs} onChangeText={set("langs")} /></Field>
         <Field label={t("ag.g.phone")}><Input value={f.phone} onChangeText={set("phone")} keyboardType="phone-pad" maxLength={40} /></Field>
+        <Field label={t("ag.g.email")} hint={t("ag.g.loginHint")}><Input value={f.email} onChangeText={set("email")} keyboardType="email-address" autoCapitalize="none" autoComplete="off" maxLength={120} /></Field>
         <Toggle label={t("ag.g.showPhone")} value={f.show_phone} onChange={set("show_phone")} />
         <Toggle label={t("ag.g.active")} value={f.active} onChange={set("active")} />
         {error ? <Txt kind="error">{t(error)}</Txt> : null}

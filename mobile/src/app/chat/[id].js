@@ -2,8 +2,9 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExterna
 import { AppState, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
+import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
-import { Check, CheckCheck, Clock, CornerUpLeft, Pencil, SendHorizontal, Smile, Ticket, Trash2, X } from "lucide-react-native";
+import { Check, CheckCheck, Clock, Copy, CornerUpLeft, Pencil, SendHorizontal, Smile, Ticket, Trash2, X } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
 import { useAuth } from "../../../../src/auth-context";
 import { fetchTrip } from "../../../../src/booking/booking-api";
@@ -91,7 +92,7 @@ const Bubble = memo(function Bubble({ m, me, side, readState, quoted, highlighte
                 onPress={() => onReact(m.id, emoji)}
                 style={{ flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 7, height: 24, borderRadius: 12, borderWidth: 1, borderColor: mineR ? c.accent : c.line, backgroundColor: mineR ? c.accentGlow : c.card }}
               >
-                <Text style={{ fontSize: 12 }}>{emoji}</Text>
+                <Text style={{ fontSize: 11 }}>{emoji}</Text>
                 <Text style={{ ...FONT.bold, fontSize: 11, color: c.ink }}>{ids.length}</Text>
               </Pressable>
             );
@@ -208,7 +209,7 @@ export default function ChatScreen() {
       if (m.system) {
         return (
           <View style={{ alignSelf: "center", marginVertical: 8, paddingVertical: 4, paddingHorizontal: 12, borderRadius: RADIUS.chip, backgroundColor: c.bg2 }}>
-            <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted, textAlign: "center" }}>{t(m.system)}</Text>
+            <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted, textAlign: "center" }}>{t(m.system)}</Text>
           </View>
         );
       }
@@ -252,7 +253,7 @@ export default function ChatScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 16, color: c.ink }}>{peer}</Text>
-            {ticketCode ? <Text numberOfLines={1} style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{t("chat.booking", { code: ticketCode })}</Text> : null}
+            {ticketCode ? <Text numberOfLines={1} style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{t("chat.booking", { code: ticketCode })}</Text> : null}
           </View>
           {side === "tourist" && ticketCode ? (
             <PressScale
@@ -277,7 +278,7 @@ export default function ChatScreen() {
 
         <View style={{ flex: 1 }}>
           {items === null && !error ? (
-            <Text style={{ ...FONT.ui, fontSize: 14, color: c.muted, textAlign: "center", padding: 24 }}>{t("chat.loading")}</Text>
+            <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, textAlign: "center", padding: 24 }}>{t("chat.loading")}</Text>
           ) : null}
           {items === null && error ? (
             <View style={{ padding: 24, gap: 12 }}>
@@ -288,7 +289,7 @@ export default function ChatScreen() {
           {empty ? (
             <EnterView entering={fadeIn(200)} style={{ alignItems: "center", paddingHorizontal: 28, paddingTop: 24, gap: 6 }}>
               <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink, textAlign: "center" }}>{side === "agency" ? t("chat.tourist") : t("chat.helloTitle")}</Text>
-              <Text style={{ ...FONT.ui, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: "center" }}>{side === "agency" ? t("chat.emptyAgency") : t("chat.helloText")}</Text>
+              <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted, textAlign: "center" }}>{side === "agency" ? t("chat.emptyAgency") : t("chat.helloText")}</Text>
             </EnterView>
           ) : null}
           <FlatList
@@ -329,7 +330,7 @@ export default function ChatScreen() {
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingTop: 10 }}>
                 {editing ? <Pencil size={16} color={c.accent} /> : <CornerUpLeft size={16} color={c.accent} />}
                 <View style={{ flex: 1, borderLeftWidth: 3, borderLeftColor: c.accent, paddingLeft: 8 }}>
-                  <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 12, color: c.accentDark }}>{editing ? t("chat.editing") : authorOf(replyTo)}</Text>
+                  <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 11, color: c.accentDark }}>{editing ? t("chat.editing") : authorOf(replyTo)}</Text>
                   <Text numberOfLines={1} style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{(editing || replyTo).body}</Text>
                 </View>
                 <Pressable onPress={cancelCompose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("chat.cancel")}>
@@ -404,6 +405,7 @@ export default function ChatScreen() {
                 {[
                   !closed && { key: "reply", Icon: CornerUpLeft, label: t("chat.reply"), run: (m) => { setEditing(null); setReplyTo(m); } },
                   mine(menu) && !menu.tmp && !closed && { key: "edit", Icon: Pencil, label: t("chat.edit"), run: (m) => { setReplyTo(null); setEditing(m); setText(m.body); } },
+                  { key: "copy", Icon: Copy, label: t("chat.copy"), run: (m) => Clipboard.setStringAsync(m.body).then(() => setToast(t("chat.copied")), fail) },
                   mine(menu) && !menu.tmp && { key: "del", Icon: Trash2, label: t("chat.delete"), danger: true, run: (m) => remove(m.id).then((ok) => !ok && fail()) },
                 ]
                   .filter(Boolean)

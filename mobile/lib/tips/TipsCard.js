@@ -5,7 +5,7 @@ import { useSettings } from "../../../src/settings-context";
 import { TIP_PLACES } from "../../../src/tips-data";
 import { PressScale } from "../ui";
 import { EASE_OUT } from "../motion";
-import { FONT, RADIUS, useColors } from "../theme";
+import { FONT, useColors } from "../theme";
 import { SceneArt } from "./TipPlaces";
 import { EnterView } from "../Enter";
 
@@ -28,7 +28,7 @@ export function TipsCard({ onOpen }) {
         accessibilityRole="button"
         accessibilityLabel={`${t("tips.title")}. ${t(place.hint)}`}
         scale={0.98}
-        style={{ gap: 10, paddingTop: 16, paddingHorizontal: 16, paddingBottom: 14, borderWidth: 1, borderColor: c.line, borderRadius: RADIUS.card, backgroundColor: c.card }}
+        style={{ gap: 10, paddingTop: 16, paddingHorizontal: 16, paddingBottom: 14, borderWidth: 1, borderColor: c.line, borderRadius: 20, backgroundColor: c.card }}
       >
         <View style={{ gap: 2 }}>
           <Text style={{ ...FONT.display, fontSize: 17, color: c.ink }}>{t("tips.title")}</Text>

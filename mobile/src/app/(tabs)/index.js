@@ -50,12 +50,12 @@ export default function HomeScreen() {
   const timeText = new Intl.DateTimeFormat(locale, { timeZone: OSH.tz, hour: "2-digit", minute: "2-digit" }).format(now);
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bgWarm }}>
       <TundukBg />
-      <ScrollView ref={scroll} onScroll={tabScroll} scrollEventThrottle={16} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: TABBAR_SPACE + 16 }}>
-        <EnterView entering={FadeInDown.duration(350)} style={{ gap: 4 }}>
+      <ScrollView ref={scroll} onScroll={tabScroll} scrollEventThrottle={16} contentContainerStyle={{ padding: 16, gap: 22, paddingBottom: TABBAR_SPACE + 16 }}>
+        <EnterView entering={FadeInDown.duration(350)} style={{ gap: 6, paddingBottom: 14 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Text style={{ flex: 1, ...FONT.display, fontSize: 40, lineHeight: 46, color: c.ink }}>{t("home.city")}</Text>
+            <Text style={{ flex: 1, ...FONT.display, letterSpacing: -0.5, fontSize: 44, lineHeight: 44, color: c.ink }}>{t("home.city")}</Text>
             <Weather weather={weather} />
             <BellButton />
           </View>
@@ -77,12 +77,12 @@ export default function HomeScreen() {
         </EnterView>
 
         {/* переводчик — как TranslatorCard на сайте */}
-        <PressScale onPress={() => router.push("/translate")} accessibilityRole="button" scale={0.98} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderWidth: 1, borderColor: c.line, borderRadius: RADIUS.card, backgroundColor: c.card }}>
+        <PressScale onPress={() => router.push("/translate")} accessibilityRole="button" scale={0.98} style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: -6, paddingVertical: 14, paddingHorizontal: 16, borderWidth: 1, borderColor: c.line, borderRadius: RADIUS.card, backgroundColor: c.card }}>
           <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: c.bg2 }}>
             <Languages color={c.accentDark} size={22} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("tr.title")}</Text>
+            <Text style={{ ...FONT.heavy, fontSize: 16, color: c.ink }}>{t("tr.title")}</Text>
             <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{t("tr.sub")}</Text>
           </View>
           <ChevronRight color={c.muted} size={18} />
@@ -93,13 +93,13 @@ export default function HomeScreen() {
           onPress={() => setSosOpen(true)}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 76, paddingVertical: 14, paddingHorizontal: 16, borderRadius: RADIUS.card, backgroundColor: c.danger, shadowColor: c.danger, shadowOpacity: 0.28, shadowRadius: 13, shadowOffset: { width: 0, height: 10 }, elevation: 6, transform: [{ scale: pressed ? 0.98 : 1 }] })}
         >
-          <View style={{ width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.22)" }}>
+          <View style={{ width: 64, height: 64, margin: -6, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.22)" }}>
             <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: c.onDark }}>
               <Text style={{ ...FONT.heavy, fontSize: 15, letterSpacing: 0.6, color: c.danger }}>SOS</Text>
             </View>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ ...FONT.heavy, fontSize: 16, color: c.onDark }}>{t("sos.cardTitle")}</Text>
+            <Text style={{ ...FONT.heavy, fontSize: 17, color: c.onDark }}>{t("sos.cardTitle")}</Text>
             <Text style={{ ...FONT.ui, fontSize: 13, color: "rgba(255,255,255,0.88)" }}>{t("sos.cardText")}</Text>
           </View>
           <ChevronRight color={c.onDark} size={20} />
@@ -112,7 +112,7 @@ export default function HomeScreen() {
           <EnterView entering={SlideInDown.duration(280).easing(EASE_OUT)}>
             <Pressable onPress={() => {}} accessibilityViewIsModal style={{ padding: 16, paddingBottom: 32, gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: c.card }}>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text style={{ flex: 1, ...FONT.heavy, fontSize: 18, color: c.ink }}>{t("sos.title")}</Text>
+                <Text style={{ flex: 1, ...FONT.heavy, fontSize: 17, color: c.ink }}>{t("sos.title")}</Text>
                 <IconButton label={t("facts.close")} onPress={() => setSosOpen(false)}>
                   <X color={c.ink} size={18} />
                 </IconButton>
@@ -126,7 +126,7 @@ export default function HomeScreen() {
               </Pressable>
               {SOS.slice(1).map((s) => (
                 <Pressable key={s.num} onPress={() => Linking.openURL(`tel:${s.num}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line }}>
-                  <Text style={{ width: 44, ...FONT.heavy, fontSize: 18, color: c.danger }}>{s.num}</Text>
+                  <Text style={{ width: 44, ...FONT.heavy, fontSize: 17, color: c.danger }}>{s.num}</Text>
                   <Text style={{ flex: 1, ...FONT.ui, color: c.ink }}>{t(s.key)}</Text>
                   <Phone color={c.ink} size={16} />
                 </Pressable>

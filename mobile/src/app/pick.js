@@ -6,7 +6,7 @@ import { Check, Search } from "lucide-react-native";
 import { CURRENCIES, LANGUAGES, currencySymbol, displayName } from "../../../src/i18n";
 import { useSettings } from "../../../src/settings-context";
 import { Screen } from "../../lib/Screen";
-import { FONT, H, RADIUS, useColors } from "../../lib/theme";
+import { FONT, H, RADIUS, cardBox, useColors } from "../../lib/theme";
 import { EnterView } from "../../lib/Enter";
 
 // выбор языка или валюты — как PickerScreen в src/views/ProfileView.jsx; ?kind=lang | currency
@@ -34,11 +34,11 @@ export default function PickScreen() {
 
   return (
     <Screen title={t(isLang ? "profile.language" : "profile.currency")}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.bg }}>
         <Search color={c.muted} size={18} />
         <TextInput value={q} onChangeText={setQ} placeholder={t("common.search")} placeholderTextColor={c.muted} style={{ flex: 1, ...FONT.ui, fontSize: 15, color: c.ink }} />
       </View>
-      <View style={{ borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: "hidden" }}>
+      <View style={{ ...cardBox(c), overflow: "hidden" }}>
         {list.map((it, i) => (
           <Pressable
             key={it.code}
@@ -48,7 +48,7 @@ export default function PickScreen() {
           >
             <View style={{ flex: 1 }}>
               <Text style={{ ...FONT.bold, fontSize: 15, color: c.ink }}>{it.label}</Text>
-              {it.sub && it.sub !== it.label ? <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{it.sub}</Text> : null}
+              {it.sub && it.sub !== it.label ? <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{it.sub}</Text> : null}
             </View>
             {it.symbol && it.symbol !== it.code ? <Text style={{ ...FONT.ui, color: c.muted }}>{it.symbol}</Text> : null}
             <Text style={{ ...FONT.heavy, color: c.muted }}>{it.code.toUpperCase()}</Text>

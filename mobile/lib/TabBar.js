@@ -167,7 +167,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, navigation,
               const { options } = descriptors[route.key];
               const tab = tabs[route.name] || {};
               const on = state.index === i;
-              const color = on ? c.accent : c.ink;
+              const color = on ? c.accentDark : c.ink;
               return (
                 <Pressable
                   key={route.key}
@@ -186,7 +186,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, navigation,
                   ) : (
                     tab.Icon && <tab.Icon color={color} size={22} />
                   )}
-                  <Text numberOfLines={1} style={{ ...(on ? FONT.bold : FONT.ui), fontSize: 11, color }}>{options.title}</Text>
+                  <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 11, letterSpacing: 0.1, color }}>{options.title}</Text>
                 </Pressable>
               );
             })}

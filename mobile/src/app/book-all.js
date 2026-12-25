@@ -17,7 +17,7 @@ import { LoginForm } from "../../lib/LoginForm";
 import { Button, IconButton, Ticker } from "../../lib/ui";
 import { FormError, Reveal, Slide } from "../../lib/booking/parts";
 import { DateRow, TimeRow } from "../../lib/booking/DateRow";
-import { FONT, H, RADIUS, useColors } from "../../lib/theme";
+import { FONT, H, RADIUS, cardBox, useColors } from "../../lib/theme";
 
 // бронь всего маршрута разом — как src/views/BookAll.jsx: каждый тур — своя заявка своему агентству,
 // общие только число гостей и контакт; платят за каждый тур отдельно, в его билете
@@ -119,9 +119,9 @@ export default function BookAllScreen() {
 
   const label = (text) => <Text style={{ ...FONT.heavy, fontSize: 16, color: c.ink, marginTop: 4 }}>{text}</Text>;
   const field = (ref, Icon, value, set, placeholder, bad, extra) => (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: bad ? c.accent : c.line, backgroundColor: c.card }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: bad ? c.accent : c.line, backgroundColor: c.bg }}>
       <Icon color={c.muted2} size={18} />
-      <TextInput ref={ref} value={value} onChangeText={set} placeholder={placeholder} accessibilityLabel={placeholder} placeholderTextColor={c.muted} style={{ flex: 1, ...FONT.ui, fontSize: 16, color: c.ink }} {...extra} />
+      <TextInput ref={ref} value={value} onChangeText={set} placeholder={placeholder} accessibilityLabel={placeholder} placeholderTextColor={c.muted} style={{ flex: 1, ...FONT.ui, fontSize: 15, color: c.ink }} {...extra} />
     </View>
   );
   const step = (limit, delta, labelKey, Icon) => (
@@ -153,7 +153,7 @@ export default function BookAllScreen() {
         const on = picked.has(raw.id);
         const done = sent.has(raw.id);
         return (
-          <View key={raw.id} style={{ gap: 10, padding: 10, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, opacity: on ? 1 : 0.6 }}>
+          <View key={raw.id} style={{ gap: 10, padding: 10, ...cardBox(c), opacity: on ? 1 : 0.6 }}>
             <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
               <Image source={exp.image} style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -163,7 +163,7 @@ export default function BookAllScreen() {
                 </Text>
               </View>
               {done ? (
-                <Text style={{ ...FONT.heavy, fontSize: 12, color: c.success }}>{t("ba.sent")}</Text>
+                <Text style={{ ...FONT.heavy, fontSize: 11, color: c.success }}>{t("ba.sent")}</Text>
               ) : (
                 <Pressable
                   onPress={() => toggle(raw.id)}
@@ -185,8 +185,8 @@ export default function BookAllScreen() {
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <Text style={{ ...FONT.ui, color: c.muted }}>{t("ba.total")}</Text>
         <View style={{ alignItems: "flex-end", overflow: "hidden" }}>
-          <Ticker value={money(total)} style={{ ...FONT.heavy, fontSize: 18, color: c.ink }} />
-          {known.length < chosen.length && <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{t("ba.plusRequest")}</Text>}
+          <Ticker value={money(total)} style={{ ...FONT.heavy, fontSize: 17, color: c.ink }} />
+          {known.length < chosen.length && <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{t("ba.plusRequest")}</Text>}
         </View>
       </View>
 

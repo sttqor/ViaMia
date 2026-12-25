@@ -7,7 +7,7 @@ import { LoginForm } from "../../lib/LoginForm";
 export default function LoginScreen() {
   const { t } = useSettings();
   return (
-    <Screen title={t("login.title")}>
+    <Screen sand title={t("login.title")}>
       <LoginForm onDone={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
     </Screen>
   );

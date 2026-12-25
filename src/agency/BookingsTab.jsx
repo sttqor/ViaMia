@@ -238,7 +238,7 @@ function BookingDetail({ agency, booking: b, onBack, onChanged }) {
 
       <section className="card ag-panel">
         <h2>{t("chat.title")}</h2>
-        <button className="cta" onClick={() => setChatOpen(true)}><MessageCircle size={18} /> {t("chat.open")}</button>
+        <button className="cta" onClick={() => setChatOpen(true)}><MessageCircle size={18} /> {t("chat.title")}</button>
       </section>
       {chatOpen && <ChatScreen booking={chatBooking(b)} side="agency" agencyName={b.name} onBack={() => setChatOpen(false)} />}
     </>

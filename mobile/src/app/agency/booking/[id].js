@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Phone } from "lucide-react-native";
+import { MessageCircle, Phone } from "lucide-react-native";
 import { subscribeEvents } from "../../../../../src/booking/booking-api";
 import { useSettings } from "../../../../../src/settings-context";
 import { fetchAgencyBooking, fetchGuides, updateBooking } from "../../../../../src/agency/agency-api";
@@ -111,7 +111,7 @@ function Detail({ booking: b, onChanged }) {
               "ag.bk.contactLabel",
               href ? (
                 <Pressable onPress={() => Linking.openURL(href)}>
-                  <Text style={{ ...FONT.bold, fontSize: 14, color: c.accent, textDecorationLine: "underline" }}>{b.contact}</Text>
+                  <Text style={{ ...FONT.bold, fontSize: 13, color: c.accent, textDecorationLine: "underline" }}>{b.contact}</Text>
                 </Pressable>
               ) : b.contact,
             ],
@@ -166,7 +166,7 @@ function Detail({ booking: b, onChanged }) {
 
       <Card>
         <Title>{t("chat.title")}</Title>
-        <Button title={t("chat.title")} onPress={() => router.push({ pathname: "/chat/[id]", params: { id: b.id, code: b.code, side: "agency", name: b.name, title: b.tour?.title || b.tour_id, status: b.status } })} />
+        <Button icon={<MessageCircle color={c.onDark} size={18} />} title={t("chat.title")} onPress={() => router.push({ pathname: "/chat/[id]", params: { id: b.id, code: b.code, side: "agency", name: b.name, title: b.tour?.title || b.tour_id, status: b.status } })} />
       </Card>
     </AgScreen>
   );

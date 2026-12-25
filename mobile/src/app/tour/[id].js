@@ -198,8 +198,8 @@ export default function TourScreen() {
             ) : (
               <>
                 {/* как на сайте: сомы крупно, вторая валюта мелко — на узком экране цена не режется */}
-                <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{[t("common.from"), moneyParts(exp.price)[1]].filter(Boolean).join(" ")}</Text>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ ...FONT.heavy, fontSize: 20, color: c.ink }}>{moneyParts(exp.price)[0]}</Text>
+                <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{[t("common.from"), moneyParts(exp.price)[1]].filter(Boolean).join(" ")}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ ...FONT.heavy, fontSize: 22, color: c.ink }}>{moneyParts(exp.price)[0]}</Text>
               </>
             )}
           </View>

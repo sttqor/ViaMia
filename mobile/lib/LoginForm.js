@@ -87,7 +87,8 @@ export function LoginForm({ note, onDone }) {
 
   const target = showLoginId(id);
   const who = user?.email || prettyPhone(user?.phone);
-  const box = { gap: 12 };
+  const box = { gap: 12, width: "100%", maxWidth: 320, alignSelf: "center", paddingTop: 16 };
+  const small = { ...FONT.ui, fontSize: 11, lineHeight: 16.5, color: c.muted, textAlign: "center", maxWidth: 300, alignSelf: "center", marginTop: 2 };
 
   if (step === "done" || signedElsewhere)
     return (
@@ -151,8 +152,8 @@ export function LoginForm({ note, onDone }) {
       {error ? <ErrorNote text={t(error)} /> : null}
       <Button title={t(busy ? "login.sending" : "login.send")} onPress={submitId} disabled={busy || !raw.trim()} />
       <TextButton title={t("login.withPassword")} onPress={toPassword} disabled={busy || !raw.trim()} />
-      <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 18, color: c.muted, textAlign: "center" }}>{note || t("login.note")}</Text>
-      <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 20, color: c.muted, textAlign: "center" }}>
+      <Text style={small}>{note || t("login.note")}</Text>
+      <Text style={[small, { marginTop: 8 }]}>
         {t("login.agree")} <DocLink kind="terms" /> · <DocLink kind="privacy" />
       </Text>
     </EnterView>

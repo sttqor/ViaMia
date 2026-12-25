@@ -4,7 +4,7 @@ import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSequence, w
 import { EASE_IN_OUT, EASE_OUT } from "./motion";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { BadgeCheck, Bell, ChevronLeft, Heart, Star, X } from "lucide-react-native";
+import { BadgeCheck, Bell, Check, ChevronLeft, Heart, Plus, Star, X } from "lucide-react-native";
 import { BellSheet } from "./booking/BellSheet";
 import { EventsList } from "./booking/EventsList";
 import { useSettings } from "../../src/settings-context";
@@ -13,7 +13,7 @@ import { priceText } from "../../src/components/shared";
 import { useStore } from "./store";
 import { useAuth } from "../../src/auth-context";
 import { fetchEvents, subscribeEvents } from "../../src/booking/booking-api";
-import { FONT, H, RADIUS, useColors } from "./theme";
+import { FONT, H, RADIUS, cardBox, useColors } from "./theme";
 import { flyToRoute } from "./fly";
 import { EnterText } from "./Enter";
 
@@ -100,66 +100,94 @@ export function ModeLabel({ self, verified, children }) {
 
 // карточка тура — как ExperienceCard в src/components/ui.jsx (каталог и избранное)
 export function TourCard({ item: raw, onPress }) {
-  const { t, loc, money, fmtDuration } = useSettings();
+  const { t, loc, moneyParts, fmtDuration } = useSettings();
   const { saved, routeIds, toggleSave, toggleRoute } = useStore();
   const c = useColors();
   const e = loc(raw);
   const inRoute = routeIds.includes(raw.id);
+  const price = !e.selfGuided && e.price != null ? moneyParts(e.price) : null;
   return (
-    <View style={{ borderRadius: 22, backgroundColor: c.card, shadowColor: c.shadow, shadowOpacity: c.dark ? 0.35 : 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 2 }}>
-      <View style={{ borderRadius: 22, overflow: "hidden" }}>
+    <View style={cardBox(c)}>
+      <View style={{ borderRadius: RADIUS.card, overflow: "hidden" }}>
       <Pressable onPress={onPress}>
         <Image source={e.image} style={{ height: 168, backgroundColor: c.bg2 }} contentFit="cover" transition={200} />
       </Pressable>
       {e.badge ? (
         <View style={{ position: "absolute", top: 10, left: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADIUS.chip, backgroundColor: c.glass }}>
-          <Text style={{ ...FONT.bold, fontSize: 12, color: c.ink }}>{e.badge}</Text>
+          <Text style={{ ...FONT.bold, fontSize: 11, color: c.ink }}>{e.badge}</Text>
         </View>
       ) : null}
       <View style={{ position: "absolute", top: 8, right: 8 }}>
         <SaveButton saved={saved.has(raw.id)} onPress={() => toggleSave(raw.id)} />
       </View>
       <View style={{ padding: 14 }}>
-        <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, marginBottom: 2 }}>
-          {fmtDuration(durationMinutes(e.duration))}
-        </Text>
-        <Pressable onPress={onPress}>
-          <Text style={{ ...FONT.bold, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: c.ink, marginBottom: 8 }}>{e.title}</Text>
+        <Text style={{ ...FONT.heavy, fontSize: 11, letterSpacing: 0.2, color: c.muted, marginBottom: 4 }}>{fmtDuration(durationMinutes(e.duration))}</Text>
+        <Pressable onPress={onPress} accessibilityRole="button">
+          <Text style={{ ...FONT.display, letterSpacing: 0, fontSize: 21, lineHeight: 24, color: c.ink, marginTop: 4, marginBottom: 8 }}>{e.title}</Text>
         </Pressable>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 12 }}>
-          {e.selfGuided ? <View /> : e.agencyName ? (
-            <ModeLabel verified={raw.agencyVerified}>{t("label.guided", { agency: e.agencyName })}</ModeLabel>
+        {e.selfGuided ? null : e.agencyName ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            {raw.agencyVerified && <BadgeCheck color={c.success} size={14} />}
+            <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 13, color: raw.agencyVerified ? c.success : c.muted, flexShrink: 1 }}>
+              {raw.agencyVerified ? `${t("label.verified")} · ${e.agencyName}` : e.agencyName}
+            </Text>
+          </View>
+        ) : (
+          <StarRow rating={e.rating} />
+        )}
+      </View>
+      {/* отрывная линия, как у билета: бронь в приложении и есть билет */}
+      <Perforation />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 12, paddingHorizontal: 14, paddingBottom: 14 }}>
+        <View style={{ flex: 1 }}>
+          {price ? (
+            <>
+              <Text style={{ ...FONT.ui, fontSize: 11, lineHeight: 13, color: c.muted }}>{t("common.from")}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.display, letterSpacing: 0, fontSize: 24, lineHeight: 28, color: c.ink }}>{price[0]}</Text>
+              {price[1] ? <Text style={{ ...FONT.ui, fontSize: 11, lineHeight: 13, color: c.muted }}>{price[1]}</Text> : null}
+            </>
           ) : (
-            <StarRow rating={e.rating} />
+            <Text style={{ ...FONT.display, letterSpacing: 0, fontSize: e.selfGuided ? 24 : 15, color: c.ink }}>{e.selfGuided ? priceText(e, t) : t("price.request")}</Text>
           )}
-          <Text style={{ ...FONT.bold, fontSize: 17, color: c.ink }}>{priceText(e, t, money)}</Text>
         </View>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <PressScale
-            accessibilityRole="button"
-            onPress={(e) => {
-              if (!inRoute) flyToRoute({ from: { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }, image: raw.image });
-              toggleRoute(raw.id);
-            }}
-            style={{ flex: 1, height: 44, borderRadius: RADIUS.chip, backgroundColor: inRoute ? c.solid : c.fill, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", overflow: "hidden" }}
-          >
-            <Ticker value={t(inRoute ? "card.inRoute" : "card.addRoute")} style={{ ...FONT.bold, ...BTN_LABEL, fontSize: 15, color: inRoute ? c.onSolid : c.ink }} />
-          </PressScale>
-          <PressScale
-            accessibilityRole="button"
-            onPress={onPress}
-            style={{ flex: 1.2, height: 44, borderRadius: 22, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}
-          >
-            <Text style={{ ...FONT.bold, fontSize: 15, color: c.onDark }}>{t("common.details")}</Text>
-          </PressScale>
-        </View>
+        <PressScale
+          accessibilityRole="button"
+          accessibilityLabel={t(inRoute ? "card.inRoute" : "card.addRoute")}
+          accessibilityState={{ selected: inRoute }}
+          onPress={(ev) => {
+            if (!inRoute) flyToRoute({ from: { x: ev.nativeEvent.pageX, y: ev.nativeEvent.pageY }, image: raw.image });
+            toggleRoute(raw.id);
+          }}
+          style={{ width: H.iconBtn, height: H.iconBtn, borderRadius: H.iconBtn / 2, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: inRoute ? c.accent : c.line, backgroundColor: inRoute ? c.accentGlow : c.card }}
+        >
+          {inRoute ? <Check color={c.accentDark} size={18} /> : <Plus color={c.ink} size={18} />}
+        </PressScale>
+        <PressScale accessibilityRole="button" onPress={onPress} style={{ height: 44, borderRadius: 22, paddingHorizontal: 18, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ ...FONT.bold, fontSize: 15, color: c.onDark }}>{t("common.details")}</Text>
+        </PressScale>
       </View>
       </View>
     </View>
   );
 }
 
-// круглая кнопка 44: серая заливка, как в iOS
+// пунктир с вырезами по краям — .exp-perf на сайте
+function Perforation() {
+  const c = useColors();
+  const hole = { position: "absolute", top: -9, width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg };
+  return (
+    <View style={{ height: 2 }}>
+      <View style={{ position: "absolute", left: 14, right: 14, top: 0, height: 2, overflow: "hidden" }}>
+        {/* android рисует пунктир только у рамки со всех сторон — лишнее прячет overflow */}
+        <View style={{ height: 20, marginHorizontal: -2, borderWidth: 2, borderStyle: "dashed", borderColor: c.line }} />
+      </View>
+      <View style={[hole, { left: -11 }]} />
+      <View style={[hole, { right: -11 }]} />
+    </View>
+  );
+}
+
+// круглая кнопка 44 с тонкой рамкой — .icon-btn на сайте
 export function IconButton({ onPress, label, children }) {
   const c = useColors();
   return (
@@ -168,7 +196,7 @@ export function IconButton({ onPress, label, children }) {
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={6}
-      style={{ width: H.iconBtn, height: H.iconBtn, borderRadius: H.iconBtn / 2, alignItems: "center", justifyContent: "center", backgroundColor: c.fill }}
+      style={{ width: H.iconBtn, height: H.iconBtn, borderRadius: H.iconBtn / 2, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}
     >
       {children}
     </Pressable>
@@ -210,12 +238,17 @@ export function BackButton() {
 }
 
 // пустой экран: заголовок, текст, кнопка
-export function Empty({ title, text, action, onAction }) {
+export function Empty({ Icon, title, text, action, onAction }) {
   const c = useColors();
   return (
     <View style={{ alignItems: "center", paddingVertical: 40, gap: 8 }}>
-      <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink }}>{title}</Text>
-      <Text style={{ ...FONT.ui, color: c.muted, textAlign: "center", lineHeight: 20 }}>{text}</Text>
+      {Icon ? (
+        <View style={{ width: 84, height: 84, marginTop: 16, marginBottom: 10, borderRadius: 42, alignItems: "center", justifyContent: "center", backgroundColor: c.accentGlow }}>
+          <Icon color={c.accent} size={34} />
+        </View>
+      ) : null}
+      <Text style={{ ...FONT.heavy, fontSize: Icon ? 22 : 17, color: c.ink, textAlign: "center" }}>{title}</Text>
+      <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, textAlign: "center", lineHeight: 19.5 }}>{text}</Text>
       {action ? <View style={{ marginTop: 8 }}><Button title={action} onPress={onAction} /></View> : null}
     </View>
   );
@@ -264,7 +297,7 @@ export function BellButton() {
       {/* нижний лист с затемнением, как .bell-sheet на сайте; список живой (EventsList) */}
       <BellSheet open={open} onClose={() => setOpen(false)}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-          <Text style={{ ...FONT.heavy, fontSize: 18, color: c.ink }}>{t("bell.title")}</Text>
+          <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink }}>{t("bell.title")}</Text>
           <IconButton label={t("map.poi.close")} onPress={() => setOpen(false)}>
             <X color={c.ink} size={18} />
           </IconButton>
@@ -302,8 +335,8 @@ export function Segmented({ label, value, onChange, options }) {
         {options.map((o) => {
           const on = value === o.value;
           return (
-            <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="radio" accessibilityState={{ checked: on }} style={({ pressed }) => ({ flex: 1, height: H.chip, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
-              <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: on ? c.onSolid : c.muted }}>{o.label}</Text>
+            <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="radio" accessibilityState={{ checked: on }} style={({ pressed }) => ({ flex: 1, height: H.chip, paddingHorizontal: options.length > 3 ? 2 : 8, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
+              <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 13, color: on ? c.onSolid : c.muted }}>{o.label}</Text>
             </Pressable>
           );
         })}
@@ -342,10 +375,10 @@ export function ChipRow({ items, value, onChange }) {
             }}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            style={{ height: H.chip, borderRadius: RADIUS.chip, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: on ? c.solid : c.line, backgroundColor: on ? (box ? "transparent" : c.solid) : c.card }}
+            style={{ height: H.chip, borderRadius: RADIUS.chip, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: on ? c.solid : "transparent", backgroundColor: on ? (box ? "transparent" : c.solid) : c.fill }}
           >
             <cat.Icon color={on ? c.onSolid : c.ink} size={14} />
-            <Text style={{ ...FONT.bold, fontSize: 13, color: on ? c.onSolid : c.ink }}>{loc(cat).label}</Text>
+            <Text style={{ ...FONT.heavy, fontSize: 13, color: on ? c.onSolid : c.ink }}>{loc(cat).label}</Text>
           </PressScale>
         );
       })}

@@ -91,9 +91,9 @@ export default function BookScreen() {
 
   const label = (text) => <Text style={{ ...FONT.heavy, fontSize: 16, color: c.ink, marginTop: 4 }}>{text}</Text>;
   const field = (ref, Icon, value, set, placeholder, bad, extra) => (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: bad ? c.accent : c.line, backgroundColor: c.card }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: bad ? c.accent : c.line, backgroundColor: c.bg }}>
       <Icon color={c.muted2} size={18} />
-      <TextInput ref={ref} value={value} onChangeText={set} placeholder={placeholder} accessibilityLabel={placeholder} placeholderTextColor={c.muted} style={{ flex: 1, ...FONT.ui, fontSize: 16, color: c.ink }} {...extra} />
+      <TextInput ref={ref} value={value} onChangeText={set} placeholder={placeholder} accessibilityLabel={placeholder} placeholderTextColor={c.muted} style={{ flex: 1, ...FONT.ui, fontSize: 15, color: c.ink }} {...extra} />
     </View>
   );
   const dayLabel = (d, i) => (i === 0 ? t("booking.today") : i === 1 ? t("booking.tomorrow") : weekdayShort(d.date, lang));
@@ -119,7 +119,7 @@ export default function BookScreen() {
 
   return (
     <Screen title={t("booking.title")}>
-      <View style={{ flexDirection: "row", gap: 12, alignItems: "center", padding: 10, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg2 }}>
+      <View style={{ flexDirection: "row", gap: 12, alignItems: "center", padding: 10, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
         <Image source={exp.image} style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
         <View style={{ flex: 1 }}>
           <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{exp.title}</Text>
@@ -143,20 +143,20 @@ export default function BookScreen() {
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: RADIUS.btn, backgroundColor: c.bg2 }}>
         <Users color={c.ink} size={16} />
         <View style={{ flex: 1, overflow: "hidden" }}>
-          <Ticker value={plural("pl.guests", guests)} style={{ ...FONT.bold, fontSize: 15, color: c.ink }} />
+          <Ticker value={plural("pl.guests", guests)} style={{ ...FONT.ui, fontSize: 16, color: c.ink }} />
         </View>
         {step(guests <= 1, -1, "booking.fewer", Minus)}
         {step(guests >= 10, 1, "booking.more", Plus)}
       </View>
 
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", overflow: "hidden" }}>
-        <Text style={{ ...FONT.ui, color: c.muted }}>
+        <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>
           {total == null ? plural("pl.guests", guests) : `${money(exp.price)} × ${plural("pl.guests", guests)}`}
         </Text>
         {total == null ? (
           <Text style={{ ...FONT.heavy, fontSize: 16, color: c.ink }}>{t("price.request")}</Text>
         ) : (
-          <Ticker value={money(total)} style={{ ...FONT.heavy, fontSize: 18, color: c.ink }} />
+          <Ticker value={money(total)} style={{ ...FONT.heavy, fontSize: 17, color: c.ink }} />
         )}
       </View>
 
@@ -170,7 +170,7 @@ export default function BookScreen() {
 
       <Reveal show={Boolean(sendError)}><FormError>{sendError || t("booking.error")}</FormError></Reveal>
       <Reveal show={!canSubmit}>
-        <Text accessibilityRole={tried ? "alert" : undefined} style={{ ...(tried ? FONT.bold : FONT.ui), fontSize: 13, color: tried ? c.accentDark : c.muted }}>{t(tried && nameOk ? "booking.contactHint" : "booking.fillHint")}</Text>
+        <Text accessibilityRole={tried ? "alert" : undefined} style={{ ...FONT.heavy, fontSize: 13, color: tried ? c.accentDark : c.muted }}>{t(tried && nameOk ? "booking.contactHint" : "booking.fillHint")}</Text>
       </Reveal>
 
       <Slide style={{ gap: 8 }}>

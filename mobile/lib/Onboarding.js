@@ -28,8 +28,8 @@ function Card({ o, i, picked, onPress }) {
           <o.Icon color={c.accent} size={24} />
         </View>
         <Text style={{ ...FONT.heavy, fontSize: 19, color: c.ink }}>{o.title}</Text>
-        <Text style={{ ...FONT.ui, fontSize: 14, lineHeight: 20, color: c.muted }}>{o.text}</Text>
-        {o.tag ? <Text style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, overflow: "hidden", backgroundColor: c.gold, ...FONT.bold, fontSize: 12, color: c.indigo }}>{o.tag}</Text> : null}
+        <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted }}>{o.text}</Text>
+        {o.tag ? <Text style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, overflow: "hidden", backgroundColor: c.gold, ...FONT.bold, fontSize: 11, color: c.indigo }}>{o.tag}</Text> : null}
       </Pressable>
     </EnterView>
   );
@@ -57,7 +57,7 @@ export function Onboarding({ onPick }) {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ flex: 1, padding: 20, justifyContent: "center", gap: 16 }} accessibilityRole="radiogroup" accessibilityLabel={t("mode.label")}>
         <EnterView entering={FadeInDown.duration(300)} style={{ gap: 8, marginBottom: 8 }}>
-          <Text style={{ ...FONT.bold, fontSize: 12, letterSpacing: 1, color: c.accent }}>{t("onb.kicker")}</Text>
+          <Text style={{ ...FONT.bold, fontSize: 11, letterSpacing: 1, color: c.accent }}>{t("onb.kicker")}</Text>
           <Text style={{ ...FONT.display, fontSize: 34, lineHeight: 40, color: c.ink }}>{t("onb.roleTitle")}</Text>
         </EnterView>
         {options.map((o, i) => (

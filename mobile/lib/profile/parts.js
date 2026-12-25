@@ -43,8 +43,8 @@ export function Heading({ title, text }) {
   const c = useColors();
   return (
     <>
-      <Text style={{ ...FONT.heavy, fontSize: 22, color: c.ink, textAlign: "center" }}>{title}</Text>
-      {text ? <Text style={{ ...FONT.ui, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: "center" }}>{text}</Text> : null}
+      <Text style={{ ...FONT.heavy, fontSize: 22, color: c.ink, textAlign: "center", marginTop: 4 }}>{title}</Text>
+      {text ? <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19.5, color: c.muted, textAlign: "center", maxWidth: 300, alignSelf: "center", marginTop: -6, marginBottom: 8 }}>{text}</Text> : null}
     </>
   );
 }
@@ -52,7 +52,7 @@ export function Heading({ title, text }) {
 export function ErrorNote({ text }) {
   const c = useColors();
   return (
-    <EnterText entering={fadeIn(200)} accessibilityRole="alert" style={{ ...FONT.bold, fontSize: 14, color: c.accent, textAlign: "center" }}>
+    <EnterText entering={fadeIn(200)} accessibilityRole="alert" style={{ ...FONT.heavy, fontSize: 13, color: c.danger, textAlign: "center" }}>
       {text}
     </EnterText>
   );
@@ -62,7 +62,7 @@ export function TextButton({ title, onPress, disabled }) {
   const c = useColors();
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" hitSlop={6} style={({ pressed }) => ({ minHeight: 36, justifyContent: "center", opacity: disabled ? 0.5 : pressed ? 0.6 : 1 })}>
-      <Text style={{ ...FONT.bold, fontSize: 14, color: c.ink, textAlign: "center" }}>{title}</Text>
+      <Text style={{ ...FONT.heavy, fontSize: 13, color: c.accentDark, textAlign: "center" }}>{title}</Text>
     </Pressable>
   );
 }
@@ -82,14 +82,14 @@ function useShake(tick) {
 function Box({ Icon, children, right }) {
   const c = useColors();
   return (
-    <Animated.View style={{ height: H.btn, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
+    <Animated.View style={{ height: H.btn, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
       <Icon color={c.muted2} size={18} />
       {children}
       {right}
     </Animated.View>
   );
 }
-const inputStyle = (c) => ({ flex: 1, height: "100%", ...FONT.ui, fontSize: 16, color: c.ink, padding: 0 });
+const inputStyle = (c) => ({ flex: 1, height: "100%", ...FONT.ui, fontSize: 15, color: c.ink, padding: 0 });
 
 // «почта или телефон»: цифры сразу оборачиваются в маску +996 (XXX) XX-XX-XX. mode: "any" | "email" | "phone"
 export function IdField({ value, onChange, mode = "any", placeholder }) {

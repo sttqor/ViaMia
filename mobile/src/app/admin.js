@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { Image } from "expo-image";
+import * as Clipboard from "expo-clipboard";
 import { BadgeCheck, Ban, FileText, Search, X } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
@@ -8,17 +9,16 @@ import { durationMinutes } from "../../../src/i18n";
 import { prettyPhone } from "../../../src/phone";
 import { fetchAgencies, fetchIsAdmin, fetchToursForReview, reviewAgency, reviewTour } from "../../../src/agency/agency-api";
 import { LoginForm } from "../../lib/LoginForm";
-import { Button } from "../../lib/ui";
+import { Button, IconButton, Segmented } from "../../lib/ui";
 import { FONT, useColors } from "../../lib/theme";
 import { LogoutButton, useFocusTick } from "../../lib/agency/Gate";
 import { useRoles } from "../../lib/roles";
 import { router } from "expo-router";
 import { Building2 } from "lucide-react-native";
-import { IconButton } from "../../lib/ui";
 import { BookingsTab } from "../../lib/agency/tabs";
 import { PaymentsTab } from "../../lib/agency/PaymentsTab";
 import { openDoc } from "../../lib/agency/files";
-import { AgScreen, Banner, Card, Chip, Chips, Field, Input, KV, Row, StatusBadge, Title, Txt } from "../../lib/agency/ui";
+import { AgScreen, Banner, Card, Chip, Field, Input, KV, Row, StatusBadge, Title, Txt } from "../../lib/agency/ui";
 
 // модерация платформы — как src/agency/AdminApp.jsx. Доступ — только тем, кто в public.admins; права проверяет база
 const NO_AGENCY = { id: null }; // заявки на туры, у агентства которых нет кабинета
@@ -76,7 +76,7 @@ export default function AdminScreen() {
   }
   return screen(
     <>
-      <Chips value={tab} onChange={setTab} options={[{ value: "agencies", label: t("adm.tab.agencies") }, { value: "tours", label: t("adm.tab.tours") }, { value: "leads", label: t("ag.tab.bookings") }, { value: "payments", label: t("adm.tab.payments") }]} />
+      <Segmented label={title} value={tab} onChange={setTab} options={[{ value: "agencies", label: t("adm.tab.agencies") }, { value: "tours", label: t("adm.tab.tours") }, { value: "leads", label: t("ag.tab.bookings") }, { value: "payments", label: t("adm.tab.payments") }]} />
       {tab === "agencies" && <AgenciesReview />}
       {tab === "tours" && <ToursReview />}
       {tab === "leads" && <BookingsTab agency={NO_AGENCY} tick={tick} />}
@@ -166,7 +166,7 @@ function AgenciesReview() {
 
   return (
     <>
-      <Chips value={filter} onChange={setFilter} options={["pending", "approved", "rejected", "all"].map((v) => ({ value: v, label: t(`adm.f.${v}`) }))} />
+      <Segmented label={t("adm.tab.agencies")} value={filter} onChange={setFilter} options={["pending", "approved", "rejected", "all"].map((v) => ({ value: v, label: t(`adm.f.${v}`) }))} />
       <ListState list={list} error={error} empty={shown.length === 0} />
       {shown.map((a) => (
         <Card key={a.id}>
@@ -194,14 +194,17 @@ function AgenciesReview() {
           {/* у ГНС нет открытого API — открываем поиск по ИНН, как на сайте (src/agency/AdminApp.jsx) */}
           {a.inn ? (
             <View style={{ flexDirection: "row" }}>
-              <Chip Icon={Search} label={t("adm.innSearch")} onPress={() => Linking.openURL(`https://www.google.com/search?q=${encodeURIComponent(`ИНН ${a.inn}`)}`)} />
+              <Chip Icon={Search} label={t("adm.innSearch")} onPress={() => {
+                Clipboard.setStringAsync(a.inn).catch(() => {}); // номер вставить в кабинет salyk.kg
+                Linking.openURL(`https://www.google.com/search?q=${encodeURIComponent(`ИНН ${a.inn}`)}`);
+              }} />
             </View>
           ) : null}
           {a.doc_paths.length === 0 ? <Txt kind="reason">{t("adm.noDocs")}</Txt> : null}
           {a.doc_paths.map((p, i) => (
             <Pressable key={p} onPress={() => openDoc(p)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 36 }}>
               <FileText color={c.muted} size={16} />
-              <Text style={{ ...FONT.bold, fontSize: 14, color: c.ink, textDecorationLine: "underline" }}>{t("ag.f.docN", { n: i + 1 })}</Text>
+              <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink, textDecorationLine: "underline" }}>{t("ag.f.docN", { n: i + 1 })}</Text>
             </Pressable>
           ))}
           {a.reject_reason ? <Txt kind="reason">{`${t("ag.reason")}: ${a.reject_reason}`}</Txt> : null}
@@ -230,13 +233,13 @@ function ToursReview() {
   const shown = (list || []).filter((x) => filter === "all" || x.status === filter);
   const link = (url, label) => (
     <Pressable onPress={() => Linking.openURL(/^https?:/i.test(url) ? url : `https://${url}`).catch(() => {})}>
-      <Text style={{ ...FONT.bold, fontSize: 14, color: c.accent, textDecorationLine: "underline" }} numberOfLines={1}>{label}</Text>
+      <Text style={{ ...FONT.bold, fontSize: 13, color: c.accent, textDecorationLine: "underline" }} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 
   return (
     <>
-      <Chips value={filter} onChange={setFilter} options={["review", "published", "all"].map((v) => ({ value: v, label: t(`adm.t.${v}`) }))} />
+      <Segmented label={t("adm.tab.tours")} value={filter} onChange={setFilter} options={["review", "published", "all"].map((v) => ({ value: v, label: t(`adm.t.${v}`) }))} />
       <ListState list={list} error={error} empty={shown.length === 0} />
       {shown.map((x) => (
         <Card key={x.id}>

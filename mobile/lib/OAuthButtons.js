@@ -70,7 +70,7 @@ export function OAuthButtons({ onError }) {
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 2 }}>
         <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
-        <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted }}>{t("login.or")}</Text>
+        <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{t("login.or")}</Text>
         <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
       </View>
     </View>

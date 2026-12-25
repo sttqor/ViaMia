@@ -1,18 +1,17 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
 import { CalendarDays, ChevronRight } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
-import { useAuth } from "../../../../src/auth-context";
-import { deleteMyAccount } from "../../../../src/api";
 import { subscribeEvents } from "../../../../src/booking/booking-api";
 import { fetchGuideBookings } from "../../../../src/agency/agency-api";
 import { timeOsh, todayOsh } from "../../../../src/agency/booking-helpers";
 import { useRoles } from "../../../lib/roles";
-import { BellButton } from "../../../lib/ui";
+import { BellButton, Segmented } from "../../../lib/ui";
 import { FONT, useColors } from "../../../lib/theme";
 import { LogoutButton, useFocusTick } from "../../../lib/agency/Gate";
-import { AgScreen, Card, Chips, Title, Txt } from "../../../lib/agency/ui";
+import { ProfileTab } from "../../../lib/agency/ProfileTab";
+import { AgScreen, Card, Title, Txt } from "../../../lib/agency/ui";
 
 // кабинет гида — как src/agency/GuideApp.jsx: агентство вписало почту или телефон гида,
 // он вошёл и видит только свои туры (брони, где его назначили) и чат с туристом. Права — 06-guide-accounts.sql.
@@ -28,7 +27,8 @@ export default function GuideScreen() {
   );
   return (
     <AgScreen root title={guide?.name || t("gd.title")} sub={guide?.agencyName} right={right}>
-      <Chips
+      <Segmented
+        label={t("gd.title")}
         value={tab}
         onChange={setTab}
         options={[
@@ -36,7 +36,7 @@ export default function GuideScreen() {
           { value: "profile", label: t("ag.tab.profile") },
         ]}
       />
-      {tab === "trips" ? <Trips ids={guide?.ids || []} /> : <Profile />}
+      {tab === "trips" ? <Trips ids={guide?.ids || []} /> : <ProfileTab name={guide?.agencyName} guide />}
     </AgScreen>
   );
 }
@@ -92,50 +92,6 @@ function Trips({ ids }) {
       {upcoming.map(row)}
       {past.length > 0 && <Title>{t("gd.past")}</Title>}
       {past.map(row)}
-    </>
-  );
-}
-
-// профиль гида: те же экраны, что у туриста (имя и фото, способы входа, язык, политика)
-function Profile() {
-  const { t } = useSettings();
-  const { signOut } = useAuth();
-  const c = useColors();
-  const item = (label, onPress, danger) => (
-    <Pressable key={label} onPress={onPress} accessibilityRole="button" style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-      <Text style={{ ...FONT.ui, fontSize: 15, color: danger ? c.accent : c.ink }}>{label}</Text>
-      <ChevronRight size={16} color={c.muted} />
-    </Pressable>
-  );
-  const remove = () =>
-    Alert.alert(t("profile.delete"), t("profile.deleteWarn"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("profile.delete"),
-        style: "destructive",
-        onPress: () =>
-          deleteMyAccount().then(
-            async () => {
-              await signOut();
-              router.replace("/");
-            },
-            (e) => Alert.alert(t(/paid_booking/.test(e?.message) ? "profile.deleteErr.paid" : "ag.saveError"))
-          ),
-      },
-    ]);
-  return (
-    <>
-      <Card>
-        {item(t("profile.edit"), () => router.push("/profile-edit"))}
-        {item(t("link.emailTitle"), () => router.push("/account?mode=email"))}
-        {item(t("link.passwordTitle"), () => router.push("/account?mode=password"))}
-      </Card>
-      <Card>
-        {item(t("profile.language"), () => router.push("/pick?kind=lang"))}
-        {item(t("profile.privacy"), () => router.push("/privacy?kind=privacy"))}
-        {item(t("profile.terms"), () => router.push("/privacy?kind=terms"))}
-      </Card>
-      <Card>{item(t("profile.delete"), remove, true)}</Card>
     </>
   );
 }

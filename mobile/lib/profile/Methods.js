@@ -5,7 +5,7 @@ import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
 import { prettyPhone } from "../../../src/phone";
 import { PressScale } from "../ui";
-import { FONT, RADIUS, useColors } from "../theme";
+import { FONT, cardBox, useColors } from "../theme";
 
 // блок профиля «Способы входа»: почта, телефон, пароль (LoginMethods в src/AccountMethods.jsx)
 export function LoginMethods() {
@@ -27,10 +27,10 @@ export function LoginMethods() {
     },
   ];
   return (
-    <View style={{ padding: 16, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, gap: 4 }}>
+    <View style={{ padding: 16, ...cardBox(c), gap: 4 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 28 }}>
         <ShieldCheck color={c.accent} size={16} />
-        <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("methods.title")}</Text>
+        <Text style={{ ...FONT.heavy, fontSize: 16, color: c.ink }}>{t("methods.title")}</Text>
       </View>
       {rows.map(({ key, Icon, label, value, empty, action, always }) => {
         const canOpen = !value || always;
@@ -44,13 +44,13 @@ export function LoginMethods() {
           >
             <Icon color={c.muted} size={16} />
             <View style={{ flex: 1 }}>
-              <Text style={{ ...FONT.heavy, fontSize: 14, color: c.ink }}>{label}</Text>
-              <Text numberOfLines={1} style={{ ...FONT.ui, fontSize: 12, color: value ? c.ink : c.muted }}>{value || empty || t("methods.none")}</Text>
+              <Text style={{ ...FONT.heavy, fontSize: 13, color: c.ink }}>{label}</Text>
+              <Text numberOfLines={1} style={{ ...FONT.ui, fontSize: 11, color: value ? c.ink : c.muted }}>{value || empty || t("methods.none")}</Text>
             </View>
             {canOpen && (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                <Text style={{ ...FONT.bold, fontSize: 13, color: c.accent }}>{action}</Text>
-                <ChevronRight color={c.accent} size={16} />
+                <Text style={{ ...FONT.heavy, fontSize: 13, color: c.accentDark }}>{action}</Text>
+                <ChevronRight color={c.accentDark} size={16} />
               </View>
             )}
           </PressScale>

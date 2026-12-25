@@ -10,7 +10,7 @@ import { useContent } from "../../../../src/content-context";
 import { CATEGORIES } from "../../../../src/data";
 import { agenciesOf } from "../../../../src/agencies";
 import { ChipRow, TourCard } from "../../../lib/ui";
-import { FONT, H, RADIUS, useColors } from "../../../lib/theme";
+import { FONT, H, RADIUS, cardBox, useColors } from "../../../lib/theme";
 import { EASE_OUT } from "../../../lib/motion";
 import { ModeScreen } from "../../../lib/ModeScreen";
 import { listLayout, tourExit } from "../../../lib/lists/listMotion";
@@ -21,11 +21,13 @@ import { EnterView } from "../../../lib/Enter";
 const rise = (i) => FadeInDown.duration(300).delay((i % 6) * 30).easing(EASE_OUT);
 
 // агентства под списком «с гидом» — как AgencyBlock в src/views/ToursView.jsx
-function AgencyBlock({ onPick }) {
+function AgencyBlock({ q, found, onPick }) {
   const { t, plural } = useSettings();
   const { tours } = useContent();
   const c = useColors();
-  const agencies = useMemo(() => agenciesOf(tours), [tours]);
+  const all = useMemo(() => agenciesOf(tours), [tours]);
+  // при поиске — только агентства по запросу или с найденными турами
+  const agencies = q ? all.filter((a) => a.name.toLowerCase().includes(q) || found.some((x) => x.agencyName === a.name)) : all;
   if (agencies.length === 0) return null;
   const link = { ...FONT.heavy, fontSize: 13, color: c.accentDark };
   return (
@@ -33,7 +35,7 @@ function AgencyBlock({ onPick }) {
       <Text style={{ ...FONT.display, fontSize: 17, color: c.ink, marginBottom: 12 }}>{t("home.agencies")}</Text>
       <View style={{ gap: 10 }}>
         {agencies.map((a, i) => (
-          <EnterView key={a.name} entering={rise(i)} style={{ flexDirection: "row", gap: 12, padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+          <EnterView key={a.name} entering={rise(i)} style={{ flexDirection: "row", gap: 12, padding: 14, ...cardBox(c) }}>
             {a.logo ? (
               <Image source={a.logo} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
             ) : (
@@ -88,7 +90,7 @@ function ToursList({ mode, query, setQuery, category, setCategory, toTop }) {
 
         <Animated.View layout={listLayout} style={{ paddingHorizontal: 16, paddingBottom: 20, marginTop: 4, gap: 14 }}>
           {list.length === 0 && (
-            <EnterView entering={ZoomIn.duration(200).easing(EASE_OUT)} style={{ alignItems: "center", gap: 6, padding: 24, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+            <EnterView entering={ZoomIn.duration(200).easing(EASE_OUT)} style={{ alignItems: "center", gap: 6, padding: 24, ...cardBox(c) }}>
               <Search color={c.ink} size={32} />
               <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("tours.emptyTitle")}</Text>
               <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, textAlign: "center" }}>{t("tours.emptyText")}</Text>
@@ -103,6 +105,8 @@ function ToursList({ mode, query, setQuery, category, setCategory, toTop }) {
 
         {mode === "guided" && (
           <AgencyBlock
+            q={q}
+            found={list}
             onPick={(name) => {
               setCategory("all");
               setQuery(name);
@@ -125,7 +129,7 @@ export default function ToursScreen() {
   const list = { query, setQuery, category, setCategory, toTop: () => scroll.current?.scrollTo({ y: 0, animated: true }) };
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bg }}>
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bgWarm }}>
       <TundukBg />
       <ModeScreen
         ref={scroll}

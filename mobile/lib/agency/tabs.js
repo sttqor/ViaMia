@@ -2,15 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { BadgeCheck, MessageCircle, Pencil, Trash2 } from "lucide-react-native";
+import { BadgeCheck, MessageCircle, Pencil, Plus, Trash2 } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { subscribeEvents } from "../../../src/booking/booking-api";
 import { deleteGuide, deleteTour, fetchAgencyBookings, fetchGuides, fetchMyTours, fetchUnreadByBooking, setMyTourStatus } from "../../../src/agency/agency-api";
-import { Button } from "../ui";
+import { Button, Segmented } from "../ui";
 import { FONT, RADIUS, useColors } from "../theme";
-import { Banner, Card, Chip, Chips, KV, Row, StatusBadge, Title, Txt } from "./ui";
+import { Banner, Card, EmptyCard, Chip, KV, Row, StatusBadge, Title, Txt } from "./ui";
 import { timeOsh, todayOsh } from "./time";
-import { writeSupport } from "../support";
 
 // вкладки кабинета — как ToursTab / AgencyInfo / AgencyStatus (AgencyApp.jsx), BookingsTab.jsx, GuidesTab.jsx
 
@@ -43,21 +42,21 @@ export function AgencyStatus({ agency, onEdit }) {
     return (
       <Banner tone="ok">
         <Row style={{ justifyContent: "flex-start" }}><BadgeCheck color={c.success} size={18} /><Txt kind="bold" style={{ color: c.success }}>{t("ag.st.approvedTitle")}</Txt></Row>
-        <Txt style={{ color: c.success }}>{t("ag.st.approvedText")}</Txt>
+        <Txt kind="note" style={{ color: c.success }}>{t("ag.st.approvedText")}</Txt>
       </Banner>
     );
   }
   if (agency.status === "rejected") {
     return (
       <Banner tone="bad" title={t("ag.st.rejectedTitle")}>
-        {agency.reject_reason ? <Txt>{`${t("ag.reason")}: ${agency.reject_reason}`}</Txt> : null}
-        <Txt>{t("ag.st.rejectedText")}</Txt>
+        {agency.reject_reason ? <Txt kind="note">{`${t("ag.reason")}: ${agency.reject_reason}`}</Txt> : null}
+        <Txt kind="note">{t("ag.st.rejectedText")}</Txt>
         <View style={{ flexDirection: "row" }}><Chip label={t("ag.form.fix")} onPress={onEdit} /></View>
       </Banner>
     );
   }
-  if (agency.status === "blocked") return <Banner tone="bad" title={t("ag.st.blockedTitle")}><Txt>{t("ag.st.blockedText")}</Txt></Banner>;
-  return <Banner title={t("ag.st.pendingTitle")}><Txt>{t("ag.st.pendingText")}</Txt></Banner>;
+  if (agency.status === "blocked") return <Banner tone="bad" title={t("ag.st.blockedTitle")}><Txt kind="note">{t("ag.st.blockedText")}</Txt></Banner>;
+  return <Banner title={t("ag.st.pendingTitle")}><Txt kind="note">{t("ag.st.pendingText")}</Txt></Banner>;
 }
 
 export function AgencyInfo({ agency, onEdit }) {
@@ -84,27 +83,21 @@ export function AgencyInfo({ agency, onEdit }) {
       />
       {agency.about ? <Txt>{agency.about}</Txt> : null}
       {agency.status !== "blocked" ? <Button secondary title={t("ag.form.editTitle")} onPress={onEdit} /> : null}
-      {/* удаление аккаунта агентства — из приложения (apple 5.1.1(v)), как в src/agency/AgencyApp.jsx */}
-      <Button
-        secondary
-        title={t("ag.deleteAccount")}
-        onPress={() => writeSupport(t("ag.deleteMailSubject", { name: agency.name }))}
-      />
-      <Txt kind="small">{t("ag.deleteAccountNote")}</Txt>
     </Card>
   );
 }
 
 function Thumb({ uri, round, letter }) {
   const c = useColors();
-  const s = { width: 64, height: 64, borderRadius: round ? 32 : 14, backgroundColor: c.bg2 };
+  const s = { width: 72, height: 72, borderRadius: round ? 36 : 14, backgroundColor: c.bg2 };
   if (uri) return <Image source={uri} style={s} contentFit="cover" />;
-  return <View style={[s, { alignItems: "center", justifyContent: "center" }]}><Text style={{ ...FONT.heavy, fontSize: 22, color: c.muted }}>{letter}</Text></View>;
+  return <View style={[s, { alignItems: "center", justifyContent: "center" }]}><Text style={{ ...FONT.heavy, fontSize: 17, color: c.accentDark }}>{letter}</Text></View>;
 }
 
 // ── туры ─────────────────────────────────────────────
 export function ToursTab({ agency, tick }) {
   const { t, money } = useSettings();
+  const c = useColors();
   const [tours, setTours] = useState(null);
   const [error, setError] = useState(false);
 
@@ -148,10 +141,10 @@ export function ToursTab({ agency, tick }) {
 
   return (
     <>
-      <Button title={t("ag.tour.new")} onPress={() => edit("new")} />
+      <Button icon={<Plus color={c.onDark} size={18} />} title={t("ag.tour.new")} onPress={() => edit("new")} />
       {error ? <Txt kind="error">{t("ag.loadError")}</Txt> : null}
       {tours === null && !error ? <Txt kind="muted">{t("ag.loading")}</Txt> : null}
-      {tours?.length === 0 ? <Card><Txt kind="muted">{t("ag.tour.empty")}</Txt></Card> : null}
+      {tours?.length === 0 ? <EmptyCard>{t("ag.tour.empty")}</EmptyCard> : null}
       {tours?.map((row) => (
         <Card key={row.id}>
           <Pressable onPress={() => edit(row.id)} style={{ flexDirection: "row", gap: 12 }}>
@@ -168,7 +161,7 @@ export function ToursTab({ agency, tick }) {
             {row.status === "published" && <Chip label={t("ag.tour.hide")} onPress={() => changeStatus(row, "hidden")} />}
             {row.status === "hidden" && row.price > 0 && <Chip label={t("ag.tour.unhide")} onPress={() => changeStatus(row, "review")} />}
             {row.status === "review" && <Txt kind="small">{t("ag.tour.inReview")}</Txt>}
-            <Chip Icon={Trash2} label={t("ag.remove")} onPress={() => remove(row)} />
+            <Chip Icon={Trash2} hint={t("ag.remove")} onPress={() => remove(row)} />
           </View>
         </Card>
       ))}
@@ -179,6 +172,7 @@ export function ToursTab({ agency, tick }) {
 // ── гиды ─────────────────────────────────────────────
 export function GuidesTab({ agency, tick }) {
   const { t } = useSettings();
+  const c = useColors();
   const [list, setList] = useState(null);
   const [error, setError] = useState(false);
 
@@ -206,11 +200,11 @@ export function GuidesTab({ agency, tick }) {
 
   return (
     <>
-      <Banner><Txt>{t("ag.g.how")}</Txt></Banner>
-      <Button title={t("ag.g.add")} onPress={() => router.push("/agency/guide/new")} />
+      <Banner><Txt kind="note">{t("ag.g.how")}</Txt></Banner>
+      <Button icon={<Plus color={c.onDark} size={18} />} title={t("ag.g.add")} onPress={() => router.push("/agency/guide/new")} />
       {error ? <Txt kind="error">{t("ag.loadError")}</Txt> : null}
       {list === null && !error ? <Txt kind="muted">{t("ag.loading")}</Txt> : null}
-      {list?.length === 0 ? <Card><Txt kind="muted">{t("ag.g.empty")}</Txt></Card> : null}
+      {list?.length === 0 ? <EmptyCard>{t("ag.g.empty")}</EmptyCard> : null}
       {list?.map((g) => (
         <Card key={g.id}>
           <View style={{ flexDirection: "row", gap: 12 }}>
@@ -220,6 +214,8 @@ export function GuidesTab({ agency, tick }) {
               {g.langs?.length > 0 ? <Txt kind="small">{g.langs.join(", ")}</Txt> : null}
               {g.phone ? <Txt kind="small">{`${g.phone} · ${t(g.show_phone ? "ag.g.phoneShown" : "ag.g.phoneHidden")}`}</Txt> : null}
               {!g.active ? <StatusBadgeText text={t("ag.g.inactive")} /> : null}
+              {/* вошёл ли гид в свой кабинет (claim_guide в базе) */}
+              {g.user_id ? <View style={{ flexDirection: "row" }}><PaidBadge text={t("ag.g.linked")} /></View> : g.email || g.phone ? <Txt kind="small">{t("ag.g.notLinked")}</Txt> : null}
             </View>
           </View>
           <View style={{ flexDirection: "row", gap: 8 }}>
@@ -232,18 +228,24 @@ export function GuidesTab({ agency, tick }) {
   );
 }
 
+// .ag-paid
+function PaidBadge({ text }) {
+  const c = useColors();
+  return <Text style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: RADIUS.chip, overflow: "hidden", backgroundColor: c.successBg, ...FONT.heavy, fontSize: 11, color: c.success }}>{text}</Text>;
+}
+
 function StatusBadgeText({ text }) {
   const c = useColors();
   return (
     <View style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 3, borderRadius: RADIUS.chip, backgroundColor: c.bg2 }}>
-      <Text style={{ ...FONT.bold, fontSize: 12, color: c.ink }}>{text}</Text>
+      <Text style={{ ...FONT.bold, fontSize: 11, color: c.ink }}>{text}</Text>
     </View>
   );
 }
 
 // ── заявки ───────────────────────────────────────────
 export function BookingsTab({ agency, tick, onUnread }) {
-  const { t, money, paidText, plural, fmtDate } = useSettings();
+  const { t, money, plural, fmtDate } = useSettings();
   const c = useColors();
   const [list, setList] = useState(null);
   const [unread, setUnread] = useState({});
@@ -288,7 +290,8 @@ export function BookingsTab({ agency, tick, onUnread }) {
 
   return (
     <>
-      <Chips
+      <Segmented
+        label={t("ag.tab.bookings")}
         value={filter}
         onChange={setFilter}
         options={[
@@ -300,21 +303,21 @@ export function BookingsTab({ agency, tick, onUnread }) {
       {error ? <Txt kind="error">{t("ag.loadError")}</Txt> : null}
       {list === null && !error ? <Txt kind="muted">{t("ag.loading")}</Txt> : null}
       {list && shown.length === 0 ? (
-        <Card><Txt kind="muted">{t(filter === "new" && list.length > 0 ? "ag.bk.emptyNew" : filter === "soon" ? "ag.bk.emptySoon" : "ag.bk.empty")}</Txt></Card>
+        <EmptyCard>{t(filter === "new" && list.length > 0 ? "ag.bk.emptyNew" : filter === "soon" ? "ag.bk.emptySoon" : "ag.bk.empty")}</EmptyCard>
       ) : null}
       {shown.map((b) => (
         <Pressable key={b.id} onPress={() => router.push(`/agency/booking/${b.id}`)}>
           <Card style={{ gap: 4 }}>
             <Row>
               <Txt kind="bold" style={{ flex: 1 }}>{b.tour?.title || b.tour_id}</Txt>
+              {b.paid_at ? <PaidBadge text={t("ag.bk.paid")} /> : null}
               <StatusBadge kind="bk" status={b.status} />
             </Row>
             <Txt kind="small">
               {`${fmtDate(b.date)}${b.meet_at || b.start_time ? `, ${timeOsh(b.meet_at) || b.start_time}` : ""} · ${plural("pl.guests", b.guests)} · ${b.total_usd == null ? t("price.request") : money(Number(b.total_usd))}`}
             </Txt>
-            {b.paid_at ? <Txt style={{ ...FONT.bold, fontSize: 13, color: c.success }}>{t("ag.bk.paidSum", { sum: paidText(b.paid_amount, b.paid_currency) })}</Txt> : null}
             <Row>
-              <Txt>{b.name}</Txt>
+              <Txt style={{ fontSize: 13 }}>{b.name}</Txt>
               {unread[b.id] > 0 ? (
                 <Row>
                   <MessageCircle color={c.accent} size={14} />

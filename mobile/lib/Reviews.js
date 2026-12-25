@@ -101,7 +101,7 @@ export function ReviewItem({ r, title, onPress }) {
         <Text numberOfLines={1} style={{ flex: 1, ...FONT.heavy, fontSize: 15, color: c.ink }}>{title || r.author_name || t("rev.anon")}</Text>
         <Stars value={r.rating} size={15} />
       </View>
-      <Text style={{ ...FONT.ui, fontSize: 14, lineHeight: 20, color: c.inkSoft }}>{r.body}</Text>
+      <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.inkSoft }}>{r.body}</Text>
       <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{fmtDate(String(r.created_at).slice(0, 10))}</Text>
     </Pressable>
   );
@@ -170,7 +170,7 @@ export function TourReviews({ tourId }) {
     <View style={{ gap: 10 }}>
       {avg != null && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Text style={{ ...FONT.heavy, fontSize: 18, color: c.ink }}>{avg.toFixed(1)}</Text>
+          <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink }}>{avg.toFixed(1)}</Text>
           <Stars value={Math.round(avg)} />
         </View>
       )}

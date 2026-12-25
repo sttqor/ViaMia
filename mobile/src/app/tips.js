@@ -8,7 +8,7 @@ export default function TipsScreen() {
   const { t } = useSettings();
   const [locked, setLocked] = useState(false); // предмет крутят пальцем — страница не едет
   return (
-    <Screen title={t("tips.title")} subtitle={t("tips.subtitle")} scrollEnabled={!locked}>
+    <Screen title={t("tips.title")} subtitle={t("tips.subtitle")} sand pattern scrollEnabled={!locked}>
       <TipPlaces onLock={setLocked} />
     </Screen>
   );

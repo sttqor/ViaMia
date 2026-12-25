@@ -26,7 +26,7 @@ export default function NearChatScreen() {
   return (
     <Screen title={t("near.chat")}>
       {chat.threads.length === 0 ? (
-        <Text style={{ ...FONT.ui, fontSize: 14, color: c.muted, textAlign: "center", paddingVertical: 8 }}>{t("near.chatEmpty")}</Text>
+        <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, textAlign: "center", paddingVertical: 8 }}>{t("near.chatEmpty")}</Text>
       ) : (
         chat.threads.map((x) => (
           <Pressable
@@ -133,7 +133,7 @@ function Thread({ chat, userId, peer, name, avatar }) {
           contentContainerStyle={{ padding: 16, gap: 8, flexGrow: 1, justifyContent: "flex-end" }}
           keyboardShouldPersistTaps="handled"
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
-          ListEmptyComponent={<Text style={{ ...FONT.ui, fontSize: 14, color: c.muted, textAlign: "center" }}>{t("near.chatHint")}</Text>}
+          ListEmptyComponent={<Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, textAlign: "center" }}>{t("near.chatHint")}</Text>}
           renderItem={({ item: m }) => {
             const mine = m.to_id === peer;
             return (

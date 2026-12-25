@@ -6,10 +6,9 @@ import { Clock, MessageCircle, Navigation, Phone, Send, UserRound } from "lucide
 import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
 import { fetchTrip } from "../../../src/booking/booking-api";
-import { MiniMap } from "../map/MiniMap";
 import { Button } from "../ui";
 import { enter } from "../motion";
-import { FONT, RADIUS, useColors } from "../theme";
+import { FONT, RADIUS, cardBox, useColors } from "../theme";
 import { EnterView } from "../Enter";
 
 const TZ = "Asia/Bishkek";
@@ -58,29 +57,35 @@ export function TripBlock({ booking }) {
   const phone = guide?.phone || agency?.phone;
   const tg = tgLink(agency?.telegram);
 
-  const card = { padding: 16, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, gap: 6 };
+  const card = { padding: 16, ...cardBox(c), gap: 6 };
   const h = { ...FONT.heavy, fontSize: 16, color: c.ink };
   const pill = (Icon, text, url) => (
-    <Pressable key={text} onPress={() => Linking.openURL(url)} accessibilityRole="link" style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: RADIUS.chip, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+    <Pressable key={text} onPress={() => Linking.openURL(url)} accessibilityRole="link" style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: RADIUS.chip, backgroundColor: c.fill }}>
       <Icon color={c.ink} size={14} />
-      <Text style={{ ...FONT.bold, color: c.ink }}>{text}</Text>
+      <Text style={{ ...FONT.heavy, fontSize: 13, color: c.ink }}>{text}</Text>
     </Pressable>
   );
 
   return (
     <EnterView entering={enter()} style={{ gap: 12 }}>
+      {status === "pending" ? (
+        <View style={[card, { flexDirection: "row", alignItems: "center" }]}>
+          <Clock size={16} color={c.accent} />
+          <Text style={{ flex: 1, ...FONT.ui, fontSize: 13, lineHeight: 18, color: c.ink }}>{t("chat.meetLater")}</Text>
+        </View>
+      ) : null}
+
       {status === "confirmed" && meetLabel ? (
         <View style={card}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <Clock size={16} color={c.accent} />
             <Text style={h}>{t("trip.meet")}</Text>
           </View>
-          <Text style={{ ...FONT.display, fontStyle: "italic", fontSize: 15, color: c.accentDark }}>{t("trip.akjol")}</Text>
-          <Text style={{ ...FONT.heavy, fontSize: 18, color: c.ink }}>{meetLabel}</Text>
-          {exp.meeting ? <Text style={{ ...FONT.ui, fontSize: 14, color: c.muted }}>{exp.meeting}</Text> : null}
+          <Text style={{ ...FONT.ui, fontStyle: "italic", fontSize: 15, color: c.accentDark }}>{t("trip.akjol")}</Text>
+          <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink }}>{meetLabel}</Text>
+          {exp.meeting ? <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{exp.meeting}</Text> : null}
           {raw.lat != null && raw.lng != null ? (
             <View style={{ gap: 8, marginTop: 8 }}>
-              <MiniMap lat={raw.lat} lng={raw.lng} label={exp.meeting || exp.title} />
               {/* карта читает to и label (отдельная задача карты) */}
               <Button
                 secondary
@@ -104,7 +109,7 @@ export function TripBlock({ booking }) {
             )}
             <View style={{ flex: 1 }}>
               <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{guide.name}</Text>
-              {guide.langs?.length > 0 && <Text style={{ ...FONT.ui, fontSize: 14, color: c.muted }}>{guide.langs.join(", ")}</Text>}
+              {guide.langs?.length > 0 && <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{guide.langs.join(", ")}</Text>}
             </View>
           </View>
         </View>
@@ -113,7 +118,7 @@ export function TripBlock({ booking }) {
       {note && status === "confirmed" ? (
         <View style={card}>
           <Text style={h}>{t("trip.note")}</Text>
-          <Text style={{ ...FONT.ui, fontSize: 14, lineHeight: 21, color: c.inkSoft }}>{note}</Text>
+          <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.inkSoft }}>{note}</Text>
         </View>
       ) : null}
 
@@ -122,13 +127,13 @@ export function TripBlock({ booking }) {
           <Text style={[h, { marginBottom: 4 }]}>{t("trip.plan")}</Text>
           {plan.map((p, i) => (
             <View key={i} style={{ flexDirection: "row", gap: 10 }}>
-              <Text style={{ width: 52, ...FONT.heavy, fontSize: 14, color: c.ink, paddingTop: 1 }}>{p.time}</Text>
+              <Text style={{ width: 52, ...FONT.heavy, fontSize: 13, color: c.ink, paddingTop: 1 }}>{p.time}</Text>
               {/* вертикальная линия с точками (.bk-plan-dot) */}
               <View style={{ width: 14, minHeight: 34 }}>
                 <View style={{ position: "absolute", left: 3, top: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: c.accent }} />
                 {i < plan.length - 1 && <View style={{ position: "absolute", left: 6, top: 15, bottom: 0, width: 2, backgroundColor: c.line }} />}
               </View>
-              <Text style={{ flex: 1, ...FONT.ui, fontSize: 14, lineHeight: 20, color: c.ink, paddingBottom: 12 }}>{p.title}</Text>
+              <Text style={{ flex: 1, ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.ink, paddingBottom: 12 }}>{p.title}</Text>
             </View>
           ))}
         </View>
@@ -145,18 +150,8 @@ export function TripBlock({ booking }) {
         </View>
       ) : null}
 
-      {status === "pending" ? (
-        <View style={card}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <Clock size={16} color={c.accent} />
-            <Text style={h}>{t("trip.meet")}</Text>
-          </View>
-          <Text style={{ ...FONT.ui, fontSize: 14, lineHeight: 20, color: c.muted }}>{t("chat.meetLater")}</Text>
-        </View>
-      ) : null}
-
       {!canChat && booking.synced ? (
-        <Text style={{ ...FONT.ui, fontSize: 12, color: c.muted, textAlign: "center", paddingHorizontal: 16 }}>{t("trip.loginForChat")}</Text>
+        <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted, textAlign: "center", paddingHorizontal: 16 }}>{t("trip.loginForChat")}</Text>
       ) : null}
     </EnterView>
   );

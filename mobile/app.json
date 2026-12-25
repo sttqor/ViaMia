@@ -2,7 +2,7 @@
   "expo": {
     "name": "ViaMia",
     "slug": "viamia",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "orientation": "portrait",
     "runtimeVersion": { "policy": "appVersion" },
     "updates": {

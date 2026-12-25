@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { AppState, FlatList, Modal, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
+import { AppState, FlatList, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Mic, Share2, Square, Volume2, X } from "lucide-react-native";
+import * as Clipboard from "expo-clipboard";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Mic, Square, Volume2, X } from "lucide-react-native";
 import { displayName } from "../../../src/i18n";
 import { useSettings } from "../../../src/settings-context";
 import { LANGS, MAX_TEXT, speechLang, toLatin } from "../../../src/translate";
@@ -18,6 +19,7 @@ const READS_CYRILLIC = ["ru", "ky", "kk"];
 export default function TranslateScreen() {
   const { t, lang } = useSettings();
   const c = useColors();
+  const [copied, setCopied] = useState(null);
   const tr = useTranslator(lang);
   const mic = useDictation();
   const [picking, setPicking] = useState(null); // чей язык выбирают: 0 | 1
@@ -105,7 +107,7 @@ export default function TranslateScreen() {
                   speakText(tr.result, () => setSpeaking(false), tr.to);
                 }}
               />
-              <RoundButton Icon={Share2} label={t("map.poi.share")} onPress={() => Share.share({ message: tr.result }).catch(() => {})} />
+              <RoundButton Icon={copied === tr.result ? Check : Copy} label={t(copied === tr.result ? "tr.copied" : "tr.copy")} onPress={() => Clipboard.setStringAsync(tr.result).then(() => setCopied(tr.result), () => {})} />
             </View>
           ) : null}
         </View>
@@ -115,7 +117,7 @@ export default function TranslateScreen() {
       <Modal visible={picking !== null} animationType="slide" onRequestClose={() => setPicking(null)} presentationStyle={Platform.OS === "ios" ? "pageSheet" : undefined}>
         <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
           <View style={{ flexDirection: "row", alignItems: "center", padding: 16 }}>
-            <Text style={{ flex: 1, ...FONT.heavy, fontSize: 18, color: c.ink }}>{t(tr.side === picking ? "tr.from" : "tr.to")}</Text>
+            <Text style={{ flex: 1, ...FONT.heavy, fontSize: 17, color: c.ink }}>{t(tr.side === picking ? "tr.from" : "tr.to")}</Text>
             <IconButton label={t("common.back")} onPress={() => setPicking(null)}>
               <X color={c.ink} size={18} />
             </IconButton>

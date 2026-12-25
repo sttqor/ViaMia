@@ -4,7 +4,9 @@ import { useSettings } from "../../../../src/settings-context";
 import { AgencyGate, LogoutButton } from "../../../lib/agency/Gate";
 import { AgencyForm } from "../../../lib/agency/AgencyForm";
 import { AgencyInfo, AgencyStatus, BookingsTab, GuidesTab, Intro, ToursTab } from "../../../lib/agency/tabs";
-import { AgScreen, Chips } from "../../../lib/agency/ui";
+import { ProfileTab } from "../../../lib/agency/ProfileTab";
+import { Segmented } from "../../../lib/ui";
+import { AgScreen } from "../../../lib/agency/ui";
 import { useRoles } from "../../../lib/roles";
 
 // кабинет турагентства — как src/agency/AgencyApp.jsx:
@@ -27,17 +29,17 @@ function Cabinet({ agency, setAgency, who, tick, user }) {
 
   if (!agency) {
     return (
-      <AgScreen root={root} title={t("ag.brand")} sub={who}>
+      <AgScreen root={root} title={t("ag.brand")} sub={who} right={<LogoutButton />}>
         <Intro />
         <AgencyForm userId={user.id} agency={null} onSaved={saved} />
-        <LogoutButton wide />
       </AgScreen>
     );
   }
 
   return (
-    <AgScreen root={root} title={agency.name} sub={who}>
-      <Chips
+    <AgScreen root={root} title={agency.name} sub={who} right={<LogoutButton />}>
+      <Segmented
+        label={t("ag.brand")}
         value={tab}
         onChange={setTab}
         options={[
@@ -45,6 +47,7 @@ function Cabinet({ agency, setAgency, who, tick, user }) {
           { value: "tours", label: t("ag.tab.tours") },
           { value: "guides", label: t("ag.tab.guides") },
           { value: "agency", label: t("ag.tab.agency") },
+          { value: "profile", label: t("ag.tab.profile") },
         ]}
       />
       <AgencyStatus agency={agency} onEdit={edit} />
@@ -52,7 +55,7 @@ function Cabinet({ agency, setAgency, who, tick, user }) {
       {tab === "bookings" && <BookingsTab agency={agency} tick={tick} onUnread={setBkBadge} />}
       {tab === "guides" && <GuidesTab agency={agency} tick={tick} />}
       {tab === "agency" && <AgencyInfo agency={agency} onEdit={edit} />}
-      {tab === "agency" && <LogoutButton wide />}
+      {tab === "profile" && <ProfileTab name={agency.name} />}
     </AgScreen>
   );
 }

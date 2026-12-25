@@ -23,7 +23,7 @@ export function useFocusTick() {
   return tick;
 }
 
-function useLogout() {
+export function useLogout() {
   const { signOut } = useAuth();
   return async () => {
     await signOut();
@@ -32,12 +32,10 @@ function useLogout() {
   };
 }
 
-// wide — обычная кнопка внизу профиля агентства (там «выйти» живёт вместо шапки)
-export function LogoutButton({ wide }) {
+export function LogoutButton() {
   const { t } = useSettings();
   const logout = useLogout();
   const c = useColors();
-  if (wide) return <Button secondary title={t("login.out")} onPress={logout} />;
   return (
     <IconButton label={t("login.out")} onPress={logout}>
       <LogOut color={c.ink} size={18} />

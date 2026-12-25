@@ -11,7 +11,7 @@ import { bookableInRoute } from "../../../../src/guided-route";
 import { useStore } from "../../../lib/store";
 import { Button, Ticker } from "../../../lib/ui";
 import { GuidedRoute } from "../../../lib/route/GuidedRoute";
-import { FONT, RADIUS, useColors } from "../../../lib/theme";
+import { FONT, RADIUS, cardBox, useColors } from "../../../lib/theme";
 import { EASE_IN_OUT } from "../../../lib/motion";
 import { ModeHead, ModeScreen } from "../../../lib/ModeScreen";
 import { TundukBg } from "../../../lib/Status";
@@ -139,7 +139,7 @@ export default function RouteScreen() {
           </View>
 
           {items.length === 0 ? (
-            <EnterView entering={FadeInDown.duration(300)} style={{ alignItems: "center", paddingVertical: 36, paddingHorizontal: 20, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+            <EnterView entering={FadeInDown.duration(300)} style={{ alignItems: "center", paddingVertical: 36, paddingHorizontal: 20, ...cardBox(c) }}>
               <EnterView entering={FadeIn.duration(280).delay(100)}>
                 <Compass color={c.accent} size={40} />
               </EnterView>
@@ -173,7 +173,7 @@ export default function RouteScreen() {
                         {idx < items.length - 1 && <DashedLine color={c.line} />}
                       </View>
 
-                      <View style={{ flex: 1, padding: 12, marginBottom: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+                      <View style={{ flex: 1, padding: 12, marginBottom: 14, ...cardBox(c) }}>
                         {idx > 0 && (
                           <Text style={{ ...FONT.bold, fontSize: 11, color: c.accentDark, marginTop: -2, marginBottom: 8 }}>{t("route.leg", { dist: legText })}</Text>
                         )}
@@ -225,7 +225,7 @@ export default function RouteScreen() {
 
   // «сам» и «с гидом» — две страницы рядом, листаются пальцем (lib/ModeScreen.js)
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <View style={{ flex: 1, backgroundColor: c.bgWarm }}>
       <TundukBg />
       <ModeScreen
         ref={scroll}
@@ -236,7 +236,7 @@ export default function RouteScreen() {
             <View>
               <ModeHead p={p} i={0}>
                 <Text accessibilityRole="header" style={[headFace, { marginTop: 2, marginBottom: 8 }]}>{t("route.title")}</Text>
-                <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 18, color: c.muted }}>{t("route.subtitle")}</Text>
+                {items.length === 0 && <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 18, color: c.muted }}>{t("route.subtitle")}</Text>}
               </ModeHead>
               <ModeHead p={p} i={1}>
                 <Text accessibilityRole="header" style={[headFace, { marginTop: 2 }]}>{t("gr.title")}</Text>

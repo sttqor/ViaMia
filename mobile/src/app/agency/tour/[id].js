@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { Check, Circle, ImagePlus, X } from "lucide-react-native";
+import { Check, Circle, ImagePlus, Save, Send, X } from "lucide-react-native";
 import { useSettings } from "../../../../../src/settings-context";
 import { CATEGORIES } from "../../../../../src/data";
 import { dropUnusedPhotos, fetchMyTours, removePhoto, saveTour, uploadPhoto } from "../../../../../src/agency/agency-api";
@@ -124,10 +124,10 @@ function Editor({ agency, tour }) {
   const footer = (
     <>
       <View style={{ flex: 1 }}>
-        <Button secondary title={busy === "draft" ? t("ag.saving") : t("ag.tour.saveDraft")} onPress={() => save(wasPublished ? "review" : "draft")} disabled={!!busy || wasPublished} />
+        <Button secondary icon={<Save color={c.ink} size={18} />} title={busy === "draft" ? t("ag.saving") : t("ag.tour.saveDraft")} onPress={() => save(wasPublished ? "review" : "draft")} disabled={!!busy || wasPublished} />
       </View>
       <View style={{ flex: 1 }}>
-        <Button title={busy === "review" ? t("ag.saving") : t("ag.tour.send")} onPress={() => save("review")} disabled={!!busy} />
+        <Button icon={<Send color={c.onDark} size={18} />} title={busy === "review" ? t("ag.saving") : t("ag.tour.send")} onPress={() => save("review")} disabled={!!busy} />
       </View>
     </>
   );
