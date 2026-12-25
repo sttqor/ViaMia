@@ -1,9 +1,12 @@
 // node supabase/functions/push-text.test.mjs
 import assert from "node:assert/strict";
+import { WORDS } from "./_shared/push-words.js";
 import { pushLang, pushText, pushUrl } from "./_shared/push-text.js";
 
-assert.equal(pushLang("ky"), "ru");
-assert.equal(pushLang("de"), "en");
+assert.equal(pushLang("ky"), "ky");
+assert.equal(pushLang("xx"), "en");
+assert.equal(pushText("reminder", { tour: "X", date: "2026-12-20", left: 6 }, "de").body.includes("6"), true);
+for (const [lang, words] of Object.entries(WORDS)) assert.deepEqual(Object.keys(words), Object.keys(WORDS.ru), lang);
 assert.deepEqual(pushText("confirmed", { tour: "Сулайман-Тоо", date: "2026-12-20" }, "ru"), {
   title: "Бронь подтверждена",
   body: "Сулайман-Тоо · 2026-12-20. Детали — в билете",

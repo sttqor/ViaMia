@@ -16,7 +16,7 @@ const tgLink = (tg) => {
 };
 
 export function TripBlock({ booking, onNavigate }) {
-  const { t, locale } = useSettings();
+  const { t, fmtWhen } = useSettings();
   const { user } = useAuth();
   const [trip, setTrip] = useState(null);
   const exp = booking.exp;
@@ -46,7 +46,7 @@ export function TripBlock({ booking, onNavigate }) {
   const agency = trip?.agency;
   const plan = exp.itinerary || [];
   const meetLabel = meetAt
-    ? new Intl.DateTimeFormat(locale, { timeZone: TZ, weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(meetAt))
+    ? fmtWhen(new Date(meetAt), { timeZone: TZ, weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
     : null;
 
   const phone = guide?.phone || agency?.phone;

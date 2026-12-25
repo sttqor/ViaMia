@@ -1,5 +1,10 @@
 // 한국어 — словарь интерфейса (перевод с en/ru)
+import CABINET from "./cabinet/ko.js";
+import CONTENT from "./content/ko.js";
+
 export default {
+  ...CABINET,
+  content: CONTENT,
   "nav.home": "오시 가이드",
   "nav.map": "지도",
   "nav.route": "루트",

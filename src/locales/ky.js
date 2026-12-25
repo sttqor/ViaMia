@@ -1,5 +1,12 @@
 // Кыргызча — словарь интерфейса (перевод с en/ru)
+import CABINET from "./cabinet/ky.js";
+import CONTENT from "./content/ky.js";
+import INTL from "./intl/ky.js";
+
 export default {
+  ...CABINET,
+  ...INTL,
+  content: CONTENT,
   "nav.home": "Ош гиди",
   "nav.map": "Карта",
   "nav.route": "Маршрут",

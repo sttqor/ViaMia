@@ -1,5 +1,12 @@
 // Oʻzbekcha — словарь интерфейса (перевод с en/ru)
+import CABINET from "./cabinet/uz.js";
+import CONTENT from "./content/uz.js";
+import INTL from "./intl/uz.js";
+
 export default {
+  ...CABINET,
+  ...INTL,
+  content: CONTENT,
   "nav.home": "Osh Guide",
   "nav.map": "Xarita",
   "nav.route": "Marshrut",

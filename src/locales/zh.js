@@ -1,5 +1,10 @@
 // 简体中文 — словарь интерфейса (перевод с en/ru)
+import CABINET from "./cabinet/zh.js";
+import CONTENT from "./content/zh.js";
+
 export default {
+  ...CABINET,
+  content: CONTENT,
   "nav.home": "奥什指南",
   "nav.map": "地图",
   "nav.route": "路线",

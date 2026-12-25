@@ -1,5 +1,10 @@
 // Español — словарь интерфейса (перевод с en/ru)
+import CABINET from "./cabinet/es.js";
+import CONTENT from "./content/es.js";
+
 export default {
+  ...CABINET,
+  content: CONTENT,
   "nav.home": "Guía de Osh",
   "nav.map": "Mapa",
   "nav.route": "Ruta",

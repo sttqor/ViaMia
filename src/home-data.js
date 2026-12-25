@@ -141,19 +141,59 @@ export const SOS = [
 ];
 
 // Фразы на кыргызском: задел под быстрый переводчик.
-// tr — транскрипция для своего языка, ударный слог заглавными (в кыргызском ударение почти всегда на последнем слоге).
+// say — транскрипция для своего языка, ударный слог заглавными (в кыргызском ударение почти всегда на последнем слоге).
 // audio — имя кыргызской записи: src/phrase-audio/<audio>.mp3 (нет файла — читает системный голос).
 export const PHRASES = [
-  { ky: "Салам!", audio: "salam", ru: "Привет!", en: "Hello!", tr: { ru: "са-ЛАМ", en: "sa-LAHM" } },
-  { ky: "Рахмат", audio: "rakhmat", ru: "Спасибо", en: "Thank you", tr: { ru: "рах-МАТ", en: "rakh-MAHT" } },
-  { ky: "Кандайсыз?", audio: "kandaisyz", ru: "Как дела?", en: "How are you?", tr: { ru: "кан-дай-СЫЗ", en: "kahn-dai-SUHZ" } },
-  { ky: "Канча турат?", audio: "kancha-turat", ru: "Сколько стоит?", en: "How much is it?", tr: { ru: "кан-ЧА ту-РАТ", en: "kahn-CHAH too-RAHT" } },
-  { ky: "Кечиресиз", audio: "kechiresiz", ru: "Извините", en: "Excuse me", tr: { ru: "ке-чи-ре-СИЗ", en: "keh-chee-reh-SEEZ" } },
-  { ky: "Даамдуу!", audio: "daamduu", ru: "Вкусно!", en: "Delicious!", tr: { ru: "даам-ДУУ", en: "dahm-DOO" } },
-  { ky: "Базар кайда?", audio: "bazar-kaida", ru: "Где базар?", en: "Where is the bazaar?", tr: { ru: "ба-ЗАР кай-ДА", en: "bah-ZAHR kai-DAH" } },
-  { ky: "Жардам бериңизчи", audio: "jardam", ru: "Помогите, пожалуйста", en: "Please help me", tr: { ru: "жар-ДАМ бе-ри-нгиз-ЧИ", en: "jar-DAHM beh-ring-iz-CHEE" } },
-  { ky: "Ооба / Жок", audio: "ooba-jok", ru: "Да / Нет", en: "Yes / No", tr: { ru: "оо-БА / ЖОК", en: "oh-BAH / JOHK" } },
-  { ky: "Жакшы калыңыз", audio: "jakshy-kalynyz", ru: "До свидания", en: "Goodbye", tr: { ru: "жак-ШЫ ка-лы-НГЫЗ", en: "jahk-SHUH kah-luh-NGUHZ" } },
+  {
+    ky: "Салам!", audio: "salam",
+    ru: "Привет!", en: "Hello!", kk: "Сәлем!", uz: "Salom!", tr: "Merhaba!", de: "Hallo!", fr: "Bonjour !", es: "¡Hola!", zh: "你好！", ja: "こんにちは！", ko: "안녕하세요!",
+    say: { ru: "са-ЛАМ", en: "sa-LAHM", uz: "sa-LAM", tr: "sa-LAM", de: "sa-LAM", fr: "sa-LAM", es: "sa-LAM", zh: "sa-LAM", ja: "サラム", ko: "살람" },
+  },
+  {
+    ky: "Рахмат", audio: "rakhmat",
+    ru: "Спасибо", en: "Thank you", kk: "Рақмет", uz: "Rahmat", tr: "Teşekkürler", de: "Danke", fr: "Merci", es: "Gracias", zh: "谢谢", ja: "ありがとう", ko: "감사합니다",
+    say: { ru: "рах-МАТ", en: "rakh-MAHT", uz: "rah-MAT", tr: "rah-MAT", de: "rach-MAT", fr: "rakh-MAT", es: "raj-MAT", zh: "rakh-MAT", ja: "ラフマット", ko: "라흐마트" },
+  },
+  {
+    ky: "Кандайсыз?", audio: "kandaisyz",
+    ru: "Как дела?", en: "How are you?", kk: "Қалыңыз қалай?", uz: "Qalaysiz?", tr: "Nasılsınız?", de: "Wie geht es Ihnen?", fr: "Comment allez-vous ?", es: "¿Cómo está?", zh: "你好吗？", ja: "お元気ですか？", ko: "어떻게 지내세요?",
+    say: { ru: "кан-дай-СЫЗ", en: "kahn-dai-SUHZ", uz: "kan-day-SIZ", tr: "kan-day-SIZ", de: "kan-dai-SYS", fr: "kan-daï-SYZ", es: "kan-dai-SIZ", zh: "kan-dai-SYZ", ja: "カンダイスズ", ko: "칸다이스즈" },
+  },
+  {
+    ky: "Канча турат?", audio: "kancha-turat",
+    ru: "Сколько стоит?", en: "How much is it?", kk: "Қанша тұрады?", uz: "Qancha turadi?", tr: "Ne kadar?", de: "Wie viel kostet das?", fr: "Combien ça coûte ?", es: "¿Cuánto cuesta?", zh: "多少钱？", ja: "いくらですか？", ko: "얼마예요?",
+    say: { ru: "кан-ЧА ту-РАТ", en: "kahn-CHAH too-RAHT", uz: "kan-CHA tu-RAT", tr: "kan-ÇA tu-RAT", de: "kan-TSCHA tu-RAT", fr: "kan-TCHA tou-RAT", es: "kan-CHA tu-RAT", zh: "kan-CHA tu-RAT", ja: "カンチャ トゥラット", ko: "칸차 투라트" },
+  },
+  {
+    ky: "Кечиресиз", audio: "kechiresiz",
+    ru: "Извините", en: "Excuse me", kk: "Кешіріңіз", uz: "Kechirasiz", tr: "Affedersiniz", de: "Entschuldigung", fr: "Excusez-moi", es: "Disculpe", zh: "对不起", ja: "すみません", ko: "실례합니다",
+    say: { ru: "ке-чи-ре-СИЗ", en: "keh-chee-reh-SEEZ", uz: "ke-chi-re-SIZ", tr: "ke-çi-re-SİZ", de: "ke-tschi-re-SIS", fr: "ké-tchi-ré-SIZ", es: "ke-chi-re-SIZ", zh: "ke-chi-re-SIZ", ja: "ケチレスィズ", ko: "케치레시즈" },
+  },
+  {
+    ky: "Даамдуу!", audio: "daamduu",
+    ru: "Вкусно!", en: "Delicious!", kk: "Дәмді!", uz: "Mazali!", tr: "Lezzetli!", de: "Köstlich!", fr: "Délicieux !", es: "¡Delicioso!", zh: "好吃！", ja: "おいしい！", ko: "맛있어요!",
+    say: { ru: "даам-ДУУ", en: "dahm-DOO", uz: "daam-DUU", tr: "daam-DUU", de: "daam-DUU", fr: "daam-DOU", es: "daam-DUU", zh: "daam-DUU", ja: "ダームドゥー", ko: "다암두" },
+  },
+  {
+    ky: "Базар кайда?", audio: "bazar-kaida",
+    ru: "Где базар?", en: "Where is the bazaar?", kk: "Базар қайда?", uz: "Bozor qayerda?", tr: "Pazar nerede?", de: "Wo ist der Basar?", fr: "Où est le bazar ?", es: "¿Dónde está el bazar?", zh: "巴扎在哪里？", ja: "バザールはどこですか？", ko: "바자르가 어디예요?",
+    say: { ru: "ба-ЗАР кай-ДА", en: "bah-ZAHR kai-DAH", uz: "ba-ZAR kay-DA", tr: "ba-ZAR kay-DA", de: "ba-SAR kai-DA", fr: "ba-ZAR kaï-DA", es: "ba-ZAR kai-DA", zh: "ba-ZAR kai-DA", ja: "バザール カイダ", ko: "바자르 카이다" },
+  },
+  {
+    ky: "Жардам бериңизчи", audio: "jardam",
+    ru: "Помогите, пожалуйста", en: "Please help me", kk: "Көмектесіңізші", uz: "Iltimos, yordam bering", tr: "Lütfen yardım edin", de: "Bitte helfen Sie mir", fr: "Aidez-moi, s’il vous plaît", es: "Ayúdeme, por favor", zh: "请帮帮我", ja: "助けてください", ko: "도와주세요",
+    say: { ru: "жар-ДАМ бе-ри-нгиз-ЧИ", en: "jar-DAHM beh-ring-iz-CHEE", uz: "jar-DAM be-ring-iz-CHI", tr: "car-DAM be-ri-ngiz-Çİ", de: "dschar-DAM be-ri-ngis-TSCHI", fr: "djar-DAM bé-ri-ngiz-TCHI", es: "yar-DAM be-ri-nguiz-CHI", zh: "jar-DAM be-ri-ngiz-CHI", ja: "ジャルダム ベリンギズチ", ko: "자르담 베링기즈치" },
+  },
+  {
+    ky: "Ооба / Жок", audio: "ooba-jok",
+    ru: "Да / Нет", en: "Yes / No", kk: "Иә / Жоқ", uz: "Ha / Yoʻq", tr: "Evet / Hayır", de: "Ja / Nein", fr: "Oui / Non", es: "Sí / No", zh: "是 / 不是", ja: "はい / いいえ", ko: "네 / 아니요",
+    say: { ru: "оо-БА / ЖОК", en: "oh-BAH / JOHK", uz: "oo-BA / JOK", tr: "oo-BA / COK", de: "oo-BA / DSCHOK", fr: "oo-BA / DJOK", es: "oo-BA / YOK", zh: "oo-BA / JOK", ja: "オーバ / ジョク", ko: "오오바 / 조크" },
+  },
+  {
+    ky: "Жакшы калыңыз", audio: "jakshy-kalynyz",
+    ru: "До свидания", en: "Goodbye", kk: "Сау болыңыз", uz: "Xayr", tr: "Hoşça kalın", de: "Auf Wiedersehen", fr: "Au revoir", es: "Adiós", zh: "再见", ja: "さようなら", ko: "안녕히 계세요",
+    say: { ru: "жак-ШЫ ка-лы-НГЫЗ", en: "jahk-SHUH kah-luh-NGUHZ", uz: "jak-SHI ka-li-NGIZ", tr: "cak-ŞI ka-lı-NGIZ", de: "dschak-SCHY ka-ly-NGYS", fr: "djak-CHY ka-ly-NGYZ", es: "yak-SHI ka-li-NGUIZ", zh: "jak-SHY ka-ly-NGYZ", ja: "ジャクシュ カルングズ", ko: "작쉬 칼릉으즈" },
+  },
 ];
 
 export const phraseAudio = (text) => PHRASES.find((p) => p.ky === text)?.audio;

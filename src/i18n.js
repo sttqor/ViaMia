@@ -53,7 +53,7 @@ const LANG_META = [
 export const CURRENCIES = [
   { code: "USD", rate: 1 },
   // symbol — свой значок, если стандартный плохо отображается (знак сома ⃀ есть не во всех шрифтах)
-  { code: "KGS", rate: 87.4, symbol: { ru: "сом", en: "som" } },
+  { code: "KGS", rate: 87.4, symbol: { ru: "сом", ky: "сом", kk: "сом", en: "som" } },
   { code: "EUR", rate: 0.86 },
   { code: "RUB", rate: 80 },
   { code: "KZT", rate: 520 },
@@ -344,6 +344,23 @@ export const DICT = {
     "phrase.listen": "Послушать, как произносится",
     "phrase.tapBack": "Нажмите ещё раз — обратно",
     "tips.title": "Советы",
+    "tips.item.tor": "почётное место",
+    "tips.item.teapot": "чайник",
+    "tips.item.bread": "лепёшка",
+    "tips.item.plate": "боорсоки",
+    "tips.item.piala": "пиала",
+    "tips.item.hands": "благословение",
+    "tips.item.komuz": "комуз",
+    "tips.item.wolf": "волк",
+    "tips.item.kumgan": "кувшин для омовения",
+    "tips.item.scarf": "платок",
+    "tips.item.camera": "фото",
+    "tips.item.rug": "молитвенный коврик",
+    "tips.item.shoes": "обувь",
+    "tips.item.scales": "весы",
+    "tips.item.melon": "дыня",
+    "tips.item.money": "наличные",
+    "tips.item.phone": "телефон",
     "tips.subtitle": "Обычаи и этикет в Оше",
     "tips.ofDay": "СОВЕТ ДНЯ",
     "tips.another": "Другой совет",
@@ -976,6 +993,23 @@ export const DICT = {
     "phrase.listen": "Listen to the pronunciation",
     "phrase.tapBack": "Tap again to flip back",
     "tips.title": "Tips",
+    "tips.item.tor": "seat of honour",
+    "tips.item.teapot": "teapot",
+    "tips.item.bread": "flatbread",
+    "tips.item.plate": "boorsok (fried dough)",
+    "tips.item.piala": "tea bowl",
+    "tips.item.hands": "blessing",
+    "tips.item.komuz": "komuz",
+    "tips.item.wolf": "wolf",
+    "tips.item.kumgan": "ablution jug",
+    "tips.item.scarf": "headscarf",
+    "tips.item.camera": "photo",
+    "tips.item.rug": "prayer rug",
+    "tips.item.shoes": "shoes",
+    "tips.item.scales": "scales",
+    "tips.item.melon": "melon",
+    "tips.item.money": "cash",
+    "tips.item.phone": "phone",
     "tips.subtitle": "Customs and etiquette in Osh",
     "tips.ofDay": "TIP OF THE DAY",
     "tips.another": "Another tip",
@@ -1397,12 +1431,13 @@ export function pluralize(lang, key, n) {
 }
 
 // Карточка на нужном языке: поля из блока `item[lang]` перекрывают русские.
-// Нет блока на этом языке — берём en (или русский для ky/kk/uz).
+// Переводы своих карточек лежат по id в locales/content/*.js; нет и там — берём en (или русский для ky/kk/uz).
 export function localize(item, lang) {
   if (!item || lang === BASE_LANG) return item;
   const fb = fallbackOf(lang);
-  const tr = item[lang] ?? (fb === BASE_LANG ? null : item[fb]);
-  return tr ? { ...item, ...tr } : item;
+  const tr = item[lang] ?? DICT[lang]?.content?.[item.id];
+  const base = fb === BASE_LANG ? null : item[fb];
+  return tr || base ? { ...item, ...base, ...tr } : item;
 }
 
 // Курс к 1 USD: живой (rates из rates.js), если есть, иначе примерный из CURRENCIES
@@ -1466,6 +1501,8 @@ export function currencySymbol(code, lang) {
 
 // Название языка/валюты на текущем языке интерфейса («английский», «euro»…)
 export function displayName(type, code, lang) {
+  const own = localeOf(lang) !== metaOf(lang).locale && DICT[lang]?.names?.[type]?.[code]; // браузер языка не знает
+  if (own) return own.charAt(0).toUpperCase() + own.slice(1);
   try {
     const name = new Intl.DisplayNames([localeOf(lang)], { type }).of(code);
     if (!name) return code;
@@ -1476,12 +1513,29 @@ export function displayName(type, code, lang) {
   }
 }
 
+const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+// Дата по правилам языка. Браузер языка не знает (Chrome и ky/kk/uz) — порядок русский, месяцы и дни свои (locales/intl).
+export function formatWhen(date, lang, opts) {
+  const locale = localeOf(lang);
+  const f = new Intl.DateTimeFormat(locale, opts);
+  const cal = DICT[lang]?.cal;
+  if (!cal || locale === metaOf(lang).locale) return f.format(date);
+  const en = (o) => new Intl.DateTimeFormat("en-US", { timeZone: opts.timeZone, ...o }).format(date);
+  const own = {
+    month: () => cal.month[opts.month][en({ month: "numeric" }) - 1],
+    weekday: () => cal.weekday[opts.weekday][WEEK.indexOf(en({ weekday: "short" }))],
+    literal: (v) => (v === " в " ? ", " : v), // «25 декабря в 14:00»
+  };
+  return f.formatToParts(date).map((p) => own[p.type]?.(p.value) ?? p.value).join("");
+}
+
 // "2026-11-11" → «11 ноября» / «November 11»
 export function formatDate(key, lang) {
   const [y, m, d] = String(key).split("-").map(Number);
   if (!y || !m || !d) return key;
   try {
-    return new Intl.DateTimeFormat(localeOf(lang), { day: "numeric", month: "long" }).format(new Date(y, m - 1, d));
+    return formatWhen(new Date(y, m - 1, d), lang, { day: "numeric", month: "long" });
   } catch {
     return key;
   }
@@ -1489,7 +1543,7 @@ export function formatDate(key, lang) {
 
 export function monthShort(date, lang) {
   try {
-    return new Intl.DateTimeFormat(localeOf(lang), { month: "short" }).format(date).replace(".", "");
+    return formatWhen(date, lang, { month: "short" }).replace(".", "");
   } catch {
     return "";
   }
@@ -1497,7 +1551,7 @@ export function monthShort(date, lang) {
 
 export function weekdayShort(date, lang) {
   try {
-    return new Intl.DateTimeFormat(localeOf(lang), { weekday: "short" }).format(date);
+    return formatWhen(date, lang, { weekday: "short" });
   } catch {
     return "";
   }

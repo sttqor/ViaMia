@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { ChevronRight } from "lucide-react";
 import { useSettings } from "./settings-context";
-import { TIP_PLACES, TIPS } from "./tips-data.js";
+import { itemName, TIP_PLACES, TIPS } from "./tips-data.js";
 import { useRotation } from "./tips-rotation.js";
 import { BACKDROP, BIG, CARD_VIEW, CUE_MS, FLICK, FOCUS, HIT_R, ITEMS, SCENE_H, SCENE_W, SWIPE, TURN } from "./tips-scene.js";
 import { TableModel } from "./table-models.jsx";
@@ -135,7 +135,7 @@ function Place({ place, onFocus, x, off, view }) {
               role="button"
               tabIndex={hidden ? -1 : 0}
               aria-pressed={on}
-              aria-label={`${it.word} — ${label}`}
+              aria-label={[it.word, itemName(it, t), label].filter(Boolean).join(" — ")}
               onClick={(e) => {
                 if (sel) return;
                 e.stopPropagation();
@@ -173,7 +173,8 @@ function Place({ place, onFocus, x, off, view }) {
             exit={{ opacity: 0, y: 12 }}
             transition={{ ...FLY, delay: 0.08 }}
           >
-            <span className="dastarkhan-word">{item.word}</span>
+            <span className="dastarkhan-word" lang="ky">{item.word}</span>
+            {itemName(item, t) && <span className="dastarkhan-name">{itemName(item, t)}</span>}
             <b>{tip.title}</b>
             <p>{tip.text}</p>
           </motion.div>

@@ -95,9 +95,9 @@ function Photo({ place, name }) {
 
 function Status({ hours, size = 13 }) {
   const c = useColors();
-  const { t, locale } = useSettings();
+  const { t, lang } = useSettings();
   const st = openStatus(hours);
-  return st && <Text style={{ ...FONT.bold, fontSize: size, color: st.open ? c.success : c.muted }}>{statusText(st, t, locale)}</Text>;
+  return st && <Text style={{ ...FONT.bold, fontSize: size, color: st.open ? c.success : c.muted }}>{statusText(st, t, lang)}</Text>;
 }
 
 function Row({ Icon, text, color, url }) {
@@ -132,7 +132,7 @@ function Btn({ main, on, solid = true, Icon, label, onPress }) {
 // ── карточка места ── sheet — { style, entering, exiting } от экрана карты
 export function PlaceSheet({ sheet, place, name, dist, saved, been, onToggleSave, onCheckIn, onRoute, onClose }) {
   const c = useColors();
-  const { t, loc, locale } = useSettings();
+  const { t, loc, lang } = useSettings();
   const { height } = useWindowDimensions();
   const [full, setFull] = useState(false);
   const { note, checkIn } = useCheckIn({ place, been, onMark: onCheckIn, getPosition });
@@ -141,7 +141,7 @@ export function PlaceSheet({ sheet, place, name, dist, saved, been, onToggleSave
   const insta = instaUrl(place);
   const web = safeHttp(place.web);
   const tags = placeTags(place);
-  const week = weekRows(place.hours, locale);
+  const week = weekRows(place.hours, lang);
   const tip = TIPS.find((x) => x.id === PLACE_TIP[place.cat]);
   const hasMore = Boolean(place.addr || tels.length || insta || web || tags.length || place.hours || tip);
   return (

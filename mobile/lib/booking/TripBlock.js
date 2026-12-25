@@ -20,7 +20,7 @@ const tgLink = (tg) => {
 
 // «Поездка» внутри билета — как src/booking/TripBlock.jsx: встреча, гид, программа, связь (чат — отдельный экран).
 export function TripBlock({ booking }) {
-  const { t, loc, locale } = useSettings();
+  const { t, loc, fmtWhen } = useSettings();
   const { user } = useAuth();
   const c = useColors();
   const [trip, setTrip] = useState(null);
@@ -52,7 +52,7 @@ export function TripBlock({ booking }) {
   const agency = trip?.agency;
   const plan = raw.itinerary || [];
   const meetLabel = meetAt
-    ? new Intl.DateTimeFormat(locale, { timeZone: TZ, weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(meetAt))
+    ? fmtWhen(new Date(meetAt), { timeZone: TZ, weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
     : null;
   const phone = guide?.phone || agency?.phone;
   const tg = tgLink(agency?.telegram);

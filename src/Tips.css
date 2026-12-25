@@ -99,6 +99,7 @@
   line-height: 1.1;
   color: var(--terracotta-dark);
 }
+.dastarkhan-name { display: block; margin-bottom: 6px; font-size: var(--fs-md); color: var(--muted); }
 .table-item.is-on .hit { fill: none; }
 /* заливки моделей: фарфор и ткань — белые, выпечка — золотисто-рыжая */
 .table-item .art .m-white { fill: var(--card); }

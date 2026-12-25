@@ -7,7 +7,7 @@ import Svg, { Ellipse, G, Path, Rect } from "react-native-svg";
 import Animated, { Easing, runOnJS, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSettings } from "../../../src/settings-context";
-import { TIP_PLACES, TIPS } from "../../../src/tips-data";
+import { itemName, TIP_PLACES, TIPS } from "../../../src/tips-data";
 import { TableModel } from "../../../src/table-models";
 import { Q0, qTurn } from "../../../src/quat";
 import { useRotation } from "../../../src/tips-rotation";
@@ -244,7 +244,7 @@ function Place({ place, width, cls, onFocus, i, pos, w, active }) {
           accessibilityLabel={t(place.title)}
           accessibilityHint={sel ? undefined : t(place.hint)}
           accessibilityActions={
-            sel ? [{ name: "close", label: t("common.back") }] : place.items.map((it) => ({ name: it.id, label: `${it.word} — ${loc(tipById(it.tip)).title}` }))
+            sel ? [{ name: "close", label: t("common.back") }] : place.items.map((it) => ({ name: it.id, label: [it.word, itemName(it, t), loc(tipById(it.tip)).title].filter(Boolean).join(" — ") }))
           }
           onAccessibilityAction={(e) => {
             const name = e.nativeEvent.actionName;
@@ -278,6 +278,7 @@ function Place({ place, width, cls, onFocus, i, pos, w, active }) {
         {tip ? (
           <EnterView key={tip.id} entering={tipIn} exiting={tipOut} accessibilityLiveRegion="polite">
             <Text style={{ fontFamily: "Etno", letterSpacing: 1.4, fontSize: 28, lineHeight: 34, color: c.accentDark, marginBottom: 6 }}>{item.word}</Text>
+            {itemName(item, t) && <Text style={{ ...FONT.ui, fontSize: 15, color: c.muted, marginBottom: 6 }}>{itemName(item, t)}</Text>}
             <Text style={{ ...FONT.bold, fontSize: 15, color: c.ink, marginBottom: 4 }}>{tip.title}</Text>
             <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 20, color: c.inkSoft }}>{tip.text}</Text>
           </EnterView>

@@ -1,5 +1,6 @@
 // Карточка места на карте — общая логика сайта и телефона: часы работы, телефоны, instagram, ссылка «поделиться», сортировка «рядом».
 // Пустых полей не выдумываем: чего нет в OpenStreetMap, того нет и в карточке.
+import { formatWhen } from "./i18n.js";
 import { distanceM } from "./twogis.js";
 
 const DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
@@ -96,17 +97,17 @@ export function openStatus(hours, now = Date.now()) {
   return null;
 }
 
-export const weekday = (day, locale) =>
-  new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + day))); // 1.01.2024 — понедельник
+export const weekday = (day, lang) =>
+  formatWhen(new Date(Date.UTC(2024, 0, 1 + day)), lang, { weekday: "short", timeZone: "UTC" }); // 1.01.2024 — понедельник
 
-export function statusText(st, t, locale) {
+export function statusText(st, t, lang) {
   if (st.always) return t("map.open.always");
   if (st.open) return t("map.open.until", { time: st.time });
-  return t("map.open.closed", { time: st.day == null ? st.time : `${weekday(st.day, locale)} ${st.time}` });
+  return t("map.open.closed", { time: st.day == null ? st.time : `${weekday(st.day, lang)} ${st.time}` });
 }
 
 // часы на неделю: подряд идущие одинаковые дни — одной строкой; text null — выходной
-export function weekRows(hours, locale) {
+export function weekRows(hours, lang) {
   const week = parseHours(hours);
   if (!week) return [];
   const rows = [];
@@ -116,7 +117,7 @@ export function weekRows(hours, locale) {
     if (last && last.text === text) last.to = d;
     else rows.push({ from: d, to: d, text });
   });
-  return rows.map(({ from, to, text }) => ({ days: from === to ? weekday(from, locale) : `${weekday(from, locale)}–${weekday(to, locale)}`, text }));
+  return rows.map(({ from, to, text }) => ({ days: from === to ? weekday(from, lang) : `${weekday(from, lang)}–${weekday(to, lang)}`, text }));
 }
 
 export const phones = (p) => (p.phone || "").split(/[;,]/).map((x) => x.trim()).filter((x) => /^\+?[\d\s()-]{3,}$/.test(x));

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useSettings } from "../../../src/settings-context";
+import { useContent } from "../../../src/content-context";
 import { useAuth } from "../../../src/auth-context";
 import { fetchEvents, markEventsRead, subscribeEvents } from "../../../src/booking/booking-api";
 import { enterRow } from "../motion";
@@ -13,7 +14,8 @@ import { EnterView } from "../Enter";
 // список событий по броням — как в EventsBell.jsx: живой (Supabase Realtime), открытие помечает прочитанным.
 // onPick — позвать перед переходом (лист колокольчика закрывается)
 export function EventsList({ onPick }) {
-  const { t, fmtDate } = useSettings();
+  const { t, loc, fmtDate } = useSettings();
+  const { allTours } = useContent();
   const { user } = useAuth();
   const { bookings } = useStore();
   const { home } = useRoles();
@@ -41,12 +43,13 @@ export function EventsList({ onPick }) {
 
   const text = (e) => {
     const p = e.payload || {};
+    const tour = loc(allTours.find((x) => x.title === p.tour))?.title || p.tour || ""; // в событии — русское название
     const date = p.date ? fmtDate(p.date) : "";
     if (e.kind === "message") return t("bell.message", { text: p.text || "" });
-    if (e.kind === "declined") return t("bell.declined", { tour: p.tour || "", date }) + (p.reason ? ` ${t("bell.reason", { reason: p.reason })}` : "");
+    if (e.kind === "declined") return t("bell.declined", { tour, date }) + (p.reason ? ` ${t("bell.reason", { reason: p.reason })}` : "");
     if (e.kind === "guide_message") return t("bell.guideMessage", { name: p.name || "", text: p.text || "" });
-    if (e.kind === "assigned") return t("bell.assigned", { tour: p.tour || "", date: p.time ? `${date}, ${p.time}` : date });
-    return t(`bell.${e.kind}`, { tour: p.tour || "", date });
+    if (e.kind === "assigned") return t("bell.assigned", { tour, date: p.time ? `${date}, ${p.time}` : date });
+    return t(`bell.${e.kind}`, { tour, date });
   };
   const open = (bookingId) => {
     const b = bookings.find((x) => x.id === bookingId);
