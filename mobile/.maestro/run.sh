@@ -9,7 +9,10 @@ for _ in $(seq 60); do
   [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && adb shell pm path android >/dev/null 2>&1 && break
   sleep 2
 done
-sleep 10
+# медленный эмулятор после перезапуска показывает «Интерфейс системы не отвечает» поверх приложения;
+# падение и зависание самого приложения ловим по журналу ниже
+adb shell settings put global hide_error_dialogs 1
+sleep 30
 adb shell getprop persist.sys.locale
 adb install -r "$(ls apk/*.apk | head -1)"
 adb shell dumpsys package kg.viamia.app | grep -m2 version
@@ -19,7 +22,7 @@ root=$PWD
 code=$?
 adb exec-out screencap -p > e2e/zz-last.png
 adb logcat -d > e2e/logcat.txt
-if grep -E "FATAL EXCEPTION|ReactNativeJS.*(TypeError|ReferenceError|Invariant)" e2e/logcat.txt; then
+if grep -E "FATAL EXCEPTION|ANR in kg.viamia|ReactNativeJS.*(TypeError|ReferenceError|Invariant)" e2e/logcat.txt; then
   # причина — сразу в журнал: строки приложения и стек, без остальной системы
   pid=$(grep -m1 "FATAL EXCEPTION\|ReactNativeJS" e2e/logcat.txt | awk '{print $3}')
   grep ReactNativeJS e2e/logcat.txt | cut -c1-3000 | head -80
