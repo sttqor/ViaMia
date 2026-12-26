@@ -35,7 +35,7 @@ function useTrip(booking) {
 }
 
 function NextTrip({ booking, onOpenTicket, onOpenChat, onNavigate }) {
-  const { t, loc, locale, fmtDate, fmtDuration } = useSettings();
+  const { t, loc, fmtWhen, fmtDate, fmtDuration } = useSettings();
   const trip = useTrip(booking);
   const exp = loc(booking.exp);
   const status = trip?.status || booking.status || "pending";
@@ -46,7 +46,7 @@ function NextTrip({ booking, onOpenTicket, onOpenChat, onNavigate }) {
   const today = booking.date === dayKey(now);
   const tomorrow = booking.date === dayKey(new Date(now.getTime() + 86400000));
   const when = meetAt
-    ? new Intl.DateTimeFormat(locale, { timeZone: TZ, weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(meetAt))
+    ? fmtWhen(new Date(meetAt), { timeZone: TZ, weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
     : fmtDate(booking.date);
   const soon = today ? t("booking.today") : tomorrow ? t("booking.tomorrow") : null;
   const current = today ? nowIndex(plan) : -1;

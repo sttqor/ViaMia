@@ -20,7 +20,7 @@ import { EnterView } from "../../../lib/Enter";
 
 // главная — как src/views/HomeView.jsx: «Ош» и погода, сторис фактов, быстрые кнопки, фразы, SOS
 export default function HomeScreen() {
-  const { t, locale } = useSettings();
+  const { t, locale, fmtWhen } = useSettings();
   const c = useColors();
   const scroll = useRef(null);
   useScrollToTop(scroll);
@@ -46,7 +46,7 @@ export default function HomeScreen() {
     });
     return () => sub.remove();
   }, []);
-  const dateText = new Intl.DateTimeFormat(locale, { timeZone: OSH.tz, weekday: "long", day: "numeric", month: "long" }).format(now);
+  const dateText = fmtWhen(now, { timeZone: OSH.tz, weekday: "long", day: "numeric", month: "long" });
   const timeText = new Intl.DateTimeFormat(locale, { timeZone: OSH.tz, hour: "2-digit", minute: "2-digit" }).format(now);
 
   return (

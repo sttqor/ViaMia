@@ -1,5 +1,12 @@
 // Қазақша — словарь интерфейса (перевод с en/ru)
+import CABINET from "./cabinet/kk.js";
+import CONTENT from "./content/kk.js";
+import INTL from "./intl/kk.js";
+
 export default {
+  ...CABINET,
+  ...INTL,
+  content: CONTENT,
   "nav.home": "Ош гиді",
   "nav.map": "Карта",
   "nav.route": "Маршрут",

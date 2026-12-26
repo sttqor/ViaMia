@@ -1,5 +1,10 @@
 // Türkçe — словарь интерфейса (перевод с en/ru)
+import CABINET from "./cabinet/tr.js";
+import CONTENT from "./content/tr.js";
+
 export default {
+  ...CABINET,
+  content: CONTENT,
   "nav.home": "Osh Guide",
   "nav.map": "Harita",
   "nav.route": "Rota",
@@ -142,13 +147,13 @@ export default {
   "map.nav.loading": "Rota oluşturuluyor…",
   "map.nav.failed": "Rota servisi kullanılamıyor — düz çizgiler gösteriliyor",
   "map.nav.fromMe": "sizden",
-  "map.nav.fromCenter": "Osh'ta değilsiniz — rota şehir merkezinden başlıyor",
+  "map.nav.fromCenter": "Oş'ta değilsiniz — rota şehir merkezinden başlıyor",
   "map.nav.noGeo": "Konum erişimi yok — rota şehir merkezinden başlıyor",
   "map.nav.stops": "durak: {n}",
   "map.nav.end": "Bitir",
   "nav.start": "Başla",
   "nav.demo": "Demo",
-  "nav.demoHint": "Osh'ta değilsiniz — rotayı demo modunda yürüyebilirsiniz",
+  "nav.demoHint": "Oş'ta değilsiniz — rotayı demo modunda yürüyebilirsiniz",
   "nav.in": "{d} sonra",
   "nav.then": "sonra",
   "nav.m.depart": "Yola çıkın",

@@ -89,7 +89,7 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
     setCurrency,
     theme,
     setTheme,
-    locale,
+    fmtWhen,
   } = useSettings();
   const [screen, setScreen] = useState(null); // null | "edit" | "edit-name" | "lang" | "currency" | "link-email" | "link-phone" | "link-password"
   // удаление аккаунта: первый тап — спросить, второй — удалить
@@ -140,7 +140,7 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
     setSharing(false);
   };
   const boughtAt = (iso) =>
-    new Date(iso).toLocaleString(locale, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    fmtWhen(new Date(iso), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   const bookingRow = (b) => {
     const exp = loc(b.exp);
     const status = b.status || "pending";

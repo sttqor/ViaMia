@@ -8,6 +8,7 @@ import {
   loadLang,
   formatDate,
   formatDuration,
+  formatWhen,
   formatMoney,
   formatRate,
   isRtl,
@@ -171,6 +172,7 @@ export function SettingsProvider({ children }) {
       fmtRate: (code) => formatRate(code, rates, lang),
       ratesDate: rates ? live.date : null,
       fmtDate: (key) => formatDate(key, lang),
+      fmtWhen: (date, opts) => formatWhen(date, lang, opts),
       fmtDuration: (mins) => formatDuration(mins, lang),
     }),
     [

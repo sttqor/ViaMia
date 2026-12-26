@@ -1,5 +1,10 @@
 // 日本語 — словарь интерфейса (перевод с en/ru)
+import CABINET from "./cabinet/ja.js";
+import CONTENT from "./content/ja.js";
+
 export default {
+  ...CABINET,
+  content: CONTENT,
   "nav.home": "オシュガイド",
   "nav.map": "地図",
   "nav.route": "ルート",

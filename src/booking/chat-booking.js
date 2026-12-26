@@ -5,7 +5,7 @@ export function chatBooking(b) {
     code: b.code,
     status: b.status,
     date: b.date,
-    exp: { title: b.tour?.title || b.tour_id },
+    exp: { id: b.tour_id, title: b.tour?.title || b.tour_id },
     createdAt: b.created_at,
     updatedAt: b.updated_at,
   };

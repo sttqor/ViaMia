@@ -79,14 +79,14 @@ function Photo({ place, name }) {
 }
 
 function Status({ hours }) {
-  const { t, locale } = useSettings();
+  const { t, lang } = useSettings();
   const st = openStatus(hours);
-  return st && <span className={`map-open ${st.open ? "is-open" : ""}`}>{statusText(st, t, locale)}</span>;
+  return st && <span className={`map-open ${st.open ? "is-open" : ""}`}>{statusText(st, t, lang)}</span>;
 }
 
 // ── карточка места ──
 export function PlaceSheet({ place, name, dist, saved, been, onToggleSave, onCheckIn, onRoute, onClose }) {
-  const { t, loc, locale } = useSettings();
+  const { t, loc, lang } = useSettings();
   const [full, setFull] = useState(false);
   const [copied, setCopied] = useState(false);
   const { busy, note, checkIn } = useCheckIn({ place, been, onMark: onCheckIn, getPosition });
@@ -101,7 +101,7 @@ export function PlaceSheet({ place, name, dist, saved, been, onToggleSave, onChe
   const insta = instaUrl(place);
   const web = safeHttp(place.web);
   const tags = placeTags(place);
-  const week = weekRows(place.hours, locale);
+  const week = weekRows(place.hours, lang);
   const tip = TIPS.find((x) => x.id === PLACE_TIP[place.cat]);
   const hasMore = Boolean(place.addr || tels.length || insta || web || tags.length || place.hours || tip);
 

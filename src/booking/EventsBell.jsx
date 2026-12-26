@@ -5,13 +5,15 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Bell, X } from "lucide-react";
 import { useSettings } from "../settings-context";
+import { useContent } from "../content-context";
 import { useAuth } from "../auth-context";
 import { fetchEvents, markEventsRead, subscribeEvents } from "./booking-api";
 import { useBackClose } from "../useBackClose.js";
 import "./booking.css";
 
 export function EventsBell({ onOpen }) {
-  const { t, fmtDate } = useSettings();
+  const { t, loc, fmtDate } = useSettings();
+  const { allTours } = useContent();
   const { user } = useAuth();
   const [events, setEvents] = useState([]);
   const [open, setOpen] = useState(false);
@@ -54,12 +56,13 @@ export function EventsBell({ onOpen }) {
 
   const text = (e) => {
     const p = e.payload || {};
+    const tour = loc(allTours.find((x) => x.title === p.tour))?.title || p.tour || ""; // в событии — русское название
     const date = p.date ? fmtDate(p.date) : "";
     if (e.kind === "message") return t("bell.message", { text: p.text || "" });
-    if (e.kind === "declined") return t("bell.declined", { tour: p.tour || "", date }) + (p.reason ? ` ${t("bell.reason", { reason: p.reason })}` : "");
+    if (e.kind === "declined") return t("bell.declined", { tour, date }) + (p.reason ? ` ${t("bell.reason", { reason: p.reason })}` : "");
     if (e.kind === "guide_message") return t("bell.guideMessage", { name: p.name || "", text: p.text || "" });
-    if (e.kind === "assigned") return t("bell.assigned", { tour: p.tour || "", date: p.time ? `${date}, ${p.time}` : date });
-    return t(`bell.${e.kind}`, { tour: p.tour || "", date });
+    if (e.kind === "assigned") return t("bell.assigned", { tour, date: p.time ? `${date}, ${p.time}` : date });
+    return t(`bell.${e.kind}`, { tour, date });
   };
 
   return (

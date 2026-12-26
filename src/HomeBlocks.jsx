@@ -37,17 +37,12 @@ function useOshNow() {
 
 // bell — колокольчик: в одном ряду с погодой, чтобы не ложился на неё
 export function OshHeader({ bell }) {
-  const { t, locale } = useSettings();
+  const { t, locale, fmtWhen } = useSettings();
   const weather = useOshWeather();
   const wx = weather.data;
   const now = useOshNow();
 
-  const dateText = new Intl.DateTimeFormat(locale, {
-    timeZone: OSH.tz,
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(now);
+  const dateText = fmtWhen(now, { timeZone: OSH.tz, weekday: "long", day: "numeric", month: "long" });
   const timeText = new Intl.DateTimeFormat(locale, { timeZone: OSH.tz, hour: "2-digit", minute: "2-digit" }).format(now);
   const kind = wx ? weatherKind(wx.code, wx.isDay) : null;
   const Icon = kind ? kind.Icon : Cloud;
@@ -237,7 +232,7 @@ function TopPhrase({ phrase, lang, t, onGone, speaking, onSpeak }) {
   const leaving = useRef(false);
   // phrase.ky — сама фраза, перевод для кыргызского интерфейса — русский
   const translation = (lang !== "ky" && phrase[lang]) || phrase[fallbackOf(lang)];
-  const sound = `[${phrase.tr[lang] || phrase.tr[fallbackOf(lang)]}]`;
+  const sound = `[${phrase.say[lang] || phrase.say[fallbackOf(lang)]}]`;
 
   function fling(dir) {
     if (leaving.current) return;

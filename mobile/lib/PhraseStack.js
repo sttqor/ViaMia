@@ -28,7 +28,7 @@ function TopPhrase({ phrase, onGone, speaking, onSpeak }) {
     enter.set(withTiming(1, { duration: 280, easing: EASE_OUT }));
   }, [enter]);
   const translation = (lang !== "ky" && phrase[lang]) || phrase[fallbackOf(lang)];
-  const sound = `[${phrase.tr[lang] || phrase.tr[fallbackOf(lang)]}]`;
+  const sound = `[${phrase.say[lang] || phrase.say[fallbackOf(lang)]}]`;
 
   const pan = Gesture.Pan()
     .activeOffsetX([-10, 10])

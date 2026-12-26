@@ -36,7 +36,7 @@ import { EnterView } from "../../../lib/Enter";
 // профиль — как src/views/ProfileView.jsx
 export default function ProfileScreen() {
   const s = useSettings();
-  const { t, lang, loc, locale, money, fmtDate, plural, theme, currency, fmtRate, ratesDate } = s;
+  const { t, lang, loc, fmtWhen, money, fmtDate, plural, theme, currency, fmtRate, ratesDate } = s;
   const { enabled, user, signOut } = useAuth();
   const account = useAccount();
   const { allTours } = useContent();
@@ -112,7 +112,7 @@ export default function ProfileScreen() {
     );
   };
   // «куплено 25 дек., 9:34» между линиями — .wave-divider сайта
-  const boughtAt = (iso) => new Date(iso).toLocaleString(locale, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const boughtAt = (iso) => fmtWhen(new Date(iso), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   const bought = (b) =>
     b.createdAt ? (
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>

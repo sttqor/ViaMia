@@ -1,5 +1,7 @@
 // Советы туристу: обычаи и этикет в Оше.
 //
+// Остальные 10 языков — locales/content/*.js по id; название предмета — ключ tips.item.<id>.
+//
 // КАК ДОБАВИТЬ СОВЕТ: допишите объект в TIPS.
 //   topic — id из TIP_TOPICS; kind — "must" (обязательно), "do" (принято), "dont" (не принято).
 //   title/text — по-русски, блок en: { title, text } — перевод.
@@ -341,6 +343,7 @@ export const TIP_PLACES = [
   {
     id: "table", title: "tips.table", hint: "tips.mosqueHint", items: TABLE_ITEMS,
     about: {
+      id: "about-table",
       title: "В гостях",
       text: "Дастархан — скатерть с угощением. За ней встречают гостей и подолгу разговаривают за чаем.",
       rules: ["Разуйтесь у двери и подождите, пока хозяин покажет место.", "Не начинайте есть раньше старших.", "Попробуйте всего понемногу и скажите «Рахмат» — «спасибо»."],
@@ -354,6 +357,7 @@ export const TIP_PLACES = [
   {
     id: "mosque", title: "tips.mosque", hint: "tips.mosqueHint",
     about: {
+      id: "about-mosque",
       title: "Мечеть",
       text: "Здесь молятся пять раз в день. Посмотреть мечеть лучше между молитвами.",
       rules: ["Оденьтесь закрыто, женщинам нужен платок.", "Говорите тихо, звук телефона выключите.", "Не проходите перед теми, кто молится."],
@@ -374,6 +378,7 @@ export const TIP_PLACES = [
   {
     id: "bazaar", title: "tips.bazaar", hint: "tips.bazaarHint",
     about: {
+      id: "about-bazaar",
       title: "Базар",
       text: "Сюда идут за лепёшками, фруктами, специями и одеждой, а заодно узнать новости.",
       rules: ["Сначала поздоровайтесь, потом спрашивайте цену.", "Торговаться можно — спокойно и с улыбкой.", "Возьмите наличные и следите за вещами."],
@@ -391,3 +396,9 @@ export const TIP_PLACES = [
     ],
   },
 ];
+
+// перевод кыргызского слова под предметом; слова совпали («комуз») — null, второй раз не пишем
+export const itemName = (item, t) => {
+  const name = t(`tips.item.${item.id}`);
+  return name.toLowerCase() === item.word ? null : name;
+};
