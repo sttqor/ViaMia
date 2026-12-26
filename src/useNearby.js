@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useContent } from "./content-context";
 import { NEARBY_KEY, NEARBY_POLL_MS, NEARBY_SEND_MS, fetchNearby, shareNearby, stopNearby } from "./nearby-api";
 
 // включено ли — на этом устройстве, до выключения (в телефоне localStorage — expo-sqlite)
@@ -22,7 +23,9 @@ const writeOn = (v) => {
 // «Туристы рядом» для карты (сайт и телефон), как друзья в 2ГИС: включил — виден, пока не выключишь.
 // pos — [lng, lat] своей геолокации или null. Пока карта открыта — место раз в 30 с, другие раз в 20 с.
 // Закрыл приложение — база сама убирает метку через 15 мин без обновлений.
-export function useNearby(userId, pos) {
+// live — false: карту не видно, место не шлём и других не спрашиваем (телефон держит вкладку карты живой).
+export function useNearby(userId, pos, live = true) {
+  const { nearbyOn } = useContent().config; // выключатель с сервера (app_config)
   const [on, setOn] = useState(readOn);
   const [people, setPeople] = useState([]);
   const [error, setError] = useState(false);
@@ -40,12 +43,13 @@ export function useNearby(userId, pos) {
     }
     prevUser.current = userId;
   }, [userId]);
-  const active = on && !!userId;
+  const active = on && !!userId && nearbyOn;
+  const running = active && live;
   const hasPos = !!pos;
 
   // своё место: сразу, как появилась точка, и дальше раз в 30 с
   useEffect(() => {
-    if (!active || !hasPos) return;
+    if (!running || !hasPos) return;
     const send = () => {
       const p = posRef.current;
       if (p) sending.current = shareNearby(p[1], p[0]).then(() => setError(false), () => setError(true));
@@ -53,11 +57,11 @@ export function useNearby(userId, pos) {
     send();
     const id = setInterval(send, NEARBY_SEND_MS);
     return () => clearInterval(id);
-  }, [active, hasPos]);
+  }, [running, hasPos]);
 
   // другие туристы
   useEffect(() => {
-    if (!active) return;
+    if (!running) return;
     let alive = true;
     const pull = () =>
       fetchNearby(userId).then(
@@ -70,7 +74,7 @@ export function useNearby(userId, pos) {
       alive = false;
       clearInterval(id);
     };
-  }, [active, userId]);
+  }, [running, userId]);
 
   const start = useCallback(() => {
     writeOn(true);

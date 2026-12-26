@@ -53,7 +53,7 @@ export function Button({ title, onPress, secondary, disabled, icon, ticker }) {
       onPress={onPress}
       disabled={disabled}
       style={{
-        height: H.btn,
+        minHeight: H.btn,
         borderRadius: H.btn / 2,
         flexDirection: "row",
         gap: 8,

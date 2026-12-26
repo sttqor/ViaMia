@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Splash } from "../../lib/Splash";
 import { Onboarding } from "../../lib/Onboarding";
 import { ErrorBoundary, OfflineBanner } from "../../lib/Status";
+import { UpdateGate } from "../../lib/UpdateGate";
 import { FlyLayer } from "../../lib/FlyLayer";
 import { useSettings } from "../../../src/settings-context";
 import { StatusBar } from "expo-status-bar";
@@ -83,7 +84,9 @@ export default function RootLayout() {
           <StoreProvider>
             <RolesProvider>
               <PushSync />
-              <Screens />
+              <UpdateGate>
+                <Screens />
+              </UpdateGate>
             </RolesProvider>
           </StoreProvider>
         </ContentProvider>

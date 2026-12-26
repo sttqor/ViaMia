@@ -3,7 +3,7 @@
 // маршрут от места и маршрут дня из «Маршрута» (/map?nav=1&ids=… или ?to=lat,lng&label=…), пошаговый навигатор.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, usePathname } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { withTiming } from "react-native-reanimated";
 import { Camera, GeoJSONSource, Layer, Map } from "@maplibre/maplibre-react-native";
@@ -36,6 +36,7 @@ import { EnterText, EnterView } from "../../../lib/Enter";
 
 const SPRING = spring(320);
 const CENTER = [CITY.lng, CITY.lat];
+const LIVE_PATHS = ["/map", "/near-chat"]; // где нужны gps и «рядом»: в чате о встрече человека тоже должно быть видно
 const NEAR_OSH_KM = 40; // дальше — человек не в Оше, маршрут от него не нужен
 const PICK_PAD = { top: 0, bottom: 240, left: 0, right: 0 }; // место — выше середины: снизу его карточка
 const NO_PAD = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -113,7 +114,10 @@ export default function MapScreen() {
   const retry = () => (setMapFailed(false), setAttempt((n) => n + 1));
   // «туристы рядом» (src/useNearby.js): включил — виден, пока не выключишь
   const { user } = useAuth();
-  const near = useNearby(user?.id, me);
+  const path = usePathname();
+  const live = LIVE_PATHS.includes(path) || navMode === "live"; // вкладка остаётся живой и под другими экранами
+  const { nearbyOn } = useContent().config;
+  const near = useNearby(user?.id, me, live);
   const nearChat = useNearbyChat(user?.id, near.on);
   const [nearAskState, setNearAsk] = useState(false);
   const [nearWant, setNearWant] = useState(false); // ушёл на вход из «рядом» — вернулся вошедшим: сразу карточка
@@ -123,6 +127,8 @@ export default function MapScreen() {
   const [nearPick, setNearPick] = useState(null);
   const nearPerson = nearPick && near.people.find((p) => p.user_id === nearPick.user_id);
   const locateRef = useRef(null);
+  const watchRef = useRef(null);
+  const paused = useRef(false);
   useEffect(() => {
     if (!locateError) return;
     const id = setTimeout(() => setLocateError(false), 3000);
@@ -306,7 +312,11 @@ export default function MapScreen() {
       camera.current?.flyTo({ center: me, zoom: 16, padding: NO_PAD });
       return;
     }
-    let first = true;
+    startWatch(true);
+  }
+
+  function startWatch(fly) {
+    let first = fly;
     stopWatch.current?.(); // нажали ещё раз, пока ждали первую точку
     stopWatch.current = watchPosition(
       (p) => {
@@ -334,11 +344,23 @@ export default function MapScreen() {
 
   useEffect(() => {
     locateRef.current = locateMe;
+    watchRef.current = startWatch;
   });
+  // ушли с карты — gps не держим; вернулись — включаем снова, камеру не трогаем
+  useEffect(() => {
+    if (live) {
+      if (paused.current) watchRef.current?.(false);
+      paused.current = false;
+    } else if (stopWatch.current) {
+      stopWatch.current();
+      stopWatch.current = null;
+      paused.current = true;
+    }
+  }, [live]);
   // включено с прошлого раза — сразу геолокация, иначе себя не отправить и других не увидеть
   useEffect(() => {
-    if (near.on && !me) locateRef.current?.();
-  }, [near.on, me]);
+    if (near.on && !me && live) locateRef.current?.();
+  }, [near.on, me, live]);
 
   function onPlacePress(e) {
     e.stopPropagation?.();
@@ -480,7 +502,7 @@ export default function MapScreen() {
           {/* поиск и чипы; во время маршрута убираем: карте нужно место */}
           {!route && <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 0, right: 0 }} pointerEvents="box-none">
             <View style={{ paddingHorizontal: 14, paddingTop: 14 }} pointerEvents="box-none">
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.bg, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.bg, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
                 <Search color={c.muted2} size={18} />
                 <TextInput
                   value={query}
@@ -568,9 +590,11 @@ export default function MapScreen() {
           {!picked && !route && !listOn && !nearAsk && !nearPerson && (
           <View style={{ position: "absolute", right: 14, bottom: above(16), gap: 10 }}>
             {near.on && <NearbyChatButton unread={nearChat.unread} onPress={() => router.push("/near-chat")} />}
-            <View style={{ borderRadius: H.iconBtn / 2, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
-              <NearbyButton on={near.on} count={near.people.length} onPress={() => (user ? setNearAsk(true) : (setNearWant(true), router.push("/login")))} />
-            </View>
+            {nearbyOn && (
+              <View style={{ borderRadius: H.iconBtn / 2, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
+                <NearbyButton on={near.on} count={near.people.length} onPress={() => (user ? setNearAsk(true) : (setNearWant(true), router.push("/login")))} />
+              </View>
+            )}
             <View style={{ borderRadius: H.iconBtn / 2, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
               <IconButton label={t("map.locate")} onPress={locateMe}>
                 <Navigation color={locating ? c.muted2 : c.accent} size={18} />
@@ -641,11 +665,11 @@ export default function MapScreen() {
               {route.data && !route.loading && !route.startIsMe && !route.note && <SheetRow c={c} text={t("nav.demoHint")} />}
               {route.data && !route.loading && (
                 <View style={{ flexDirection: "row", gap: 8 }}>
-                  <Pressable accessibilityRole="button" disabled={!loaded} onPress={() => setNavMode(route.startIsMe ? "live" : "demo")} style={({ pressed }) => [sheetBtn(true), { height: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
+                  <Pressable accessibilityRole="button" disabled={!loaded} onPress={() => setNavMode(route.startIsMe ? "live" : "demo")} style={({ pressed }) => [sheetBtn(true), { minHeight: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
                     <Navigation color={c.onDark} size={18} />
                     <Text numberOfLines={1} style={{ flexShrink: 1, ...FONT.heavy, fontSize: 15, color: c.onDark }}>{route.startIsMe ? t("nav.start") : t("nav.demo")}</Text>
                   </Pressable>
-                  <Pressable accessibilityRole="link" onPress={() => open2gis(route.stops.at(-1))} style={({ pressed }) => [sheetBtn(false), { height: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
+                  <Pressable accessibilityRole="link" onPress={() => open2gis(route.stops.at(-1))} style={({ pressed }) => [sheetBtn(false), { minHeight: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
                     <MapIcon color={c.ink} size={16} />
                     <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{t("map.poi.open2gis")}</Text>
                   </Pressable>

@@ -101,7 +101,7 @@ export default function SavedScreen() {
           </EnterView>
         ) : (
           <>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: H.btn, marginHorizontal: 16, marginBottom: 12, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.bg }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: H.btn, marginHorizontal: 16, marginBottom: 12, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.bg }}>
               <Search color={c.muted2} size={18} />
               <TextInput value={query} onChangeText={setQuery} placeholder={t("saved.search")} accessibilityLabel={t("saved.search")} placeholderTextColor={c.muted} style={{ flex: 1, ...FONT.ui, fontSize: 15, color: c.ink }} />
             </View>

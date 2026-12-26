@@ -35,7 +35,7 @@ export function OAuthButtons({ onError }) {
   if (!providers.google && !providers.apple) return null; // ни один не включён в Supabase
   const appleBg = c.dark ? "#FFFFFF" : "#000000";
   const appleFg = c.dark ? "#000000" : "#FFFFFF";
-  const btn = { height: H.btn, borderRadius: RADIUS.btn, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 };
+  const btn = { minHeight: H.btn, borderRadius: RADIUS.btn, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 };
 
   return (
     <View style={{ gap: 10 }}>

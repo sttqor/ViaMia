@@ -34,7 +34,7 @@ export default function PickScreen() {
 
   return (
     <Screen title={t(isLang ? "profile.language" : "profile.currency")}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.bg }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.bg }}>
         <Search color={c.muted} size={18} />
         <TextInput value={q} onChangeText={setQ} placeholder={t("common.search")} placeholderTextColor={c.muted} style={{ flex: 1, ...FONT.ui, fontSize: 15, color: c.ink }} />
       </View>

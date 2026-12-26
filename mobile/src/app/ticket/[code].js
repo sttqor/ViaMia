@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Linking, Text, View } from "react-native";
 import { withDelay, withTiming } from "react-native-reanimated";
 import { Image } from "expo-image";
@@ -31,6 +31,7 @@ const checkIn = () => {
   return { initialValues: { transform: [{ scale: 0 }] }, animations: { transform: [{ scale: withDelay(350, withTiming(1, spring(300))) }] } };
 };
 
+const PAY_WAIT_MS = 2 * 60 * 1000; // дольше «проверяем» не держим; двойную оплату не даст сервер (pay-init)
 const openPayPage = (url) => Linking.openURL(url);
 
 // билет и «поездка» — как src/views/TicketView.jsx + src/booking/TripBlock.jsx
@@ -48,8 +49,13 @@ export default function TicketScreen() {
   const canPay = paymentsOn && booking?.status === "confirmed" && !booking.paidAt && booking.total > 0 && Boolean(booking.id);
   // вернулись после оплаты: отметки в базе ещё нет — второй раз платить не предлагаем
   const checking = canPay && paid === "1";
+  useEffect(() => {
+    if (!checking) return undefined;
+    const id = setTimeout(() => router.setParams({ paid: "" }), PAY_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [checking]);
   // страница оплаты Freedom Pay — в браузере; вернулись в приложение — брони перечитаются сами (useAccountSync)
-  const { feeText, paying, payError, pay } = usePayment(booking?.id, canPay, openPayPage, { app: true });
+  const { feeText, paying, payError, pay } = usePayment(booking?.id, canPay, openPayPage, { app: true, waiting: checking });
 
   // сколько новых сообщений от агентства (для кнопки чата)
   const unread = useUnread(user ? booking?.id : null);

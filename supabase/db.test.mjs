@@ -245,3 +245,45 @@ test("счётчик непрочитанных в my_trip не считает �
   await as(owner, `select delete_booking_message('${m}')`);
   assert.equal(await unread(), 1);
 });
+
+test("цена изменилась, пока форма открыта: бронь не уходит со старой суммой", async () => {
+  const send = (code, total) =>
+    as(tourist, `insert into booking_requests (code, tour_id, date, guests, name, contact, total_usd) values ('${code}', 'T1', current_date + 40, 2, 'Имя', 'контакт', ${total}) returning total_usd`);
+  await assert.rejects(send("PRICE01", 18), /price_changed/);
+  assert.equal(Number((await send("PRICE02", 20))[0].total_usd), 20);
+});
+
+test("вчерашний по Ошу день не забронировать", async () => {
+  await assert.rejects(
+    as(tourist, "insert into booking_requests (code, tour_id, date, guests, name, contact) values ('YESTERD', 'T1', (now() at time zone 'Asia/Bishkek')::date - 1, 1, 'Имя', 'контакт')"),
+    /bad date/,
+  );
+});
+
+test("удалил аккаунт: будущая заявка отменена, агентство знает, имени и контакта нет", async () => {
+  const uid = (await q("insert into auth.users (email) values ('gone@x.kg') returning id"))[0].id;
+  const id = await book(uid, "GONE001", "T1", 6);
+  const lead = await book(uid, "GONE002", "LEAD", 6);
+  await as(uid, "select delete_my_account()");
+  const rows = await q(`select status, name, contact, user_id from booking_requests where id in ('${id}', '${lead}')`);
+  for (const r of rows) assert.deepEqual(r, { status: "cancelled", name: "Аккаунт удалён", contact: "удалён", user_id: null });
+  assert.equal((await q(`select 1 from booking_events where booking_id = '${id}' and to_agency = '${agency}' and kind = 'cancelled'`)).length, 1);
+  assert.equal((await q(`select 1 from booking_events where booking_id = '${lead}' and (payload ? 'name' or payload ? 'contact')`)).length, 0);
+});
+
+test("app_config: читают все, менять нельзя; «рядом» выключается с сервера", async () => {
+  assert.deepEqual(await as(tourist, "select min_version, nearby_on from app_config"), [{ min_version: "1.0.0", nearby_on: true }]);
+  await assert.rejects(as(tourist, "update app_config set nearby_on = false"), /permission denied/);
+  await as(tourist, "insert into nearby_presence (lat, lng, until) values (40, 72, now())");
+  const visible = async () => (await as(tourist, "select nearby_visible() v"))[0].v;
+  assert.equal(await visible(), true);
+  await db.exec("update app_config set nearby_on = false");
+  assert.equal(await visible(), false);
+  await db.exec("update app_config set nearby_on = true; delete from nearby_presence");
+});
+
+test("у гостя и вошедшего нет truncate, trigger и references ни на одной таблице", async () => {
+  const bad = await q(`select table_name, grantee, privilege_type from information_schema.role_table_grants
+    where table_schema = 'public' and grantee in ('anon','authenticated') and privilege_type in ('TRUNCATE','TRIGGER','REFERENCES')`);
+  assert.deepEqual(bad, []);
+});

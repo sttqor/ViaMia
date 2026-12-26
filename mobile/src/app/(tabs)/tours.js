@@ -136,7 +136,7 @@ export default function ToursScreen() {
         noSwipe={CHIPS_H}
         below={() => (
         <View style={{ paddingTop: 4, paddingHorizontal: 16 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
             <Search color={c.muted2} size={18} />
             <TextInput
               value={query}

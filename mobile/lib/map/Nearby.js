@@ -104,7 +104,7 @@ export function NearbySheet({ ask, person, on, count, me, geoErr, checking, onCl
         <Text style={sub}>{t(on ? (count ? "near.seeing" : "near.nobody") : "near.explain")}</Text>
         {!on && <Text style={sub}>{t("near.photoTip")}</Text>}
         {geoErr && !on && <Text accessibilityRole="alert" style={[sub, { color: c.accentDark }]}>{t("near.needGeo")}</Text>}
-        <Pressable onPress={on ? onStop : onStart} disabled={checking} style={({ pressed }) => [btn(!on), { height: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
+        <Pressable onPress={on ? onStop : onStart} disabled={checking} style={({ pressed }) => [btn(!on), { minHeight: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
           <Text style={{ ...FONT.heavy, fontSize: 15, color: on ? c.ink : c.onDark }}>{t(on ? "near.off" : "near.on")}</Text>
         </Pressable>
       </EnterView>

@@ -706,6 +706,10 @@ export const DICT = {
     "booking.submit": "Отправить заявку · {total}",
     "booking.submitRequest": "Отправить заявку",
     "booking.sending": "Отправляем…",
+    "booking.errPrice": "Агентство поменяло цену. Проверьте новую сумму и отправьте ещё раз.",
+    "upd.title": "Обновите ViaMia",
+    "upd.text": "Эта версия больше не работает. Поставьте новую — избранное, маршрут и брони останутся.",
+    "upd.btn": "Обновить",
     "booking.error": "Не удалось отправить заявку. Проверьте интернет и попробуйте ещё раз.",
     "ticket.cancelError": "Не удалось отменить бронь. Проверьте интернет и попробуйте ещё раз.",
 
@@ -1363,6 +1367,10 @@ export const DICT = {
     "booking.submit": "Send request · {total}",
     "booking.submitRequest": "Send request",
     "booking.sending": "Sending…",
+    "booking.errPrice": "The agency has changed the price. Check the new total and send again.",
+    "upd.title": "Update ViaMia",
+    "upd.text": "This version no longer works. Install the new one — your saved items, route and trips will stay.",
+    "upd.btn": "Update",
     "booking.error": "Couldn't send the request. Check your connection and try again.",
     "ticket.cancelError": "Couldn't cancel the booking. Check your connection and try again.",
 

@@ -65,16 +65,25 @@ export function factFromRow(r) {
 // Туры и факты из базы. null — база не настроена.
 export async function fetchContent() {
   if (!supabase) return null;
-  const [tours, facts] = await Promise.all([
+  const [tours, facts, config] = await Promise.all([
     supabase.from("tours").select("*, agency:agencies(name, verified, logo_url, founded_year, tourists_per_year)").eq("published", true).order("sort").order("created_at"),
     supabase.from("facts").select("*").eq("published", true).order("sort").order("created_at"),
+    supabase.from("app_config").select("min_version, nearby_on").maybeSingle(), // не пришли — туры всё равно показываем
   ]);
   if (tours.error) throw tours.error;
   if (facts.error) throw facts.error;
-  return { tours: tours.data.map(tourFromRow), facts: facts.data.map(factFromRow) };
+  return {
+    tours: tours.data.map(tourFromRow),
+    facts: facts.data.map(factFromRow),
+    config: config.data ? { minVersion: config.data.min_version, nearbyOn: config.data.nearby_on } : null,
+  };
 }
 
-// Заявка на бронь (только из аккаунта). Сумму и агентство база берёт из тура сама (триггер booking_fill).
+// агентство поменяло цену, пока форма была открыта
+export const isPriceChanged = (err) => String(err?.message).includes("price_changed");
+
+// Заявка на бронь (только из аккаунта). Сумму и агентство база берёт из тура сама
+// (триггер booking_fill); total_usd — сколько видел человек: не совпало — «price_changed», см. isPriceChanged.
 export async function submitBookingRequest(entry, lang) {
   if (!supabase) return { synced: false };
   const row = {
@@ -85,6 +94,7 @@ export async function submitBookingRequest(entry, lang) {
     name: entry.name,
     contact: entry.contact,
     start_time: entry.startTime || null,
+    total_usd: entry.total,
     lang,
   };
   const { data: sess } = await supabase.auth.getSession();

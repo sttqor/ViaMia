@@ -10,7 +10,7 @@ import { makeCode, upcomingDates } from "../../../../src/data";
 import { durationMinutes, weekdayShort } from "../../../../src/i18n";
 import { startTimes } from "../../../../src/start-times";
 import { formatPhone, looksLikePhone } from "../../../../src/phone";
-import { isDuplicateBooking, submitBookingRequest, paymentsOn } from "../../../../src/api";
+import { isDuplicateBooking, isPriceChanged, submitBookingRequest, paymentsOn } from "../../../../src/api";
 import { useStore } from "../../../lib/store";
 import { Screen } from "../../../lib/Screen";
 import { LoginForm } from "../../../lib/LoginForm";
@@ -22,7 +22,8 @@ import { FONT, H, RADIUS, useColors } from "../../../lib/theme";
 // бронь-заявка — как src/views/Booking.jsx; только из аккаунта
 export default function BookScreen() {
   const { id } = useLocalSearchParams();
-  const raw = useContent().byId(String(id));
+  const { byId, refresh } = useContent();
+  const raw = byId(String(id));
   const { t, loc, money, bookingFee, plural, fmtDuration, lang } = useSettings();
   const { enabled: authOn, user } = useAuth();
   const { account, setBookings, rememberContact } = useStore();
@@ -83,7 +84,8 @@ export default function BookScreen() {
       console.warn("Заявка не отправилась", err);
       // лимит заявок в базе (04-hardening.sql): «rate_limited:7» — ждать 7 минут
       const wait = String(err?.message).match(/rate_limited:(\d+)/);
-      setSendError(wait ? t("booking.errRate", { t: fmtDuration(Number(wait[1])) }) : t(isDuplicateBooking(err) ? "booking.errDup" : "booking.error"));
+      setSendError(wait ? t("booking.errRate", { t: fmtDuration(Number(wait[1])) }) : t(isPriceChanged(err) ? "booking.errPrice" : isDuplicateBooking(err) ? "booking.errDup" : "booking.error"));
+      if (isPriceChanged(err)) await refresh();
       inFlight.current = false;
       setSending(false);
     }
@@ -91,7 +93,7 @@ export default function BookScreen() {
 
   const label = (text) => <Text style={{ ...FONT.heavy, fontSize: 16, color: c.ink, marginTop: 4 }}>{text}</Text>;
   const field = (ref, Icon, value, set, placeholder, bad, extra) => (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: bad ? c.accent : c.line, backgroundColor: c.bg }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: bad ? c.accent : c.line, backgroundColor: c.bg }}>
       <Icon color={c.muted2} size={18} />
       <TextInput ref={ref} value={value} onChangeText={set} placeholder={placeholder} accessibilityLabel={placeholder} placeholderTextColor={c.muted} style={{ flex: 1, ...FONT.ui, fontSize: 15, color: c.ink }} {...extra} />
     </View>
