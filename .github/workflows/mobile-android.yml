@@ -10,9 +10,9 @@ on:
         type: boolean
         default: false
       track:
-        description: Куда — alpha (закрытое тестирование) или production (для всех)
+        description: Куда — alpha (закрытое тестирование), beta (открытое тестирование) или production (для всех, с 5%)
         type: choice
-        options: [alpha, production]
+        options: [alpha, beta, production]
         default: alpha
       payments:
         description: Кнопка «Оплатить бронь» — для всех только с боевой кассой Freedom Pay
