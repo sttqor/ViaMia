@@ -1,18 +1,27 @@
 // Оплата картой, возврат и контакты продавца — требования платёжного сервиса для КР (комплаенс Freedom Pay).
 // Адрес: https://osh-explorer2.vercel.app/payment
-// Места с пометкой [ТРЕБУЕТ ПРОВЕРКИ ЮРИСТОМ] — проверить у юриста до включения оплаты.
-export const PAYMENT_UPDATED = "2026-12-24";
+// Правило возврата (24 часа, решение 26.12.2026) повторяют ключи ticket.feeRefund и ticket.paidCancel — менять вместе.
+import { SELLER } from "./seller.js";
+
+export const PAYMENT_UPDATED = "2026-12-26";
 
 export const PAYMENT = {
   ru: {
     title: "Оплата, возврат и контакты",
     intro:
-      "Как оплатить бронь банковской картой, как вернуть деньги и как с нами связаться. Цены указаны в сомах (KGS); рядом для удобства показана выбранная вами валюта по текущему курсу.",
+      "Как оплатить бронь банковской картой, как вернуть деньги и как с нами связаться. Оплата идёт в сомах (KGS); рядом для удобства показана выбранная вами валюта по текущему курсу.",
     sections: [
+      {
+        h: "За что вы платите",
+        p: [
+          "Картой оплачивается только услуга бронирования ViaMia — 10% от цены тура, но не меньше 150 сом. Эта сумма добавляется к цене тура.",
+          "В услугу входит: передача заявки агентству, подтверждённая бронь на вашу дату, контакты агентства и чат с ним, помощь поддержки, если что-то пошло не так.",
+          "Сам тур вы оплачиваете агентству на месте. Эти деньги получает агентство, а не ViaMia.",
+        ],
+      },
       {
         h: "Оплата банковской картой",
         p: [
-          "Картой оплачивается только бронь — 10% от цены тура, но не меньше 150 сом. Сам тур вы оплачиваете агентству на месте.",
           "К оплате принимаются карты Visa, Mastercard и Элкарт.",
           "После того как агентство подтвердит заявку, в билете появится кнопка «Оплатить бронь» с точной суммой. Она открывает защищённую страницу платёжного сервиса Freedom Pay.",
           "На странице оплаты введите номер карты, срок действия, имя владельца и код CVV/CVC. Если банк попросит, подтвердите платёж кодом из SMS (3-D Secure).",
@@ -22,35 +31,50 @@ export const PAYMENT = {
         ],
       },
       {
-        h: "Отмена и возврат денег",
+        h: "Возврат платы за бронь",
         p: [
-          "Если тур отменяете вы или не приходите, плата за бронь не возвращается. [ТРЕБУЕТ ПРОВЕРКИ ЮРИСТОМ]",
-          "Если тур отменило агентство или он не состоялся по его вине — плата за бронь возвращается полностью.",
-          "Деньги возвращаются на ту же карту, с которой прошла оплата. Срок зачисления — от 3 до 10 банковских дней, в зависимости от банка.",
-          "Чтобы запросить возврат, напишите нам на почту, указав код брони.",
+          "Вы отменили за 24 часа до начала тура или раньше — возвращаем всю сумму.",
+          "Вы отменили позже чем за 24 часа или не пришли — плата не возвращается: к этому времени услуга бронирования оказана полностью. Это правило действует и для брони, оплаченной меньше чем за 24 часа до начала.",
+          "Тур отменило агентство, гид не приехал или тур не состоялся по другой причине, которая от вас не зависит, — возвращаем всю сумму.",
+          "Деньги списались дважды или по ошибке — возвращаем лишнее.",
+          "Начало тура — время встречи, указанное в билете. Время отмены — когда вы отправили сообщение об отмене агентству в чат или нам на почту.",
         ],
       },
       {
-        h: "Продавец и контакты",
+        h: "Как вернуть деньги",
         p: [
-          "Индивидуальный предприниматель: Рахматов Амир Русланович",
-          "ИНН: 20406200850645",
-          "Адрес: г. Ош, проспект А. Масалиева, д. 118, кв. 129",
-          "Телефон: +996 559 424 043",
-          "Почта: viamiasupp@gmail.com",
+          "Напишите об отмене агентству в чате брони или нам на почту и укажите код брони. Причину объяснять не нужно.",
+          "Мы отправим возврат не позднее 10 календарных дней. Деньги придут на ту же карту; банк зачисляет их обычно за 3–10 банковских дней.",
+          "Комиссию за возврат мы не берём.",
+          "Деньги, которые вы заплатили агентству за сам тур, возвращает агентство. Если оно отказывает, напишите нам — поможем разобраться.",
         ],
       },
+      {
+        h: "Жалобы",
+        p: [
+          "Напишите на почту или позвоните. Ответим не позднее 10 календарных дней.",
+          "Эти правила не ограничивают ваши права по Закону Кыргызской Республики «О защите прав потребителей». Вы можете обратиться в уполномоченный орган по защите прав потребителей или в суд.",
+        ],
+      },
+      { h: "Продавец и контакты", p: SELLER.ru },
     ],
   },
   en: {
     title: "Payment, refunds and contacts",
     intro:
-      "How to pay the booking fee by bank card, how to get a refund and how to reach us. Prices are in Kyrgyz som (KGS); your chosen currency is shown next to them at the current rate.",
+      "How to pay the booking fee by bank card, how to get a refund and how to reach us. Payment is taken in Kyrgyz som (KGS); your chosen currency is shown next to it at the current rate.",
     sections: [
+      {
+        h: "What you pay for",
+        p: [
+          "Only the ViaMia booking service is paid by card: 10% of the tour price, but at least 150 KGS. It is added to the tour price.",
+          "The service includes: passing your request to the agency, a confirmed booking for your date, the agency's contacts and chat, and help from support if something goes wrong.",
+          "You pay the agency for the tour itself on site. That money goes to the agency, not to ViaMia.",
+        ],
+      },
       {
         h: "Paying by bank card",
         p: [
-          "Only the booking fee is paid by card: 10% of the tour price, but at least 150 KGS. You pay the agency for the tour itself on site.",
           "We accept Visa, Mastercard and Elcart.",
           "Once the agency confirms your request, a “Pay booking fee” button with the exact amount appears in your ticket. It opens the secure Freedom Pay payment page.",
           "Enter the card number, expiry date, cardholder name and CVV/CVC. If your bank asks, confirm the payment with an SMS code (3-D Secure).",
@@ -60,24 +84,32 @@ export const PAYMENT = {
         ],
       },
       {
-        h: "Cancellations and refunds",
+        h: "Booking fee refunds",
         p: [
-          "If you cancel or don't show up, the booking fee is not refunded. [PENDING LEGAL REVIEW]",
-          "If the agency cancels the tour or it does not take place through its fault — the booking fee is refunded in full.",
-          "Refunds go back to the card you paid with, within 3 to 10 banking days depending on your bank.",
-          "To request a refund, email us with your booking code.",
+          "You cancel 24 hours or more before the tour starts — we refund the full amount.",
+          "You cancel less than 24 hours before the start or don't show up — the fee is not refunded: by then the booking service has been provided in full. This also applies to bookings paid less than 24 hours before the start.",
+          "The agency cancels, the guide doesn't come or the tour doesn't take place for another reason beyond your control — we refund the full amount.",
+          "You were charged twice or by mistake — we refund the excess.",
+          "The tour starts at the meeting time shown in your ticket. The cancellation time is when you sent the cancellation to the agency in the chat or to us by email.",
         ],
       },
       {
-        h: "Seller and contacts",
+        h: "How to get a refund",
         p: [
-          "Sole proprietor: Rakhmatov Amir Ruslanovich",
-          "Tax ID (INN): 20406200850645",
-          "Address: 118 A. Masaliev Ave., apt. 129, Osh, Kyrgyzstan",
-          "Phone: +996 559 424 043",
-          "Email: viamiasupp@gmail.com",
+          "Message the agency in the booking chat or email us with your booking code. You don't have to give a reason.",
+          "We send the refund within 10 calendar days. It goes back to the same card; banks usually credit it within 3–10 banking days.",
+          "We don't charge for refunds.",
+          "Money you paid the agency for the tour itself is refunded by the agency. If it refuses, write to us and we'll help sort it out.",
         ],
       },
+      {
+        h: "Complaints",
+        p: [
+          "Email or call us. We reply within 10 calendar days.",
+          "These rules do not limit your rights under the Kyrgyz Republic law “On Consumer Protection”. You can contact the consumer protection authority or go to court.",
+        ],
+      },
+      { h: "Seller and contacts", p: SELLER.en },
     ],
   },
 };

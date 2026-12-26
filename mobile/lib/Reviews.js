@@ -10,6 +10,7 @@ import { RATE_YURT } from "../../src/ornaments";
 import { useSettings } from "../../src/settings-context";
 import { useAuth } from "../../src/auth-context";
 import { avgRating, canReview, deleteReview, fetchReviews, saveReview } from "../../src/reviews-api";
+import { ReportSheet } from "./ReportSheet";
 import { FONT, RADIUS, useColors } from "./theme";
 import { Button } from "./ui";
 
@@ -92,17 +93,24 @@ export function RatePicker({ value, onPick }) {
   );
 }
 
-export function ReviewItem({ r, title, onPress }) {
+export function ReviewItem({ r, title, onPress, onReport }) {
   const { t, fmtDate } = useSettings();
   const c = useColors();
   return (
-    <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ padding: 14, gap: 6, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, opacity: pressed ? 0.8 : 1 })}>
+    <Pressable disabled={!onPress} accessible={Boolean(onPress)} onPress={onPress} style={({ pressed }) => ({ padding: 14, gap: 6, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Text numberOfLines={1} style={{ flex: 1, ...FONT.heavy, fontSize: 15, color: c.ink }}>{title || r.author_name || t("rev.anon")}</Text>
         <Stars value={r.rating} size={15} />
       </View>
       <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.inkSoft }}>{r.body}</Text>
-      <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{fmtDate(String(r.created_at).slice(0, 10))}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{fmtDate(String(r.created_at).slice(0, 10))}</Text>
+        {onReport ? (
+          <Pressable accessibilityRole="button" hitSlop={14} onPress={() => onReport(r)}>
+            <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{t("rep.open")}</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
@@ -115,6 +123,7 @@ export function TourReviews({ tourId }) {
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
+  const [reporting, setReporting] = useState(null); // жалоба: { kind, id }
 
   useEffect(() => {
     let alive = true;
@@ -211,7 +220,8 @@ export function TourReviews({ tourId }) {
         </Pressable>
       )}
       {others.length === 0 && !mine && <Text style={muted}>{t(state.error ? "profile.deleteErr.other" : "detail.noReviews")}</Text>}
-      {others.map((r) => <ReviewItem key={r.id} r={r} />)}
+      {others.map((r) => <ReviewItem key={r.id} r={r} onReport={(x) => (user ? setReporting({ kind: "review", id: x.id }) : router.push("/login"))} />)}
+      <ReportSheet target={reporting} onClose={() => setReporting(null)} />
     </View>
   );
 }

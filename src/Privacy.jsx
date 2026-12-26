@@ -6,8 +6,14 @@ import { MailLink } from "./MailLink.jsx";
 import { PRIVACY, PRIVACY_UPDATED, SUPPORT_EMAIL } from "./privacy-text";
 import { TERMS, TERMS_UPDATED } from "./terms-text";
 import { PAYMENT, PAYMENT_UPDATED } from "./payment-text";
+import { AGENCY_TERMS, AGENCY_TERMS_UPDATED } from "./agency-terms-text";
 
-const DOCS = { privacy: [PRIVACY, PRIVACY_UPDATED], terms: [TERMS, TERMS_UPDATED], payment: [PAYMENT, PAYMENT_UPDATED] };
+const DOCS = {
+  privacy: [PRIVACY, PRIVACY_UPDATED],
+  terms: [TERMS, TERMS_UPDATED],
+  payment: [PAYMENT, PAYMENT_UPDATED],
+  "agency-terms": [AGENCY_TERMS, AGENCY_TERMS_UPDATED],
+};
 
 // официальные логотипы с freedompay.kg/anketa
 const PAY_LOGOS = [["visa", "Visa"], ["mastercard", "Mastercard"], ["elcard", "Элкарт"]];

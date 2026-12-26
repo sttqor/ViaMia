@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Flag } from "lucide-react";
 import { RATE_YURT } from "./ornaments";
 import { rateAt, YURTS, yurtLift } from "./rating";
 import { useSettings } from "./settings-context";
@@ -8,6 +8,7 @@ import { useAuth } from "./auth-context";
 import { useContent } from "./content-context";
 import { avgRating, canReview, deleteReview, fetchMyReviews, fetchReviews, saveReview } from "./reviews-api";
 import { SCREEN_IN, TAP } from "./components/shared";
+import { ReportDialog } from "./ReportDialog";
 
 // одна «звезда» — маленькая юрта: белая с терракотовой дверью и поясом, пустая — контур
 export function Yurt({ on, size }) {
@@ -80,7 +81,7 @@ export function RatePicker({ value, onPick }) {
   );
 }
 
-export function ReviewItem({ r, title, onOpen }) {
+export function ReviewItem({ r, title, onOpen, onReport }) {
   const { t, fmtDate } = useSettings();
   const Tag = onOpen ? "button" : "div";
   return (
@@ -90,7 +91,14 @@ export function ReviewItem({ r, title, onOpen }) {
         <Stars value={r.rating} size={15} />
       </div>
       <p className="rev-body">{r.body}</p>
-      <span className="muted t-xs">{fmtDate(String(r.created_at).slice(0, 10))}</span>
+      <div className="row between gap-8">
+        <span className="muted t-xs">{fmtDate(String(r.created_at).slice(0, 10))}</span>
+        {onReport && (
+          <button type="button" className="pill pill-sm" onClick={() => onReport(r)}>
+            <Flag size={12} /> {t("rep.open")}
+          </button>
+        )}
+      </div>
     </Tag>
   );
 }
@@ -103,6 +111,7 @@ export function TourReviews({ tourId, onLogin }) {
   const [form, setForm] = useState(null); // { rating, body } — открыта форма
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
+  const [reporting, setReporting] = useState(null); // отзыв, на который жалуются
 
   useEffect(() => {
     let alive = true;
@@ -197,7 +206,8 @@ export function TourReviews({ tourId, onLogin }) {
         </button>
       )}
       {others.length === 0 && !mine && <div className="muted t-sm">{t(state.error ? "profile.deleteErr.other" : "detail.noReviews")}</div>}
-      {others.map((r) => <ReviewItem key={r.id} r={r} />)}
+      {others.map((r) => <ReviewItem key={r.id} r={r} onReport={(x) => (user ? setReporting(x) : onLogin?.())} />)}
+      {reporting && <ReportDialog target={{ kind: "review", id: reporting.id }} onClose={() => setReporting(null)} />}
     </div>
   );
 }

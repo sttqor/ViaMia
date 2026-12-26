@@ -8,6 +8,7 @@ import { EMOJI, QUICK } from "./chat-state";
 import { useBookingChat } from "./useBookingChat";
 import { ChatBubble } from "./ChatBubble";
 import { ChatMenu } from "./ChatMenu";
+import { ReportDialog } from "../ReportDialog";
 import "./chat.css";
 
 const CLOSED = ["declined", "cancelled", "expired"];
@@ -51,6 +52,7 @@ export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
   const [replyTo, setReplyTo] = useState(null);
   const [editing, setEditing] = useState(null);
   const [menu, setMenu] = useState(null);
+  const [reporting, setReporting] = useState(null); // сообщение, на которое жалуются
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const [flash, setFlash] = useState(null);
@@ -340,8 +342,10 @@ export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
           onEdit={startEdit}
           onCopy={copy}
           onDelete={(m) => guard(remove(m.id))}
+          onReport={setReporting}
         />
       )}
+      {reporting && <ReportDialog target={{ kind: "message", id: reporting.id }} onClose={() => setReporting(null)} />}
       {toast && <div className="cs-toast" role="status">{toast}</div>}
     </div>
   );

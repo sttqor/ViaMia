@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AuthContext } from "./auth-context";
 import { supabase } from "./supabase";
+import { storedUser } from "./stored-session";
 import { NEARBY_KEY, stopNearby } from "./nearby-api";
 
 // Вход по почте или кыргызскому номеру одноразовым кодом (OTP); пароль — по желанию.
@@ -30,7 +31,9 @@ const CLEANUP_MS = 3000; // без сети уборка перед выходо
 
 // beforeSignOut — что сделать, пока вход ещё есть (сайт: отписать push этого браузера, src/push.js)
 export function AuthProvider({ children, oauth = webOAuth, beforeSignOut }) {
-  const [user, setUser] = useState(null);
+  // сразу из сохранённого входа: без сети supabase отвечает полминуты и потом говорит «сессии нет»
+  const [user, setUser] = useState(() => (supabase ? storedUser(supabase.auth) : null));
+  const [ready, setReady] = useState(false); // вход проверен: user === null теперь значит «не вошёл», а не «ещё не знаем»
   // какие входы через Google / Apple включены в Supabase — выключенные кнопки не показываем
   const [providers, setProviders] = useState({});
   useEffect(() => {
@@ -44,9 +47,14 @@ export function AuthProvider({ children, oauth = webOAuth, beforeSignOut }) {
   useEffect(() => {
     if (!supabase) return;
     // сначала — сохранённая сессия, дальше — все изменения (вход, выход, другая вкладка)
-    supabase.auth.getSession().then(({ data }) => setUser(keepSame(data.session?.user ?? null)));
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(keepSame(session?.user ?? null));
+    const apply = (session) => setUser(keepSame(session?.user ?? storedUser(supabase.auth)));
+    supabase.auth
+      .getSession()
+      .then(({ data }) => apply(data.session), () => apply(null))
+      .then(() => setReady(true));
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") setUser(null);
+      else apply(session);
     });
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -108,6 +116,7 @@ export function AuthProvider({ children, oauth = webOAuth, beforeSignOut }) {
     () => ({
       enabled: !!supabase,
       user,
+      ready,
       hasPassword: !!user?.user_metadata?.has_password,
       sendCode,
       verifyCode,
@@ -119,7 +128,7 @@ export function AuthProvider({ children, oauth = webOAuth, beforeSignOut }) {
       signInWithProvider: oauth,
       providers,
     }),
-    [user, sendCode, verifyCode, signInWithPassword, setPassword, startLink, confirmLink, signOut, oauth, providers]
+    [user, ready, sendCode, verifyCode, signInWithPassword, setPassword, startLink, confirmLink, signOut, oauth, providers]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

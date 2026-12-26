@@ -19,13 +19,13 @@ import { ProfileEdit } from "../views/ProfileEdit.jsx";
 export function ProfileTab({ agency, account, onSaveAccount, guide = false }) {
   const { t, lang, setLang, theme, setTheme } = useSettings();
   const { user, signOut } = useAuth();
-  const [screen, setScreen] = useState(null); // null | "edit" | "lang" | "privacy" | "terms" | "link-*"
+  const [screen, setScreen] = useState(null); // null | "edit" | "lang" | "privacy" | "terms" | "agency-terms" | "link-*"
   const back = () => setScreen(null);
 
   if (screen) {
     let body = null;
     if (screen === "edit") body = <ProfileEdit account={account} onSave={onSaveAccount} onBack={back} />;
-    else if (screen === "privacy" || screen === "terms") body = <PrivacyScreen kind={screen} onBack={back} />;
+    else if (["privacy", "terms", "agency-terms"].includes(screen)) body = <PrivacyScreen kind={screen} onBack={back} />;
     else if (screen.startsWith("link-")) body = <LinkScreen mode={screen.slice(5)} onBack={back} />;
     else if (screen === "lang")
       body = (
@@ -114,6 +114,7 @@ export function ProfileTab({ agency, account, onSaveAccount, guide = false }) {
         </MailLink>
         {row(ShieldCheck, t("profile.privacy"), () => setScreen("privacy"))}
         {row(FileText, t("profile.terms"), () => setScreen("terms"))}
+        {row(FileText, t("ag.terms"), () => setScreen("agency-terms"))}
       </section>
 
       <section className="card ag-panel">

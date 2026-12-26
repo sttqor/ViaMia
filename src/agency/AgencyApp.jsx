@@ -408,6 +408,10 @@ function AgencyForm({ userId, agency, onSaved }) {
       <button className="cta" type="submit" disabled={busy}>
         <Send size={16} /> {busy ? t("ag.saving") : agency ? t("ag.form.save") : t("ag.form.send")}
       </button>
+      {/* в новой вкладке: введённое в анкете не пропадёт */}
+      <p className="muted t-xs">
+        {t("ag.form.agree")} <a href="/agency-terms" target="_blank" rel="noreferrer">{t("ag.terms")}</a>
+      </p>
     </form>
   );
 }

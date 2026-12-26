@@ -1,0 +1,12 @@
+.report {
+  width: min(360px, calc(100vw - 32px));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--ink);
+}
+.report::backdrop { background: rgba(15, 20, 35, 0.55); }
+.report-body { display: grid; gap: 10px; padding: 20px; }
+.report-body .pill { justify-content: center; min-height: 44px; }

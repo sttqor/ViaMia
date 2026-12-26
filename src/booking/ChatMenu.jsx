@@ -1,10 +1,10 @@
 // Меню сообщения поверх размытого фона: реакции и действия.
 import { useEffect } from "react";
-import { Copy, Pencil, Reply, Trash2 } from "lucide-react";
+import { Copy, Flag, Pencil, Reply, Trash2 } from "lucide-react";
 import { useSettings } from "../settings-context";
 import { myReaction, REACTIONS } from "./chat-state";
 
-export function ChatMenu({ m, mine, userId, onClose, onReact, onReply, onEdit, onCopy, onDelete }) {
+export function ChatMenu({ m, mine, userId, onClose, onReact, onReply, onEdit, onCopy, onDelete, onReport }) {
   const { t } = useSettings();
   useEffect(() => {
     const key = (e) => e.key === "Escape" && onClose();
@@ -33,6 +33,7 @@ export function ChatMenu({ m, mine, userId, onClose, onReact, onReply, onEdit, o
           {mine && <button type="button" role="menuitem" onClick={act(onEdit)}><Pencil size={18} /> {t("chat.edit")}</button>}
           <button type="button" role="menuitem" onClick={act(onCopy)}><Copy size={18} /> {t("chat.copy")}</button>
           {mine && <button type="button" role="menuitem" className="is-danger" onClick={act(onDelete)}><Trash2 size={18} /> {t("chat.delete")}</button>}
+          {!mine && <button type="button" role="menuitem" className="is-danger" onClick={act(onReport)}><Flag size={18} /> {t("rep.open")}</button>}
         </div>
       </div>
     </div>

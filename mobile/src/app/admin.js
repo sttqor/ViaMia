@@ -17,6 +17,7 @@ import { router } from "expo-router";
 import { Building2 } from "lucide-react-native";
 import { BookingsTab } from "../../lib/agency/tabs";
 import { PaymentsTab } from "../../lib/agency/PaymentsTab";
+import { ReportsTab } from "../../lib/agency/ReportsTab";
 import { openDoc } from "../../lib/agency/files";
 import { AgScreen, Banner, Card, Chip, Field, Input, KV, Row, StatusBadge, Title, Txt } from "../../lib/agency/ui";
 
@@ -76,11 +77,12 @@ export default function AdminScreen() {
   }
   return screen(
     <>
-      <Segmented label={title} value={tab} onChange={setTab} options={[{ value: "agencies", label: t("adm.tab.agencies") }, { value: "tours", label: t("adm.tab.tours") }, { value: "leads", label: t("ag.tab.bookings") }, { value: "payments", label: t("adm.tab.payments") }]} />
+      <Segmented label={title} value={tab} onChange={setTab} options={[{ value: "agencies", label: t("adm.tab.agencies") }, { value: "tours", label: t("adm.tab.tours") }, { value: "leads", label: t("ag.tab.bookings") }, { value: "payments", label: t("adm.tab.payments") }, { value: "reports", label: t("adm.tab.reports") }]} />
       {tab === "agencies" && <AgenciesReview />}
       {tab === "tours" && <ToursReview />}
       {tab === "leads" && <BookingsTab agency={NO_AGENCY} tick={tick} />}
       {tab === "payments" && <PaymentsTab />}
+      {tab === "reports" && <ReportsTab />}
     </>
   );
 }

@@ -8,11 +8,17 @@ import { writeSupport } from "../../lib/support";
 import { PRIVACY, PRIVACY_UPDATED, SUPPORT_EMAIL } from "../../../src/privacy-text";
 import { TERMS, TERMS_UPDATED } from "../../../src/terms-text";
 import { PAYMENT, PAYMENT_UPDATED } from "../../../src/payment-text";
+import { AGENCY_TERMS, AGENCY_TERMS_UPDATED } from "../../../src/agency-terms-text";
 import { Screen } from "../../lib/Screen";
 import { Button } from "../../lib/ui";
 import { FONT, useColors } from "../../lib/theme";
 
-const DOCS = { privacy: [PRIVACY, PRIVACY_UPDATED], terms: [TERMS, TERMS_UPDATED], payment: [PAYMENT, PAYMENT_UPDATED] };
+const DOCS = {
+  privacy: [PRIVACY, PRIVACY_UPDATED],
+  terms: [TERMS, TERMS_UPDATED],
+  payment: [PAYMENT, PAYMENT_UPDATED],
+  "agency-terms": [AGENCY_TERMS, AGENCY_TERMS_UPDATED],
+};
 // логотипы — те же, что public/pay на сайте
 const PAY_LOGOS = [
   ["Visa", require("../../assets/pay/visa.svg")],
@@ -20,7 +26,7 @@ const PAY_LOGOS = [
   ["Элкарт", require("../../assets/pay/elcard.svg")],
 ];
 
-// политика и условия — экран в приложении (src/Privacy.jsx). /privacy?kind=terms — условия, kind=payment — оплата и возврат
+// политика и условия — экран в приложении (src/Privacy.jsx). /privacy?kind=terms — условия, kind=payment — оплата и возврат, kind=agency-terms — для агентств
 export default function PrivacyScreen() {
   const { t, lang, fmtDate } = useSettings();
   const { kind } = useLocalSearchParams();

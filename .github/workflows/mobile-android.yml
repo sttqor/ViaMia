@@ -121,7 +121,7 @@ jobs:
   # настоящая сборка на эмуляторе: приложение запускается, экраны открываются, падений нет (mobile/.maestro/guest.yaml)
   e2e:
     needs: apk
-    if: ${{ !cancelled() && inputs.e2e && (needs.apk.result == 'success' || inputs.apk_run != '') }}
+    if: ${{ !cancelled() && (inputs.e2e || inputs.play) && (needs.apk.result == 'success' || inputs.apk_run != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -163,12 +163,12 @@ jobs:
           retention-days: 14
 
   # в выбранную дорожку (track) через Google Play API — только с галочкой play и только если проверка на эмуляторе прошла
-  # (или выключена); без галочки сборка просто лежит в Artifacts.
+  # (с галочкой play она идёт всегда); без галочки сборка просто лежит в Artifacts.
   # Секрет PLAY_SERVICE_ACCOUNT — JSON-ключ служебного аккаунта с доступом к выпускам в Play Console
   # (инструкция — playbooks/store-release/toolbox/play-upload.md). Нет секрета или aab — ошибка, а не тихий пропуск.
   play:
     needs: [apk, e2e]
-    if: ${{ !cancelled() && inputs.play && !inputs.new_js && (needs.apk.result == 'success' || inputs.apk_run != '') && (needs.e2e.result == 'success' || !inputs.e2e) }}
+    if: ${{ !cancelled() && inputs.play && !inputs.new_js && (needs.apk.result == 'success' || inputs.apk_run != '') && needs.e2e.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -185,4 +185,6 @@ jobs:
           packageName: kg.viamia.app
           releaseFiles: aab/*.aab
           track: ${{ inputs.track }}
-          status: completed
+          # для всех — сначала 5% людей, дальше долю поднимают в Play Console; тестировщикам — сразу всем
+          status: ${{ inputs.track == 'production' && 'inProgress' || 'completed' }}
+          userFraction: ${{ inputs.track == 'production' && '0.05' || '' }}

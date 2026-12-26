@@ -1,18 +1,18 @@
 // Чистые функции чата по брони (сайт и телефон): мгновенные правки списка до ответа сервера,
 // слияние с realtime, реакции, галочки, системные строки. Тесты — src/chat-state.test.mjs.
 
+import { uuid } from "../uuid.js";
+
 export const REACTIONS = ["👍", "❤️", "🔥", "🙏", "👌"];
 export const QUICK = ["chat.qMeet", "chat.qConfirm", "chat.qPay"]; // подсказки в пустом чате
 export const EMOJI = ["😊", "🙂", "😂", "😍", "🤔", "😅", "👍", "🙏", "👌", "❤️", "🔥", "🎉", "⛰️", "🚗", "📍", "⏰", "💵", "✅"];
 
 const byTime = (a, b) => String(a.created_at).localeCompare(String(b.created_at));
 
-let seq = 0;
-// черновик своего сообщения — виден сразу, пока сервер не ответил
+// черновик своего сообщения — виден сразу, пока сервер не ответил. id уходит в базу: повтор с ним не создаст дубль
 export function draft({ body, replyTo = null, userId, fromAgency }) {
-  seq += 1;
   return {
-    id: `tmp-${Date.now()}-${seq}`,
+    id: uuid(),
     tmp: true,
     body,
     reply_to: replyTo,
@@ -26,14 +26,15 @@ export function draft({ body, replyTo = null, userId, fromAgency }) {
   };
 }
 
-// строка с сервера (ответ на отправку, realtime, правка): заменить по id или занять место своего черновика
-export function upsert(list, m, tmpId = null) {
+// строка с сервера (ответ на отправку, realtime, правка): заменить по id — свой черновик тем самым отправлен — или добавить
+export function upsert(list, m) {
   const l = list || [];
-  if (l.some((x) => x.id === m.id)) return l.filter((x) => x.id !== tmpId).map((x) => (x.id === m.id ? { ...x, ...m } : x));
-  const slot = tmpId ? l.findIndex((x) => x.id === tmpId) : l.findIndex((x) => x.tmp && !x.failed && x.sender_id === m.sender_id && x.body === m.body);
-  if (slot >= 0) return l.map((x, i) => (i === slot ? m : x));
+  if (l.some((x) => x.id === m.id)) return l.map((x) => (x.id === m.id ? { ...x, tmp: false, failed: false, ...m } : x));
   return [...l, m].sort(byTime);
 }
+
+// отправка оборвалась. Сообщение уже пришло по realtime — значит, дошло: ошибку не показываем
+export const markFailed = (list, id) => (list || []).map((x) => (x.id === id && x.tmp ? { ...x, failed: true } : x));
 
 // история с сервера поверх экрана: добавляет пропущенное, черновики и неотправленные остаются
 export const mergeHistory = (list, rows) => (list?.length ? rows.reduce((l, m) => upsert(l, m), list) : rows);

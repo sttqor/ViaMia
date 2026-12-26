@@ -10,6 +10,7 @@ import { prettyPhone } from "../phone";
 import { fetchAgencies, fetchIsAdmin, fetchToursForReview, openDoc, reviewAgency, reviewTour } from "./agency-api";
 import { BookingsTab } from "./BookingsTab";
 import { PaymentsTab } from "./PaymentsTab";
+import { ReportsTab } from "./ReportsTab";
 import { AgencyHeader, StatusBadge } from "./ui";
 import "./agency.css";
 
@@ -99,6 +100,7 @@ export default function AdminApp({ onExit, onOpenAgency }) {
             { value: "tours", label: t("adm.tab.tours") },
             { value: "leads", label: t("ag.tab.bookings") },
             { value: "payments", label: t("adm.tab.payments") },
+            { value: "reports", label: t("adm.tab.reports") },
           ]}
         />
       </div>
@@ -107,6 +109,7 @@ export default function AdminApp({ onExit, onOpenAgency }) {
         {tab === "tours" && <ToursReview />}
         {tab === "leads" && <BookingsTab agency={NO_AGENCY} />}
         {tab === "payments" && <PaymentsTab />}
+        {tab === "reports" && <ReportsTab />}
       </div>
     </div>
   );

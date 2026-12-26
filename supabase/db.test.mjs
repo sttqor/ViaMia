@@ -183,6 +183,49 @@ test("возврат: одна просьба на платёж, отмечае�
   await assert.rejects(ask(), /booking_events_refund_once/); // запоздалый повтор не вернёт просьбу
 });
 
+test("повтор сообщения с тем же id не создаёт второго", async () => {
+  const id = await book(tourist, "RETRY01", "T1", 15);
+  const mid = "11111111-1111-4111-8111-111111111111";
+  const send = () => as(tourist, `insert into booking_messages (id, booking_id, body) values ('${mid}', '${id}', 'раз') returning id`);
+  assert.equal((await send())[0].id, mid);
+  await assert.rejects(send(), /booking_messages_pkey/);
+  assert.equal((await as(tourist, `select id from booking_messages where booking_id = '${id}'`)).length, 1);
+});
+
+test("жалоба: только на чужое и видимое, читает и разбирает только админ", async () => {
+  const id = await book(tourist, "REPORT1", "T1", 16);
+  const m = (await say(owner, id, "плохое слово"))[0].id;
+  const report = (uid, kind, target, reason = "abuse") => as(uid, `select report_content('${kind}', '${target}', '${reason}')`);
+  await assert.rejects(report(stranger, "message", m), /not_found/); // чужой чат
+  await assert.rejects(report(owner, "message", m), /not_found/); // своё сообщение
+  await assert.rejects(report(tourist, "message", m, "что угодно"), /reports_reason_check/);
+  await assert.rejects(report(tourist, "nearby", stranger), /not_found/); // не виден и не писал
+  await report(tourist, "message", m);
+  await report(tourist, "message", m); // второе нажатие — та же жалоба
+  assert.equal((await as(tourist, "select * from reports")).length, 0);
+  await assert.rejects(as(tourist, `insert into reports (kind, target_id, reason, body) values ('review', '${m}', 'spam', 'x')`), /permission denied/);
+  const [r, ...more] = await as(admin, "select * from reports");
+  assert.equal(more.length, 0);
+  assert.deepEqual([r.offender_id, r.body, r.context], [owner, "плохое слово", "REPORT1"]);
+  await assert.rejects(as(tourist, `select resolve_report('${r.id}', true)`), /not admin/);
+  const resolve = async () => (await as(admin, `select resolve_report('${r.id}', true) ok`))[0].ok;
+  assert.equal(await resolve(), true);
+  assert.equal(await resolve(), false);
+  assert.equal((await q(`select body from booking_messages where id = '${m}'`))[0].body, "—");
+});
+
+test("жалоба на «туриста рядом» хранит копию его сообщений", async () => {
+  for (const uid of [tourist, stranger]) await as(uid, "insert into nearby_presence (lat, lng, until) values (40, 72, now())");
+  await as(stranger, `insert into nearby_messages (to_id, body) values ('${tourist}', 'спам раз')`);
+  await as(stranger, `insert into nearby_messages (to_id, body) values ('${tourist}', 'спам два')`);
+  await as(tourist, `select report_content('nearby', '${stranger}', 'spam')`);
+  const [r] = await as(admin, "select * from reports where kind = 'nearby'");
+  assert.match(r.body, /спам раз\nспам два$/);
+  await as(admin, `select resolve_report('${r.id}', true)`);
+  assert.equal((await q(`select 1 from nearby_messages where from_id = '${stranger}'`)).length, 0);
+  await db.exec("delete from nearby_presence");
+});
+
 test("аккаунт с оплаченной поездкой впереди не удалить, после поездки — можно", async () => {
   const id = await book(stranger, "PAIDACC", "T1", 5);
   await as(owner, `update booking_requests set status = 'confirmed' where id = '${id}'`);

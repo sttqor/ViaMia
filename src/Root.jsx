@@ -18,8 +18,8 @@ export default function Root() {
   }, []);
   const path = window.location.pathname.replace(/\/+$/, "");
   const Screen = path === "/agency" ? AgencyApp : path === "/admin" ? AdminApp : null;
-  // /privacy, /terms, /payment — открытые ссылки на политику, условия и оплату (магазины, платёжка)
-  if (path === "/privacy" || path === "/terms" || path === "/payment") {
+  // открытые ссылки на документы (магазины, платёжка, анкета агентства)
+  if (["/privacy", "/terms", "/payment", "/agency-terms"].includes(path)) {
     return (
       <MotionConfig reducedMotion="user">
         <PrivacyScreen kind={path.slice(1)} onBack={() => window.location.assign("/")} />

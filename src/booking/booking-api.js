@@ -24,10 +24,18 @@ export async function fetchMessages(bookingId) {
 }
 
 // кто пишет (турист или агентство) — решает база по аккаунту; replyTo — id сообщения, на которое ответ
-export async function sendMessage(bookingId, body, replyTo = null) {
-  const row = { booking_id: bookingId, body };
+// id — с устройства, у повтора тот же
+export async function sendMessage(id, bookingId, body, replyTo = null) {
+  const row = { id, booking_id: bookingId, body };
   if (replyTo) row.reply_to = replyTo;
-  return check(await supabase.from("booking_messages").insert(row).select(MSG).single());
+  const { data, error } = await supabase.from("booking_messages").insert(row).select(MSG).single();
+  if (!error) return data;
+  // база отказала (23505 — уже есть, чат закрылся…): возможно, первая попытка дошла, а ответ потерялся
+  if (error.code) {
+    const { data: had } = await supabase.from("booking_messages").select(MSG).eq("id", id).eq("booking_id", bookingId).maybeSingle();
+    if (had) return had;
+  }
+  throw error;
 }
 
 // правка, удаление, реакции — только через функции базы (они проверяют автора):

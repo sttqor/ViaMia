@@ -1,140 +1,283 @@
 // Политика конфиденциальности — для App Store / Google Play и экрана в профиле.
-// Меняете, что собираем (новый сервис, аналитика, push) — обновите текст и дату.
+// Меняете, что собираем (новый сервис, аналитика, push) — обновите текст, дату и store-listing.md.
 // Адрес для магазинов: https://osh-explorer2.vercel.app/privacy
-export const PRIVACY_UPDATED = "2026-12-24";
+// Основа — Цифровой кодекс КР (№ 178 от 31.07.2025), ст. 73, 79, 81, 83–86, 89.
+import { SELLER } from "./seller.js";
+
+export const PRIVACY_UPDATED = "2026-12-26";
 export const SUPPORT_EMAIL = "viamiasupp@gmail.com";
 
 export const PRIVACY = {
   ru: {
     title: "Политика конфиденциальности",
     intro:
-      "ViaMia — путеводитель по Ошу: места, туры и бронирование у местных агентств. Здесь коротко и честно о том, какие данные мы получаем и зачем.",
+      "ViaMia — путеводитель по Ошу: места, туры и бронирование у местных агентств. Здесь — какие данные мы получаем, зачем, кому они видны, где хранятся и как их удалить. За данные отвечает владелец сервиса, его реквизиты в конце.",
     sections: [
       {
-        h: "Что мы собираем",
+        h: "Коротко",
         p: [
-          "Почту или телефон — только если вы входите в аккаунт. Нужны, чтобы прислать код входа.",
-          "Если входите через Apple или Google — получаем от них только имя и почту (Apple может дать скрытый адрес вместо настоящего). Пароль от Apple или Google мы не видим.",
-          "Имя и фото профиля — если вы их добавили (Профиль → нажать на имя). Имя видит агентство в вашей заявке на бронь, фото — только вы (и туристы рядом, если вы включили «Туристов рядом»). При удалении аккаунта фото удаляется.",
-          "Избранное, маршрут дня и места, где вы отметились, — хранятся на телефоне, а после входа ещё и в аккаунте, чтобы не потерялись. О месте сохраняется только то, что вы в нём были, без координат и времени.",
-          "Заявку на бронь: имя, контакт для связи, дату и число гостей. Её видит агентство, которое проводит тур, — чтобы подтвердить и связаться с вами.",
-          "Переписку по брони — сообщения в чате с агентством. Их видите вы и агентство, которое проводит тур.",
-          "Для турагентств: данные организации и документы для проверки (их видят только само агентство и модератор ViaMia), год основания и примерное число туристов в год (видны всем, если указаны), фото туров (видны всем) и данные гидов — имя, телефон, фото (их видит турист после подтверждения брони).",
-          "Push-уведомления — только если вы разрешили их в браузере. Храним адрес подписки вашего браузера и язык, чтобы сообщать о брони и сообщениях агентства. В уведомлении — название тура, дата и начало сообщения; их доставляет push-сервис браузера (Google, Apple, Mozilla). Выключить — Профиль → «Уведомления о турах» или выйти из аккаунта.",
-          "Оплату картой — только если для тура она включена. Данные карты вы вводите на странице Freedom Pay, мы их не видим и не храним; у брони сохраняются только сумма, валюта, время и номер платежа — для сверки и возврата.",
-          "Геолокацию — только когда вы нажимаете «Где я», отмечаетесь у места, строите маршрут или включаете навигатор. Пока навигатор ведёт, приложение получает место и в свёрнутом виде (в телефоне видно уведомление или синюю плашку); остановили навигатор — перестаёт. На наш сервер она не отправляется, кроме «Туристов рядом»; чтобы построить путь, координаты точек уходят в сервис маршрутов (см. ниже).",
-          "«Туристы рядом» — только если вы сами включили их на карте. Пока включено и приложение открыто, на наш сервер уходит ваше место, округлённое до ~100 м; другие туристы, которые тоже включили, видят его вместе с вашим именем и фото профиля. Точные координаты не хранятся. Закрыли приложение — метка пропадает через 15 минут; «Скрыть меня» удаляет её сразу. Там же можно написать другому туристу: сообщения видите только вы двое, они хранятся сутки и потом удаляются. Любого можно заблокировать — тогда он не напишет вам, и вы не увидите друг друга на карте.",
+          "Смотреть места, туры и карту можно без аккаунта.",
+          "Данные не продаём, рекламы и сторонней рекламной аналитики в приложении нет.",
+          "Аккаунт можно удалить самому в приложении.",
+          "Основная база данных находится за пределами Кыргызстана — в Индии.",
+        ],
+      },
+      {
+        h: "Аккаунт",
+        p: [
+          "Почта или телефон — чтобы прислать код и пустить вас в аккаунт. При входе через Apple или Google получаем от них имя и почту (Apple может дать скрытый адрес), а Google — ещё и ссылку на фото профиля. Пароль от Apple или Google мы не видим.",
+          "Пароль, если вы его задали, хранится только в виде хэша (bcrypt): восстановить из него пароль нельзя.",
+          "Имя и фото профиля — если вы их добавили. Имя видит агентство в вашей заявке и все — в вашем отзыве; фото и имя видят туристы рядом, если вы включили «Туристов рядом».",
+          "Избранное, маршрут, отметки «был здесь», язык и другие настройки — на устройстве, а после входа и в аккаунте. Для отметки храним только место, без ваших координат и времени.",
+        ],
+      },
+      {
+        h: "Бронь",
+        p: [
+          "Заявка: имя, контакт, дата, время, число гостей, язык. Её видят агентство, которое проводит тур, его гид, если он назначен, и модератор ViaMia, когда разбирает вопрос или ведёт тур без кабинета.",
+          "Чат брони: сообщения, ответы и реакции видите вы, агентство и назначенный гид. Модератор ViaMia может открыть чат, чтобы разобрать жалобу. Не пишите туда данные карты и документов.",
+          "Отзыв: имя, оценка и текст видны всем.",
+          "Оплата картой, если она включена для брони: данные карты вы вводите на странице Freedom Pay, мы их не видим. Freedom Pay получает от нас номер заказа и сумму, а почту и телефон — если они нужны для чека. У брони хранятся сумма, валюта, время и номер платежа.",
+        ],
+      },
+      {
+        h: "Место на карте",
+        p: [
+          "Геолокацию берём, только когда вы ищете себя на карте, отмечаетесь у места, строите маршрут, включаете навигатор или «Туристов рядом».",
+          "Пока навигатор ведёт, приложение в телефоне получает место и в свёрнутом виде — вы видите уведомление или синюю плашку. Остановили навигатор — перестаёт. На наш сервер это место не уходит.",
+          "«Туристы рядом» работают, только если вы их включили. На сервер уходит место, округлённое до ~100 м; его, ваше имя и фото видят туристы, которые тоже включили эту функцию. Точное место не храним. «Скрыть меня» убирает метку сразу, без обновлений она пропадает через 15 минут. Сообщения там видите только вы двое, они удаляются через сутки; если один из вас пожалуется, копию последних сообщений увидит модератор.",
+        ],
+      },
+      {
+        h: "Уведомления и ошибки",
+        p: [
+          "Если вы разрешили уведомления, храним адрес вашего браузера или телефона для них и язык. В уведомлении — название тура, дата и начало сообщения. Доставляют его Google, Apple или Mozilla. Выключить можно в профиле или в настройках телефона.",
+          "Если приложение падает, в Sentry уходит отчёт: модель устройства, версия системы, место сбоя в коде. Имя, почту и телефон мы туда не добавляем.",
+        ],
+      },
+      {
+        h: "Агентства и гиды",
+        p: [
+          "Данные организации и документы видят само агентство и модератор ViaMia. Туристам видны название, логотип, год основания и число туристов, если они указаны, и туры; контакты открываются по брони.",
+          "Сведения об агентстве как о продавце (регистрация, ИНН, адрес) можем сообщить туристу или госоргану, когда этого требует закон.",
+          "Имя, телефон и фото гида добавляет агентство. Их видит турист подтверждённой брони.",
+        ],
+      },
+      {
+        h: "Почему мы вправе это делать",
+        p: [
+          "Договор с вами: аккаунт, брони, чат, оплата, кабинет агентства. Без этих данных услуга не работает.",
+          "Ваше согласие: геолокация, уведомления, «Туристы рядом», микрофон, переводчик, фото профиля. Вы даёте его, когда сами включаете функцию или разрешаете доступ, и забираете, когда выключаете.",
+          "Закон: учёт платежей, ответы на жалобы и законные запросы госорганов.",
+          "Законный интерес: защита от мошенничества и спама, исправление ошибок, решение споров.",
+          "Решений, которые влияют на ваши права, программа сама не принимает. Единственное исключение по сроку: заявка без ответа закрывается через 24 часа.",
+        ],
+      },
+      {
+        h: "Кому и в какие страны уходят данные",
+        p: [
+          "Supabase — база данных, вход, файлы и чаты. Сервер — в Индии (Мумбаи).",
+          "Vercel — работа сайта, США и серверы в других странах. Sentry — отчёты об ошибках, Германия.",
+          "Google, Apple и Mozilla — вход и уведомления, США и другие страны. Freedom Pay — оплата, Кыргызстан.",
+          "Переводчик MyMemory (Translated S.r.l., Италия) получает только текст, который вы отправили на перевод. Он может долго его хранить, поэтому не пишите личных данных.",
+          "Маршруты (FOSSGIS, Германия) получают точки пути, поиск улиц (Photon, komoot, Германия) — текст запроса. Без имени и аккаунта.",
+          "Погода, карта, курсы валют, шрифты и фото (Open-Meteo, OpenFreeMap, open.er-api.com, jsDelivr, Google Fonts, Wikimedia, Unsplash, сайты агентств) загружаются прямо на устройство: эти сервисы видят его IP-адрес и технические данные.",
+          "В Кыргызстане пока не опубликован список стран с достаточной защитой данных. Поэтому данные для аккаунта и брони передаём за границу, потому что без этого нельзя выполнить договор с вами, а для остальных функций — когда вы сами их включаете.",
+          "Речь для голосового ввода распознаёт ваш телефон или браузер (Google или Apple). К нам звук не попадает.",
+          "Ссылка «Открыть в 2ГИС» ведёт в 2ГИС, дальше действуют его правила.",
         ],
       },
       {
         h: "Чего мы не делаем",
-        p: ["Не продаём и не передаём данные рекламщикам. В приложении нет рекламы, трекеров и сторонней аналитики.", "Не передаём ИИ-сервисам ваш аккаунт, брони и переписку и не обучаем на них модели. Единственное исключение — фразы, которые вы сами отправили в переводчик: их переводит машина (см. ниже).", "Если приложение падает, отчёт об ошибке (модель телефона, версия системы, место сбоя в коде) уходит в Sentry — чтобы мы нашли и исправили баг. Имени, почты и телефона в отчёте нет."],
-      },
-      {
-        h: "Где хранятся данные",
         p: [
-          "Аккаунты, туры и заявки — в Supabase (облачная база данных). Приложение раздаётся через Vercel.",
-          "Пароль, если вы его задали, хранится только в виде хэша (bcrypt) — из него нельзя восстановить сам пароль, поэтому его не видим ни мы, ни Supabase. Данные между телефоном и сервером идут по защищённому соединению (HTTPS).",
-          "Погода (Open-Meteo), карта (OpenFreeMap), курсы валют (open.er-api.com, запасной — jsDelivr), шрифты (Google Fonts) и фото туров (сайты агентств, Unsplash, Supabase) запрашиваются напрямую с телефона — эти сервисы видят только обычный технический запрос (IP-адрес, тип устройства), без ваших личных данных.",
-          "Маршруты и навигатор: координаты точек пути (и ваше место, если вы его включили) отправляются в сервис маршрутов OpenStreetMap (routing.openstreetmap.de, FOSSGIS e.V.) — без имени, почты и аккаунта.",
-          "Переводчик: текст, который вы отправили на перевод, уходит в сервис MyMemory (Translated S.r.l., Италия) — без имени, почты и аккаунта. MyMemory может долго хранить такие фразы, поэтому не пишите личные данные. Мы переводы не сохраняем.",
-          "Голосовой ввод — только когда вы нажали на микрофон. Речь распознаёт ваш телефон или браузер (сервисы Google или Apple, по их правилам); к нам звук не попадает и не записывается.",
-          "Вход через Google или Apple проходит на их страницах — дальше действуют их правила. Отчёты о падениях — в Sentry (см. выше).",
-          "Ссылки «Открыть в 2ГИС» открывают приложение или сайт 2ГИС — дальше действуют их правила.",
+          "Не продаём данные и не отдаём их рекламщикам.",
+          "Не обучаем ИИ на ваших данных и не передаём ИИ-сервисам аккаунт, брони и переписку. Фразы в переводчике переводит машина.",
+          "Не собираем данные о здоровье, религии, национальности и биометрию. Не пишите их в чатах и отзывах без нужды.",
         ],
       },
       {
         h: "Сколько храним",
         p: [
-          "Пока у вас есть аккаунт. Заявки на бронь остаются у агентства для учёта проведённых туров, но после удаления аккаунта больше не связаны с ним.",
+          "Аккаунт, избранное, маршрут, фото профиля и отзывы — пока вы их не удалите.",
+          "Заявки, переписка по ним и сведения об оплате — пока они нужны для поездки, учёта, возвратов и споров или пока их требует хранить закон.",
+          "Сообщения «Туристов рядом» — сутки, метка на карте — до 15 минут без обновлений.",
+          "Жалобы и копия того, на что пожаловались, — 90 дней после разбора.",
+          "Документы агентства — пока оно работает с ViaMia.",
         ],
       },
       {
         h: "Как удалить данные",
         p: [
-          "Профиль → «Настройки» → «Удалить аккаунт»: аккаунт, избранное, отметки, маршрут и уведомления удаляются сразу и навсегда. Заявки и переписка по ним остаются у агентства, но больше не связаны с вашим аккаунтом. Если впереди оплаченная поездка, удалить аккаунт можно после неё или через поддержку.",
-          "Фото, которые агентство убрало из тура или так и не сохранило, удаляются с сервера; при удалении тура — все его фото.",
-          "Аккаунт турагентства: кабинет → «Данные» → «Удалить аккаунт агентства» — откроется письмо в поддержку, удалим агентство, туры, гидов и документы в течение 7 дней (заявки туристов остаются у них).",
-          "Данные только на телефоне удаляются вместе с приложением.",
+          "Профиль → «Настройки» → «Удалить аккаунт». Сразу удаляются аккаунт, имя и фото профиля, избранное, отметки, маршрут, отзывы и адреса уведомлений.",
+          "Заявки и переписка по ним остаются у агентства и у нас, но без связи с аккаунтом. Имя и контакт, которые вы указали в заявке, в ней сохраняются. Напишите нам — удалим и их, если они не нужны для платежей, спора или по закону.",
+          "Если впереди оплаченная поездка, удалить аккаунт можно после неё или через поддержку.",
+          "Агентство: Профиль → «Удалить аккаунт агентства» — откроется письмо в поддержку. Удалим кабинет, туры, гидов и документы за 7 дней.",
+          "Нет доступа к приложению — напишите на почту с адреса, на который заведён аккаунт. Данные только на устройстве исчезнут вместе с приложением или при очистке данных сайта.",
         ],
       },
       {
-        h: "Дети",
-        p: ["Приложение не предназначено для детей младше 13 лет, и мы сознательно не собираем их данные."],
-      },
-      {
-        h: "Связь",
+        h: "Ваши права",
         p: [
-          "Оператор данных: индивидуальный предприниматель Рахматов Амир Русланович, Кыргызская Республика, г. Ош, проспект А. Масалиева, д. 118, кв. 129.",
-          "Вопросы и запросы на удаление — на почту поддержки ниже. Если политика изменится, мы обновим дату вверху.",
+          "Вы можете узнать, какие данные у нас есть, получить копию, исправить, удалить, перенести в другой сервис, возразить против обработки и забрать согласие. Напишите на почту — ответим за 7 рабочих дней.",
+          "Мы можем попросить подтвердить, что аккаунт ваш.",
+          "Не согласны с ответом — обратитесь в Государственное агентство по защите персональных данных Кыргызской Республики (dpa.gov.kg) или в суд.",
         ],
       },
+      {
+        h: "Как защищаем",
+        p: [
+          "Данные идут по защищённому соединению (HTTPS). База проверяет права при каждом запросе: свои брони видите вы, агентство — только свои.",
+          "Полной защиты не бывает. Если утечка может вам навредить, мы сообщим вам.",
+        ],
+      },
+      {
+        h: "Возраст",
+        p: [
+          "Аккаунт — только с 18 лет. Мы сознательно не собираем данные детей. Если ребёнок завёл аккаунт, напишите нам — удалим.",
+          "Не указывайте в заявке и чате лишних данных о детях, которые едут с вами: достаточно числа гостей и возраста, если его просит агентство.",
+        ],
+      },
+      {
+        h: "Изменения",
+        p: ["Новую версию публикуем здесь и меняем дату вверху. О важных изменениях сообщим в приложении или на почту. Если понадобится новая цель, для которой нужно согласие, спросим отдельно."],
+      },
+      { h: "Кто отвечает за данные", p: SELLER.ru },
     ],
   },
   en: {
     title: "Privacy policy",
     intro:
-      "ViaMia is a guide to Osh: places, tours and booking with local agencies. Here is a short, honest summary of what data we get and why.",
+      "ViaMia is a guide to Osh: places, tours and booking with local agencies. This explains what data we get, why, who sees it, where it is stored and how to delete it. The service owner is responsible for the data; their details are at the end.",
     sections: [
       {
-        h: "What we collect",
+        h: "In short",
         p: [
-          "Your email or phone — only if you sign in. We use it to send you a sign-in code.",
-          "If you sign in with Apple or Google, we only get your name and email from them (Apple may give us a private relay address instead). We never see your Apple or Google password.",
-          "Profile name and photo — if you added them (Profile → tap your name). The agency sees your name in your booking request; only you see the photo (and travellers nearby, if you turned on “Travellers nearby”). The photo is deleted when you delete your account.",
-          "Saved places, your day route and the places you checked in at — stored on your phone and, once you sign in, in your account so they don't get lost. For a check-in we keep only the fact that you were there, with no coordinates or time.",
-          "Booking requests: name, contact, date and number of guests. The agency running the tour sees them to confirm and contact you.",
-          "Booking chat — messages with the agency. Only you and the agency running the tour can see them.",
-          "For tour agencies: company details and documents for verification (only the agency and the ViaMia moderator see them), year founded and rough number of tourists a year (public if given), tour photos (public) and guide details — name, phone, photo (shown to the tourist after a booking is confirmed).",
-          "Push notifications — only if you allow them in the browser. We store your browser's subscription address and language to tell you about bookings and agency messages. A notification contains the tour name, date and the start of a message; it is delivered by your browser's push service (Google, Apple, Mozilla). Turn off — Profile → “Tour notifications”, or sign out.",
-          "Card payment — only if it is enabled for a tour. You enter card details on the Freedom Pay page; we never see or store them. The booking keeps only the amount, currency, time and payment number — for reconciliation and refunds.",
-          "Location — only when you tap “My location”, check in at a place, build a route or start the navigator. While the navigator is guiding you, the app also receives your location in the background (your phone shows a notification or a blue status bar); stop the navigator and it stops. It is never sent to our server, except for “Travellers nearby”; to build a route, the route points are sent to a routing service (see below).",
-          "“Travellers nearby” — only if you turn it on in the map. While it is on and the app is open, your location rounded to ~100 m is sent to our server; other travellers who turned it on too see it together with your name and profile photo. Exact coordinates are not stored. Close the app and the mark disappears in 15 minutes; “Hide me” removes it at once. You can also message another traveller there: only the two of you see the messages; they are kept for a day and then deleted. You can block anyone — then they can’t message you and you won’t see each other on the map.",
+          "You can browse places, tours and the map without an account.",
+          "We don't sell data, and the app has no ads or third-party advertising analytics.",
+          "You can delete your account yourself in the app.",
+          "The main database is outside Kyrgyzstan — in India.",
+        ],
+      },
+      {
+        h: "Account",
+        p: [
+          "Email or phone — to send you a code and sign you in. If you use Apple or Google, we get your name and email from them (Apple may give a relay address), and from Google also a link to your profile photo. We never see your Apple or Google password.",
+          "If you set a password, only its hash (bcrypt) is stored; the password can't be recovered from it.",
+          "Profile name and photo — if you added them. The agency sees your name in your request and everyone sees it in your review; travellers nearby see your photo and name if you turned on “Travellers nearby”.",
+          "Saved items, route, “I've been here” check-ins, language and other settings — on your device and, once you sign in, in your account. For a check-in we keep only the place, not your coordinates or the time.",
+        ],
+      },
+      {
+        h: "Booking",
+        p: [
+          "Request: name, contact, date, time, number of guests, language. It is seen by the agency running the tour, its guide if one is assigned, and a ViaMia moderator when handling an issue or a tour without a cabinet.",
+          "Booking chat: messages, replies and reactions are seen by you, the agency and the assigned guide. A ViaMia moderator can open the chat to handle a complaint. Don't send card or ID details there.",
+          "Review: your name, rating and text are public.",
+          "Card payment, if enabled for the booking: you enter card details on the Freedom Pay page and we never see them. Freedom Pay gets the order number and amount from us, and your email and phone if needed for the receipt. The booking keeps the amount, currency, time and payment number.",
+        ],
+      },
+      {
+        h: "Location",
+        p: [
+          "We use your location only when you find yourself on the map, check in at a place, build a route, or turn on the navigator or “Travellers nearby”.",
+          "While the navigator is guiding you, the phone app also gets your location in the background — you see a notification or a blue status bar. Stop the navigator and it stops. This location is not sent to our server.",
+          "“Travellers nearby” works only if you turn it on. Your location rounded to ~100 m goes to our server; travellers who turned it on too see it with your name and photo. We don't store your exact location. “Hide me” removes the mark at once; without updates it disappears in 15 minutes. Only the two of you see messages there, and they are deleted after a day; if one of you reports the other, a moderator sees a copy of the latest messages.",
+        ],
+      },
+      {
+        h: "Notifications and errors",
+        p: [
+          "If you allow notifications, we store your browser's or phone's address for them and your language. A notification contains the tour name, date and the start of a message. Google, Apple or Mozilla delivers it. Turn it off in your profile or phone settings.",
+          "If the app crashes, a report goes to Sentry: device model, OS version and where in the code it failed. We don't add your name, email or phone number.",
+        ],
+      },
+      {
+        h: "Agencies and guides",
+        p: [
+          "Company details and documents are seen by the agency itself and the ViaMia moderator. Tourists see the name, logo, year founded and number of tourists if given, and the tours; contacts open with a booking.",
+          "We may give a tourist or an authority the agency's details as a seller (registration, tax ID, address) when the law requires it.",
+          "A guide's name, phone and photo are added by the agency and shown to the tourist of a confirmed booking.",
+        ],
+      },
+      {
+        h: "Why we are allowed to do this",
+        p: [
+          "Our contract with you: account, bookings, chat, payment, agency cabinet. The service doesn't work without this data.",
+          "Your consent: location, notifications, “Travellers nearby”, microphone, translator, profile photo. You give it when you turn a feature on or allow access, and withdraw it when you turn it off.",
+          "The law: payment records, answers to complaints and lawful requests from authorities.",
+          "Legitimate interest: protection from fraud and spam, fixing errors, settling disputes.",
+          "Software doesn't make decisions affecting your rights by itself. The one time-based exception: an unanswered request closes after 24 hours.",
+        ],
+      },
+      {
+        h: "Who gets data and in which countries",
+        p: [
+          "Supabase — database, sign-in, files and chats. The server is in India (Mumbai).",
+          "Vercel — runs the website, USA and servers in other countries. Sentry — error reports, Germany.",
+          "Google, Apple and Mozilla — sign-in and notifications, USA and other countries. Freedom Pay — payments, Kyrgyzstan.",
+          "The MyMemory translator (Translated S.r.l., Italy) gets only the text you submit. It may keep it for a long time, so don't enter personal data.",
+          "Routing (FOSSGIS, Germany) gets the route points, and street search (Photon, komoot, Germany) gets the search text. No name or account.",
+          "Weather, maps, exchange rates, fonts and photos (Open-Meteo, OpenFreeMap, open.er-api.com, jsDelivr, Google Fonts, Wikimedia, Unsplash, agency websites) load directly to your device: these services see its IP address and technical data.",
+          "Kyrgyzstan has not yet published a list of countries with adequate data protection. So we transfer account and booking data abroad because the contract with you can't be performed otherwise, and data for other features when you turn them on yourself.",
+          "Your phone or browser (Google or Apple) recognises speech for voice input. We never receive the audio.",
+          "“Open in 2GIS” takes you to 2GIS, where its own rules apply.",
         ],
       },
       {
         h: "What we don't do",
-        p: ["We don't sell data or share it with advertisers. There are no ads, trackers or third-party analytics.", "We don't send your account, bookings or chats to AI services or use them to train models. The only exception is phrases you send to the translator yourself: those are machine-translated (see below).", "If the app crashes, an error report (device model, OS version, where in the code it failed) is sent to Sentry so we can fix the bug. It contains no name, email or phone number."],
-      },
-      {
-        h: "Where data is stored",
         p: [
-          "Accounts, tours and bookings are stored in Supabase (cloud database). The app is served by Vercel.",
-          "If you set a password, only its hash (bcrypt) is stored. The password itself can't be recovered from it, so neither we nor Supabase can see it. Data between your phone and the server travels over an encrypted connection (HTTPS).",
-          "Weather (Open-Meteo), maps (OpenFreeMap), exchange rates (open.er-api.com, backup — jsDelivr), fonts (Google Fonts) and tour photos (agency websites, Unsplash, Supabase) are requested directly from your phone — these services only see a regular technical request (IP address, device type), no personal data.",
-          "Routes and the navigator: route point coordinates (and your location, if you turned it on) are sent to the OpenStreetMap routing service (routing.openstreetmap.de, FOSSGIS e.V.) — without your name, email or account.",
-          "Translator: the text you submit is sent to the MyMemory service (Translated S.r.l., Italy) — without your name, email or account. MyMemory may store such phrases for a long time, so don't enter personal data. We don't keep translations.",
-          "Voice input — only when you tap the microphone. Your phone or browser recognises the speech (Google or Apple services, under their rules); we never receive or record the audio.",
-          "Signing in with Google or Apple happens on their pages — their own rules apply. Crash reports go to Sentry (see above).",
-          "“Open in 2GIS” links open the 2GIS app or website — their own rules apply there.",
+          "We don't sell data or give it to advertisers.",
+          "We don't train AI on your data or send your account, bookings or chats to AI services. Phrases in the translator are machine-translated.",
+          "We don't collect data about health, religion or ethnicity, or biometrics. Don't put them in chats and reviews unless you need to.",
         ],
       },
       {
         h: "How long we keep it",
         p: [
-          "As long as you have an account. Booking requests stay with the agency for its records but are no longer linked to you after you delete your account.",
+          "Account, saved items, route, profile photo and reviews — until you delete them.",
+          "Requests, their chat and payment records — while needed for the trip, records, refunds and disputes, or while the law requires.",
+          "“Travellers nearby” messages — one day; the mark on the map — up to 15 minutes without updates.",
+          "Reports and a copy of the reported content — 90 days after they are handled.",
+          "Agency documents — while the agency works with ViaMia.",
         ],
       },
       {
         h: "Deleting your data",
         p: [
-          "Profile → “Settings” → “Delete account”: your account, saved places, check-ins, route and notifications are deleted immediately and permanently. Booking requests and their chat stay with the agency but are no longer linked to your account. If you have a paid trip coming up, you can delete the account after it or via support.",
-          "Photos an agency removed from a tour or never saved are deleted from the server; deleting a tour deletes all its photos.",
-          "Agency accounts: cabinet → “Profile” → “Delete agency account” opens an email to support; we delete the agency, tours, guides and documents within 7 days (tourists keep their bookings).",
-          "Data stored only on your phone is removed together with the app.",
+          "Profile → “Settings” → “Delete account”. Your account, profile name and photo, saved items, check-ins, route, reviews and notification addresses are deleted at once.",
+          "Requests and their chat stay with the agency and with us but are no longer linked to your account. The name and contact you entered in a request remain in it. Write to us and we'll delete them too, unless they are needed for payments, a dispute or by law.",
+          "If you have a paid trip coming up, you can delete the account after it or via support.",
+          "Agencies: Profile → “Delete agency account” opens an email to support. We delete the cabinet, tours, guides and documents within 7 days.",
+          "No access to the app? Email us from the address your account uses. Data stored only on your device goes away with the app or when you clear the site's data.",
         ],
       },
       {
-        h: "Children",
-        p: ["The app is not intended for children under 13, and we don't knowingly collect their data."],
-      },
-      {
-        h: "Contact",
+        h: "Your rights",
         p: [
-          "Data controller: sole proprietor Amir Ruslanovich Rakhmatov, 118 A. Masaliev Ave., apt. 129, Osh, Kyrgyz Republic.",
-          "Questions and deletion requests — email support below. If this policy changes, we'll update the date at the top.",
+          "You can find out what data we hold, get a copy, correct it, delete it, move it to another service, object to its use and withdraw consent. Email us — we reply within 7 working days.",
+          "We may ask you to confirm that the account is yours.",
+          "If you disagree with our answer, contact the State Agency for Personal Data Protection of the Kyrgyz Republic (dpa.gov.kg) or go to court.",
         ],
       },
+      {
+        h: "How we protect it",
+        p: [
+          "Data travels over an encrypted connection (HTTPS). The database checks access on every request: you see your own bookings, an agency sees only its own.",
+          "No protection is perfect. If a leak could harm you, we will tell you.",
+        ],
+      },
+      {
+        h: "Age",
+        p: [
+          "Accounts are for people aged 18 and over only. We don't knowingly collect children's data. If a child has created an account, write to us and we'll delete it.",
+          "Don't put unnecessary data about children travelling with you in requests or chats: the number of guests is enough, plus their age if the agency asks.",
+        ],
+      },
+      {
+        h: "Changes",
+        p: ["We publish new versions here and change the date at the top. We'll announce important changes in the app or by email. If we need a new purpose that requires consent, we'll ask separately."],
+      },
+      { h: "Who is responsible for the data", p: SELLER.en },
     ],
   },
 };
