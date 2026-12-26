@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { MessageCircle, Route, Users, X } from "lucide-react";
 import { useAuth } from "./auth-context";
 import { LoginScreen } from "./Login.jsx";
+import { useContent } from "./content-context";
 import { useSettings } from "./settings-context";
 import { useNearby } from "./useNearby";
 import { useNearbyChat } from "./useNearbyChat";
@@ -38,6 +39,7 @@ function bubble(p, onPick) {
 export function NearbyLayer({ mapRef, ready, me, onLocate, locateError, onRoute, otherSheet, onClaim }) {
   const { t } = useSettings();
   const { user, enabled: authOn } = useAuth();
+  const { nearbyOn } = useContent().config; // выключатель с сервера (app_config)
   const { on, people, error, start, stop } = useNearby(user?.id, me);
   const [ask, setAsk] = useState(false);
   const [login, setLogin] = useState(false);
@@ -119,16 +121,18 @@ export function NearbyLayer({ mapRef, ready, me, onLocate, locateError, onRoute,
 
   return (
     <>
-      <button
-        className={`icon-btn map-nearby-btn ${on && !geoBlocked ? "is-on" : ""}`}
-        onClick={tap}
-        aria-label={t("near.button")}
-        title={t("near.button")}
-        aria-pressed={on}
-      >
-        <Users size={18} />
-        {on && people.length > 0 && <span className="map-nearby-count">{people.length}</span>}
-      </button>
+      {nearbyOn && (
+        <button
+          className={`icon-btn map-nearby-btn ${on && !geoBlocked ? "is-on" : ""}`}
+          onClick={tap}
+          aria-label={t("near.button")}
+          title={t("near.button")}
+          aria-pressed={on}
+        >
+          <Users size={18} />
+          {on && people.length > 0 && <span className="map-nearby-count">{people.length}</span>}
+        </button>
+      )}
 
       {on && (
         <button className="icon-btn map-chat-btn" onClick={() => (onClaim?.(), setChatOpen("list"))} aria-label={t("near.chat")} title={t("near.chat")}>
