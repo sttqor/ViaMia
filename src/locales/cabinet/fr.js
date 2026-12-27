@@ -257,6 +257,8 @@ export default {
   "ag.g.deleteAsk": "Supprimer le guide « {name} » ?",
   "ag.g.photoError": "La photo n’a pas été chargée.",
   "ag.g.nameRequired": "Indiquez le nom du guide.",
+  "ag.bk.now": "En cours",
+  "ag.bk.emptyNow": "Aucune visite en cours.",
   "ag.bk.soon": "Bientôt",
   "ag.bk.emptySoon": "Aucune visite confirmée à venir.",
   "ag.bk.expired": "Expirée",

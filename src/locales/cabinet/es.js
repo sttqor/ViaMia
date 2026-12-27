@@ -257,6 +257,8 @@ export default {
   "ag.g.deleteAsk": "¿Eliminar al guía «{name}»?",
   "ag.g.photoError": "No se pudo subir la foto.",
   "ag.g.nameRequired": "Indica el nombre del guía.",
+  "ag.bk.now": "Ahora",
+  "ag.bk.emptyNow": "Ahora no hay tours en curso.",
   "ag.bk.soon": "Próximamente",
   "ag.bk.emptySoon": "No hay tours confirmados por delante.",
   "ag.bk.expired": "Caducada",

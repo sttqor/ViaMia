@@ -257,6 +257,8 @@ export default {
   "ag.g.deleteAsk": "가이드 \"{name}\"을(를) 삭제할까요?",
   "ag.g.photoError": "사진을 올리지 못했어요.",
   "ag.g.nameRequired": "가이드 이름을 입력하세요.",
+  "ag.bk.now": "진행 중",
+  "ag.bk.emptyNow": "진행 중인 투어가 없어요.",
   "ag.bk.soon": "예정",
   "ag.bk.emptySoon": "예정된 확정 투어가 없어요.",
   "ag.bk.expired": "만료됨",

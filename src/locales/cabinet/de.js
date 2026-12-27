@@ -257,6 +257,8 @@ export default {
   "ag.g.deleteAsk": "Guide „{name}“ löschen?",
   "ag.g.photoError": "Foto konnte nicht hochgeladen werden.",
   "ag.g.nameRequired": "Geben Sie den Namen des Guides ein.",
+  "ag.bk.now": "Jetzt",
+  "ag.bk.emptyNow": "Gerade läuft keine Tour.",
   "ag.bk.soon": "Demnächst",
   "ag.bk.emptySoon": "Keine bestätigten Touren in Sicht.",
   "ag.bk.expired": "Abgelaufen",

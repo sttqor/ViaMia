@@ -257,6 +257,8 @@ export default {
   "ag.g.deleteAsk": "删除导游“{name}”？",
   "ag.g.photoError": "照片上传失败。",
   "ag.g.nameRequired": "请填写导游姓名。",
+  "ag.bk.now": "进行中",
+  "ag.bk.emptyNow": "当前没有进行中的行程。",
   "ag.bk.soon": "即将开始",
   "ag.bk.emptySoon": "暂无即将进行的已确认行程。",
   "ag.bk.expired": "已过期",

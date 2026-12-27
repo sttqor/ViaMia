@@ -27,6 +27,12 @@ appId: kg.viamia.app
 - assertVisible: "Русский" # не код «ru»: в Hermes нет Intl.DisplayNames
 - takeScreenshot: 05-translate
 - openLink: "viamia://tours"
+# «Без гида ⇄ С гидом» пальцем туда и обратно: жест, который ронял приложение 1.0.6
+- waitForAnimationToEnd
+- swipe: { start: "80%, 60%", end: "20%, 60%" }
+- extendedWaitUntil: { visible: "Подробнее", timeout: 20000 }
+- swipe: { start: "20%, 60%", end: "80%, 60%" }
+- waitForAnimationToEnd
 - tapOn: "Без гида" # заголовок-переключатель: нажали — стало «С гидом»
 - extendedWaitUntil:
     visible: "Подробнее"

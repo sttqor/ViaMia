@@ -257,6 +257,8 @@ export default {
   "ag.g.deleteAsk": "«{name}» гидин өчүрөсүзбү?",
   "ag.g.photoError": "Сүрөт жүктөлгөн жок.",
   "ag.g.nameRequired": "Гиддин атын жазыңыз.",
+  "ag.bk.now": "Азыр",
+  "ag.bk.emptyNow": "Азыр жүрүп жаткан тур жок.",
   "ag.bk.soon": "Жакында",
   "ag.bk.emptySoon": "Алдыда ырасталган турлар жок.",
   "ag.bk.expired": "Мөөнөтү өттү",

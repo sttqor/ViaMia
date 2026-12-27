@@ -257,6 +257,8 @@ export default {
   "ag.g.deleteAsk": "«{name}» gidi oʻchirilsinmi?",
   "ag.g.photoError": "Surat yuklanmadi.",
   "ag.g.nameRequired": "Gid ismini kiriting.",
+  "ag.bk.now": "Hozir",
+  "ag.bk.emptyNow": "Hozir davom etayotgan tur yoʻq.",
   "ag.bk.soon": "Yaqinda",
   "ag.bk.emptySoon": "Oldinda tasdiqlangan turlar yoʻq.",
   "ag.bk.expired": "Muddati oʻtdi",

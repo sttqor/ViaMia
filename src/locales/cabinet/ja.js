@@ -257,6 +257,8 @@ export default {
   "ag.g.deleteAsk": "ガイド「{name}」を削除しますか？",
   "ag.g.photoError": "写真をアップロードできませんでした。",
   "ag.g.nameRequired": "ガイドの名前を入力してください。",
+  "ag.bk.now": "実施中",
+  "ag.bk.emptyNow": "実施中のツアーはありません。",
   "ag.bk.soon": "今後",
   "ag.bk.emptySoon": "今後の承認済みツアーはありません。",
   "ag.bk.expired": "期限切れ",

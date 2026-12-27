@@ -257,6 +257,8 @@ export default {
   "ag.g.deleteAsk": "\"{name}\" adlı rehber silinsin mi?",
   "ag.g.photoError": "Fotoğraf yüklenemedi.",
   "ag.g.nameRequired": "Rehberin adını girin.",
+  "ag.bk.now": "Şimdi",
+  "ag.bk.emptyNow": "Şu anda süren tur yok.",
   "ag.bk.soon": "Yakında",
   "ag.bk.emptySoon": "Yaklaşan onaylı tur yok.",
   "ag.bk.expired": "Süresi doldu",
