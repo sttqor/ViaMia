@@ -61,8 +61,17 @@ appId: kg.viamia.app
     commands: [{ tapOn: "Закрыть" }]
 - tapOn: "Свой маршрут"
 - waitForAnimationToEnd
+- takeScreenshot: 08-own-0
+- runFlow: # система спрашивает про геолокацию — первое нажатие ушло бы в её окно
+    when: { visible: "Запретить|Не разрешать|Don.t allow" }
+    commands: [{ tapOn: "Запретить|Не разрешать|Don.t allow" }]
+- extendedWaitUntil: { visible: ".*остановок: 0.*", timeout: 10000 }
 - tapOn: { point: "25%, 20%" }
+- waitForAnimationToEnd
+- takeScreenshot: 08-own-1
+- extendedWaitUntil: { visible: ".*остановок: 1.*", timeout: 10000 }
 - tapOn: { point: "70%, 25%" }
+- extendedWaitUntil: { visible: ".*остановок: 2.*", timeout: 10000 }
 - tapOn: { point: "45%, 42%" }
 - extendedWaitUntil: { visible: ".*мин.*остановок: 3.*", timeout: 20000 }
 - waitForAnimationToEnd
