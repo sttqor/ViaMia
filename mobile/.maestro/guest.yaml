@@ -55,6 +55,33 @@ appId: kg.viamia.app
 - openLink: "viamia://map"
 - waitForAnimationToEnd
 - takeScreenshot: 08-map
+# «Свой маршрут»: три точки пальцем, одну убрать, пройти в демо, вернуться к точкам
+- runFlow: # карта грузилась долго — сам открылся список «рядом»
+    when: { visible: "Закрыть" }
+    commands: [{ tapOn: "Закрыть" }]
+- tapOn: "Свой маршрут"
+- waitForAnimationToEnd
+- tapOn: { point: "25%, 20%" }
+- tapOn: { point: "70%, 25%" }
+- tapOn: { point: "45%, 42%" }
+- extendedWaitUntil: { visible: ".*мин.*остановок: 3.*", timeout: 20000 }
+- waitForAnimationToEnd
+- takeScreenshot: 08-own-3
+- tapOn: "Убрать точку: 1"
+- extendedWaitUntil: { visible: ".*мин.*остановок: 2.*", timeout: 20000 }
+- waitForAnimationToEnd
+- takeScreenshot: 08-own-2
+- tapOn: "Демо"
+- extendedWaitUntil: { visible: "Стоп", timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 08-own-demo
+- tapOn: "Стоп"
+- extendedWaitUntil: { visible: ".*остановок: 2.*", timeout: 20000 }
+- waitForAnimationToEnd
+- takeScreenshot: 08-own-back
+- tapOn: "Завершить"
+- waitForAnimationToEnd
+- takeScreenshot: 08-own-closed
 - openLink: "viamia://profile"
 - waitForAnimationToEnd
 - takeScreenshot: 09-profile

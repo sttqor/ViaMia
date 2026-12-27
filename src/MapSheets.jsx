@@ -1,11 +1,12 @@
 // Нижние карточки карты: место, список «рядом», маршрут. Тянутся за верхнюю часть: вверх — раскрыть, вниз — свернуть или закрыть.
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useDragControls } from "motion/react";
-import { Bookmark, Camera, Car, Check, Clock, Footprints, Globe, Lightbulb, Map as MapIcon, MapPin, Navigation, Phone, Route, Share2, Stamp, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Bookmark, Camera, Car, Check, Clock, Footprints, Globe, Lightbulb, Map as MapIcon, MapPin, Navigation, Phone, Route, Share2, Stamp, X } from "lucide-react";
 import { C_TOUR, CAT } from "./mapStyle";
 import { instaUrl, openStatus, phones, placeTags, placeUrl, statusText, telUrl, weekRows } from "./place-card";
 import { SHEET, SPRING, safeHttp } from "./components/shared";
 import { useSettings } from "./settings-context";
+import { OWN_MAX, moveStop, removeStop } from "./own-route";
 import { TIPS } from "./tips-data.js";
 import { twoGisPlace } from "./twogis";
 import { getPosition } from "./routing";
@@ -266,13 +267,16 @@ function fmtKm(m, locale, t) {
 }
 
 // ── маршрут: способ, остановки, «начать» ── mapReady — навигатору нужна загруженная карта
-export function RouteSheet({ route, mapReady, setMode, onStart, onClose }) {
+export function RouteSheet({ route, mapReady, setMode, setStops, onStart, onClose }) {
   const { t, locale, fmtDuration } = useSettings();
-  const done = route.data && !route.loading;
+  const own = Boolean(route.build); // «свой маршрут»: точки можно двигать и убирать, кнопки не прыгают, пока линия считается
+  const drawn = route.data?.coords.length > 1;
+  const done = route.data && !route.loading && drawn;
+  const canStart = own ? drawn : done;
   const last = route.stops[route.stops.length - 1];
-  const sub = done ? [fmtKm(route.data.distance, locale, t), fmtDuration(Math.max(1, Math.round(route.data.duration / 60)))] : [t("map.nav.loading")];
-  if (route.stops.length > 1) sub.push(t("map.nav.stops", { n: route.stops.length }));
-  const note = route.data?.approx ? "map.nav.failed" : route.note || (done && !route.startIsMe && "nav.demoHint");
+  const sub = done ? [fmtKm(route.data.distance, locale, t), fmtDuration(Math.max(1, Math.round(route.data.duration / 60)))] : own && !route.loading ? [] : [t("map.nav.loading")];
+  if (own || route.stops.length > 1) sub.push(t("map.nav.stops", { n: route.stops.length }));
+  const note = route.data?.approx ? "map.nav.failed" : route.note || (done && !own && !route.startIsMe && "nav.demoHint");
   return (
     <Sheet className="map-route" onClose={onClose} head={<Head color={C_TOUR} Icon={Route} title={route.title} sub={sub.join(" · ")} closeLabel={t("map.nav.end")} onClose={onClose} />}>
       <div className="map-route-modes" role="tablist">
@@ -285,19 +289,35 @@ export function RouteSheet({ route, mapReady, setMode, onStart, onClose }) {
           </button>
         ))}
       </div>
-      <ol className="map-route-stops">
+      {own && (!drawn || route.stops.length >= OWN_MAX) && (
+        <div className="map-sheet-row">{route.stops.length >= OWN_MAX ? t("map.own.max", { n: OWN_MAX }) : t("map.own.hint")}</div>
+      )}
+      <ol className={`map-route-stops ${own ? "is-own" : ""}`}>
         {route.start && <li className="is-start">{route.startIsMe ? t("map.nav.fromMe") : t("home.city")}</li>}
         {route.stops.map((s, i) => (
           <li key={`${s.lng},${s.lat},${i}`}>
             <b>{i + 1}</b>
             <span>{s.label}</span>
+            {own && (
+              <>
+                <button type="button" disabled={i === 0} onClick={() => setStops((x) => moveStop(x, i, -1))} aria-label={`${t("map.own.up")}: ${i + 1}`}>
+                  <ArrowUp size={16} />
+                </button>
+                <button type="button" disabled={i === route.stops.length - 1} onClick={() => setStops((x) => moveStop(x, i, 1))} aria-label={`${t("map.own.down")}: ${i + 1}`}>
+                  <ArrowDown size={16} />
+                </button>
+                <button type="button" onClick={() => setStops((x) => removeStop(x, i))} aria-label={`${t("map.own.remove")}: ${i + 1}`}>
+                  <X size={16} />
+                </button>
+              </>
+            )}
           </li>
         ))}
       </ol>
       {note && <div className="map-sheet-row">{t(note)}</div>}
-      {done && (
+      {canStart && (
         <div className="map-sheet-actions">
-          <button type="button" className="map-sheet-btn is-main" disabled={!mapReady} onClick={() => onStart(route.startIsMe ? "live" : "demo")}>
+          <button type="button" className="map-sheet-btn is-main" disabled={!mapReady || !done} onClick={() => onStart(route.startIsMe ? "live" : "demo")}>
             <Navigation size={18} /> {t(route.startIsMe ? "nav.start" : "nav.demo")}
           </button>
           <a className="map-sheet-btn" href={twoGisPlace(last.lat, last.lng)} target="_blank" rel="noreferrer">
