@@ -89,6 +89,16 @@ jobs:
       # shortcut: release подписан отладочным ключом — годится для теста на телефоне, для Google Play нужен свой ключ
       - run: ./gradlew assembleRelease --no-daemon
         working-directory: mobile/android
+      # метка обновлений внутри apk должна равняться version из app.json: сборки 1.0.5 и 1.0.6 ушли с меткой 1.0.1,
+      # и обновления по воздуху до телефонов не доходили. Не совпала — предупреждение в запуске: по воздуху эту сборку не обновить
+      - name: метка обновлений = версия приложения
+        run: |
+          want=$(node -p "require('./app.json').expo.version")
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          pre=$(grep expo_runtime_version android/app/src/main/res/values/strings.xml | sed 's/<[^>]*>//g' | tr -d ' ' || true)
+          got=$("$tools/aapt2" dump resources android/app/build/outputs/apk/release/*.apk | grep -A1 'string/expo_runtime_version' | grep -o '"[^"]*"' | tr -d '"' || true)
+          echo "::notice title=метка обновлений::после prebuild '$pre', в apk '$got', версия '$want'"
+          [ "$got" = "$want" ] || echo "::warning title=метка обновлений::в apk '$got', а версия '$want' — обновления по воздуху не дойдут"
       - uses: actions/upload-artifact@v7
         with:
           name: viamia-android
