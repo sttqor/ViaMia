@@ -287,7 +287,7 @@ export default function MapScreen() {
     if (!(coords?.length > 1)) return;
     // весь маршрут — над карточкой, какой бы высоты она ни была
     const bottom = Math.min(sheetBottom + routeH.current + 40, winH - 200);
-    camera.current?.fitBounds(bbox(coords), { padding: { top: 90, bottom, left: 56, right: 56 }, duration: 700 });
+    camera.current?.fitBounds(bbox(coords), { padding: { top: 90, bottom, left: 56, right: 56 }, pitch: 0, bearing: 0, duration: 700 });
   }, [sheetBottom, winH]);
   useEffect(() => {
     if (routeData && !navMode) overview();
