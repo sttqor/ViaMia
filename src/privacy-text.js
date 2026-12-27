@@ -4,7 +4,7 @@
 // Основа — Цифровой кодекс КР (№ 178 от 31.07.2025), ст. 73, 79, 81, 83–86, 89.
 import { SELLER } from "./seller.js";
 
-export const PRIVACY_UPDATED = "2026-12-26";
+export const PRIVACY_UPDATED = "2026-12-27";
 export const SUPPORT_EMAIL = "viamiasupp@gmail.com";
 
 export const PRIVACY = {
@@ -101,6 +101,7 @@ export const PRIVACY = {
           "Аккаунт, избранное, маршрут, фото профиля и отзывы — пока вы их не удалите.",
           "Заявки, переписка по ним и сведения об оплате — пока они нужны для поездки, учёта, возвратов и споров или пока их требует хранить закон.",
           "Сообщения «Туристов рядом» — сутки, метка на карте — до 15 минут без обновлений.",
+          "Уведомления в колокольчике — 90 дней.",
           "Жалобы и копия того, на что пожаловались, — 90 дней после разбора.",
           "Документы агентства — пока оно работает с ViaMia.",
         ],
@@ -109,7 +110,7 @@ export const PRIVACY = {
         h: "Как удалить данные",
         p: [
           "Профиль → «Настройки» → «Удалить аккаунт». Сразу удаляются аккаунт, имя и фото профиля, избранное, отметки, маршрут, отзывы и адреса уведомлений.",
-          "Заявки и переписка по ним остаются у агентства и у нас, но без связи с аккаунтом. Имя и контакт, которые вы указали в заявке, в ней сохраняются. Напишите нам — удалим и их, если они не нужны для платежей, спора или по закону.",
+          "Неоплаченные заявки на будущие даты отменяются. Прошлые заявки и переписка по ним остаются у агентства и у нас, но без связи с аккаунтом, а имя и контакт в них стираются. В оплаченных заявках имя и контакт сохраняются, пока нужны для учёта, возврата, спора или по закону.",
           "Если впереди оплаченная поездка, удалить аккаунт можно после неё или через поддержку.",
           "Агентство: Профиль → «Удалить аккаунт агентства» — откроется письмо в поддержку. Удалим кабинет, туры, гидов и документы за 7 дней.",
           "Нет доступа к приложению — напишите на почту с адреса, на который заведён аккаунт. Данные только на устройстве исчезнут вместе с приложением или при очистке данных сайта.",
@@ -237,6 +238,7 @@ export const PRIVACY = {
           "Account, saved items, route, profile photo and reviews — until you delete them.",
           "Requests, their chat and payment records — while needed for the trip, records, refunds and disputes, or while the law requires.",
           "“Travellers nearby” messages — one day; the mark on the map — up to 15 minutes without updates.",
+          "Notifications under the bell — 90 days.",
           "Reports and a copy of the reported content — 90 days after they are handled.",
           "Agency documents — while the agency works with ViaMia.",
         ],
@@ -245,7 +247,7 @@ export const PRIVACY = {
         h: "Deleting your data",
         p: [
           "Profile → “Settings” → “Delete account”. Your account, profile name and photo, saved items, check-ins, route, reviews and notification addresses are deleted at once.",
-          "Requests and their chat stay with the agency and with us but are no longer linked to your account. The name and contact you entered in a request remain in it. Write to us and we'll delete them too, unless they are needed for payments, a dispute or by law.",
+          "Unpaid requests for future dates are cancelled. Past requests and their chat stay with the agency and with us but are no longer linked to your account, and the name and contact in them are erased. In paid requests the name and contact are kept while they are needed for accounting, a refund, a dispute or by law.",
           "If you have a paid trip coming up, you can delete the account after it or via support.",
           "Agencies: Profile → “Delete agency account” opens an email to support. We delete the cabinet, tours, guides and documents within 7 days.",
           "No access to the app? Email us from the address your account uses. Data stored only on your device goes away with the app or when you clear the site's data.",
