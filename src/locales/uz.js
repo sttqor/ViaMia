@@ -378,6 +378,7 @@ export default {
   "tours.search": "Tur, joy yoki agentlik qidiring…",
   "tours.emptyTitle": "Hech narsa topilmadi",
   "tours.emptyText": "Boshqa soʻzni yoki «Hammasi» turkumini sinab koʻring.",
+  "tours.soonText": "Bu yerda tekshirilgan agentliklarning gid bilan turlari paydo boʻladi. Hozircha gidsiz bepul marshrutlar bor.",
 
   "profile.title": "Profil",
   "login.title": "Kirish",

@@ -519,6 +519,7 @@ export const DICT = {
     "tours.search": "Найти тур, место или агентство…",
     "tours.emptyTitle": "Ничего не нашли",
     "tours.emptyText": "Попробуйте другое слово или категорию «Все».",
+    "tours.soonText": "Здесь появятся туры с гидом от проверенных агентств. А пока есть бесплатные маршруты без гида.",
 
     "profile.title": "Профиль",
     "login.title": "Вход",
@@ -1180,6 +1181,7 @@ export const DICT = {
     "tours.search": "Find a tour, place or agency…",
     "tours.emptyTitle": "Nothing found",
     "tours.emptyText": "Try another word or the “All” category.",
+    "tours.soonText": "Guided tours from verified agencies will appear here. For now, there are free routes without a guide.",
 
     "profile.title": "Profile",
     "login.title": "Sign in",

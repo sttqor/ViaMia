@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Search } from "lucide-react";
+import { BadgeCheck, Compass, Search } from "lucide-react";
 import { CATEGORIES } from "../data";
 import { agenciesOf } from "../agencies";
 import { useContent } from "../content-context";
@@ -67,6 +67,19 @@ function ToursList({ mode, query, setQuery, category, setCategory, saved, routeI
       .toLowerCase()
       .includes(q);
   });
+
+  // агентств ещё нет — «Скоро»; появится первый тур, откроется обычный список
+  if (pool.length === 0) {
+    return (
+      <div className="tours-list mt-12">
+        <div className="card ornament-accent empty">
+          <Compass size={32} color="var(--terracotta)" />
+          <b>{t("profile.soon")}</b>
+          <span>{t("tours.soonText")}</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>

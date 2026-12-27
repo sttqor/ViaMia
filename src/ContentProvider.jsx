@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ContentContext } from "./content-context";
-import { EXPERIENCES, FACTS } from "./data";
+import { FACTS } from "./data";
 import { fetchContent } from "./api";
 import { onResume } from "./supabase";
 import { SELF_TOURS } from "./selfTours";
 
 // Откуда берутся туры и факты:
-// 1) сразу — из кэша прошлой загрузки (или из data.js при первом запуске);
+// 1) сразу — из кэша прошлой загрузки; первый запуск — без туров агентств («Скоро»);
 // 2) затем — свежие из Supabase, и снова при возврате в приложение. База недоступна — остаётся шаг 1;
 //    ответила «туров нет» — показываем, что их нет.
 const CACHE_KEY = "osh-guide-content-v1";
@@ -20,8 +20,8 @@ function loadInitial() {
   } catch {
     /* кэша нет */
   }
-  // на время проверки (24.12) остальные туры Best of Osh скрыты в базе — без этого они мелькали бы при первом открытии
-  return { tours: EXPERIENCES.filter((e) => e.id === "walking"), facts: FACTS, config: DEFAULT_CONFIG, source: "local" };
+  // туры из data.js не показываем: в базе они скрыты, при первом открытии мелькали бы
+  return { tours: [], facts: FACTS, config: DEFAULT_CONFIG, source: "local" };
 }
 
 export function ContentProvider({ children }) {

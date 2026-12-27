@@ -368,6 +368,7 @@ export default {
   "tours.search": "搜索行程、地点或旅行社…",
   "tours.emptyTitle": "未找到结果",
   "tours.emptyText": "换个关键词试试，或选择“全部”分类。",
+  "tours.soonText": "经过审核的旅行社的导游行程将在这里上线。现在可以先使用免费的自助路线。",
   "profile.title": "我的",
   "login.title": "登录",
   "login.heroTitle": "登录或注册",

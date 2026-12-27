@@ -384,6 +384,7 @@ export default {
   "tours.search": "Trouver une visite, un lieu ou une agence…",
   "tours.emptyTitle": "Aucun résultat",
   "tours.emptyText": "Essayez un autre mot ou la catégorie « Tout ».",
+  "tours.soonText": "Les visites guidées d’agences vérifiées apparaîtront ici. En attendant, des itinéraires gratuits sans guide sont disponibles.",
   "profile.title": "Profil",
   "login.title": "Connexion",
   "login.heroTitle": "Connexion ou inscription",

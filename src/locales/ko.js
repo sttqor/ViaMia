@@ -376,6 +376,7 @@ export default {
   "tours.search": "투어, 장소, 여행사 찾기…",
   "tours.emptyTitle": "검색 결과가 없어요",
   "tours.emptyText": "다른 단어로 검색하거나 \"전체\" 카테고리를 선택해 보세요.",
+  "tours.soonText": "검증된 여행사의 가이드 투어가 이곳에 표시됩니다. 지금은 가이드 없는 무료 코스를 이용할 수 있어요.",
 
   "profile.title": "프로필",
   "login.title": "로그인",

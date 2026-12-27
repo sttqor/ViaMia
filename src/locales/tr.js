@@ -376,6 +376,7 @@ export default {
   "tours.search": "Tur, yer veya acente bul…",
   "tours.emptyTitle": "Sonuç bulunamadı",
   "tours.emptyText": "Başka bir kelime veya “Tümü” kategorisini deneyin.",
+  "tours.soonText": "Onaylı acentelerin rehberli turları burada yer alacak. Şimdilik ücretsiz rehbersiz rotalar var.",
 
   "profile.title": "Profil",
   "login.title": "Giriş",

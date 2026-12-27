@@ -380,6 +380,7 @@ export default {
   "tours.search": "Tour, Ort oder Agentur finden…",
   "tours.emptyTitle": "Nichts gefunden",
   "tours.emptyText": "Versuchen Sie ein anderes Wort oder die Kategorie „Alle“.",
+  "tours.soonText": "Hier erscheinen geführte Touren geprüfter Agenturen. Bis dahin gibt es kostenlose Routen ohne Guide.",
   "profile.title": "Profil",
   "login.title": "Anmelden",
   "login.heroTitle": "Anmelden oder registrieren",

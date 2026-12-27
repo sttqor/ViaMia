@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { router } from "expo-router";
 import { Image } from "expo-image";
 import { Check, Clock, Compass, MapPin, MessageCircle, Navigation, Route as RouteIcon, UserRound } from "lucide-react-native";
+import { useContent } from "../../../src/content-context";
 import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
 import { fetchTrip } from "../../../src/booking/booking-api";
@@ -178,6 +179,7 @@ function Row({ i, onPress, exp, meta, children }) {
 // вкладка «Маршрут», режим «с гидом» (src/views/GuidedRouteView.jsx)
 export function GuidedRoute() {
   const { t, loc, fmtDate } = useSettings();
+  const soon = useContent().tours.length === 0; // агентств ещё нет
   const { bookings, routeItems } = useStore();
   const c = useColors();
   const { next, rest, wanted } = splitTrips(bookings, routeItems);
@@ -191,11 +193,13 @@ export function GuidedRoute() {
           <EnterView entering={fadeIn(280).delay(100)}>
             <Compass color={c.accent} size={40} />
           </EnterView>
-          <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink, marginTop: 12, marginBottom: 6 }}>{t("gr.emptyTitle")}</Text>
-          <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted, textAlign: "center", marginBottom: 16 }}>{t("gr.emptyText")}</Text>
-          <View style={{ alignSelf: "stretch" }}>
-            <Button title={t("route.goTours")} onPress={goTours} />
-          </View>
+          <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink, marginTop: 12, marginBottom: 6 }}>{t(soon ? "profile.soon" : "gr.emptyTitle")}</Text>
+          <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted, textAlign: "center", marginBottom: 16 }}>{t(soon ? "tours.soonText" : "gr.emptyText")}</Text>
+          {!soon && (
+            <View style={{ alignSelf: "stretch" }}>
+              <Button title={t("route.goTours")} onPress={goTours} />
+            </View>
+          )}
         </EnterView>
       </View>
     );

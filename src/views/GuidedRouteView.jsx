@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Check, Clock, Compass, MapPin, MessageCircle, Navigation, Route as RouteIcon, UserRound } from "lucide-react";
+import { useContent } from "../content-context";
 import { useSettings } from "../settings-context";
 import { useAuth } from "../auth-context";
 import { fetchTrip } from "../booking/booking-api";
@@ -147,6 +148,7 @@ function NextTrip({ booking, onOpenTicket, onOpenChat, onNavigate }) {
 
 export function GuidedRouteView({ bookings, routeItems, onBookAll, onOpenTicket, onOpenChat, onOpenExp, onGoToTours, onNavigate }) {
   const { t, loc, fmtDate } = useSettings();
+  const soon = useContent().tours.length === 0; // агентств ещё нет
   const today = dayKey(new Date());
   // предстоящие — ждут ответа или подтверждены и дата не прошла; ближайшая — первой
   const upcoming = bookings.filter((b) => ACTIVE.includes(b.status) && !(b.date < today)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -166,11 +168,13 @@ export function GuidedRouteView({ bookings, routeItems, onBookAll, onOpenTicket,
           <span className="ico">
             <Compass size={40} color="var(--terracotta)" />
           </span>
-          <h3>{t("gr.emptyTitle")}</h3>
-          <p className="muted">{t("gr.emptyText")}</p>
-          <motion.button className="cta" whileTap={TAP} onClick={onGoToTours}>
-            {t("route.goTours")}
-          </motion.button>
+          <h3>{t(soon ? "profile.soon" : "gr.emptyTitle")}</h3>
+          <p className="muted">{t(soon ? "tours.soonText" : "gr.emptyText")}</p>
+          {!soon && (
+            <motion.button className="cta" whileTap={TAP} onClick={onGoToTours}>
+              {t("route.goTours")}
+            </motion.button>
+          )}
         </motion.div>
       </div>
     );

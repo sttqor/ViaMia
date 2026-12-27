@@ -376,6 +376,7 @@ export default {
   "tours.search": "ツアー、場所、旅行会社を探す…",
   "tours.emptyTitle": "見つかりません",
   "tours.emptyText": "別の言葉で検索するか、「すべて」カテゴリをお試しください。",
+  "tours.soonText": "審査済みの旅行会社によるガイド付きツアーがここに掲載されます。それまでは無料のガイドなしルートをご利用ください。",
 
   "profile.title": "プロフィール",
   "login.title": "ログイン",

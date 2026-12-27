@@ -368,6 +368,7 @@ export default {
   "tours.search": "Buscar tour, lugar o agencia…",
   "tours.emptyTitle": "No se encontró nada",
   "tours.emptyText": "Prueba con otra palabra o con la categoría «Todos».",
+  "tours.soonText": "Aquí aparecerán los tours con guía de agencias verificadas. Mientras tanto, hay rutas gratuitas sin guía.",
   "profile.title": "Perfil",
   "login.title": "Acceso",
   "login.heroTitle": "Entra o regístrate",
