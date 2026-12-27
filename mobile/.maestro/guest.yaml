@@ -45,7 +45,7 @@ appId: kg.viamia.app
 - takeScreenshot: 06-tours
 - tapOn: "Подробнее"
 - extendedWaitUntil:
-    visible: "Описание"
+    visible: ".*В маршрут.*" # первый экран — фото, описание ниже
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: 06-tour
