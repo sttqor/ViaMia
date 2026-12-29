@@ -4,7 +4,7 @@ import { router, useScrollToTop } from "expo-router";
 import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
 import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { BadgeCheck, Search } from "lucide-react-native";
+import { BadgeCheck, Compass, Search } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
 import { CATEGORIES } from "../../../../src/data";
@@ -82,6 +82,17 @@ function ToursList({ mode, query, setQuery, category, setCategory, toTop }) {
   });
   const open = (item) => router.push(`/tour/${encodeURIComponent(item.id)}`);
 
+  // агентств ещё нет — «Скоро» (src/views/ToursView.jsx)
+  if (pool.length === 0) {
+    return (
+      <View style={{ alignItems: "center", gap: 6, marginTop: 16, marginHorizontal: 16, padding: 24, ...cardBox(c) }}>
+        <Compass color={c.accent} size={32} />
+        <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("profile.soon")}</Text>
+        <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, textAlign: "center" }}>{t("tours.soonText")}</Text>
+      </View>
+    );
+  }
+
   return (
     <>
         <View style={{ marginTop: 12 }}>
@@ -136,7 +147,7 @@ export default function ToursScreen() {
         noSwipe={CHIPS_H}
         below={() => (
         <View style={{ paddingTop: 4, paddingHorizontal: 16 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
             <Search color={c.muted2} size={18} />
             <TextInput
               value={query}

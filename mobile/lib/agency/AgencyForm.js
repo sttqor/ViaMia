@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import { FileText, Plus, Trash2, Upload } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { removeDoc, saveAgency, uploadDoc, uploadPhoto } from "../../../src/agency/agency-api";
@@ -150,6 +151,10 @@ export function AgencyForm({ userId, agency, onSaved }) {
       {error ? <Txt kind="error">{t(error)}</Txt> : null}
       {agency?.status === "approved" ? <Txt kind="small">{t("ag.form.reReview")}</Txt> : null}
       <Button title={busy ? t("ag.saving") : agency ? t("ag.form.save") : t("ag.form.send")} onPress={submit} disabled={busy} />
+      <Txt kind="small">
+        {t("ag.form.agree")}{" "}
+        <Text accessibilityRole="link" onPress={() => router.push("/privacy?kind=agency-terms")} style={{ ...FONT.bold, textDecorationLine: "underline" }}>{t("ag.terms")}</Text>
+      </Txt>
     </Card>
   );
 }

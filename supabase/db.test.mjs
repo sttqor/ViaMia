@@ -183,6 +183,49 @@ test("возврат: одна просьба на платёж, отмечае�
   await assert.rejects(ask(), /booking_events_refund_once/); // запоздалый повтор не вернёт просьбу
 });
 
+test("повтор сообщения с тем же id не создаёт второго", async () => {
+  const id = await book(tourist, "RETRY01", "T1", 15);
+  const mid = "11111111-1111-4111-8111-111111111111";
+  const send = () => as(tourist, `insert into booking_messages (id, booking_id, body) values ('${mid}', '${id}', 'раз') returning id`);
+  assert.equal((await send())[0].id, mid);
+  await assert.rejects(send(), /booking_messages_pkey/);
+  assert.equal((await as(tourist, `select id from booking_messages where booking_id = '${id}'`)).length, 1);
+});
+
+test("жалоба: только на чужое и видимое, читает и разбирает только админ", async () => {
+  const id = await book(tourist, "REPORT1", "T1", 16);
+  const m = (await say(owner, id, "плохое слово"))[0].id;
+  const report = (uid, kind, target, reason = "abuse") => as(uid, `select report_content('${kind}', '${target}', '${reason}')`);
+  await assert.rejects(report(stranger, "message", m), /not_found/); // чужой чат
+  await assert.rejects(report(owner, "message", m), /not_found/); // своё сообщение
+  await assert.rejects(report(tourist, "message", m, "что угодно"), /reports_reason_check/);
+  await assert.rejects(report(tourist, "nearby", stranger), /not_found/); // не виден и не писал
+  await report(tourist, "message", m);
+  await report(tourist, "message", m); // второе нажатие — та же жалоба
+  assert.equal((await as(tourist, "select * from reports")).length, 0);
+  await assert.rejects(as(tourist, `insert into reports (kind, target_id, reason, body) values ('review', '${m}', 'spam', 'x')`), /permission denied/);
+  const [r, ...more] = await as(admin, "select * from reports");
+  assert.equal(more.length, 0);
+  assert.deepEqual([r.offender_id, r.body, r.context], [owner, "плохое слово", "REPORT1"]);
+  await assert.rejects(as(tourist, `select resolve_report('${r.id}', true)`), /not admin/);
+  const resolve = async () => (await as(admin, `select resolve_report('${r.id}', true) ok`))[0].ok;
+  assert.equal(await resolve(), true);
+  assert.equal(await resolve(), false);
+  assert.equal((await q(`select body from booking_messages where id = '${m}'`))[0].body, "—");
+});
+
+test("жалоба на «туриста рядом» хранит копию его сообщений", async () => {
+  for (const uid of [tourist, stranger]) await as(uid, "insert into nearby_presence (lat, lng, until) values (40, 72, now())");
+  await as(stranger, `insert into nearby_messages (to_id, body) values ('${tourist}', 'спам раз')`);
+  await as(stranger, `insert into nearby_messages (to_id, body) values ('${tourist}', 'спам два')`);
+  await as(tourist, `select report_content('nearby', '${stranger}', 'spam')`);
+  const [r] = await as(admin, "select * from reports where kind = 'nearby'");
+  assert.match(r.body, /спам раз\nспам два$/);
+  await as(admin, `select resolve_report('${r.id}', true)`);
+  assert.equal((await q(`select 1 from nearby_messages where from_id = '${stranger}'`)).length, 0);
+  await db.exec("delete from nearby_presence");
+});
+
 test("аккаунт с оплаченной поездкой впереди не удалить, после поездки — можно", async () => {
   const id = await book(stranger, "PAIDACC", "T1", 5);
   await as(owner, `update booking_requests set status = 'confirmed' where id = '${id}'`);
@@ -201,4 +244,46 @@ test("счётчик непрочитанных в my_trip не считает �
   assert.equal(await unread(), 2);
   await as(owner, `select delete_booking_message('${m}')`);
   assert.equal(await unread(), 1);
+});
+
+test("цена изменилась, пока форма открыта: бронь не уходит со старой суммой", async () => {
+  const send = (code, total) =>
+    as(tourist, `insert into booking_requests (code, tour_id, date, guests, name, contact, total_usd) values ('${code}', 'T1', current_date + 40, 2, 'Имя', 'контакт', ${total}) returning total_usd`);
+  await assert.rejects(send("PRICE01", 18), /price_changed/);
+  assert.equal(Number((await send("PRICE02", 20))[0].total_usd), 20);
+});
+
+test("вчерашний по Ошу день не забронировать", async () => {
+  await assert.rejects(
+    as(tourist, "insert into booking_requests (code, tour_id, date, guests, name, contact) values ('YESTERD', 'T1', (now() at time zone 'Asia/Bishkek')::date - 1, 1, 'Имя', 'контакт')"),
+    /bad date/,
+  );
+});
+
+test("удалил аккаунт: будущая заявка отменена, агентство знает, имени и контакта нет", async () => {
+  const uid = (await q("insert into auth.users (email) values ('gone@x.kg') returning id"))[0].id;
+  const id = await book(uid, "GONE001", "T1", 6);
+  const lead = await book(uid, "GONE002", "LEAD", 6);
+  await as(uid, "select delete_my_account()");
+  const rows = await q(`select status, name, contact, user_id from booking_requests where id in ('${id}', '${lead}')`);
+  for (const r of rows) assert.deepEqual(r, { status: "cancelled", name: "Аккаунт удалён", contact: "удалён", user_id: null });
+  assert.equal((await q(`select 1 from booking_events where booking_id = '${id}' and to_agency = '${agency}' and kind = 'cancelled'`)).length, 1);
+  assert.equal((await q(`select 1 from booking_events where booking_id = '${lead}' and (payload ? 'name' or payload ? 'contact')`)).length, 0);
+});
+
+test("app_config: читают все, менять нельзя; «рядом» выключается с сервера", async () => {
+  assert.deepEqual(await as(tourist, "select min_version, nearby_on from app_config"), [{ min_version: "1.0.0", nearby_on: true }]);
+  await assert.rejects(as(tourist, "update app_config set nearby_on = false"), /permission denied/);
+  await as(tourist, "insert into nearby_presence (lat, lng, until) values (40, 72, now())");
+  const visible = async () => (await as(tourist, "select nearby_visible() v"))[0].v;
+  assert.equal(await visible(), true);
+  await db.exec("update app_config set nearby_on = false");
+  assert.equal(await visible(), false);
+  await db.exec("update app_config set nearby_on = true; delete from nearby_presence");
+});
+
+test("у гостя и вошедшего нет truncate, trigger и references ни на одной таблице", async () => {
+  const bad = await q(`select table_name, grantee, privilege_type from information_schema.role_table_grants
+    where table_schema = 'public' and grantee in ('anon','authenticated') and privilege_type in ('TRUNCATE','TRIGGER','REFERENCES')`);
+  assert.deepEqual(bad, []);
 });

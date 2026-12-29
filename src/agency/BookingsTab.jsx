@@ -1,4 +1,4 @@
-// Заявки туристов: список (новые / предстоящие / все) → карточка заявки:
+// Заявки туристов: список (новые / идут сейчас / предстоящие / все) → карточка заявки:
 // подтвердить с гидом, временем встречи и комментарием, отклонить с причиной, «тур состоялся», чат.
 // Переходы статуса проверяет база (booking_guard), здесь — только удобство.
 import { useEffect, useMemo, useState } from "react";
@@ -10,6 +10,7 @@ import { chatBooking } from "../booking/chat-booking";
 import { subscribeEvents } from "../booking/booking-api";
 import { Field, StatusBadge } from "./ui";
 import { fetchAgencyBookings, fetchGuides, fetchUnreadByBooking, updateBooking } from "./agency-api";
+import { emptyKey, filterBookings } from "./booking-filter";
 import { contactHref, hoursLeft, matchBooking, timeOsh, todayOsh } from "./booking-helpers";
 import { useWide } from "./useWide";
 
@@ -55,10 +56,8 @@ export function BookingsTab({ agency, onUnread }) {
 
   const today = todayOsh();
   const shown = useMemo(() => {
-    const all = (list || []).filter((b) => !wide || matchBooking(b, query)); // поиск есть только на компьютере
-    if (filter === "new") return all.filter((b) => b.status === "pending");
-    if (filter === "soon") return all.filter((b) => b.status === "confirmed" && b.date >= today).sort((a, b) => a.date.localeCompare(b.date));
-    return all;
+    const found = (list || []).filter((b) => !wide || matchBooking(b, query)); // поиск есть только на компьютере
+    return filterBookings(found, filter, today);
   }, [list, filter, today, query, wide]);
 
   const open = list?.find((b) => b.id === openId);
@@ -88,6 +87,7 @@ export function BookingsTab({ agency, onUnread }) {
         }}
         options={[
           { value: "new", label: pendingCount ? `${t("ag.bk.new")} · ${pendingCount}` : t("ag.bk.new") },
+          { value: "now", label: t("ag.bk.now") },
           { value: "soon", label: t("ag.bk.soon") },
           { value: "all", label: t("ag.bk.all") },
         ]}
@@ -98,7 +98,7 @@ export function BookingsTab({ agency, onUnread }) {
       {error && <div className="form-error">{t("ag.loadError")}</div>}
       {list === null && !error && <div className="ag-empty">{t("ag.loading")}</div>}
       {list && shown.length === 0 && (
-        <div className="card ag-empty">{t(wide && query.trim() ? "ag.bk.notFound" : filter === "new" && list.length > 0 ? "ag.bk.emptyNew" : filter === "soon" ? "ag.bk.emptySoon" : "ag.bk.empty")}</div>
+        <div className="card ag-empty">{t(wide && query.trim() ? "ag.bk.notFound" : emptyKey(filter, list.length))}</div>
       )}
       {shown.map((b) => (
         <button key={b.id} className="card ag-item no-thumb ag-bk-row" aria-current={wide && b.id === openId ? "true" : undefined} onClick={() => setOpenId(b.id)}>

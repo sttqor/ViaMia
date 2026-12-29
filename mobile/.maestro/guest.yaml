@@ -27,7 +27,17 @@ appId: kg.viamia.app
 - assertVisible: "Русский" # не код «ru»: в Hermes нет Intl.DisplayNames
 - takeScreenshot: 05-translate
 - openLink: "viamia://tours"
+# «Без гида ⇄ С гидом» пальцем туда и обратно: жест, который ронял приложение 1.0.6
+- waitForAnimationToEnd
+- swipe: { start: "80%, 60%", end: "20%, 60%" }
+- extendedWaitUntil: { visible: "Скоро|Подробнее", timeout: 20000 } # агентств ещё нет — «Скоро»
+- waitForAnimationToEnd
+- takeScreenshot: 06-guided
+- swipe: { start: "20%, 60%", end: "80%, 60%" }
+- waitForAnimationToEnd
 - tapOn: "Без гида" # заголовок-переключатель: нажали — стало «С гидом»
+- waitForAnimationToEnd
+- tapOn: "С гидом"
 - extendedWaitUntil:
     visible: "Подробнее"
     timeout: 20000
@@ -35,7 +45,7 @@ appId: kg.viamia.app
 - takeScreenshot: 06-tours
 - tapOn: "Подробнее"
 - extendedWaitUntil:
-    visible: "Выбрать дату"
+    visible: ".*В маршрут.*" # первый экран — фото, описание ниже
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: 06-tour
@@ -45,6 +55,42 @@ appId: kg.viamia.app
 - openLink: "viamia://map"
 - waitForAnimationToEnd
 - takeScreenshot: 08-map
+# «Свой маршрут»: три точки пальцем, одну убрать, пройти в демо, вернуться к точкам
+- runFlow: # карта грузилась долго — сам открылся список «рядом»
+    when: { visible: "Закрыть" }
+    commands: [{ tapOn: "Закрыть" }]
+- tapOn: "Свой маршрут"
+- waitForAnimationToEnd
+- takeScreenshot: 08-own-0
+- runFlow: # система спрашивает про геолокацию — первое нажатие ушло бы в её окно
+    when: { visible: "Запретить|Не разрешать|Don.t allow" }
+    commands: [{ tapOn: "Запретить|Не разрешать|Don.t allow" }]
+- extendedWaitUntil: { visible: ".*остановок: 0.*", timeout: 10000 }
+- tapOn: { point: "25%, 20%" }
+- waitForAnimationToEnd
+- takeScreenshot: 08-own-1
+- extendedWaitUntil: { visible: ".*остановок: 1.*", timeout: 10000 }
+- tapOn: { point: "70%, 25%" }
+- extendedWaitUntil: { visible: ".*остановок: 2.*", timeout: 10000 }
+- tapOn: { point: "45%, 42%" }
+- extendedWaitUntil: { visible: ".*мин.*остановок: 3.*", timeout: 20000 }
+- waitForAnimationToEnd
+- takeScreenshot: 08-own-3
+- tapOn: "Убрать точку: 1"
+- extendedWaitUntil: { visible: ".*мин.*остановок: 2.*", timeout: 20000 }
+- waitForAnimationToEnd
+- takeScreenshot: 08-own-2
+- tapOn: "Демо"
+- extendedWaitUntil: { visible: "Стоп", timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 08-own-demo
+- tapOn: "Стоп"
+- extendedWaitUntil: { visible: ".*остановок: 2.*", timeout: 20000 }
+- waitForAnimationToEnd
+- takeScreenshot: 08-own-back
+- tapOn: "Завершить"
+- waitForAnimationToEnd
+- takeScreenshot: 08-own-closed
 - openLink: "viamia://profile"
 - waitForAnimationToEnd
 - takeScreenshot: 09-profile

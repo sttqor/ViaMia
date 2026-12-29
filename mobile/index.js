@@ -4,6 +4,7 @@ import "expo-sqlite/localStorage/install";
 import "./lib/sentry";
 import "./lib/display-names";
 import { getRandomValues } from "expo-crypto";
+import { I18nManager } from "react-native";
 import { getLocales } from "expo-localization";
 
 // в Hermes нет crypto.getRandomValues — им делается код брони (makeCode в src/data.js)
@@ -15,6 +16,8 @@ try {
 } catch {
   /* язык по умолчанию — русский */
 }
+// арабский или иврит в телефоне не переворачивают экраны: таких языков в приложении нет
+I18nManager.allowRTL(false);
 // фоновая задача GPS навигатора объявляется до первого рендера
 import "./lib/map/background";
 import "expo-router/entry";

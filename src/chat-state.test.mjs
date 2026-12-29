@@ -1,24 +1,38 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { draft, feed, isMine, mergeHistory, myReaction, patch, systemNotes, tickOf, toggleReaction, upsert } from "./booking/chat-state.js";
+import { draft, feed, isMine, markFailed, mergeHistory, myReaction, patch, systemNotes, tickOf, toggleReaction, upsert } from "./booking/chat-state.js";
 
 const msg = (id, at, extra = {}) => ({ id, body: id, created_at: at, from_agency: false, sender_id: "u1", reactions: {}, ...extra });
 
-test("черновик заменяется ответом сервера, порядок по времени", () => {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+test("черновик заменяется ответом сервера по своему id", () => {
   const d = draft({ body: "привет", userId: "u1", fromAgency: false });
+  assert.match(d.id, UUID);
   let l = upsert([msg("a", "2026-01-01T10:00:00Z")], d);
-  assert.equal(l.length, 2);
-  l = upsert(l, msg("srv", "2026-01-01T10:05:00Z", { body: "привет" }), d.id);
-  assert.deepEqual(l.map((x) => x.id), ["a", "srv"]);
+  assert.equal(tickOf(l[1], "tourist", null), "sending");
+  l = upsert(l, msg(d.id, "2026-01-01T10:05:00Z", { body: "привет" }));
+  assert.deepEqual(l.map((x) => x.id), ["a", d.id]);
+  assert.equal(tickOf(l[1], "tourist", null), "sent");
 });
 
-test("realtime пришёл раньше ответа — черновик не задваивается", () => {
+test("ответ потерялся, но сообщение дошло: не «не ушло» и не дубль", () => {
   const d = draft({ body: "x", userId: "u1" });
-  let l = upsert([], d);
-  l = upsert(l, msg("srv", "2026-01-01T10:00:00Z", { body: "x" })); // realtime, без tmpId — занял черновик
-  assert.deepEqual(l.map((x) => x.id), ["srv"]);
-  l = upsert(l, msg("srv", "2026-01-01T10:00:00Z", { body: "x" }), d.id); // ответ на insert
-  assert.deepEqual(l.map((x) => x.id), ["srv"]);
+  const row = msg(d.id, "2026-01-01T10:00:00Z", { body: "x" });
+  // realtime раньше обрыва
+  assert.equal(tickOf(markFailed(upsert(upsert([], d), row), d.id)[0], "tourist", null), "sent");
+  // обрыв раньше: повтор или история с тем же id снимают ошибку
+  const failed = markFailed(upsert([], d), d.id);
+  assert.equal(tickOf(failed[0], "tourist", null), "failed");
+  const healed = mergeHistory(failed, [row]);
+  assert.equal(healed.length, 1);
+  assert.equal(tickOf(healed[0], "tourist", null), "sent");
+});
+
+test("два одинаковых текста — два сообщения", () => {
+  const [a, b] = [draft({ body: "ок", userId: "u1" }), draft({ body: "ок", userId: "u1" })];
+  const l = upsert(upsert(upsert([], a), b), msg(b.id, "2026-01-01T10:00:00Z", { body: "ок" }));
+  assert.deepEqual(l.map((x) => Boolean(x.tmp)), [true, false]);
 });
 
 test("правка по realtime обновляет строку", () => {
@@ -59,10 +73,10 @@ test("после обрыва: пропущенные добавлены, пра
   const server = [
     msg("a", "2026-01-01T10:00:00Z", { body: "исправлено" }),
     msg("missed", "2026-01-01T10:01:00Z", { sender_id: "u2", from_agency: true }),
-    msg("srv", "2026-01-01T10:02:01Z", { body: "ушло, ответа нет" }),
+    msg(sending.id, "2026-01-01T10:02:01Z", { body: "ушло, ответа нет" }),
   ];
   const l = mergeHistory(screen, server);
-  assert.deepEqual(l.map((x) => x.id), ["a", "missed", "srv", failed.id]);
+  assert.deepEqual(l.map((x) => x.id), ["a", "missed", sending.id, failed.id]);
   assert.equal(l[0].body, "исправлено");
   assert.deepEqual(mergeHistory(null, server), server);
 });

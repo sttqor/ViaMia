@@ -15,7 +15,11 @@ import { useTitleStyle } from "./titleStyle";
 const SWIPE = 0.2;
 const FLICK = 500; // px/с
 const EDGE = 24; // у края экрана — системный жест «назад»
-const modeAt = (i) => (i ? "guided" : "self");
+// worklet: её зовёт жест на UI-потоке, обычная функция там роняет приложение целиком
+const modeAt = (i) => {
+  "worklet";
+  return i ? "guided" : "self";
+};
 
 // Сверху всегда заголовок (ModeTitle), below(p) уезжает под него вместе со списком.
 // noSwipe — высота полосы вверху страницы со своим жестом вбок (чипы)

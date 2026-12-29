@@ -3,16 +3,18 @@
 // маршрут от места и маршрут дня из «Маршрута» (/map?nav=1&ids=… или ?to=lat,lng&label=…), пошаговый навигатор.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, usePathname } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { withTiming } from "react-native-reanimated";
 import { Camera, GeoJSONSource, Layer, Map } from "@maplibre/maplibre-react-native";
-import { Car, Footprints, List, Map as MapIcon, MapPin, Navigation, RotateCw, Route, Search, X } from "lucide-react-native";
+import { ArrowDown, ArrowUp, Car, Footprints, List, Map as MapIcon, MapPin, Navigation, RotateCw, Route, Search, X } from "lucide-react-native";
 import PLACES from "../../../../src/places-osm.json";
 import { CITY } from "../../../../src/data";
 import { fallbackOf } from "../../../../src/i18n";
 import { C_CULTURE, C_TOUR, CAT, MAP_GROUPS } from "../../../../src/mapStyle";
 import { distKm, fetchRoute } from "../../../../src/routing";
+import { PIN_FADE_MS, STOP_RADIUS, routePoints, stopColor } from "../../../../src/route-focus";
+import { OWN_MAX, OWN_WAIT_MS, addStop, moveStop, removeStop, withStops } from "../../../../src/own-route";
 import { distanceM, twoGisPlace, walkMinutes } from "../../../../src/twogis";
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
@@ -36,6 +38,7 @@ import { EnterText, EnterView } from "../../../lib/Enter";
 
 const SPRING = spring(320);
 const CENTER = [CITY.lng, CITY.lat];
+const LIVE_PATHS = ["/map", "/near-chat"]; // где нужны gps и «рядом»: в чате о встрече человека тоже должно быть видно
 const NEAR_OSH_KM = 40; // дальше — человек не в Оше, маршрут от него не нужен
 const PICK_PAD = { top: 0, bottom: 240, left: 0, right: 0 }; // место — выше середины: снизу его карточка
 const NO_PAD = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -98,8 +101,24 @@ export default function MapScreen() {
   const [userMoved, setUserMoved] = useState(0);
   const routeRef = useRef(null);
   const routeH = useRef(260); // высота карточки маршрута
-  const stopWatch = useRef(null);
+  const mapView = useRef(null);
+  const viewBefore = useRef(null); // где была карта до маршрута — туда и вернёмся
+  // маршрут на карте — метки гаснут (opacity), потом слой выключается и освобождает место подписям улиц
+  // в «своём маршруте» (route.build) метки остаются: на них нажимают, чтобы поставить точку
+  const own = Boolean(route?.build);
+  const routing = Boolean(route) && (!own || Boolean(navMode));
+  const ownStops = useRef([]); // закрыли «свой маршрут» случайно — точки не пропадают
+  const [pinsOff, setPinsOff] = useState(false);
   useEffect(() => {
+    const id = setTimeout(() => setPinsOff(routing), routing ? PIN_FADE_MS : 0);
+    return () => clearTimeout(id);
+  }, [routing]);
+  const pinsLayout = { visibility: routing && pinsOff ? "none" : "visible" };
+  const pinsPaint = { "icon-opacity": routing ? 0 : 1, "text-opacity": routing ? 0 : 1 };
+  const stopWatch = useRef(null);
+  const navModeRef = useRef(null);
+  useEffect(() => {
+    navModeRef.current = navMode;
     routeRef.current = route;
   });
   useEffect(() => () => stopWatch.current?.(), []);
@@ -113,7 +132,10 @@ export default function MapScreen() {
   const retry = () => (setMapFailed(false), setAttempt((n) => n + 1));
   // «туристы рядом» (src/useNearby.js): включил — виден, пока не выключишь
   const { user } = useAuth();
-  const near = useNearby(user?.id, me);
+  const path = usePathname();
+  const live = LIVE_PATHS.includes(path) || navMode === "live"; // вкладка остаётся живой и под другими экранами
+  const { nearbyOn } = useContent().config;
+  const near = useNearby(user?.id, me, live);
   const nearChat = useNearbyChat(user?.id, near.on);
   const [nearAskState, setNearAsk] = useState(false);
   const [nearWant, setNearWant] = useState(false); // ушёл на вход из «рядом» — вернулся вошедшим: сразу карточка
@@ -123,6 +145,8 @@ export default function MapScreen() {
   const [nearPick, setNearPick] = useState(null);
   const nearPerson = nearPick && near.people.find((p) => p.user_id === nearPick.user_id);
   const locateRef = useRef(null);
+  const watchRef = useRef(null);
+  const paused = useRef(false);
   useEffect(() => {
     if (!locateError) return;
     const id = setTimeout(() => setLocateError(false), 3000);
@@ -220,6 +244,10 @@ export default function MapScreen() {
   // ── маршрут внутри приложения: старт — где человек (если в Оше); иначе для одной цели — центр города
   const startRoute = useCallback(async (stops, title) => {
     setPicked(null);
+    if (!routeRef.current) {
+      viewBefore.current = null; // zoom ≤ 5 — карта ещё не загрузилась и показывает весь мир, туда не возвращаем
+      mapView.current?.getViewState().then((v) => v.zoom > 5 && (viewBefore.current = { center: v.center, zoom: v.zoom })).catch(() => {});
+    }
     const mode = routeRef.current?.mode || "foot";
     setRoute({ title, stops, start: null, startIsMe: false, note: null, mode, ready: false, data: null, loading: true });
     const pos = await getPosition();
@@ -243,20 +271,23 @@ export default function MapScreen() {
     if (r.rerouted && r.rerouted === r.start) return undefined; // навигатор уже проложил этот путь сам
     const pts = [...(r.start ? [r.start] : []), ...r.stops.map((s) => [s.lng, s.lat])];
     const ctrl = new AbortController();
-    fetchRoute(pts, r.mode, ctrl.signal)
-      .then((data) => setRoute((x) => (x ? { ...x, data, loading: false } : x)))
-      .catch(() => {});
-    return () => ctrl.abort();
+    const load = () =>
+      fetchRoute(pts, r.mode, ctrl.signal)
+        .then((data) => !ctrl.signal.aborted && setRoute((x) => (x ? { ...x, data, loading: false } : x)))
+        .catch(() => {});
+    const id = setTimeout(load, r.build ? OWN_WAIT_MS : 0);
+    return () => (clearTimeout(id), ctrl.abort());
   }, [routeKey]);
 
   // маршрут пришёл — весь в кадр (в навигации камерой управляет Navigator)
   const routeData = route?.data;
-  const overview = useCallback(() => {
+  const overview = useCallback((force) => {
+    if (routeRef.current?.build && force !== true) return; // в «своём маршруте» карту двигает сам человек
     const coords = routeRef.current?.data?.coords;
     if (!(coords?.length > 1)) return;
     // весь маршрут — над карточкой, какой бы высоты она ни была
     const bottom = Math.min(sheetBottom + routeH.current + 40, winH - 200);
-    camera.current?.fitBounds(bbox(coords), { padding: { top: 90, bottom, left: 56, right: 56 }, duration: 700 });
+    camera.current?.fitBounds(bbox(coords), { padding: { top: 90, bottom, left: 56, right: 56 }, pitch: 0, bearing: 0, duration: 700 });
   }, [sheetBottom, winH]);
   useEffect(() => {
     if (routeData && !navMode) overview();
@@ -282,20 +313,43 @@ export default function MapScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- запускаем один раз на новый набор параметров
   }, [navKey]);
 
+  // «свой маршрут»: старт — от человека, если он в Оше, иначе — от первой точки
+  const setStops = (fn) => setRoute((r) => (r ? withStops(r, fn(r.stops)) : r));
+  const addPoint = (s) => setStops((x) => addStop(x, s));
+  async function startOwn() {
+    setPicked(null);
+    setList(false);
+    setSearchOpen(false);
+    viewBefore.current = null;
+    const build = {};
+    setRoute({ title: t("map.own"), stops: ownStops.current, start: null, startIsMe: false, note: null, mode: "foot", ready: true, data: null, loading: ownStops.current.length > 1, build });
+    const pos = await getPosition();
+    if (!pos) return;
+    setMe(pos);
+    // пока ждали геолокацию, маршрут могли закрыть, открыть заново или уже начать
+    if (distKm(pos, CENTER) < NEAR_OSH_KM) setRoute((r) => (r?.build === build && !navModeRef.current ? { ...r, start: pos, startIsMe: true, loading: r.stops.length > 0 } : r));
+  }
   function endRoute() {
+    if (route?.build) ownStops.current = route.stops;
     setNavMode(null);
     setRoute(null);
     setNavLine(null);
     setMeHeading(null);
+    if (viewBefore.current) camera.current?.easeTo({ ...viewBefore.current, pitch: 0, bearing: 0, padding: NO_PAD, duration: 600 });
+    viewBefore.current = null;
     router.setParams({ nav: undefined, ids: undefined, to: undefined, label: undefined });
   }
   const setMode = (mode) => setRoute((r) => (r && r.mode !== mode ? { ...r, mode, rerouted: null, loading: true } : r));
   const onReroute = (data, from, restStops) => setRoute((r) => (r ? { ...r, start: from, rerouted: from, startIsMe: true, stops: restStops, data, loading: false } : r));
+  function startNav(kind) {
+    if (kind === "live") viewBefore.current = null; // человек ушёл с места — старый вид уже ни к чему
+    setNavMode(kind);
+  }
   function stopNav() {
     setNavMode(null);
     setNavLine(null);
     setTimeout(() => setDemoPos(null), 100); // после уборки навигатора: он ещё раз присылает последнюю точку
-    setTimeout(overview, 650); // обратно к обзору маршрута целиком
+    setTimeout(() => overview(true), 650); // обратно к обзору маршрута целиком
   }
 
   function locateMe() {
@@ -306,7 +360,11 @@ export default function MapScreen() {
       camera.current?.flyTo({ center: me, zoom: 16, padding: NO_PAD });
       return;
     }
-    let first = true;
+    startWatch(true);
+  }
+
+  function startWatch(fly) {
+    let first = fly;
     stopWatch.current?.(); // нажали ещё раз, пока ждали первую точку
     stopWatch.current = watchPosition(
       (p) => {
@@ -334,11 +392,23 @@ export default function MapScreen() {
 
   useEffect(() => {
     locateRef.current = locateMe;
+    watchRef.current = startWatch;
   });
+  // ушли с карты — gps не держим; вернулись — включаем снова, камеру не трогаем
+  useEffect(() => {
+    if (live) {
+      if (paused.current) watchRef.current?.(false);
+      paused.current = false;
+    } else if (stopWatch.current) {
+      stopWatch.current();
+      stopWatch.current = null;
+      paused.current = true;
+    }
+  }, [live]);
   // включено с прошлого раза — сразу геолокация, иначе себя не отправить и других не увидеть
   useEffect(() => {
-    if (near.on && !me) locateRef.current?.();
-  }, [near.on, me]);
+    if (near.on && !me && live) locateRef.current?.();
+  }, [near.on, me, live]);
 
   function onPlacePress(e) {
     e.stopPropagation?.();
@@ -346,6 +416,7 @@ export default function MapScreen() {
     const f = fs.reduce((best, x) => (!best || (x.properties.prio ?? 9) < (best.properties.prio ?? 9) ? x : best), null);
     const p = f && PLACES.find((x) => x.id === f.properties.id);
     if (!p) return;
+    if (own) return addPoint({ lng: p.lng, lat: p.lat, label: placeName(p) });
     setSearchOpen(false);
     setPicked(p);
     camera.current?.easeTo({ center: [p.lng, p.lat], padding: PICK_PAD, duration: 400 });
@@ -353,12 +424,22 @@ export default function MapScreen() {
   function onTourPress(e) {
     e.stopPropagation?.();
     const raw = byId(e.nativeEvent.features?.[0]?.properties?.id);
+    if (raw && own) return addPoint({ lng: raw.lng, lat: raw.lat, label: loc(raw).title });
     if (raw) router.push(`/tour/${encodeURIComponent(raw.id)}`);
+  }
+  function onMapPress(e) {
+    if (own && !navMode) {
+      const [lng, lat] = e.nativeEvent.lngLat;
+      return addPoint({ lng, lat, free: true, label: t("map.own.point") });
+    }
+    setSearchOpen(false);
+    setPicked(null);
+    setList(false);
   }
 
   const text = c.ink; // подписи меток: ореол — фон карты (на сайте #12161F / #FFFFFF)
   const halo = theme === "dark" ? c.bg : c.card;
-  const stopsFC = route ? fc(route.stops.map((s, i) => point(s.lng, s.lat, { n: String(i + 1) }))) : fc([]);
+  const stopsFC = fc(routePoints(route).map(({ lng, lat, ...props }) => point(lng, lat, props)));
   const lineFC = navMode && navLine ? routeLine(navLine, false) : routeLine(route?.data?.coords, route?.data?.approx);
   const shown = demoPos || me;
   const meFC = shown ? fc([point(shown[0], shown[1], meHeading != null ? { heading: meHeading } : {})]) : fc([]);
@@ -374,18 +455,20 @@ export default function MapScreen() {
   const sheetProps = { style: sheet, entering: sheetIn, exiting: sheetOut };
   const sheetBtn = (main) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 40, minWidth: 44, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: main ? c.accent : c.line, backgroundColor: main ? c.accent : c.card, ...(main ? { flex: 1 } : null) });
   const chip = (on, flat) => [{ height: H.chip, borderRadius: 999, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: on ? c.solid : c.card, borderWidth: 1, borderColor: on ? c.solid : c.line }, !flat && shadow];
+  const drawn = route?.data?.coords.length > 1;
   const navigating = Boolean(navMode && route?.data);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       {json && (
         <Map
+          ref={mapView}
           key={attempt}
           style={{ flex: 1 }}
           mapStyle={json}
           logo={false}
           attributionPosition={{ bottom: above(-8), left: 8 }}
-          onPress={() => (setSearchOpen(false), setPicked(null), setList(false))}
+          onPress={onMapPress}
           onRegionWillChange={(e) => e.nativeEvent.userInteraction && (setSearchOpen(false), setUserMoved((n) => n + 1))}
           onDidFinishLoadingMap={() => setLoaded(true)}
           onDidFailLoadingMap={() => setMapFailed(true)}
@@ -398,12 +481,13 @@ export default function MapScreen() {
             <Layer id="route-line" type="line" layout={{ "line-join": "round", "line-cap": "round" }} paint={{ "line-color": C_TOUR, "line-width": 5 }} />
             <Layer id="route-approx" type="line" filter={["==", ["get", "approx"], true]} layout={{ "line-join": "round" }} paint={{ "line-color": c.bg, "line-width": 3, "line-dasharray": [1, 2] }} />
           </GeoJSONSource>
-          <GeoJSONSource id="places" data={placeFeatures} onPress={onPlacePress}>
+          <GeoJSONSource id="places" data={placeFeatures} onPress={routing ? undefined : onPlacePress}>
             <Layer
               id="places"
               type="symbol"
               filter={["!=", ["get", "id"], picked?.id || ""]}
               layout={{
+                ...pinsLayout,
                 "icon-image": ["get", "icon"],
                 "icon-size": ["interpolate", ["linear"], ["zoom"], 12, 0.7, 16, 1],
                 "symbol-sort-key": ["get", "prio"],
@@ -415,14 +499,15 @@ export default function MapScreen() {
                 "text-optional": true,
                 "text-max-width": 9,
               }}
-              paint={{ "text-color": text, "text-halo-color": halo, "text-halo-width": 1.4 }}
+              paint={{ ...pinsPaint, "text-color": text, "text-halo-color": halo, "text-halo-width": 1.4 }}
             />
           </GeoJSONSource>
-          <GeoJSONSource id="tours" data={tourFeatures} onPress={onTourPress}>
+          <GeoJSONSource id="tours" data={tourFeatures} onPress={routing ? undefined : onTourPress}>
             <Layer
               id="tours"
               type="symbol"
               layout={{
+                ...pinsLayout,
                 "icon-image": "pin-tours",
                 "icon-allow-overlap": true,
                 "text-field": ["step", ["zoom"], "", 13, ["get", "label"]],
@@ -433,7 +518,7 @@ export default function MapScreen() {
                 "text-optional": true,
                 "text-max-width": 10,
               }}
-              paint={{ "text-color": text, "text-halo-color": halo, "text-halo-width": 1.6 }}
+              paint={{ ...pinsPaint, "text-color": text, "text-halo-color": halo, "text-halo-width": 1.6 }}
             />
           </GeoJSONSource>
           {/* «я»: точка, в навигации — стрелка по ходу движения */}
@@ -456,11 +541,12 @@ export default function MapScreen() {
             />
           </GeoJSONSource>
           {/* номера остановок — поверх всех меток */}
-          <GeoJSONSource id="route-stops" data={stopsFC}>
-            <Layer id="route-stops" type="circle" paint={{ "circle-radius": 11, "circle-color": c.indigo, "circle-stroke-color": c.onDark, "circle-stroke-width": 2.5 }} />
+          <GeoJSONSource id="route-stops" data={stopsFC} onPress={own && !navMode ? (e) => e.stopPropagation?.() : undefined}>
+            <Layer id="route-stops" type="circle" paint={{ "circle-radius": STOP_RADIUS, "circle-color": stopColor(C_TOUR, c.indigo), "circle-stroke-color": c.onDark, "circle-stroke-width": 2.5 }} />
             <Layer id="route-stops-num" type="symbol" layout={{ "text-field": ["get", "n"], "text-font": font, "text-size": 12, "text-allow-overlap": true }} paint={{ "text-color": c.onDark }} />
+            <Layer id="route-stops-name" type="symbol" layout={{ "text-field": ["get", "label"], "text-font": font, "text-size": 13, "text-offset": [0, 1.5], "text-anchor": "top", "text-max-width": 10 }} paint={{ "text-color": text, "text-halo-color": halo, "text-halo-width": 1.8 }} />
           </GeoJSONSource>
-          {near.on && <NearbyMarkers people={near.people} onPick={(p) => (setPicked(null), setNearAsk(false), setNearWant(false), setNearPick(p))} />}
+          {near.on && !route && <NearbyMarkers people={near.people} onPick={(p) => (setPicked(null), setNearAsk(false), setNearWant(false), setNearPick(p))} />}
         </Map>
       )}
 
@@ -480,7 +566,7 @@ export default function MapScreen() {
           {/* поиск и чипы; во время маршрута убираем: карте нужно место */}
           {!route && <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 0, right: 0 }} pointerEvents="box-none">
             <View style={{ paddingHorizontal: 14, paddingTop: 14 }} pointerEvents="box-none">
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.bg, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.bg, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
                 <Search color={c.muted2} size={18} />
                 <TextInput
                   value={query}
@@ -555,11 +641,15 @@ export default function MapScreen() {
             </View>
           </SafeAreaView>}
 
-          {!picked && !route && !listOn && !nearAsk && !nearPerson && cat !== "tours" && (
-            <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: above(20), alignItems: "center" }}>
-              <Pressable onPress={() => setList(true)} accessibilityRole="button" style={({ pressed }) => [chip(false), pressed && { transform: [{ scale: 0.96 }] }]}>
+          {!picked && !route && !listOn && !nearAsk && !nearPerson && (
+            <View pointerEvents="box-none" style={{ position: "absolute", left: 44, right: 64, bottom: above(20), flexDirection: "row", flexWrap: "wrap-reverse", justifyContent: "center", gap: 8 }}>
+              {cat !== "tours" && <Pressable onPress={() => setList(true)} accessibilityRole="button" style={({ pressed }) => [chip(false), pressed && { transform: [{ scale: 0.96 }] }]}>
                 <List color={c.ink} size={16} />
                 <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{t("map.near")}</Text>
+              </Pressable>}
+              <Pressable onPress={startOwn} accessibilityRole="button" style={({ pressed }) => [chip(false), pressed && { transform: [{ scale: 0.96 }] }]}>
+                <Route color={c.ink} size={16} />
+                <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{t("map.own")}</Text>
               </Pressable>
             </View>
           )}
@@ -568,9 +658,11 @@ export default function MapScreen() {
           {!picked && !route && !listOn && !nearAsk && !nearPerson && (
           <View style={{ position: "absolute", right: 14, bottom: above(16), gap: 10 }}>
             {near.on && <NearbyChatButton unread={nearChat.unread} onPress={() => router.push("/near-chat")} />}
-            <View style={{ borderRadius: H.iconBtn / 2, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
-              <NearbyButton on={near.on} count={near.people.length} onPress={() => (user ? setNearAsk(true) : (setNearWant(true), router.push("/login")))} />
-            </View>
+            {nearbyOn && (
+              <View style={{ borderRadius: H.iconBtn / 2, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
+                <NearbyButton on={near.on} count={near.people.length} onPress={() => (user ? setNearAsk(true) : (setNearWant(true), router.push("/login")))} />
+              </View>
+            )}
             <View style={{ borderRadius: H.iconBtn / 2, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
               <IconButton label={t("map.locate")} onPress={locateMe}>
                 <Navigation color={locating ? c.muted2 : c.accent} size={18} />
@@ -599,10 +691,12 @@ export default function MapScreen() {
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{route.title}</Text>
                   <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>
-                    {route.loading || !route.data
+                    {route.loading || (!route.data && !own)
                       ? t("map.nav.loading")
-                      : `${fmtKm(route.data.distance, locale, t)} · ${fmtDuration(Math.max(1, Math.round(route.data.duration / 60)))}`}
-                    {route.stops.length > 1 ? ` · ${t("map.nav.stops", { n: route.stops.length })}` : ""}
+                      : !drawn
+                        ? ""
+                        : `${fmtKm(route.data.distance, locale, t)} · ${fmtDuration(Math.max(1, Math.round(route.data.duration / 60)))}`}
+                    {own || route.stops.length > 1 ? `${drawn || route.loading ? " · " : ""}${t("map.nav.stops", { n: route.stops.length })}` : ""}
                   </Text>
                 </View>
                 <CloseBtn c={c} label={t("map.nav.end")} onPress={endRoute} />
@@ -621,7 +715,8 @@ export default function MapScreen() {
                   );
                 })}
               </View>
-              <ScrollView style={{ maxHeight: 132 }} contentContainerStyle={{ gap: 6 }}>
+              {own && (!drawn || route.stops.length >= OWN_MAX) && <SheetRow c={c} text={route.stops.length >= OWN_MAX ? t("map.own.max", { n: OWN_MAX }) : t("map.own.hint")} />}
+              <ScrollView style={{ maxHeight: own ? 120 : 132 }} contentContainerStyle={{ gap: own ? 0 : 6 }}>
                 {route.start && (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <View style={{ width: 12, height: 12, marginHorizontal: 5, borderRadius: 6, borderWidth: 3, borderColor: c.accent }} />
@@ -634,18 +729,25 @@ export default function MapScreen() {
                       <Text style={{ ...FONT.heavy, fontSize: 11, color: c.onDark }}>{i + 1}</Text>
                     </View>
                     <Text numberOfLines={1} style={{ flex: 1, ...FONT.bold, fontSize: 13, color: c.ink }}>{s.label}</Text>
+                    {own && (
+                      <>
+                        <StopBtn c={c} Icon={ArrowUp} label={`${t("map.own.up")}: ${i + 1}`} disabled={i === 0} onPress={() => setStops((x) => moveStop(x, i, -1))} />
+                        <StopBtn c={c} Icon={ArrowDown} label={`${t("map.own.down")}: ${i + 1}`} disabled={i === route.stops.length - 1} onPress={() => setStops((x) => moveStop(x, i, 1))} />
+                        <StopBtn c={c} Icon={X} label={`${t("map.own.remove")}: ${i + 1}`} onPress={() => setStops((x) => removeStop(x, i))} />
+                      </>
+                    )}
                   </View>
                 ))}
               </ScrollView>
               {(route.note || route.data?.approx) && <SheetRow c={c} text={t(route.data?.approx ? "map.nav.failed" : route.note)} />}
-              {route.data && !route.loading && !route.startIsMe && !route.note && <SheetRow c={c} text={t("nav.demoHint")} />}
-              {route.data && !route.loading && (
+              {drawn && !own && !route.loading && !route.startIsMe && !route.note && <SheetRow c={c} text={t("nav.demoHint")} />}
+              {drawn && (own || !route.loading) && (
                 <View style={{ flexDirection: "row", gap: 8 }}>
-                  <Pressable accessibilityRole="button" disabled={!loaded} onPress={() => setNavMode(route.startIsMe ? "live" : "demo")} style={({ pressed }) => [sheetBtn(true), { height: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
+                  <Pressable accessibilityRole="button" disabled={!loaded || route.loading} onPress={() => startNav(route.startIsMe ? "live" : "demo")} style={({ pressed }) => [sheetBtn(true), { minHeight: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
                     <Navigation color={c.onDark} size={18} />
                     <Text numberOfLines={1} style={{ flexShrink: 1, ...FONT.heavy, fontSize: 15, color: c.onDark }}>{route.startIsMe ? t("nav.start") : t("nav.demo")}</Text>
                   </Pressable>
-                  <Pressable accessibilityRole="link" onPress={() => open2gis(route.stops.at(-1))} style={({ pressed }) => [sheetBtn(false), { height: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
+                  <Pressable accessibilityRole="link" onPress={() => open2gis(route.stops.at(-1))} style={({ pressed }) => [sheetBtn(false), { minHeight: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
                     <MapIcon color={c.ink} size={16} />
                     <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{t("map.poi.open2gis")}</Text>
                   </Pressable>
@@ -753,6 +855,14 @@ function SheetRow({ c, Icon, text, color }) {
       {Icon && <Icon color={color || c.muted} size={14} />}
       <Text style={{ flex: 1, ...FONT.bold, fontSize: 13, color: color || c.muted }}>{text}</Text>
     </View>
+  );
+}
+
+function StopBtn({ c, Icon, label, disabled, onPress }) {
+  return (
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center", opacity: disabled ? 0.25 : 1 }}>
+      <Icon color={c.ink} size={16} />
+    </Pressable>
   );
 }
 

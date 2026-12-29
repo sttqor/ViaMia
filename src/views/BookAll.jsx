@@ -4,17 +4,20 @@ import { Check, ChevronLeft, Phone, User, Users } from "lucide-react";
 import { makeCode, upcomingDates } from "../data";
 import { monthShort, weekdayShort } from "../i18n";
 import { startTimes } from "../start-times";
-import { isDuplicateBooking, paymentsOn } from "../api";
+import { isDuplicateBooking, isPriceChanged, paymentsOn } from "../api";
 import { useSettings } from "../settings-context";
 import { SCREEN_IN, TAP, revealError } from "../components/shared";
 import { Reveal, StartTimes, Ticker } from "../components/ui.jsx";
+import { useContent } from "../content-context";
 import { useAuth } from "../auth-context";
 import { LoginScreen } from "../Login.jsx";
 import { useBackClose } from "../useBackClose.js";
 
 // Бронь всего маршрута разом: каждый тур — своя заявка своему агентству (как одиночная бронь, Booking.jsx),
 // общие только число гостей и контакт. Платят за каждый тур отдельно — в его билете после подтверждения.
-export function BookAll({ items, defaults, onBack, onBooked, onDone }) {
+export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
+  const { byId, refresh } = useContent();
+  const items = opened.map((x) => byId(x.id) || x); // список — как при открытии, цены — свежие
   const { t, loc, money, plural, fmtDuration, lang } = useSettings();
   const dates = useMemo(() => upcomingDates(), []);
   const first = dates[1]?.key || dates[0].key;
@@ -70,6 +73,7 @@ export function BookAll({ items, defaults, onBack, onBooked, onDone }) {
     const failed = [];
     let rate = null;
     let dup = false;
+    let price = false;
     // по одной: лимит заявок в базе и понятная ошибка про конкретный тур
     for (const raw of chosen) {
       try {
@@ -90,13 +94,15 @@ export function BookAll({ items, defaults, onBack, onBooked, onDone }) {
         console.warn("Заявка не отправилась", raw.id, err);
         rate = rate || String(err?.message).match(/rate_limited:(\d+)/);
         dup = dup || isDuplicateBooking(err);
+        price = price || isPriceChanged(err);
         failed.push(loc(raw).title);
       }
     }
+    if (price) await refresh();
     inFlight.current = false;
     setSending(false);
     if (failed.length === 0) return onDone({ name: name.trim(), contact: contact.trim() });
-    setSendError(rate ? t("booking.errRate", { t: fmtDuration(Number(rate[1])) }) : `${t("ba.failed", { list: failed.join(", ") })}${dup ? ` ${t("booking.errDup")}` : ""}`);
+    setSendError(rate ? t("booking.errRate", { t: fmtDuration(Number(rate[1])) }) : `${t("ba.failed", { list: failed.join(", ") })}${dup ? ` ${t("booking.errDup")}` : ""}${price ? ` ${t("booking.errPrice")}` : ""}`);
   }
 
   if (askLogin && needLogin) return <LoginScreen onBack={closeLogin} />;

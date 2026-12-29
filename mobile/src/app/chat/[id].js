@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
 import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
-import { Check, CheckCheck, Clock, Copy, CornerUpLeft, Pencil, SendHorizontal, Smile, Ticket, Trash2, X } from "lucide-react-native";
+import { Check, CheckCheck, Clock, Copy, CornerUpLeft, Flag, Pencil, SendHorizontal, Smile, Ticket, Trash2, X } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
 import { useAuth } from "../../../../src/auth-context";
 import { fetchTrip } from "../../../../src/booking/booking-api";
@@ -13,12 +13,14 @@ import { EMOJI, myReaction, QUICK, REACTIONS, tickOf } from "../../../../src/boo
 import { useStore } from "../../../lib/store";
 import { BackButton, Button, PressScale } from "../../../lib/ui";
 import { Toast } from "../../../lib/Toast";
+import { ReportSheet } from "../../../lib/ReportSheet";
 import { EnterText, EnterView } from "../../../lib/Enter";
 import { fadeIn } from "../../../lib/motion";
 import { FONT, RADIUS, useColors } from "../../../lib/theme";
 
 const CLOSED = ["declined", "cancelled", "expired"];
 const HIGHLIGHT_MS = 1000;
+const MENU_CLOSE_MS = 400; // ios не откроет второе окно, пока закрывается первое
 
 const clock = (iso, locale) => {
   try {
@@ -150,6 +152,7 @@ export default function ChatScreen() {
   const [replyTo, setReplyTo] = useState(null);
   const [editing, setEditing] = useState(null);
   const [menu, setMenu] = useState(null);
+  const [reporting, setReporting] = useState(null); // жалоба: { kind, id }
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const [lit, setLit] = useState(null);
@@ -410,6 +413,7 @@ export default function ChatScreen() {
                   mine(menu) && !menu.tmp && !closed && { key: "edit", Icon: Pencil, label: t("chat.edit"), run: (m) => { setReplyTo(null); setEditing(m); setText(m.body); } },
                   { key: "copy", Icon: Copy, label: t("chat.copy"), run: (m) => Clipboard.setStringAsync(m.body).then(() => setToast(t("chat.copied")), fail) },
                   mine(menu) && !menu.tmp && { key: "del", Icon: Trash2, label: t("chat.delete"), danger: true, run: (m) => remove(m.id).then((ok) => !ok && fail()) },
+                  !mine(menu) && { key: "report", Icon: Flag, label: t("rep.open"), danger: true, run: (m) => setTimeout(() => setReporting({ kind: "message", id: m.id }), MENU_CLOSE_MS) },
                 ]
                   .filter(Boolean)
                   .map((a, i) => (
@@ -424,6 +428,7 @@ export default function ChatScreen() {
         </Pressable>
       </Modal>
 
+      <ReportSheet target={reporting} onClose={() => setReporting(null)} />
       <Toast show={Boolean(toast)} onHide={hideToast}>{toast || ""}</Toast>
     </SafeAreaView>
   );

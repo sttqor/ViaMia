@@ -82,7 +82,7 @@ function useShake(tick) {
 function Box({ Icon, children, right }) {
   const c = useColors();
   return (
-    <Animated.View style={{ height: H.btn, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
+    <Animated.View style={{ minHeight: H.btn, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
       <Icon color={c.muted2} size={18} />
       {children}
       {right}
@@ -236,7 +236,7 @@ export function CodeStep({ title, text, verify, resend, onChangeTarget, changeLa
         onPress={again}
         disabled={busy || left > 0}
         accessibilityRole="button"
-        style={{ height: H.btn, borderRadius: RADIUS.btn, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: c.line, backgroundColor: c.card, opacity: busy || left > 0 ? 0.5 : 1 }}
+        style={{ minHeight: H.btn, borderRadius: RADIUS.btn, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: c.line, backgroundColor: c.card, opacity: busy || left > 0 ? 0.5 : 1 }}
       >
         <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{left > 0 ? t("login.resendIn", { s: left }) : t("login.resend")}</Text>
       </Pressable>

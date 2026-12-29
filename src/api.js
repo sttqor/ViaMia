@@ -65,16 +65,25 @@ export function factFromRow(r) {
 // Туры и факты из базы. null — база не настроена.
 export async function fetchContent() {
   if (!supabase) return null;
-  const [tours, facts] = await Promise.all([
+  const [tours, facts, config] = await Promise.all([
     supabase.from("tours").select("*, agency:agencies(name, verified, logo_url, founded_year, tourists_per_year)").eq("published", true).order("sort").order("created_at"),
     supabase.from("facts").select("*").eq("published", true).order("sort").order("created_at"),
+    supabase.from("app_config").select("min_version, nearby_on").maybeSingle(), // не пришли — туры всё равно показываем
   ]);
   if (tours.error) throw tours.error;
   if (facts.error) throw facts.error;
-  return { tours: tours.data.map(tourFromRow), facts: facts.data.map(factFromRow) };
+  return {
+    tours: tours.data.map(tourFromRow),
+    facts: facts.data.map(factFromRow),
+    config: config.data ? { minVersion: config.data.min_version, nearbyOn: config.data.nearby_on } : null,
+  };
 }
 
-// Заявка на бронь (только из аккаунта). Сумму и агентство база берёт из тура сама (триггер booking_fill).
+// агентство поменяло цену, пока форма была открыта
+export const isPriceChanged = (err) => String(err?.message).includes("price_changed");
+
+// Заявка на бронь (только из аккаунта). Сумму и агентство база берёт из тура сама
+// (триггер booking_fill); total_usd — сколько видел человек: не совпало — «price_changed», см. isPriceChanged.
 export async function submitBookingRequest(entry, lang) {
   if (!supabase) return { synced: false };
   const row = {
@@ -85,6 +94,7 @@ export async function submitBookingRequest(entry, lang) {
     name: entry.name,
     contact: entry.contact,
     start_time: entry.startTime || null,
+    total_usd: entry.total,
     lang,
   };
   const { data: sess } = await supabase.auth.getSession();
@@ -110,6 +120,13 @@ export async function cancelBookingRequest(code) {
 }
 
 // ── Аккаунт: свои брони и профиль ──────────────────────────────
+// Вход не обновился (нет сети) — запрос ушёл бы без него, и база ответила бы «пусто». Это не «данных нет»:
+// пустое нельзя ни записать поверх аккаунта, ни принять за «агентства нет».
+async function requireSession(userId) {
+  const { data } = await supabase.auth.getSession();
+  if (data?.session?.user?.id !== userId) throw new Error("no_session");
+}
+
 // В базе у заявки только id тура — сам тур берём из каталога.
 export function bookingFromRow(r, byId) {
   // тура нет в каталоге (сняли с показа, перепроверка) — берём тот, что пришёл вместе с бронью
@@ -141,6 +158,7 @@ export function bookingFromRow(r, byId) {
 // есть право читать ещё и заявки его агентства, они в билеты туриста не нужны.
 export async function fetchMyBookings(userId, byId) {
   if (!supabase) return [];
+  await requireSession(userId);
   const { data, error } = await supabase
     .from("booking_requests")
     .select("*, tour:tours(*, agency:agencies(name, verified, logo_url, founded_year, tourists_per_year))")
@@ -152,6 +170,7 @@ export async function fetchMyBookings(userId, byId) {
 
 export async function fetchProfile(userId) {
   if (!supabase) return null;
+  await requireSession(userId);
   const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
   if (error) throw error;
   return data;
@@ -160,6 +179,7 @@ export async function fetchProfile(userId) {
 // Для профиля: есть ли у пользователя агентство и права модерации (входы в кабинет и /admin)
 export async function fetchAccountRoles(userId) {
   if (!supabase) return { agency: null, admin: false, guide: null };
+  await requireSession(userId);
   // гид: агентство вписало его почту или телефон — привязываем при входе (06-guide-accounts.sql)
   await supabase.rpc("claim_guide").then(() => {}, () => {});
   const [agency, admin, guides] = await Promise.all([

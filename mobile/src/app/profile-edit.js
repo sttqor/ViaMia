@@ -107,7 +107,7 @@ export default function ProfileEditScreen() {
 
       <View style={{ gap: 8 }}>
         <Text style={{ ...FONT.heavy, fontSize: 16, color: c.ink }}>{t("profile.name")}</Text>
-        <View style={{ height: H.btn, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.bg, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={{ minHeight: H.btn, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.bg, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
           <User color={c.muted2} size={18} />
           <TextInput
             value={name}

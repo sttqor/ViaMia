@@ -7,13 +7,16 @@ import { cleanSettings, mergeSettings, useSettings } from "./settings-context";
 
 // Что и чьё последним записано в аккаунт. Переживает перезапуск: по этому видно, что удалили на другом устройстве
 const BASE_KEY = "osh-sync-base-v1";
-function loadBase(uid) {
+function readBase() {
   try {
-    const b = JSON.parse(localStorage.getItem(BASE_KEY) || "null");
-    return b?.uid === uid && Array.isArray(b.saved) && Array.isArray(b.route) ? b : null;
+    return JSON.parse(localStorage.getItem(BASE_KEY) || "null");
   } catch {
     return null;
   }
+}
+function loadBase(uid) {
+  const b = readBase();
+  return b?.uid === uid && Array.isArray(b.saved) && Array.isArray(b.route) ? b : null;
 }
 function storeBase(uid, lists) {
   try {
@@ -33,9 +36,11 @@ function storeBase(uid, lists) {
 //   Результат сразу записывается обратно.
 // Дальше: изменения уходят в профиль с задержкой 0,8 с.
 // Выход: личное стирается с устройства — но только если слияние успело пройти
-//   (вошли без сети и вышли — иначе стёрли бы то, чего больше нигде нет).
+//   (вошли без сети и вышли — иначе стёрли бы то, чего больше нигде нет). Чьи данные на устройстве, помнит BASE_KEY:
+//   вход отозвали, пока приложение было закрыто, или вошёл другой человек — чужое стирается до слияния.
 export function useAccountSync({ byId, saved, setSaved, routeIds, setRouteIds, setBookings, onSignedOut, defaultRoute }) {
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
+  const settled = Boolean(user) || ready; // не сам ready: он сменился бы посреди слияния и оборвал его
   const { lang, currency, theme, notifs, travelMode, touched, applySynced, clearTouched } = useSettings();
   const [account, setAccount] = useState(null); // имя и контакт для подстановки в бронь
   const pulledFor = useRef(null); // чьи данные начали тянуть
@@ -54,23 +59,31 @@ export function useAccountSync({ byId, saved, setSaved, routeIds, setRouteIds, s
 
   useEffect(() => {
     const uid = user?.id ?? null;
+    const wipe = () => {
+      storeBase(null);
+      setAccount(null);
+      setSaved(new Set());
+      setRouteIds(defaultRoute);
+      setBookings([]);
+      clearTouched(); // настройки остаются на устройстве, но уже как «не менял сам»
+      latest.current = { ...latest.current, saved: new Set(), routeIds: defaultRoute, touched: new Set() }; // слияние ниже не ждёт перерисовки
+      onSignedOut?.();
+    };
 
     if (!uid) {
-      const wasSynced = readyFor.current;
+      if (!settled) return; // вход ещё проверяется
+      const owner = readyFor.current || readBase()?.uid;
       pulledFor.current = null;
       readyFor.current = null;
-      if (wasSynced) {
-        storeBase(null);
-        setAccount(null);
-        setSaved(new Set());
-        setRouteIds(defaultRoute);
-        setBookings([]);
-        clearTouched(); // настройки остаются на устройстве, но уже как «не менял сам»
-        onSignedOut?.();
-      }
+      if (owner) wipe();
       return;
     }
     if (pulledFor.current === uid) return;
+    const owner = readyFor.current || readBase()?.uid;
+    if (owner && owner !== uid) {
+      readyFor.current = null;
+      wipe();
+    }
     pulledFor.current = uid;
 
     let cancelled = false;
@@ -97,6 +110,7 @@ export function useAccountSync({ byId, saved, setSaved, routeIds, setRouteIds, s
         clearTouched();
         // пока не записали — в аккаунте лежит то, что прочитали
         base.current = { saved: profile?.saved || [], route: profile?.route || [] };
+        storeBase(uid, base.current); // с этого места на устройстве данные аккаунта — помечаем, чьи, до записи в облако
         readyFor.current = uid; // слияние прошло — теперь можно писать в базу
 
         // гостевое сразу уезжает в облако, даже если на экране ничего не поменялось
@@ -122,7 +136,7 @@ export function useAccountSync({ byId, saved, setSaved, routeIds, setRouteIds, s
     };
     // слияние — один раз на вход; остальные зависимости — стабильные сеттеры
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, byId, pullTry]);
+  }, [user?.id, settled, byId, pullTry]);
 
   // Агентство подтвердило / назначило гида / ответило — брони обновляются сразу (Supabase Realtime)
   useEffect(() => {

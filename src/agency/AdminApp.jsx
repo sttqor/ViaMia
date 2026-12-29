@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { BadgeCheck, Ban, Building2, CreditCard, FileText, Inbox, LogOut, Map as MapIcon, Search, X } from "lucide-react";
+import { BadgeCheck, Ban, Building2, CreditCard, FileText, Flag, Inbox, LogOut, Map as MapIcon, Search, X } from "lucide-react";
 import { safeHttp } from "../components/shared";
 import { useAuth } from "../auth-context";
 import { useSettings } from "../settings-context";
@@ -10,6 +10,7 @@ import { prettyPhone } from "../phone";
 import { fetchAgencies, fetchIsAdmin, fetchToursForReview, openDoc, reviewAgency, reviewTour } from "./agency-api";
 import { BookingsTab } from "./BookingsTab";
 import { PaymentsTab } from "./PaymentsTab";
+import { ReportsTab } from "./ReportsTab";
 import { AgencyHeader, StatusBadge } from "./ui";
 import { Shell } from "./Shell";
 import "./agency.css";
@@ -102,12 +103,14 @@ export default function AdminApp({ onExit, onOpenAgency }) {
         { value: "tours", label: t("adm.tab.tours"), icon: MapIcon },
         { value: "leads", label: t("ag.tab.bookings"), icon: Inbox },
         { value: "payments", label: t("adm.tab.payments"), icon: CreditCard },
+        { value: "reports", label: t("adm.tab.reports"), icon: Flag },
       ]}
     >
       {tab === "agencies" && <AgenciesReview />}
       {tab === "tours" && <ToursReview />}
       {tab === "leads" && <BookingsTab agency={NO_AGENCY} />}
       {tab === "payments" && <PaymentsTab />}
+      {tab === "reports" && <ReportsTab />}
     </Shell>
   );
 }

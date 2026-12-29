@@ -4,12 +4,13 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Check, Minus, Phone, Plus, User, Users } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
+import { useContent } from "../../../src/content-context";
 import { useAuth } from "../../../src/auth-context";
 import { makeCode, upcomingDates } from "../../../src/data";
 import { weekdayShort } from "../../../src/i18n";
 import { startTimes } from "../../../src/start-times";
 import { formatPhone, looksLikePhone } from "../../../src/phone";
-import { isDuplicateBooking, paymentsOn, submitBookingRequest } from "../../../src/api";
+import { isDuplicateBooking, isPriceChanged, paymentsOn, submitBookingRequest } from "../../../src/api";
 import { bookableInRoute } from "../../../src/guided-route";
 import { useStore } from "../../lib/store";
 import { Screen } from "../../lib/Screen";
@@ -27,7 +28,9 @@ export default function BookAllScreen() {
   const { account, bookings, routeItems, setBookings, rememberContact } = useStore();
   const c = useColors();
   // снимок при открытии: отправленные туры не пропадают с экрана
-  const [items] = useState(() => bookableInRoute(bookings, routeItems));
+  const [opened] = useState(() => bookableInRoute(bookings, routeItems));
+  const { byId, refresh } = useContent();
+  const items = opened.map((x) => byId(x.id) || x); // цены — свежие
   const dates = useMemo(() => upcomingDates(), []);
   const first = dates[1]?.key || dates[0].key;
   const [picked, setPicked] = useState(() => new Set(items.map((x) => x.id)));
@@ -79,6 +82,7 @@ export default function BookAllScreen() {
     const failed = [];
     let rate = null;
     let dup = false;
+    let price = false;
     for (const raw of chosen) {
       const entry = {
         exp: raw, date: dateOf[raw.id], startTime: timeOf[raw.id], guests, total: raw.price == null ? null : raw.price * guests,
@@ -92,9 +96,11 @@ export default function BookAllScreen() {
         console.warn("Заявка не отправилась", raw.id, err);
         rate = rate || String(err?.message).match(/rate_limited:(\d+)/);
         dup = dup || isDuplicateBooking(err);
+        price = price || isPriceChanged(err);
         failed.push(loc(raw).title);
       }
     }
+    if (price) await refresh();
     inFlight.current = false;
     setSending(false);
     if (failed.length === 0) {
@@ -103,7 +109,7 @@ export default function BookAllScreen() {
       router.navigate("/profile");
       return;
     }
-    setSendError(rate ? t("booking.errRate", { t: fmtDuration(Number(rate[1])) }) : `${t("ba.failed", { list: failed.join(", ") })}${dup ? ` ${t("booking.errDup")}` : ""}`);
+    setSendError(rate ? t("booking.errRate", { t: fmtDuration(Number(rate[1])) }) : `${t("ba.failed", { list: failed.join(", ") })}${dup ? ` ${t("booking.errDup")}` : ""}${price ? ` ${t("booking.errPrice")}` : ""}`);
   }
 
   if (askLogin && needLogin) {
@@ -119,7 +125,7 @@ export default function BookAllScreen() {
 
   const label = (text) => <Text style={{ ...FONT.heavy, fontSize: 16, color: c.ink, marginTop: 4 }}>{text}</Text>;
   const field = (ref, Icon, value, set, placeholder, bad, extra) => (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: bad ? c.accent : c.line, backgroundColor: c.bg }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: bad ? c.accent : c.line, backgroundColor: c.bg }}>
       <Icon color={c.muted2} size={18} />
       <TextInput ref={ref} value={value} onChangeText={set} placeholder={placeholder} accessibilityLabel={placeholder} placeholderTextColor={c.muted} style={{ flex: 1, ...FONT.ui, fontSize: 15, color: c.ink }} {...extra} />
     </View>

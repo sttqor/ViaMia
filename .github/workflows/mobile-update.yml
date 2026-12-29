@@ -11,7 +11,14 @@ on:
         description: Кнопка «Оплатить бронь» — для всех только с боевой кассой Freedom Pay
         type: boolean
         default: false
+      rollout:
+        description: Какой доле телефонов, %. Сначала 10, расширить — eas update:edit
+        type: choice
+        options: ["10", "50", "100"]
+        default: "10"
 
+# Дальше: расширить — npx eas-cli@latest update:edit <группа> --rollout-percentage 100; сломалось — npx eas-cli@latest
+# update:revert-update-rollout --channel production. Пока одна раскатка не закончена, вторую eas не примет.
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -42,8 +49,10 @@ jobs:
       - name: eas update
         if: env.EXPO_TOKEN != ''
         env:
+          ROLLOUT: ${{ inputs.rollout }}
           MSG: ${{ github.event.head_commit.message || 'ручной запуск' }}
         # по одному на платформу: общий --platform all попробовал бы собрать и веб
         run: |
+          part=""; [ "$ROLLOUT" = 100 ] || part="--rollout-percentage $ROLLOUT"
           msg="$(printf '%s' "$MSG" | head -1)"
-          for os in android ios; do npx eas-cli@latest update --channel production --platform "$os" --non-interactive --message "$msg"; done
+          for os in android ios; do npx eas-cli@latest update --channel production --platform "$os" $part --non-interactive --message "$msg"; done

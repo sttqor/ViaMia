@@ -1,8 +1,9 @@
 // Чат «туристов рядом» поверх карты: список разговоров → разговор. Логика — src/useNearbyChat.js.
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { Ban, ChevronLeft, SendHorizontal, X } from "lucide-react";
+import { Ban, ChevronLeft, Flag, SendHorizontal, X } from "lucide-react";
 import { useSettings } from "./settings-context";
+import { ReportDialog } from "./ReportDialog";
 import "./booking/booking.css";
 
 const PANEL = { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 24 }, transition: { type: "spring", bounce: 0, duration: 0.32 } };
@@ -80,6 +81,7 @@ function Thread({ chat, peer, online, thread, info, onBack, onClose }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(false);
   const [sureBlock, setSureBlock] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const endRef = useRef(null);
   const msgs = thread?.msgs || [];
   const { markRead } = chat;
@@ -126,6 +128,9 @@ function Thread({ chat, peer, online, thread, info, onBack, onClose }) {
         </button>
         <Face name={info?.name} avatar={info?.avatar} />
         <b className="grow">{info?.name || t("near.anon")}</b>
+        <button type="button" className="near-chat-block" onClick={() => setReporting(true)} aria-label={t("rep.open")} title={t("rep.open")}>
+          <Flag size={14} />
+        </button>
         <button type="button" className={`near-chat-block ${sureBlock ? "is-sure" : ""}`} onClick={block}>
           <Ban size={14} /> {t(sureBlock ? "near.blockSure" : "near.block")}
         </button>
@@ -163,6 +168,7 @@ function Thread({ chat, peer, online, thread, info, onBack, onClose }) {
           </button>
         </form>
       </section>
+      {reporting && <ReportDialog target={{ kind: "nearby", id: peer }} onClose={() => setReporting(false)} />}
     </>
   );
 }

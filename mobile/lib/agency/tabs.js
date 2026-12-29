@@ -6,6 +6,7 @@ import { BadgeCheck, MessageCircle, Pencil, Plus, Trash2 } from "lucide-react-na
 import { useSettings } from "../../../src/settings-context";
 import { subscribeEvents } from "../../../src/booking/booking-api";
 import { deleteGuide, deleteTour, fetchAgencyBookings, fetchGuides, fetchMyTours, fetchUnreadByBooking, setMyTourStatus } from "../../../src/agency/agency-api";
+import { emptyKey, filterBookings } from "../../../src/agency/booking-filter";
 import { Button, Segmented } from "../ui";
 import { FONT, RADIUS, useColors } from "../theme";
 import { Banner, Card, EmptyCard, Chip, KV, Row, StatusBadge, Title, Txt } from "./ui";
@@ -281,12 +282,7 @@ export function BookingsTab({ agency, tick, onUnread }) {
   }, [pendingCount, totalUnread, onUnread]);
 
   const today = todayOsh();
-  const shown = useMemo(() => {
-    const all = list || [];
-    if (filter === "new") return all.filter((b) => b.status === "pending");
-    if (filter === "soon") return all.filter((b) => b.status === "confirmed" && b.date >= today).sort((a, b) => a.date.localeCompare(b.date));
-    return all;
-  }, [list, filter, today]);
+  const shown = useMemo(() => filterBookings(list || [], filter, today), [list, filter, today]);
 
   return (
     <>
@@ -296,6 +292,7 @@ export function BookingsTab({ agency, tick, onUnread }) {
         onChange={setFilter}
         options={[
           { value: "new", label: pendingCount ? `${t("ag.bk.new")} · ${pendingCount}` : t("ag.bk.new") },
+          { value: "now", label: t("ag.bk.now") },
           { value: "soon", label: t("ag.bk.soon") },
           { value: "all", label: t("ag.bk.all") },
         ]}
@@ -303,7 +300,7 @@ export function BookingsTab({ agency, tick, onUnread }) {
       {error ? <Txt kind="error">{t("ag.loadError")}</Txt> : null}
       {list === null && !error ? <Txt kind="muted">{t("ag.loading")}</Txt> : null}
       {list && shown.length === 0 ? (
-        <EmptyCard>{t(filter === "new" && list.length > 0 ? "ag.bk.emptyNew" : filter === "soon" ? "ag.bk.emptySoon" : "ag.bk.empty")}</EmptyCard>
+        <EmptyCard>{t(emptyKey(filter, list.length))}</EmptyCard>
       ) : null}
       {shown.map((b) => (
         <Pressable key={b.id} onPress={() => router.push(`/agency/booking/${b.id}`)}>

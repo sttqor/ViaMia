@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { AnimatePresence, motion } from "motion/react";
-import { List, MapPin, Navigation, RotateCw, Search, X } from "lucide-react";
+import { List, MapPin, Navigation, RotateCw, Route, Search, X } from "lucide-react";
 import PLACES from "./places-osm.json";
 import { SHEET } from "./components/shared";
 import { C_CULTURE, CAT, MAP_GROUPS, styleFont } from "./mapStyle";
@@ -13,6 +13,8 @@ import { CITY } from "./data";
 import { fallbackOf } from "./i18n";
 import { distKm, fetchRoute, getPosition } from "./routing";
 import { primeSpeech } from "./navigation";
+import { PIN_FADE_MS, STOP_RADIUS, routePoints, stopColor } from "./route-focus";
+import { OWN_WAIT_MS, addStop, withStops } from "./own-route";
 import { Navigator } from "./Navigator";
 import { NearbyLayer } from "./NearbyLayer.jsx";
 import { PlaceList, PlaceSheet, RouteSheet } from "./MapSheets.jsx";
@@ -34,9 +36,22 @@ function routeLine(r) {
   if (!coords || coords.length < 2) return fc([]);
   return fc([{ type: "Feature", geometry: { type: "LineString", coordinates: coords }, properties: { approx: Boolean(r.data.approx) } }]);
 }
-function routeStops(r) {
-  if (!r) return fc([]);
-  return fc(r.stops.map((s, i) => point(s.lng, s.lat, { n: String(i + 1) })));
+const routeStops = (r) => fc(routePoints(r).map(({ lng, lat, ...props }) => point(lng, lat, props)));
+// маршрут на карте — метки мест и туров плавно гаснут и освобождают место подписям улиц; закрыли — возвращаются
+function showPins(map, on, ms = PIN_FADE_MS) {
+  if (!map.getLayer("places")) return;
+  clearTimeout(map.__oshPins);
+  const fade = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms;
+  const each = (fn) => ["places", "tours"].forEach((id) => map.getLayer(id) && fn(id));
+  if (on) each((id) => map.setLayoutProperty(id, "visibility", "visible"));
+  each((id) => {
+    for (const prop of ["icon-opacity", "text-opacity"]) {
+      map.setPaintProperty(id, `${prop}-transition`, { duration: fade });
+      map.setPaintProperty(id, prop, on ? 1 : 0);
+    }
+  });
+  // ушли с карты раньше, чем метки погасли, — у закрытой карты стиля уже нет
+  if (!on) map.__oshPins = setTimeout(() => map.style && each((id) => map.setLayoutProperty(id, "visibility", "none")), fade);
 }
 // дальше этого от центра — значит, человек не в Оше, и маршрут от него не нужен
 const NEAR_OSH_KM = 40;
@@ -72,16 +87,23 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
   const watchId = useRef(null);
   useEffect(() => () => watchId.current != null && navigator.geolocation?.clearWatch(watchId.current), []);
   // активный маршрут: { title, stops, start, startIsMe, note, mode, ready, data, loading }
+  // build — «свой маршрут»: точки ставит сам человек, метки на карте остаются
   // ready — точка старта уже выбрана (ждём геолокацию), только тогда прокладываем
   const [route, setRoute] = useState(null);
   const routeRef = useRef(null);
   // пошаговое ведение: null | "live" | "demo"
   const [navMode, setNavMode] = useState(null);
   const navModeRef = useRef(null);
+  const viewBefore = useRef(null); // где была карта до маршрута — туда и вернёмся
   useEffect(() => {
     routeRef.current = route;
     navModeRef.current = navMode;
     pickedRef.current = picked;
+  });
+  const ownStops = useRef([]); // закрыли «свой маршрут» случайно — точки не пропадают
+  const addPointRef = useRef(null);
+  useEffect(() => {
+    addPointRef.current = (s) => setRoute((r) => (r?.build ? withStops(r, addStop(r.stops, s.free ? { ...s, label: t("map.own.point") } : s)) : r));
   });
   const listOn = list && !picked && !route;
   const closeList = useBackClose(listOn, () => setList(false));
@@ -257,7 +279,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
       id: "route-stops",
       type: "circle",
       source: "route-stops",
-      paint: { "circle-radius": 11, "circle-color": "#1E2638", "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 2.5 },
+      paint: { "circle-radius": STOP_RADIUS, "circle-color": stopColor("#D4532B", "#1E2638"), "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 2.5 },
     });
     map.addLayer({
       id: "route-stops-num",
@@ -266,6 +288,14 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
       layout: { "text-field": ["get", "n"], "text-font": font, "text-size": 12, "text-allow-overlap": true },
       paint: { "text-color": "#FFFFFF" },
     });
+    map.addLayer({
+      id: "route-stops-name",
+      type: "symbol",
+      source: "route-stops",
+      layout: { "text-field": ["get", "label"], "text-font": font, "text-size": 13, "text-offset": [0, 1.5], "text-anchor": "top", "text-max-width": 10 },
+      paint: { "text-color": text, "text-halo-color": halo, "text-halo-width": 1.8 },
+    });
+    if (r && (!r.build || navModeRef.current)) showPins(map, false, 0); // тему или язык сменили, пока открыт маршрут
 
     // обработчики вешаем один раз на карту (слои с этими id появляются после каждой смены стиля)
     if (!map.__oshHandlers) {
@@ -273,18 +303,29 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
       // тап по пустой карте закрывает поиск и карточку места (тап по метке её тут же откроет снова)
       map.on("click", (ev) => {
         setSearchOpen(false);
-        const hit = map.queryRenderedFeatures(ev.point, { layers: ["tours", "places"].filter((l) => map.getLayer(l)) });
+        if (routeRef.current && (!routeRef.current.build || navModeRef.current)) return;
+        const hit = map.queryRenderedFeatures(ev.point, { layers: ["route-stops", "tours", "places"].filter((l) => map.getLayer(l)) });
+        if (routeRef.current) {
+          // «свой маршрут»: место, тур или пустая карта — новая точка; уже поставленную не трогаем
+          const f = hit[0];
+          if (f?.layer.id === "route-stops") return;
+          const [lng, lat] = f ? f.geometry.coordinates : [ev.lngLat.lng, ev.lngLat.lat];
+          addPointRef.current(f ? { lng, lat, label: f.properties.label } : { lng, lat, free: true });
+          return;
+        }
         if (hit.length) return;
         setPicked(null);
         setList(false);
       });
       map.on("dragstart", () => setSearchOpen(false));
       map.on("click", "tours", (ev) => {
+        if (routeRef.current) return; // метка ещё гаснет
         const id = ev.features?.[0]?.properties?.id;
         const raw = itemsRef.current.find((x) => String(x.id) === String(id));
         if (raw) onOpenRef.current(raw);
       });
       map.on("click", "places", (ev) => {
+        if (routeRef.current) return;
         const id = ev.features?.[0]?.properties?.id;
         const p = PLACES.find((x) => x.id === id);
         if (!p) return;
@@ -346,6 +387,8 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
   const startRoute = useCallback(
     async (stops, title) => {
       setPicked(null);
+      const map = mapRef.current;
+      if (map && !routeRef.current) viewBefore.current = { center: map.getCenter(), zoom: map.getZoom() };
       const mode = routeRef.current?.mode || "foot";
       setRoute({ title, stops, start: null, startIsMe: false, note: null, mode, ready: false, data: null, loading: true });
       const me = await getPosition();
@@ -375,10 +418,12 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
     if (r.rerouted && r.rerouted === r.start) return undefined; // навигатор уже проложил этот путь сам
     const pts = [...(r.start ? [r.start] : []), ...r.stops.map((s) => [s.lng, s.lat])];
     const ctrl = new AbortController();
-    fetchRoute(pts, r.mode, ctrl.signal)
-      .then((data) => setRoute((x) => (x ? { ...x, data, loading: false } : x)))
-      .catch(() => {});
-    return () => ctrl.abort();
+    const load = () =>
+      fetchRoute(pts, r.mode, ctrl.signal)
+        .then((data) => !ctrl.signal.aborted && setRoute((x) => (x ? { ...x, data, loading: false } : x)))
+        .catch(() => {});
+    const id = setTimeout(load, r.build ? OWN_WAIT_MS : 0);
+    return () => (clearTimeout(id), ctrl.abort());
   }, [routeKey]);
 
   // весь маршрут в кадр — над карточкой, какой бы высоты она ни была
@@ -399,7 +444,8 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
 
   // нарисовать маршрут и показать его целиком
   const routeData = route?.data;
-  const routeOn = Boolean(route);
+  const stops = route?.stops;
+  const pinsHidden = Boolean(route) && (!route.build || Boolean(navMode));
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
@@ -408,8 +454,9 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
     map.getSource("route-stops")?.setData(routeStops(r));
     const coords = routeData?.coords;
     // в навигации камерой управляет Navigator — весь маршрут в кадр не показываем
-    if (coords?.length > 1 && !navModeRef.current) fitRoute(coords);
-  }, [routeData, routeOn, ready, mapRef, fitRoute]);
+    // в «своём маршруте» карту двигает сам человек
+    if (coords?.length > 1 && !navModeRef.current && !r?.build) fitRoute(coords);
+  }, [routeData, stops, ready, mapRef, fitRoute]);
 
   // маршрут дня пришёл из вкладки «Маршрут»
   useEffect(() => {
@@ -421,13 +468,35 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nav, startRoute]);
 
+  useEffect(() => {
+    if (ready && mapRef.current) showPins(mapRef.current, !pinsHidden);
+  }, [pinsHidden, ready, mapRef]);
+
+  // «свой маршрут»: старт — от человека, если он в Оше, иначе — от первой точки
+  async function startOwn() {
+    setPicked(null);
+    setList(false);
+    setSearchOpen(false);
+    const build = {};
+    setRoute({ title: t("map.own"), stops: ownStops.current, start: null, startIsMe: false, note: null, mode: "foot", ready: true, data: null, loading: ownStops.current.length > 1, build });
+    const pos = await getPosition();
+    if (!pos) return;
+    userPos.current = pos;
+    mapRef.current?.getSource("me")?.setData(fc([point(pos[0], pos[1], {})]));
+    // пока ждали геолокацию, маршрут могли закрыть, открыть заново или уже начать
+    if (distKm(pos, CENTER) < NEAR_OSH_KM && !navModeRef.current) setRoute((r) => (r?.build === build ? { ...r, start: pos, startIsMe: true, loading: r.stops.length > 0 } : r));
+  }
+
   function setMode(mode) {
     setRoute((r) => (r && r.mode !== mode ? { ...r, mode, rerouted: null, loading: true } : r));
   }
 
   function endRoute() {
+    if (route?.build) ownStops.current = route.stops;
     setNavMode(null);
     setRoute(null);
+    if (viewBefore.current) mapRef.current?.easeTo({ ...viewBefore.current, pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 600 });
+    viewBefore.current = null;
     onNavEnd?.();
   }
 
@@ -435,6 +504,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
   // "live" — по GPS (человек в Оше), "demo" — стрелка сама едет по маршруту
   function startNav(kind) {
     primeSpeech();
+    if (kind === "live") viewBefore.current = null; // человек ушёл с места — старый вид уже ни к чему
     setNavMode(kind);
   }
 
@@ -556,7 +626,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
 
   if (navMode && route?.data) {
     return (
-      <div className="map-wrap" ref={wrapRef}>
+      <div className="map-wrap is-route" ref={wrapRef}>
         <div ref={ref} className="map-canvas" />
         <Navigator mapRef={mapRef} route={route} demo={navMode === "demo"} onReroute={onReroute} onExit={stopNav} />
       </div>
@@ -564,7 +634,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
   }
 
   return (
-    <div className="map-wrap" ref={wrapRef}>
+    <div className={`map-wrap ${route ? "is-route" : ""} ${route?.build ? "is-own" : ""}`} ref={wrapRef}>
       <div ref={ref} className="map-canvas" />
 
       {/* во время маршрута поиск убираем: карте нужно место */}
@@ -686,10 +756,17 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
         )}
       </div>}
 
-      {!route && cat !== "tours" && (
-        <button type="button" className="map-chip map-list-btn" onClick={() => setList(true)}>
-          <List size={16} /> {t("map.near")}
-        </button>
+      {!route && (
+        <div className="map-bottom-btns">
+          {cat !== "tours" && (
+            <button type="button" className="map-chip" onClick={() => setList(true)}>
+              <List size={16} /> {t("map.near")}
+            </button>
+          )}
+          <button type="button" className="map-chip" onClick={startOwn}>
+            <Route size={16} /> {t("map.own")}
+          </button>
+        </div>
       )}
 
       <button className="icon-btn map-locate-btn" onClick={locateMe} aria-label={t("map.locate")} disabled={locating}>
@@ -708,7 +785,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
       />
 
       <AnimatePresence>
-        {route && <RouteSheet key="route" route={route} mapReady={ready} setMode={setMode} onStart={startNav} onClose={endRoute} />}
+        {route && <RouteSheet key="route" route={route} mapReady={ready} setMode={setMode} setStops={(fn) => setRoute((r) => withStops(r, fn(r.stops)))} onStart={startNav} onClose={endRoute} />}
         {picked && !route && (
           <PlaceSheet
             key={picked.id}

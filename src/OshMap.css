@@ -288,8 +288,22 @@
 @keyframes map-spin { to { transform: rotate(360deg); } }
 
 /* список «рядом»: кнопка и строки */
-.map-list-btn { position: absolute; left: 50%; bottom: calc(var(--nav-h) + 34px); z-index: 1250; transform: translateX(-50%); }
-.map-list-btn:active { transform: translateX(-50%) scale(0.96); }
+.map-bottom-btns {
+  position: absolute; left: 44px; right: 64px; bottom: calc(var(--nav-h) + 34px); z-index: 1250;
+  display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 8px; pointer-events: none;
+}
+.map-bottom-btns .map-chip { pointer-events: auto; }
+.map-bottom-btns .map-chip:active { transform: scale(0.96); }
+
+/* «свой маршрут»: у каждой точки — раньше / позже / убрать */
+.map-wrap.is-own .maplibregl-canvas { cursor: crosshair; }
+.map-route-stops.is-own { max-height: 120px; gap: 0; }
+.map-route-stops.is-own li span { flex: 1; }
+.map-route-stops button {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%;
+  background: none; color: var(--ink); cursor: pointer;
+}
+.map-route-stops button:disabled { opacity: 0.25; cursor: default; }
 .map-list ul {
   list-style: none; margin: 0 -6px -6px; padding: 0; max-height: 34svh; overflow-y: auto; overscroll-behavior: contain;
   transition: max-height 0.3s ease;
@@ -377,6 +391,9 @@
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
 }
+/* во время маршрута «туристы рядом» гаснут вместе с остальными метками (маркеры maplibre ставят opacity сами) */
+.map-wrap .maplibregl-marker.nearby-pin { transition: opacity 0.3s; }
+.map-wrap.is-route .maplibregl-marker.nearby-pin { opacity: 0 !important; pointer-events: none; }
 .nearby-pin img {
   width: 100%;
   height: 100%;

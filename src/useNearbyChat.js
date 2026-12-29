@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { uuid } from "./uuid";
 import { blockNearby, fetchMyBlocks, fetchNearbyMessages, sendNearbyMessage, subscribeNearbyMessages, unblockAllNearby } from "./nearby-api";
 
 // когда какой разговор читали последний раз — на этом устройстве
@@ -66,8 +67,14 @@ export function useNearbyChat(userId, active) {
     });
   }, []);
 
+  // не ушло — текст остаётся в поле; тот же текст тому же человеку ещё раз — тот же id, дубля не будет
+  const pending = useRef(null);
   const send = useCallback(async (peer, body) => {
-    const m = await sendNearbyMessage(peer, body);
+    const p = pending.current;
+    const id = p?.peer === peer && p.body === body ? p.id : uuid();
+    pending.current = { id, peer, body };
+    const m = await sendNearbyMessage(id, peer, body);
+    pending.current = null;
     setMsgs((l) => (l.some((x) => x.id === m.id) ? l : [...l, m]));
   }, []);
 

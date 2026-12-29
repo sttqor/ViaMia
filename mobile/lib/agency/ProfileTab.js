@@ -66,6 +66,8 @@ export function ProfileTab({ name, guide = false }) {
         <Row Icon={ShieldCheck} title={t("profile.privacy")} onPress={() => router.push("/privacy?kind=privacy")} />
         <Divider />
         <Row Icon={FileText} title={t("profile.terms")} onPress={() => router.push("/privacy?kind=terms")} />
+        <Divider />
+        <Row Icon={FileText} title={t("ag.terms")} onPress={() => router.push("/privacy?kind=agency-terms")} />
       </Card>
 
       <Card style={tight}>

@@ -117,9 +117,12 @@ export async function deleteTour(row) {
 const ofAgency = (q, col, id) => (id ? q.eq(col, id) : q.is(col, null));
 
 // ── заявки ─────────────────────────────────────────────────────
+// длительность и программа — чтобы знать, в какой день тур кончается (booking-filter.js)
+const BOOKING_COLS = "*, tour:tours(title, images, duration, itinerary)";
+
 export async function fetchAgencyBookings(agencyId) {
   return check(
-    await ofAgency(supabase.from("booking_requests").select("*, tour:tours(title, images)"), "agency_id", agencyId)
+    await ofAgency(supabase.from("booking_requests").select(BOOKING_COLS), "agency_id", agencyId)
       .order("created_at", { ascending: false })
       .limit(200)
   );
@@ -127,14 +130,14 @@ export async function fetchAgencyBookings(agencyId) {
 
 // одна заявка — для экрана заявки (в списке только 200 последних)
 export async function fetchAgencyBooking(id) {
-  return check(await supabase.from("booking_requests").select("*, tour:tours(title, images)").eq("id", id).maybeSingle());
+  return check(await supabase.from("booking_requests").select(BOOKING_COLS).eq("id", id).maybeSingle());
 }
 
 // подтвердить с деталями для туриста / поправить детали / отклонить с причиной
 // (какие переходы статуса можно — решает booking_guard в базе)
 export async function updateBooking(id, patch) {
   const row = pick(patch, ["status", "guide_id", "meet_at", "agency_note", "decline_reason"]);
-  return check(await supabase.from("booking_requests").update(row).eq("id", id).select("*, tour:tours(title, images)").single());
+  return check(await supabase.from("booking_requests").update(row).eq("id", id).select(BOOKING_COLS).single());
 }
 
 // непрочитанные сообщения туристов по заявкам агентства: { booking_id: число }

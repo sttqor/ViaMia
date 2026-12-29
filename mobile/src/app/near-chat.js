@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
-import { Ban, SendHorizontal } from "lucide-react-native";
+import { Ban, Flag, SendHorizontal } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
 import { useNearby } from "../../../src/useNearby";
@@ -12,6 +12,7 @@ import { useNearbyChat } from "../../../src/useNearbyChat";
 import { Screen } from "../../lib/Screen";
 import { BackButton, IconButton } from "../../lib/ui";
 import { Avatar } from "../../lib/map/Nearby";
+import { ReportSheet } from "../../lib/ReportSheet";
 import { FONT, RADIUS, useColors } from "../../lib/theme";
 
 export default function NearChatScreen() {
@@ -74,6 +75,7 @@ function Thread({ chat, userId, peer, name, avatar }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(false);
   const [sure, setSure] = useState(false);
+  const [reporting, setReporting] = useState(null); // жалоба: { kind, id }
   const list = useRef(null);
   // писать можно, только пока собеседник виден на карте (так решает база)
   const online = useNearby(userId, null).people.some((p) => p.user_id === peer);
@@ -120,12 +122,15 @@ function Thread({ chat, userId, peer, name, avatar }) {
         <BackButton />
         <Avatar p={{ name: title, avatar_url: thread?.avatar || avatar || null }} />
         <Text numberOfLines={1} style={{ flex: 1, ...FONT.heavy, fontSize: 17, color: c.ink }}>{title}</Text>
+        <Pressable onPress={() => setReporting({ kind: "nearby", id: peer })} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("rep.open")} style={{ padding: 8 }}>
+          <Flag color={c.muted} size={16} />
+        </Pressable>
         <Pressable onPress={block} hitSlop={6} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8 }}>
           <Ban color={sure ? c.accentDark : c.muted} size={14} />
           <Text style={{ ...FONT.bold, fontSize: 13, color: sure ? c.accentDark : c.muted }}>{t(sure ? "near.blockSure" : "near.block")}</Text>
         </Pressable>
       </View>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <FlatList
           ref={list}
           data={msgs}
@@ -163,6 +168,7 @@ function Thread({ chat, userId, peer, name, avatar }) {
           </IconButton>
         </View>
       </KeyboardAvoidingView>
+      <ReportSheet target={reporting} onClose={() => setReporting(null)} />
     </SafeAreaView>
   );
 }

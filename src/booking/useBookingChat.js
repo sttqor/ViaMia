@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../auth-context";
 import { deleteMessage, editMessage, fetchBookingEvents, fetchMessages, fetchReadState, markChatRead, reactMessage, sendMessage, subscribeMessages } from "./booking-api";
-import { draft, feed, isMine, mergeHistory, patch, systemNotes, toggleReaction, upsert } from "./chat-state";
+import { draft, feed, isMine, markFailed, mergeHistory, patch, systemNotes, toggleReaction, upsert } from "./chat-state";
 
 const READ_POLL_MS = 20000; // галочки: прочитала ли другая сторона (booking_requests не в realtime)
 
@@ -78,30 +78,37 @@ export function useBookingChat({ bookingId, side, booking = null, visible = true
     if (visible) reload();
   }, [visible, reload]);
 
+  const deliver = useCallback(
+    async (d) => {
+      try {
+        const m = await sendMessage(d.id, bookingId, d.body, d.reply_to);
+        if (current.current === bookingId) setList((l) => upsert(l, m));
+      } catch (err) {
+        console.warn("Сообщение не ушло", err);
+        setList((l) => markFailed(l, d.id));
+      }
+    },
+    [bookingId]
+  );
+
   const send = useCallback(
-    async (text, replyTo = null) => {
+    (text, replyTo = null) => {
       const body = text.trim();
       if (!body) return;
       const d = draft({ body, replyTo, userId, fromAgency: side === "agency" });
       setList((l) => upsert(l, d));
-      try {
-        const m = await sendMessage(bookingId, body, replyTo);
-        setList((l) => upsert(l, m, d.id));
-      } catch (err) {
-        console.warn("Сообщение не ушло", err);
-        setList((l) => patch(l, d.id, { failed: true }));
-      }
+      deliver(d);
     },
-    [bookingId, userId, side]
+    [deliver, userId, side]
   );
 
-  // повторить неотправленное
+  // повторить неотправленное — с тем же id: если первая попытка дошла, второго сообщения не будет
   const retry = useCallback(
     (m) => {
-      setList((l) => (l || []).filter((x) => x.id !== m.id));
-      send(m.body, m.reply_to);
+      setList((l) => patch(l, m.id, { failed: false }));
+      deliver(m);
     },
-    [send]
+    [deliver]
   );
 
   // правка/удаление/реакция: сразу на экране, при ошибке — вернуть как было

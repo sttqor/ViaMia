@@ -44,11 +44,16 @@ export async function fetchNearbyMessages() {
   return data.reverse(); // последние 500 по порядку
 }
 
-export async function sendNearbyMessage(toId, body) {
+// id — с устройства, у повтора тот же (как sendMessage в booking/booking-api.js)
+export async function sendNearbyMessage(id, toId, body) {
   if (!supabase) throw new Error("offline");
-  const { data, error } = await supabase.from("nearby_messages").insert({ to_id: toId, body: String(body).trim().slice(0, 500) }).select(MSG).single();
-  if (error) throw error;
-  return data;
+  const { data, error } = await supabase.from("nearby_messages").insert({ id, to_id: toId, body: String(body).trim().slice(0, 500) }).select(MSG).single();
+  if (!error) return data;
+  if (error.code) {
+    const { data: had } = await supabase.from("nearby_messages").select(MSG).eq("id", id).maybeSingle();
+    if (had) return had;
+  }
+  throw error;
 }
 
 export async function blockNearby(otherId) {

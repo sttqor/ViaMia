@@ -1,157 +1,217 @@
 // Условия использования — для App Store / Google Play и экрана в профиле.
 // Адрес для магазинов: https://osh-explorer2.vercel.app/terms
-// Оператор — ИП. Адрес, ИНН и телефон — только в src/payment-text.js, чтобы не расходились.
-export const TERMS_UPDATED = "2026-12-24";
+// Для агентств — отдельный документ: src/agency-terms-text.js. Реквизиты — src/seller.js.
+import { SELLER } from "./seller.js";
+
+export const TERMS_UPDATED = "2026-12-26";
 
 export const TERMS = {
   ru: {
     title: "Условия использования и публичная оферта",
     intro:
-      "ViaMia — бесплатный путеводитель по Ошу и витрина туров местных агентств. Этот документ — публичная оферта: пользуясь приложением или оплачивая тур, вы принимаете эти условия (ст. 398 Гражданского кодекса КР).",
+      "ViaMia — путеводитель по Ошу и витрина туров местных агентств. Этот документ — публичная оферта по праву Кыргызской Республики: заводя аккаунт, отправляя заявку или оплачивая бронь, вы принимаете эти условия.",
     sections: [
       {
         h: "Кто мы и что делаем",
         p: [
-          "Мы показываем места, советы и туры, помогаем собрать маршрут и отправить заявку агентству. Сами туры мы не проводим и не являемся стороной договора на тур.",
-          "Оператор сервиса: индивидуальный предприниматель Рахматов Амир Русланович, Кыргызская Республика, г. Ош. Адрес, ИНН и телефон — на странице «Оплата, возврат и контакты».",
+          "Мы показываем места, советы и туры, помогаем собрать маршрут, отправить заявку агентству и общаться с ним. Мы — оператор торговой платформы: сами туры не проводим.",
+          "Смотреть места, туры и карту можно бесплатно и без аккаунта. Платная услуга одна — бронирование (см. «Оплата»).",
+        ],
+      },
+      {
+        h: "Кто может пользоваться",
+        p: [
+          "Аккаунт и бронирование — только с 18 лет. Детей в поездку записывает взрослый и отвечает за них.",
+          "Указывайте настоящие имя и контакт: по ним вас найдёт агентство. Не передавайте другим код входа и пароль.",
         ],
       },
       {
         h: "Бронирование",
         p: [
+          "Перед отправкой вы видите тур, дату, число гостей и цену и можете их исправить.",
           "Бронь — это заявка агентству. Агентство подтверждает её (с временем встречи и гидом) или отклоняет с причиной. Заявка без ответа 24 часа закрывается сама.",
-          "Договор на тур заключается между вами и агентством. Программу, цену, время и место встречи определяет агентство.",
-          "Цены в приложении — ориентир от агентства. В другой валюте они пересчитаны по курсу и могут немного отличаться от итоговой суммы.",
-          "Для брони нужен аккаунт: так агентство может связаться с вами, а вы — видеть статус и переписку.",
+          "Договор на тур заключается между вами и агентством, когда оно подтвердило заявку. Программу, цену, время и место встречи определяет агентство, и оно отвечает за тур. Название агентства указано на странице тура, сведения о нём дадим по запросу.",
+          "После подтверждения агентство не может само изменить цену или программу — только с вашего согласия.",
+          "Цена тура в другой валюте пересчитана по курсу и может немного отличаться от суммы на месте.",
+          "Сразу несколько туров из маршрута — это отдельные заявки. Каждую подтверждают, оплачивают и отменяют отдельно.",
         ],
       },
       {
         h: "Оплата",
         p: [
-          "Тур оплачивается на месте — гиду или агентству. Если в билете есть кнопка «Оплатить бронь», картой оплачивается только бронь: 10% от цены тура, но не меньше 150 сом. Подробнее — на странице «Оплата, возврат и контакты».",
+          "Тур оплачивается на месте — гиду или агентству.",
+          "Если в билете есть кнопка «Оплатить бронь», картой оплачивается услуга бронирования ViaMia: 10% от цены тура, но не меньше 150 сом. Точную сумму вы видите до оплаты. Договор с нами на эту услугу заключён с момента оплаты и действует до конца тура или возврата денег.",
+          "Если такой кнопки нет, услуга бронирования для вас бесплатна.",
         ],
       },
       {
-        h: "Отмена",
+        h: "Отмена и возврат",
         p: [
-          "Вы можете отменить заявку в билете, пока она ждёт ответа или подтверждена. Если у агентства свои правила отмены (например, для групповых туров), оно сообщает о них до подтверждения.",
-          "Агентство может отклонить или отменить бронь — вы увидите причину в билете и получите уведомление.",
-          "Плата за бронь картой возвращается по правилам страницы «Оплата, возврат и контакты». Оплаченную бронь отменяют через чат с агентством.",
-          "Если вы заплатили агентству заранее, возврат — по правилам агентства, указанным в описании тура или сообщённым до подтверждения.",
+          "Неоплаченную бронь отменяют в билете. Оплаченную — сообщением агентству в чате или нам на почту.",
+          "Отменили за 24 часа до начала или раньше — вернём плату за бронь полностью. Позже или не пришли — она не возвращается. Отменило агентство или тур не состоялся не по вашей вине — вернём всё. Подробно — на странице «Оплата, возврат и контакты» (/payment).",
+          "Если вы заплатили за тур самому агентству, деньги возвращает оно — по закону и по правилам, о которых сообщило до подтверждения.",
         ],
       },
       {
         h: "Агентства",
         p: [
-          "Агентства проходят проверку документов модератором ViaMia. Метка «проверено» значит, что документы проверены, а не гарантию качества конкретного тура.",
-          "Агентство отвечает за точность описания, цены, безопасность тура, работу гидов и нужные разрешения.",
-          "За ложные сведения, спам или грубость в чате мы можем снять туры с показа или заблокировать агентство.",
+          "Метка «проверено» значит, что модератор ViaMia проверил документы агентства. Это не гарантия качества конкретного тура.",
+          "Агентство отвечает за точность описания и цены, безопасность тура, работу гидов, страхование и нужные разрешения.",
+          "Если агентство нарушило договорённость, напишите нам: поможем в споре и можем скрыть его туры или заблокировать его.",
         ],
       },
       {
-        h: "Самостоятельные прогулки и советы",
+        h: "Отзывы, чаты и «Туристы рядом»",
         p: [
-          "Маршруты, советы и навигатор — справочная информация. Часы работы, цены и дорога могут меняться; в горах следите за погодой и своими силами.",
-          "Навигатор работает по открытым картам и может ошибаться. Смотрите на дорогу и соблюдайте правила движения.",
+          "Отзыв можно оставить после своей поездки. Плохие отзывы мы не удаляем за то, что они плохие; убираем оскорбления, рекламу, ложь и чужие личные данные.",
+          "Нельзя: оскорблять, угрожать, рассылать рекламу, выдавать себя за другого, публиковать чужие данные, ломать сервис или обходить его защиту. За это мы можем удалить сообщение или заблокировать аккаунт.",
+          "«Туристы рядом» показывает вас другим туристам только если вы сами это включили. Мы не проверяем этих людей. Встречайтесь в людных местах; неприятного человека можно заблокировать. «Пожаловаться» есть в чатах и под отзывами: жалобу проверит модератор.",
+        ],
+      },
+      {
+        h: "Карта, навигатор, переводчик и советы",
+        p: [
+          "Это справочная информация из открытых источников. Часы работы, дороги, погода и машинный перевод могут быть неточными.",
+          "Смотрите на дорогу и соблюдайте правила движения. В горах следите за погодой и своими силами. Не полагайтесь на переводчик там, где важна точность: у врача, в полиции, в документах.",
           "В экстренной ситуации звоните 112.",
         ],
       },
       {
-        h: "Правила для всех",
+        h: "Права на материалы",
         p: [
-          "Не публикуйте ложные сведения, чужие данные, рекламу и оскорбления. Аккаунт, нарушающий эти правила, мы можем заблокировать.",
-          "Тексты, фото и дизайн приложения принадлежат их авторам; фото туров — агентствам.",
+          "Дизайн, тексты и рисунки приложения принадлежат ViaMia, фото туров — агентствам, карты и часть фото — их авторам (OpenStreetMap, Wikimedia Commons и другим).",
+          "Ваши отзывы и сообщения остаются вашими. Публикуя отзыв, вы разрешаете нам показывать его в приложении, пока он не удалён.",
         ],
       },
       {
         h: "Ответственность",
         p: [
-          "Приложение предоставляется «как есть». Мы стараемся, чтобы всё работало, но не отвечаем за действия агентств и перебои сторонних сервисов (карты, погода, платежи). Если что-то пошло не так с туром — напишите нам, поможем разобраться.",
-          "К этим условиям применяется право Кыргызской Республики. Споры сначала решаем перепиской через поддержку, а если не договорились — в суде по месту нахождения оператора (г. Ош), если закон не даёт вам права обратиться в другой суд.",
+          "Мы отвечаем за свою услугу — работу приложения и бронирование — по законам Кыргызской Республики. За проведение тура отвечает агентство.",
+          "Приложение может временно не работать из-за связи, обновлений или сторонних сервисов (карта, погода, платежи).",
+          "Ничто в этих условиях не ограничивает права, которые даёт вам закон, и нашу ответственность за вред жизни, здоровью или имуществу. Неясное место толкуется в пользу потребителя.",
         ],
       },
       {
-        h: "Изменения и связь",
+        h: "Жалобы и споры",
         p: [
-          "Если условия изменятся, мы обновим дату вверху. Вопросы — на почту поддержки ниже.",
-          "Как мы обращаемся с данными — в «Политике конфиденциальности».",
+          "Напишите на почту поддержки: что случилось, код брони, чего вы хотите. Ответим не позднее 10 календарных дней. Жалобу на агентство тоже шлите нам — передадим ему и поможем договориться.",
+          "Не договорились — вы можете обратиться в уполномоченный орган по защите прав потребителей или в суд. Применяется право Кыргызской Республики.",
         ],
       },
+      {
+        h: "Срок и изменения",
+        p: [
+          "Условия действуют, пока вы пользуетесь приложением. Перестать можно в любой день: Профиль → «Настройки» → «Удалить аккаунт».",
+          "Новую версию публикуем здесь и меняем дату вверху. К уже оплаченной брони применяются условия, которые действовали в день оплаты.",
+          "Если решим закрыть сервис, предупредим не меньше чем за 30 дней и рассчитаемся по оплаченным броням.",
+          "Как мы обращаемся с данными — в «Политике конфиденциальности» (/privacy).",
+        ],
+      },
+      { h: "Оператор сервиса", p: SELLER.ru },
     ],
   },
   en: {
     title: "Terms of use and public offer",
     intro:
-      "ViaMia is a free guide to Osh and a showcase of tours by local agencies. This document is a public offer: by using the app or paying for a tour you accept these terms (Art. 398 of the Civil Code of the Kyrgyz Republic).",
+      "ViaMia is a guide to Osh and a showcase of tours by local agencies. This document is a public offer under the law of the Kyrgyz Republic: by creating an account, sending a request or paying a booking fee you accept these terms.",
     sections: [
       {
         h: "Who we are and what we do",
         p: [
-          "We show places, tips and tours, help you plan a route and send a request to an agency. We don't run tours ourselves and are not a party to the tour contract.",
-          "Service operator: sole proprietor Amir Ruslanovich Rakhmatov, Osh, Kyrgyz Republic. The address, tax ID and phone are on the “Payment, refunds and contacts” page.",
+          "We show places, tips and tours, and help you plan a route, send a request to an agency and talk to it. We are a marketplace operator: we don't run tours ourselves.",
+          "You can browse places, tours and the map for free and without an account. The only paid service is booking (see “Payment”).",
+        ],
+      },
+      {
+        h: "Who can use it",
+        p: [
+          "Accounts and booking are for people aged 18 and over only. Children are added to a trip by an adult, who is responsible for them.",
+          "Give your real name and contact: the agency uses them to find you. Don't share your sign-in code or password.",
         ],
       },
       {
         h: "Booking",
         p: [
+          "Before sending you see the tour, date, number of guests and price, and can correct them.",
           "A booking is a request to an agency. The agency confirms it (with a meeting time and guide) or declines it with a reason. A request with no answer for 24 hours closes automatically.",
-          "The tour contract is between you and the agency. The agency sets the programme, price, meeting time and place.",
-          "Prices in the app are the agency's guide price. In other currencies they are converted at the exchange rate and may differ slightly from the final amount.",
-          "Booking requires an account so the agency can reach you and you can see the status and chat.",
+          "The tour contract is between you and the agency and is made when the agency confirms the request. The agency sets the programme, price, meeting time and place, and is responsible for the tour. Its name is on the tour page; we give its details on request.",
+          "After confirmation the agency cannot change the price or programme on its own — only with your consent.",
+          "A tour price in another currency is converted at the exchange rate and may differ slightly from the amount on site.",
+          "Booking several tours from your route at once creates separate requests. Each is confirmed, paid and cancelled separately.",
         ],
       },
       {
         h: "Payment",
         p: [
-          "Tours are paid on site — to the guide or the agency. If your ticket has a “Pay booking fee” button, only the booking fee is paid by card: 10% of the tour price, but at least 150 KGS. See “Payment, refunds and contacts”.",
+          "Tours are paid on site — to the guide or the agency.",
+          "If your ticket has a “Pay booking fee” button, the card payment is for the ViaMia booking service: 10% of the tour price, but at least 150 KGS. You see the exact amount before paying. Our contract with you for this service starts when you pay and lasts until the tour ends or the money is refunded.",
+          "If there is no such button, booking is free for you.",
         ],
       },
       {
-        h: "Cancellation",
+        h: "Cancellation and refunds",
         p: [
-          "You can cancel a request in your ticket while it is pending or confirmed. If the agency has its own cancellation rules (for example, for group tours), it tells you before confirming.",
-          "The agency may decline or cancel a booking — you'll see the reason in your ticket and get a notification.",
-          "The card booking fee is refunded under the rules on the “Payment, refunds and contacts” page. To cancel a paid booking, message the agency in the chat.",
-          "If you paid the agency in advance, refunds follow the agency's rules stated in the tour description or before confirmation.",
+          "Cancel an unpaid booking in your ticket. Cancel a paid one by messaging the agency in the chat or emailing us.",
+          "Cancel 24 hours or more before the start and we refund the booking fee in full. Later, or if you don't show up, it is not refunded. If the agency cancels or the tour doesn't happen through no fault of yours, we refund everything. Details are on the “Payment, refunds and contacts” page (/payment).",
+          "If you paid the agency itself for the tour, the agency refunds you — under the law and the rules it told you before confirming.",
         ],
       },
       {
         h: "Agencies",
         p: [
-          "Agencies' documents are checked by a ViaMia moderator. The “verified” badge means the documents were checked, not a guarantee of a particular tour's quality.",
-          "The agency is responsible for accurate descriptions and prices, tour safety, its guides and required permits.",
-          "For false information, spam or abuse in chat we may hide tours or block the agency.",
+          "The “verified” badge means a ViaMia moderator checked the agency's documents. It is not a guarantee of a particular tour's quality.",
+          "The agency is responsible for accurate descriptions and prices, tour safety, its guides, insurance and required permits.",
+          "If an agency broke the agreement, write to us: we'll help with the dispute and may hide its tours or block it.",
         ],
       },
       {
-        h: "Self-guided walks and tips",
+        h: "Reviews, chats and “Travellers nearby”",
         p: [
-          "Routes, tips and the navigator are for information. Opening hours, prices and roads change; in the mountains watch the weather and your own limits.",
-          "The navigator uses open maps and can be wrong. Watch the road and follow traffic rules.",
+          "You can leave a review after your own trip. We don't remove bad reviews for being bad; we remove abuse, ads, falsehoods and other people's personal data.",
+          "You may not insult, threaten, send ads, impersonate others, publish other people's data, or break the service or bypass its protection. We may delete the message or block the account.",
+          "“Travellers nearby” shows you to other travellers only if you turn it on. We don't vet these people. Meet in public places; you can block an unpleasant person. “Report” is available in chats and under reviews: a moderator will check it.",
+        ],
+      },
+      {
+        h: "Map, navigator, translator and tips",
+        p: [
+          "This is reference information from open sources. Opening hours, roads, weather and machine translation can be inaccurate.",
+          "Watch the road and follow traffic rules. In the mountains mind the weather and your own limits. Don't rely on the translator where accuracy matters: with a doctor, the police or documents.",
           "In an emergency call 112.",
         ],
       },
       {
-        h: "Rules for everyone",
+        h: "Rights to content",
         p: [
-          "Don't post false information, other people's data, ads or abuse. We may block accounts that break these rules.",
-          "Texts, photos and the app's design belong to their authors; tour photos belong to the agencies.",
+          "The app's design, texts and drawings belong to ViaMia, tour photos to the agencies, maps and some photos to their authors (OpenStreetMap, Wikimedia Commons and others).",
+          "Your reviews and messages remain yours. By posting a review you allow us to show it in the app until it is deleted.",
         ],
       },
       {
         h: "Liability",
         p: [
-          "The app is provided “as is”. We do our best to keep it working but aren't responsible for agencies' actions or outages of third-party services (maps, weather, payments). If something goes wrong with a tour, write to us and we'll help sort it out.",
-          "These terms are governed by the law of the Kyrgyz Republic. We first try to settle disputes by writing to support; if that fails, in the court at the operator's location (Osh), unless the law lets you go to another court.",
+          "We are liable for our own service — the app and booking — under the law of the Kyrgyz Republic. The agency is liable for running the tour.",
+          "The app may be temporarily unavailable because of connection problems, updates or third-party services (maps, weather, payments).",
+          "Nothing in these terms limits the rights the law gives you or our liability for harm to life, health or property. Anything unclear is read in the consumer's favour.",
         ],
       },
       {
-        h: "Changes and contact",
+        h: "Complaints and disputes",
         p: [
-          "If these terms change, we'll update the date at the top. Questions — email support below.",
-          "How we handle data is described in the Privacy policy.",
+          "Email support: what happened, your booking code and what you want. We reply within 10 calendar days. Send us complaints about an agency too — we'll pass them on and help you reach an agreement.",
+          "If that fails, you can contact the consumer protection authority or go to court. The law of the Kyrgyz Republic applies.",
         ],
       },
+      {
+        h: "Term and changes",
+        p: [
+          "These terms apply while you use the app. You can stop any day: Profile → “Settings” → “Delete account”.",
+          "We publish new versions here and change the date at the top. A booking you have already paid for stays under the terms in force on the day of payment.",
+          "If we decide to close the service, we'll give at least 30 days' notice and settle all paid bookings.",
+          "How we handle data is described in the Privacy policy (/privacy).",
+        ],
+      },
+      { h: "Service operator", p: SELLER.en },
     ],
   },
 };
