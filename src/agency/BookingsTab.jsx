@@ -10,13 +10,16 @@ import { chatBooking } from "../booking/chat-booking";
 import { subscribeEvents } from "../booking/booking-api";
 import { Field, StatusBadge } from "./ui";
 import { fetchAgencyBookings, fetchGuides, fetchUnreadByBooking, updateBooking } from "./agency-api";
-import { contactHref, timeOsh, todayOsh } from "./booking-helpers";
+import { contactHref, hoursLeft, matchBooking, timeOsh, todayOsh } from "./booking-helpers";
+import { useWide } from "./useWide";
 
 export function BookingsTab({ agency, onUnread }) {
   const { t, money, plural, fmtDate } = useSettings();
   const [list, setList] = useState(null);
   const [unread, setUnread] = useState({});
   const [filter, setFilter] = useState("new");
+  const [query, setQuery] = useState("");
+  const wide = useWide(); // компьютер: список, заявка и чат рядом
   const [error, setError] = useState(false);
   const [openId, setOpenId] = useState(null);
   const [tick, setTick] = useState(0); // новое событие → перечитать
@@ -42,7 +45,9 @@ export function BookingsTab({ agency, onUnread }) {
   // новая заявка, отмена или сообщение — сразу, без перезагрузки
   useEffect(() => subscribeEvents(`agency-${agency.id}`, () => setTick((x) => x + 1)), [agency.id]);
 
-  const totalUnread = Object.values(unread).reduce((a, b) => a + b, 0);
+  // чат открытой заявки на компьютере перед глазами — её сообщения уже не «непрочитанные»
+  const unreadOf = (id) => (wide && id === openId ? 0 : unread[id] || 0);
+  const totalUnread = Object.keys(unread).reduce((sum, id) => sum + unreadOf(id), 0);
   const pendingCount = (list || []).filter((b) => b.status === "pending").length;
   useEffect(() => {
     onUnread?.(pendingCount + totalUnread);
@@ -50,43 +55,53 @@ export function BookingsTab({ agency, onUnread }) {
 
   const today = todayOsh();
   const shown = useMemo(() => {
-    const all = list || [];
+    const all = (list || []).filter((b) => !wide || matchBooking(b, query)); // поиск есть только на компьютере
     if (filter === "new") return all.filter((b) => b.status === "pending");
     if (filter === "soon") return all.filter((b) => b.status === "confirmed" && b.date >= today).sort((a, b) => a.date.localeCompare(b.date));
     return all;
-  }, [list, filter, today]);
+  }, [list, filter, today, query, wide]);
 
   const open = list?.find((b) => b.id === openId);
-  if (open) {
+  const onChanged = (row) => setList((l) => l.map((x) => (x.id === row.id ? { ...x, ...row } : x)));
+  // первую заявку открываем сразу и закрепляем: придёт новая — открытая не подменится под руками
+  if (wide && !open && shown[0]) setOpenId(shown[0].id);
+
+  if (open && !wide) {
     return (
       <BookingDetail
         agency={agency}
         booking={open}
         onBack={() => setOpenId(null)}
-        onChanged={(row) => setList((l) => l.map((x) => (x.id === row.id ? { ...x, ...row } : x)))}
+        onChanged={onChanged}
       />
     );
   }
 
-  return (
+  const listView = (
     <>
       <Segmented
         label={t("ag.tab.bookings")}
         value={filter}
-        onChange={setFilter}
+        onChange={(v) => {
+          setFilter(v);
+          setOpenId(null);
+        }}
         options={[
           { value: "new", label: pendingCount ? `${t("ag.bk.new")} · ${pendingCount}` : t("ag.bk.new") },
           { value: "soon", label: t("ag.bk.soon") },
           { value: "all", label: t("ag.bk.all") },
         ]}
       />
+      {wide && (
+        <input className="ag-input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("ag.bk.search")} aria-label={t("ag.bk.search")} />
+      )}
       {error && <div className="form-error">{t("ag.loadError")}</div>}
       {list === null && !error && <div className="ag-empty">{t("ag.loading")}</div>}
       {list && shown.length === 0 && (
-        <div className="card ag-empty">{t(filter === "new" && list.length > 0 ? "ag.bk.emptyNew" : filter === "soon" ? "ag.bk.emptySoon" : "ag.bk.empty")}</div>
+        <div className="card ag-empty">{t(wide && query.trim() ? "ag.bk.notFound" : filter === "new" && list.length > 0 ? "ag.bk.emptyNew" : filter === "soon" ? "ag.bk.emptySoon" : "ag.bk.empty")}</div>
       )}
       {shown.map((b) => (
-        <button key={b.id} className="card ag-item no-thumb ag-bk-row" onClick={() => setOpenId(b.id)}>
+        <button key={b.id} className="card ag-item no-thumb ag-bk-row" aria-current={wide && b.id === openId ? "true" : undefined} onClick={() => setOpenId(b.id)}>
           <span className="grow">
             <span className="row between gap-6">
               <span className="t-md b">{b.tour?.title || b.tour_id}</span>
@@ -101,18 +116,31 @@ export function BookingsTab({ agency, onUnread }) {
             </span>
             <span className="row between">
               <span className="t-sm">{b.name}</span>
-              {unread[b.id] > 0 && (
-                <span className="row gap-6 t-xs"><MessageCircle size={14} /> <span className="bk-badge">{unread[b.id]}</span></span>
+              {unreadOf(b.id) > 0 && (
+                <span className="row gap-6 t-xs"><MessageCircle size={14} /> <span className="bk-badge">{unreadOf(b.id)}</span></span>
               )}
             </span>
+            {wide && b.status === "pending" && <span className="ag-burn">{t("ag.bk.burn", { n: hoursLeft(b.created_at) })}</span>}
           </span>
         </button>
       ))}
     </>
   );
+  if (!wide) return listView;
+  return (
+    <div className="ag-split">
+      <section className="ag-col" aria-label={t("ag.tab.bookings")}>{listView}</section>
+      <section className="ag-col">
+        {open ? <BookingDetail key={open.id} agency={agency} booking={open} onChanged={onChanged} wide /> : list && <div className="ag-empty">{t("ag.bk.empty")}</div>}
+      </section>
+      <section className="ag-chat">
+        {open && <ChatScreen key={open.id} booking={chatBooking(open)} side="agency" agencyName={open.name} embedded />}
+      </section>
+    </div>
+  );
 }
 
-function BookingDetail({ agency, booking: b, onBack, onChanged }) {
+function BookingDetail({ agency, booking: b, onBack, onChanged, wide }) {
   const { t, money, paidText, plural, fmtDate } = useSettings();
   const [guides, setGuides] = useState([]);
   const [chatOpen, setChatOpen] = useState(false);
@@ -167,7 +195,7 @@ function BookingDetail({ agency, booking: b, onBack, onChanged }) {
 
   return (
     <>
-      <button className="text-btn ag-back" onClick={onBack}><ChevronLeft size={16} /> {t("ag.bk.back")}</button>
+      {!wide && <button className="text-btn ag-back" onClick={onBack}><ChevronLeft size={16} /> {t("ag.bk.back")}</button>}
 
       <section className="card ag-panel">
         <div className="row between gap-6">
@@ -236,10 +264,12 @@ function BookingDetail({ agency, booking: b, onBack, onChanged }) {
         </section>
       )}
 
-      <section className="card ag-panel">
-        <h2>{t("chat.title")}</h2>
-        <button className="cta" onClick={() => setChatOpen(true)}><MessageCircle size={18} /> {t("chat.title")}</button>
-      </section>
+      {!wide && (
+        <section className="card ag-panel">
+          <h2>{t("chat.title")}</h2>
+          <button className="cta" onClick={() => setChatOpen(true)}><MessageCircle size={18} /> {t("chat.title")}</button>
+        </section>
+      )}
       {chatOpen && <ChatScreen booking={chatBooking(b)} side="agency" agencyName={b.name} onBack={() => setChatOpen(false)} />}
     </>
   );

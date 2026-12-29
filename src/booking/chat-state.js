@@ -3,6 +3,7 @@
 
 export const REACTIONS = ["👍", "❤️", "🔥", "🙏", "👌"];
 export const QUICK = ["chat.qMeet", "chat.qConfirm", "chat.qPay"]; // подсказки в пустом чате
+export const AGENCY_QUICK = ["chat.qHello", "chat.qEntrance"]; // то же для агентства (компьютер)
 export const EMOJI = ["😊", "🙂", "😂", "😍", "🤔", "😅", "👍", "🙏", "👌", "❤️", "🔥", "🎉", "⛰️", "🚗", "📍", "⏰", "💵", "✅"];
 
 const byTime = (a, b) => String(a.created_at).localeCompare(String(b.created_at));

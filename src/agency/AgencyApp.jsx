@@ -1,16 +1,17 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { BadgeCheck, FileText, LogOut, Plus, Send, Trash2, Upload } from "lucide-react";
+import { BadgeCheck, FileText, Inbox, LogOut, Map as MapIcon, Plus, Send, Trash2, Upload, User, Users } from "lucide-react";
 import { useAuth } from "../auth-context";
 import { useRoles } from "../roles-context";
 import { useSettings } from "../settings-context";
 import { LoginScreen } from "../Login";
-import { Segmented } from "../Segmented";
 import { prettyPhone } from "../phone";
 import { TourEditor } from "./TourEditor";
 import { BookingsTab } from "./BookingsTab";
 import { GuidesTab } from "./GuidesTab";
 import { ProfileTab } from "./ProfileTab";
 import { AgencyHeader, Field, StatusBadge } from "./ui";
+import { Shell } from "./Shell";
+import { useWide } from "./useWide";
 import {
   deleteTour,
   fetchMyAgency,
@@ -33,6 +34,8 @@ export default function AgencyApp({ onExit, account, onSaveAccount }) {
   // null — кабинет открыт как рабочий экран аккаунта: «назад» в туристическое приложение нет
   const exit = onExit === null ? undefined : onExit || (() => window.location.assign("/"));
   const { t } = useSettings();
+  const wide = useWide();
+  const canLeave = useRef(null); // редактор тура: можно ли уйти (спрашивает про несохранённое)
   const { enabled, user, signOut } = useAuth();
   const { refresh: refreshRoles } = useRoles();
   const [agency, setAgency] = useState(undefined); // undefined — грузится, null — ещё не зарегистрировано
@@ -105,14 +108,14 @@ export default function AgencyApp({ onExit, account, onSaveAccount }) {
 
   if (!agency || editingAgency) {
     return (
-      <div className="ag-app">
+      <div className="ag-app ag-wide">
         <AgencyHeader
           title={agency ? t("ag.form.editTitle") : t("ag.brand")}
           sub={who}
           onBack={agency ? () => setEditingAgency(false) : exit}
           right={logout}
         />
-        <div className="ag-body">
+        <div className="ag-body ag-form">
           {!agency && <Intro />}
           <AgencyForm
             userId={user.id}
@@ -129,48 +132,52 @@ export default function AgencyApp({ onExit, account, onSaveAccount }) {
     );
   }
 
-  if (editingTour) {
-    return (
-      <div className="ag-app">
+  return (
+    <Shell
+      title={agency.name}
+      sub={who}
+      badge={<StatusBadge kind="agency" status={agency.status} />}
+      right={logout}
+      onBack={exit}
+      label={t("ag.brand")}
+      tab={editingTour ? "tours" : tab}
+      onTab={(v) => {
+        if (editingTour && !canLeave.current?.()) return;
+        setEditingTour(null);
+        setTab(v);
+      }}
+      bare={Boolean(editingTour)}
+      tabs={[
+        { value: "bookings", label: t("ag.tab.bookings"), icon: Inbox, count: bkBadge },
+        { value: "tours", label: t("ag.tab.tours"), icon: MapIcon },
+        { value: "guides", label: t("ag.tab.guides"), icon: Users },
+        { value: "agency", label: t("ag.tab.agency"), icon: FileText },
+        { value: "profile", label: t("ag.tab.profile"), icon: User },
+      ]}
+    >
+      {editingTour ? (
         <TourEditor
           agency={agency}
           tour={editingTour === "new" ? null : editingTour}
+          canLeaveRef={canLeave}
           onClose={() => setEditingTour(null)}
           onSaved={() => {
             setEditingTour(null);
             window.scrollTo(0, 0);
           }}
         />
-      </div>
-    );
-  }
-
-  return (
-    <div className="ag-app">
-      <AgencyHeader title={agency.name} sub={who} right={logout} onBack={exit} />
-      <div className="ag-tabs">
-        <Segmented
-          label={t("ag.brand")}
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "bookings", label: bkBadge ? `${t("ag.tab.bookings")} · ${bkBadge}` : t("ag.tab.bookings") },
-            { value: "tours", label: t("ag.tab.tours") },
-            { value: "guides", label: t("ag.tab.guides") },
-            { value: "agency", label: t("ag.tab.agency") },
-            { value: "profile", label: t("ag.tab.profile") },
-          ]}
-        />
-      </div>
-      <div className="ag-body">
-        <AgencyStatus agency={agency} onEdit={() => setEditingAgency(true)} />
-        {tab === "tours" && <ToursTab agency={agency} onEdit={setEditingTour} />}
-        {tab === "bookings" && <BookingsTab agency={agency} onUnread={setBkBadge} />}
-        {tab === "guides" && <GuidesTab agency={agency} />}
-        {tab === "agency" && <AgencyInfo agency={agency} onEdit={() => setEditingAgency(true)} />}
-        {tab === "profile" && <ProfileTab agency={agency} account={account} onSaveAccount={onSaveAccount} />}
-      </div>
-    </div>
+      ) : (
+        <>
+          {/* на компьютере «проверено» уже стоит в меню слева */}
+          {!(wide && agency.status === "approved") && <AgencyStatus agency={agency} onEdit={() => setEditingAgency(true)} />}
+          {tab === "tours" && <ToursTab agency={agency} onEdit={setEditingTour} />}
+          {tab === "bookings" && <BookingsTab agency={agency} onUnread={setBkBadge} />}
+          {tab === "guides" && <GuidesTab agency={agency} />}
+          {tab === "agency" && <AgencyInfo agency={agency} onEdit={() => setEditingAgency(true)} />}
+          {tab === "profile" && <ProfileTab agency={agency} account={account} onSaveAccount={onSaveAccount} />}
+        </>
+      )}
+    </Shell>
   );
 }
 
@@ -496,7 +503,7 @@ function ToursTab({ agency, onEdit }) {
       {tours === null && !error && <div className="ag-empty">{t("ag.loading")}</div>}
       {tours?.length === 0 && <div className="card ag-empty">{t("ag.tour.empty")}</div>}
       {tours?.map((row) => (
-        <article key={row.id} className="card">
+        <article key={row.id} className="card ag-tour">
           <button className="ag-item" onClick={() => onEdit(row)}>
             <img className="ag-thumb" src={row.images?.[0] || ""} alt="" />
             <span className="grow">

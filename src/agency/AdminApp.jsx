@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { BadgeCheck, Ban, Building2, FileText, LogOut, Search, X } from "lucide-react";
+import { BadgeCheck, Ban, Building2, CreditCard, FileText, Inbox, LogOut, Map as MapIcon, Search, X } from "lucide-react";
 import { safeHttp } from "../components/shared";
 import { useAuth } from "../auth-context";
 import { useSettings } from "../settings-context";
@@ -11,6 +11,7 @@ import { fetchAgencies, fetchIsAdmin, fetchToursForReview, openDoc, reviewAgency
 import { BookingsTab } from "./BookingsTab";
 import { PaymentsTab } from "./PaymentsTab";
 import { AgencyHeader, StatusBadge } from "./ui";
+import { Shell } from "./Shell";
 import "./agency.css";
 
 // Модерация платформы: /admin. Доступ — только тем, кто в таблице public.admins
@@ -87,28 +88,27 @@ export default function AdminApp({ onExit, onOpenAgency }) {
   }
 
   return (
-    <div className="ag-app">
-      {head}
-      <div className="ag-tabs">
-        <Segmented
-          label={t("adm.title")}
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "agencies", label: t("adm.tab.agencies") },
-            { value: "tours", label: t("adm.tab.tours") },
-            { value: "leads", label: t("ag.tab.bookings") },
-            { value: "payments", label: t("adm.tab.payments") },
-          ]}
-        />
-      </div>
-      <div className="ag-body">
-        {tab === "agencies" && <AgenciesReview />}
-        {tab === "tours" && <ToursReview />}
-        {tab === "leads" && <BookingsTab agency={NO_AGENCY} />}
-        {tab === "payments" && <PaymentsTab />}
-      </div>
-    </div>
+    <Shell
+      title={t("adm.title")}
+      sub={who}
+      right={logout}
+      onBack={exit}
+      label={t("adm.title")}
+      tab={tab}
+      onTab={setTab}
+      className={tab === "agencies" || tab === "tours" ? "ag-grid" : ""}
+      tabs={[
+        { value: "agencies", label: t("adm.tab.agencies"), icon: Building2 },
+        { value: "tours", label: t("adm.tab.tours"), icon: MapIcon },
+        { value: "leads", label: t("ag.tab.bookings"), icon: Inbox },
+        { value: "payments", label: t("adm.tab.payments"), icon: CreditCard },
+      ]}
+    >
+      {tab === "agencies" && <AgenciesReview />}
+      {tab === "tours" && <ToursReview />}
+      {tab === "leads" && <BookingsTab agency={NO_AGENCY} />}
+      {tab === "payments" && <PaymentsTab />}
+    </Shell>
   );
 }
 

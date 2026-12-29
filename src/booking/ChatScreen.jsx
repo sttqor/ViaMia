@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { ChevronLeft, Smile, SendHorizontal, Ticket, X, Pencil, Reply, Check } from "lucide-react";
 import { useSettings } from "../settings-context";
 import { fetchTrip } from "./booking-api";
-import { EMOJI, QUICK } from "./chat-state";
+import { AGENCY_QUICK, EMOJI, QUICK } from "./chat-state";
 import { useBookingChat } from "./useBookingChat";
 import { ChatBubble } from "./ChatBubble";
 import { ChatMenu } from "./ChatMenu";
@@ -40,7 +40,8 @@ const onVisibility = (cb) => {
 };
 const isVisible = () => document.visibilityState === "visible";
 
-export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
+// embedded — столбец кабинета на компьютере, а не экран поверх всего
+export function ChatScreen({ booking, side, agencyName, onBack, onTicket, embedded = false }) {
   const { t, loc, locale, fmtDate } = useSettings();
   const visible = useSyncExternalStore(onVisibility, isVisible);
   const chat = useBookingChat({ bookingId: booking.id, side, booking, visible });
@@ -195,14 +196,17 @@ export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
 
   const bar = editing || replyTo;
   const barWho = editing ? t("chat.editing") : mine(replyTo || {}) ? t("chat.you") : replyTo ? whoOf(replyTo) : "";
-  const style = vv ? { height: vv.h, top: vv.top } : undefined;
+  const quick = side === "tourist" ? QUICK : embedded ? AGENCY_QUICK : [];
+  const style = vv && !embedded ? { height: vv.h, top: vv.top } : undefined;
 
   return (
-    <div className="cs" style={style}>
+    <div className={`cs ${embedded ? "is-embedded" : ""}`} style={style}>
       <header className="cs-head">
-        <button type="button" className="icon-btn" onClick={onBack} aria-label={t("common.back")}>
-          <ChevronLeft size={20} />
-        </button>
+        {!embedded && (
+          <button type="button" className="icon-btn" onClick={onBack} aria-label={t("common.back")}>
+            <ChevronLeft size={20} />
+          </button>
+        )}
         <span className="cs-avatar" aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
         <span className="cs-head-text">
           <b>{name}</b>
@@ -270,9 +274,9 @@ export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
           <div className="cs-note">{t("chat.closed")}</div>
         ) : (
           <>
-            {items && !hasMessages && side === "tourist" && (
+            {items && !hasMessages && quick.length > 0 && (
               <div className="cs-quick">
-                {QUICK.map((k) => (
+                {quick.map((k) => (
                   <button key={k} type="button" className="cs-chip" onClick={() => send(t(k))}>
                     {t(k)}
                   </button>

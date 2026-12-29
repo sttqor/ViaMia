@@ -14,6 +14,8 @@
   overscroll-behavior: contain;
 }
 
+.cs.is-embedded { position: relative; height: 100%; z-index: auto; }
+
 .cs-head {
   display: flex;
   align-items: center;
@@ -183,6 +185,7 @@
 .cs-foot {
   flex: none;
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* иначе поле ввода распирает узкий столбец */
   gap: 8px;
   padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);

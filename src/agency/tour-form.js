@@ -18,6 +18,12 @@ function textToPlan(text) {
     });
 }
 
+// перетащили фото: from встаёт на место to (первое — обложка)
+export function moveItem(list, from, to) {
+  const rest = list.filter((_, i) => i !== from);
+  return [...rest.slice(0, to), list[from], ...rest.slice(to)];
+}
+
 export function fromRow(r) {
   return {
     title: r?.title || "",
