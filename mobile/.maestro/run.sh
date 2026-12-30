@@ -30,6 +30,7 @@ adb install -r "$new" || { echo "::error::новая версия не став�
 adb shell dumpsys package kg.viamia.app | grep -m2 version
 if ls old/*.apk > /dev/null 2>&1; then
   flow after-update
+  bash mobile/.maestro/goat.sh || code=1
   adb shell cmd connectivity airplane-mode enable; sleep 5
   flow offline
   adb shell cmd connectivity airplane-mode disable; sleep 15

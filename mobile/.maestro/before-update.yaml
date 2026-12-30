@@ -18,3 +18,9 @@ appId: kg.viamia.app
 - extendedWaitUntil: { visible: "Ошский плов.*", timeout: 20000 }
 - waitForAnimationToEnd
 - takeScreenshot: a1-old-saved
+# карта прошлой версии — для сравнения: эмулятор без видеокарты не рисует значки и надписи
+- openLink: "viamia://map"
+- waitForAnimationToEnd: { timeout: 10000 }
+- runFlow: { when: { visible: "Закрыть" }, commands: [{ tapOn: "Закрыть" }] }
+- waitForAnimationToEnd: { timeout: 10000 }
+- takeScreenshot: a2-old-map
