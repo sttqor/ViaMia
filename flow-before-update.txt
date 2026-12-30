@@ -1,0 +1,23 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+Running on test
+ > Flow before-update
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::arrayBaseOffset has been called by com.google.protobuf.UnsafeUtil$MemoryAccessor (file:/home/runner/.maestro/lib/protobuf-java-3.25.9.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.protobuf.UnsafeUtil$MemoryAccessor
+WARNING: sun.misc.Unsafe::arrayBaseOffset will be removed in a future release
+Launch app "kg.viamia.app" with clear state... COMPLETED
+Assert that "Карта, маршрут, туры и советы.*" is visible... COMPLETED
+Tap on "Карта, маршрут, туры и советы.*"... COMPLETED
+Assert that "Советы" is visible... COMPLETED
+Open viamia://tour/self-plov... COMPLETED
+Assert that ".*В маршрут.*" is visible... COMPLETED
+Wait for animation to end... COMPLETED
+Tap on "Сохранить"... COMPLETED
+Tap on ".*В маршрут"... COMPLETED
+Assert that ".*В маршруте.*" is visible... COMPLETED
+Take screenshot a0-old-tour... COMPLETED
+Open viamia://saved... COMPLETED
+Assert that "Ошский плов.*" is visible... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot a1-old-saved... COMPLETED

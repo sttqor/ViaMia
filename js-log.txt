@@ -1,0 +1,1 @@
+12-30 13:47:12.644  9974 10041 I ReactNativeJS: Running "main"

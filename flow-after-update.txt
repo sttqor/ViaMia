@@ -1,0 +1,42 @@
+Running on test
+ > Flow after-update
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::arrayBaseOffset has been called by com.google.protobuf.UnsafeUtil$MemoryAccessor (file:/home/runner/.maestro/lib/protobuf-java-3.25.9.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.protobuf.UnsafeUtil$MemoryAccessor
+WARNING: sun.misc.Unsafe::arrayBaseOffset will be removed in a future release
+Launch app "kg.viamia.app"... COMPLETED
+Assert that "Советы" is visible... COMPLETED
+Wait for animation to end... COMPLETED
+Assert that "Выберите город" is not visible... COMPLETED
+Assert that "Карта, маршрут, туры и советы.*" is not visible... COMPLETED
+Assert that "Город: Ош. Сменить" is visible... COMPLETED
+Take screenshot b0-home... COMPLETED
+Open viamia://saved... COMPLETED
+Assert that "Ошский плов.*" is visible... COMPLETED
+Take screenshot b1-saved... COMPLETED
+Open viamia://route... COMPLETED
+Wait for animation to end... COMPLETED
+Scrolling DOWN until "Ошский плов.*" is visible with speed 40, visibility percentage 100%, timeout 30000 ms, with centering disabled... COMPLETED
+Take screenshot b2-route... COMPLETED
+Open viamia://map... COMPLETED
+Wait for animation to end... COMPLETED
+Repeat 5 times...
+  Assert that "Город: Ош. Сменить" is visible... COMPLETED
+  Tap on "Город: Ош. Сменить"... COMPLETED
+  Assert that "Выберите город" is visible... COMPLETED
+  Tap on "Бишкек"... COMPLETED
+  Assert that "Ош → Бишкек.*" is visible... FAILED
+Repeat 5 times... FAILED
+
+Assertion is false: "Ош → Бишкек.*" is visible
+
+Assertion '"Ош → Бишкек.*" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state
+- This could be a real regression that needs to be addressed
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/ViaMia/ViaMia/e2e/debug-after-update
