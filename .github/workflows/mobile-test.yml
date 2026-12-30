@@ -4,6 +4,8 @@
 # Запуск: вручную (Actions → mobile-test → Run workflow, ветку можно выбрать).
 name: mobile-test
 on:
+  push:
+    branches: ["e2e/**"] # проверка перед выпуском
   workflow_dispatch:
 
 jobs:

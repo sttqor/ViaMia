@@ -1,0 +1,20 @@
+# Прошлая версия (1.0.7): человек сохранил место и добавил его в маршрут. Дальше поверх ставится новая — after-update.yaml
+appId: kg.viamia.app
+---
+- launchApp:
+    clearState: true
+    permissions: { all: deny }
+- extendedWaitUntil: { visible: "Карта, маршрут, туры и советы.*", timeout: 90000 }
+- tapOn: "Карта, маршрут, туры и советы.*"
+- extendedWaitUntil: { visible: "Советы", timeout: 20000 }
+- openLink: "viamia://tour/self-plov"
+- extendedWaitUntil: { visible: ".*В маршрут.*", timeout: 20000 }
+- waitForAnimationToEnd
+- tapOn: "Сохранить"
+- tapOn: ".*В маршрут"
+- extendedWaitUntil: { visible: ".*В маршруте.*", timeout: 10000 }
+- takeScreenshot: a0-old-tour
+- openLink: "viamia://saved"
+- extendedWaitUntil: { visible: "Ошский плов.*", timeout: 20000 }
+- waitForAnimationToEnd
+- takeScreenshot: a1-old-saved

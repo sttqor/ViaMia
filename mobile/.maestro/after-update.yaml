@@ -1,0 +1,77 @@
+# Новая версия поверх прошлой: данные на месте, про город не спрашиваем, Ош ⇄ Бишкек много раз подряд
+appId: kg.viamia.app
+---
+- launchApp
+- extendedWaitUntil: { visible: "Советы", timeout: 90000 }
+- waitForAnimationToEnd
+- assertNotVisible: "Выберите город"
+- assertNotVisible: "Карта, маршрут, туры и советы.*"
+- extendedWaitUntil: { visible: "Город: Ош. Сменить", timeout: 30000 } # список городов пришёл с сервера
+- takeScreenshot: b0-home
+- openLink: "viamia://saved"
+- extendedWaitUntil: { visible: "Ошский плов.*", timeout: 20000 }
+- takeScreenshot: b1-saved
+- openLink: "viamia://route"
+- waitForAnimationToEnd
+- scrollUntilVisible: { element: "Ошский плов.*", timeout: 30000 }
+- takeScreenshot: b2-route
+# карта: пять раз туда и обратно
+- openLink: "viamia://map"
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - extendedWaitUntil: { visible: "Город: Ош. Сменить", timeout: 20000 }
+      - tapOn: "Город: Ош. Сменить"
+      - extendedWaitUntil: { visible: "Выберите город", timeout: 10000 }
+      - tapOn: "Бишкек"
+      - extendedWaitUntil: { visible: "Ош → Бишкек.*", timeout: 10000 }
+      - takeScreenshot: b3-goat
+      - extendedWaitUntil: { notVisible: "Ош → Бишкек.*", timeout: 90000 }
+      - extendedWaitUntil: { visible: "Город: Бишкек. Сменить", timeout: 20000 }
+      - waitForAnimationToEnd: { timeout: 8000 }
+      - takeScreenshot: b4-map-bishkek
+      - tapOn: "Город: Бишкек. Сменить"
+      - extendedWaitUntil: { visible: "Выберите город", timeout: 10000 }
+      - tapOn: "Ош"
+      - extendedWaitUntil: { visible: "Бишкек → Ош.*", timeout: 10000 }
+      - extendedWaitUntil: { notVisible: "Бишкек → Ош.*", timeout: 90000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: b5-map-osh
+# «назад» во время козла: он пропадает, экран снова нажимается
+- openLink: "viamia://tours"
+- waitForAnimationToEnd
+- tapOn: "Город: Ош. Сменить"
+- tapOn: "Бишкек"
+- extendedWaitUntil: { visible: "Ош → Бишкек.*", timeout: 10000 }
+- back
+- extendedWaitUntil: { notVisible: "Ош → Бишкек.*", timeout: 5000 }
+- extendedWaitUntil: { visible: "Площадь Ала-Тоо и Манас", timeout: 20000 }
+- waitForAnimationToEnd
+- takeScreenshot: b6-tours-bishkek
+- openLink: "viamia://tour/self-ala-too"
+- extendedWaitUntil: { visible: ".*В маршрут.*", timeout: 20000 }
+- tapOn: ".*В маршрут"
+- waitForAnimationToEnd
+- takeScreenshot: b7-tour-bishkek
+- openLink: "viamia://route"
+- extendedWaitUntil: { visible: "Площадь Ала-Тоо и Манас", timeout: 20000 }
+- assertNotVisible: "Ошский плов.*"
+- takeScreenshot: b8-route-bishkek
+# закрыли и открыли — город запомнился; свернули посреди козла — приложение живо
+- stopApp
+- launchApp: { stopApp: false }
+- extendedWaitUntil: { visible: "Город: Бишкек. Сменить", timeout: 60000 }
+- waitForAnimationToEnd
+- takeScreenshot: b9-home-bishkek
+- tapOn: "Город: Бишкек. Сменить"
+- tapOn: "Ош"
+- extendedWaitUntil: { visible: "Бишкек → Ош.*", timeout: 10000 }
+- pressKey: Home
+- launchApp: { stopApp: false }
+- extendedWaitUntil: { notVisible: "Бишкек → Ош.*", timeout: 60000 }
+- extendedWaitUntil: { visible: "Город: Ош. Сменить", timeout: 20000 }
+- openLink: "viamia://route"
+- waitForAnimationToEnd
+- scrollUntilVisible: { element: "Ошский плов.*", timeout: 30000 } # ошский маршрут цел
+- assertNotVisible: "Что-то пошло не так"

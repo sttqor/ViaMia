@@ -14,12 +14,27 @@ done
 adb shell settings put global hide_error_dialogs 1
 sleep 30
 adb shell getprop persist.sys.locale
-adb install -r "$(ls apk/*.apk | head -1)"
-adb shell dumpsys package kg.viamia.app | grep -m2 version
-adb logcat -c
 root=$PWD
-(cd e2e && maestro test "$root/mobile/.maestro/guest.yaml" --debug-output debug --flatten-debug-output)
-code=$?
+code=0
+flow() { (cd e2e && maestro test "$root/mobile/.maestro/$1.yaml" --debug-output "debug-$1" --flatten-debug-output 2>&1 | tee "flow-$1.txt"; exit "${PIPESTATUS[0]}") || { echo "::error::сценарий $1 не прошёл"; code=1; }; }
+new=$(ls apk/*.apk | head -1)
+adb logcat -c
+# прошлая версия → сохранили данные → новая поверх, как обновление из Google Play
+if ls old/*.apk > /dev/null 2>&1; then
+  adb install -r "$(ls old/*.apk | head -1)"
+  adb shell dumpsys package kg.viamia.app | grep -m2 version
+  flow before-update
+  adb logcat -c # ошибки прошлой версии не считаем
+fi
+adb install -r "$new" || { echo "::error::новая версия не ставится поверх прошлой"; code=1; adb uninstall kg.viamia.app; adb install "$new"; }
+adb shell dumpsys package kg.viamia.app | grep -m2 version
+if ls old/*.apk > /dev/null 2>&1; then
+  flow after-update
+  adb shell cmd connectivity airplane-mode enable; sleep 5
+  flow offline
+  adb shell cmd connectivity airplane-mode disable; sleep 15
+fi
+flow guest
 adb exec-out screencap -p > e2e/zz-last.png
 adb logcat -d > e2e/logcat.txt
 if grep -E "FATAL EXCEPTION|ANR in kg.viamia|ReactNativeJS.*(TypeError|ReferenceError|Invariant)" e2e/logcat.txt; then

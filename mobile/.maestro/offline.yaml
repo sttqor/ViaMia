@@ -1,0 +1,17 @@
+# Без сети: город меняется, козёл не запирает экран, места Бишкека — из памяти телефона
+appId: kg.viamia.app
+---
+- launchApp
+- extendedWaitUntil: { visible: "Город: Ош. Сменить", timeout: 60000 }
+- openLink: "viamia://map"
+- waitForAnimationToEnd: { timeout: 8000 }
+- tapOn: "Город: Ош. Сменить"
+- tapOn: "Бишкек"
+- extendedWaitUntil: { visible: "Ош → Бишкек.*", timeout: 10000 }
+- extendedWaitUntil: { notVisible: "Ош → Бишкек.*", timeout: 90000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: c0-map-offline
+- openLink: "viamia://tours"
+- extendedWaitUntil: { visible: "Площадь Ала-Тоо и Манас", timeout: 20000 }
+- takeScreenshot: c1-tours-offline
+- assertNotVisible: "Что-то пошло не так"
