@@ -7,6 +7,8 @@ import { router } from "expo-router";
 import { BadgeCheck, Bell, Check, ChevronLeft, Heart, Plus, Star, X } from "lucide-react-native";
 import { BellSheet } from "./booking/BellSheet";
 import { EventsList } from "./booking/EventsList";
+import { pathMatters, pathText } from "../../src/cities";
+import { useContent } from "../../src/content-context";
 import { useSettings } from "../../src/settings-context";
 import { durationMinutes } from "../../src/i18n";
 import { priceText } from "../../src/components/shared";
@@ -101,6 +103,7 @@ export function ModeLabel({ self, verified, children }) {
 // карточка тура — как ExperienceCard в src/components/ui.jsx (каталог и избранное)
 export function TourCard({ item: raw, onPress }) {
   const { t, loc, moneyParts, fmtDuration } = useSettings();
+  const { city, cityName } = useContent();
   const { saved, routeIds, toggleSave, toggleRoute } = useStore();
   const c = useColors();
   const e = loc(raw);
@@ -125,6 +128,7 @@ export function TourCard({ item: raw, onPress }) {
         <Pressable onPress={onPress} accessibilityRole="button">
           <Text style={{ ...FONT.display, letterSpacing: 0, fontSize: 21, lineHeight: 24, color: c.ink, marginTop: 4, marginBottom: 8 }}>{e.title}</Text>
         </Pressable>
+        {pathMatters(raw, city.id) && <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 18, color: c.muted, marginBottom: 6 }}>{pathText(raw, cityName, t)}</Text>}
         {e.selfGuided ? null : e.agencyName ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
             {raw.agencyVerified && <BadgeCheck color={c.success} size={14} />}

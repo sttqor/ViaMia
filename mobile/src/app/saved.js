@@ -6,7 +6,7 @@ import { Heart, Route as RouteIcon, Search, Undo2, X } from "lucide-react-native
 import { useSettings } from "../../../src/settings-context";
 import { useContent } from "../../../src/content-context";
 import { CATEGORIES } from "../../../src/data";
-import PLACES from "../../../src/places-osm.json";
+import { usePlaces } from "../../../src/places";
 import { fallbackOf } from "../../../src/i18n";
 import { CAT } from "../../../src/mapStyle";
 import { savedPlaceId, savedPlaces } from "../../../src/place-card";
@@ -23,7 +23,8 @@ import { EnterView } from "../../lib/Enter";
 // избранное — как src/views/SavedView.jsx: чипы категорий, «вернуть» в плашке, перестановка и уход строк
 export default function SavedScreen() {
   const { t, loc, lang, plural } = useSettings();
-  const { byId } = useContent();
+  const { byId, cities } = useContent();
+  const allPlaces = usePlaces(cities);
   const { saved, routeIds, setRouteIds, toggleSave } = useStore();
   const c = useColors();
   const [query, setQuery] = useState("");
@@ -40,7 +41,7 @@ export default function SavedScreen() {
   }, [saved]);
 
   const items = [...saved].map(byId).filter(Boolean);
-  const places = savedPlaces(saved, PLACES);
+  const places = savedPlaces(saved, allPlaces);
   const cats = CATEGORIES.filter((x) => x.id === "all" || items.some((e) => e.category === x.id));
   const active = cats.some((x) => x.id === category) ? category : "all";
   const q = query.trim().toLowerCase();

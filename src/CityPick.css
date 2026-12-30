@@ -1,0 +1,19 @@
+/* выбор города: экран, кнопка в шапках, список снизу (CityPick.jsx) */
+.city-card { align-items: center; }
+.city-card .onb-icon { grid-row: span 2; }
+.city-card .onb-card-title:last-child { grid-row: span 2; }
+.city-locate { display: inline-flex; align-items: center; gap: 8px; }
+.city-note { min-height: 1.45em; margin: -12px 0 0; text-align: center; }
+
+.city-chip, .city-title { display: inline-flex; align-items: center; cursor: pointer; font-family: inherit; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+.city-chip { flex: none; gap: 4px; min-height: var(--hit); padding: 0; border: 0; background: none; font-size: var(--fs-sm); font-weight: 700; }
+.city-chip svg { color: var(--terracotta); }
+.city-title { gap: 4px; max-width: 100%; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; }
+.city-title span { min-width: 0; overflow-wrap: anywhere; text-align: left; }
+.city-title svg { flex: none; color: var(--terracotta); }
+.mode-side { display: flex; align-items: center; gap: 14px; flex: none; }
+.map-search-input .city-chip { padding-right: 10px; border-right: 1px solid var(--line); }
+
+.city-row { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0 4px; border: 0; border-top: 1px solid var(--line); background: none; font-family: inherit; font-size: var(--fs-md); font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
+
+.tour-path { margin: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); }

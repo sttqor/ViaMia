@@ -94,10 +94,19 @@ export async function fetchMyTours(agencyId) {
   );
 }
 
-const TOUR_FIELDS = ["title", "category", "type", "place", "duration", "price", "langs", "group_size", "meeting", "description", "highlights", "includes", "images", "lat", "lng", "free_cancel", "source_url", "status", "itinerary"];
+const TOUR_FIELDS = ["title", "regions", "category", "type", "place", "duration", "price", "langs", "group_size", "meeting", "description", "highlights", "includes", "images", "lat", "lng", "free_cancel", "source_url", "status", "itinerary"];
+
+// тур начинается в новом для агентства городе — город добавляется агентству сам.
+// Список перечитываем: в открытом кабинете он мог устареть, и мы бы стёрли города, добавленные раньше
+async function addAgencyCity(agencyId, cityId) {
+  const { service_regions: now } = check(await supabase.from("agencies").select("service_regions").eq("id", agencyId).single());
+  if (now.includes(cityId)) return;
+  check(await supabase.from("agencies").update({ service_regions: [...now, cityId] }).eq("id", agencyId));
+}
 
 export async function saveTour(agencyId, form, id) {
   const row = pick(form, TOUR_FIELDS);
+  await addAgencyCity(agencyId, row.regions[0]);
   if (id) return check(await supabase.from("tours").update(row).eq("id", id).select().single());
   return check(await supabase.from("tours").insert({ ...row, agency_id: agencyId }).select().single());
 }

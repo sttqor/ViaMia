@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { compressImage } from "./agency/compressImage";
+import { cityFromRow } from "./cities";
 
 // Строки из таблиц Supabase → объекты в том же виде, что в data.js.
 // Переводы лежат в колонке i18n как {"en": {...}} с теми же именами полей, что в data.js
@@ -13,6 +14,7 @@ export function tourFromRow(r) {
   return {
     id: r.id,
     agencyId: r.agency_id,
+    regions: r.regions || ["osh"], // путь по городам, первый — старт
     category: r.category,
     type: r.type,
     title: r.title,
@@ -65,10 +67,11 @@ export function factFromRow(r) {
 // Туры и факты из базы. null — база не настроена.
 export async function fetchContent() {
   if (!supabase) return null;
-  const [tours, facts, config] = await Promise.all([
+  const [tours, facts, config, cities] = await Promise.all([
     supabase.from("tours").select("*, agency:agencies(name, verified, logo_url, founded_year, tourists_per_year)").eq("published", true).order("sort").order("created_at"),
     supabase.from("facts").select("*").eq("published", true).order("sort").order("created_at"),
     supabase.from("app_config").select("min_version, nearby_on").maybeSingle(), // не пришли — туры всё равно показываем
+    supabase.from("cities").select("*").order("sort"),
   ]);
   if (tours.error) throw tours.error;
   if (facts.error) throw facts.error;
@@ -76,11 +79,20 @@ export async function fetchContent() {
     tours: tours.data.map(tourFromRow),
     facts: facts.data.map(factFromRow),
     config: config.data ? { minVersion: config.data.min_version, nearbyOn: config.data.nearby_on } : null,
+    cities: cities.data?.length ? cities.data.map(cityFromRow) : null,
   };
 }
 
 // агентство поменяло цену, пока форма была открыта
 export const isPriceChanged = (err) => String(err?.message).includes("price_changed");
+
+// места города для карты: { version, list }
+export async function fetchCityPlaces(cityId) {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc("city_places", { p_city: cityId });
+  if (error) throw error;
+  return data;
+}
 
 // Заявка на бронь (только из аккаунта). Сумму и агентство база берёт из тура сама
 // (триггер booking_fill); total_usd — сколько видел человек: не совпало — «price_changed», см. isPriceChanged.

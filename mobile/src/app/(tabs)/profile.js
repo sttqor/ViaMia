@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { router, useScrollToTop } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearTransition } from "react-native-reanimated";
-import { Building2, Check, ChevronRight, CloudDownload, CreditCard, DollarSign, FileText, Globe, Heart, HelpCircle, LogOut, MessageSquare, Share2, ShieldCheck, Trash2 } from "lucide-react-native";
+import { Building2, ChevronRight, CreditCard, DollarSign, FileText, Globe, Heart, HelpCircle, LogOut, MessageSquare, Share2, ShieldCheck, Trash2 } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
 import { savedPlaceCount } from "../../../../src/place-card";
 import { splitTrips, toursDone } from "../../../../src/profile-card";
@@ -28,7 +28,7 @@ import { writeSupport } from "../../../lib/support";
 import { TABBAR_SPACE } from "../../../lib/TabBar";
 import { FONT, cardBox, useColors } from "../../../lib/theme";
 import { EASE_IN_OUT, STAGGER, enter } from "../../../lib/motion";
-import { downloadOshMap, offlineMapSaved } from "../../../lib/map/offline";
+import { OfflineRow } from "../../../lib/profile/OfflineRow";
 import { tabScroll } from "../../../lib/fly";
 import { TundukBg } from "../../../lib/Status";
 import { EnterView } from "../../../lib/Enter";
@@ -39,20 +39,13 @@ export default function ProfileScreen() {
   const { t, lang, loc, fmtWhen, money, fmtDate, plural, theme, currency, fmtRate, ratesDate } = s;
   const { enabled, user, signOut } = useAuth();
   const account = useAccount();
-  const { allTours } = useContent();
+  const { allTours, city } = useContent();
   const { saved, bookings } = useStore();
   const c = useColors();
   const scroll = useRef(null);
   useScrollToTop(scroll);
   const [del, setDel] = useState({ ask: false, busy: false, err: null });
   const [deletedToast, setDeletedToast] = useState(false);
-  const [offline, setOffline] = useState(() => ({ saved: offlineMapSaved(), pct: null, error: false }));
-  const getOffline = () => {
-    setOffline((o) => ({ ...o, pct: 0, error: false }));
-    downloadOshMap((done, total) => setOffline((o) => ({ ...o, pct: Math.round((done / total) * 100) })))
-      .then(() => setOffline({ saved: offlineMapSaved(), pct: null, error: false }))
-      .catch(() => setOffline((o) => ({ ...o, pct: null, error: true })));
-  };
   const hideDeleted = useCallback(() => setDeletedToast(false), []);
   const [tab, setTab] = useState("trips"); // "trips" | "saved" | "settings"
   const [shareError, setShareError] = useState(false);
@@ -216,7 +209,6 @@ export default function ProfileScreen() {
     );
   }
 
-  const offBusy = offline.pct != null;
   if (tab === "settings") {
     if (user)
       block(
@@ -238,17 +230,7 @@ export default function ProfileScreen() {
         <Row Icon={DollarSign} title={t("profile.currency")} value={`${currencySymbol(currency, lang)} ${currency}`} onPress={() => router.push("/pick?kind=currency")} />
         {currency !== "USD" && <Text style={muted}>{ratesDate ? t("profile.ratesLive", { rate: fmtRate(currency), date: fmtDate(ratesDate) }) : t("profile.ratesNote")}</Text>}
         {divider}
-        <Row
-          Icon={offline.saved && !offBusy ? Check : CloudDownload}
-          title={t("offline.title")}
-          sub={offBusy ? t("offline.progress", { pct: offline.pct }) : offline.error ? t("offline.error") : offline.saved ? t("offline.saved", { date: fmtDate(offline.saved.slice(0, 10)) }) : t("offline.get")}
-          onPress={offBusy ? undefined : getOffline}
-        />
-        {offBusy && (
-          <View style={{ height: 4, borderRadius: 2, overflow: "hidden", backgroundColor: c.bg2 }}>
-            <View style={{ height: 4, width: `${offline.pct}%`, backgroundColor: c.accent }} />
-          </View>
-        )}
+        <OfflineRow key={city.id} />
         {divider}
         <NotifsRow />
         {divider}

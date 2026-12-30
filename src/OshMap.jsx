@@ -1,15 +1,16 @@
 // Карта на MapLibre + бесплатные векторные тайлы OpenFreeMap (без ключа и лимитов).
 // Движок и стиль — useMapLibre.js (грузятся отдельно: поиск и список мест работают сразу),
-// карточки снизу — MapSheets.jsx. Места города (кафе, музеи, мечети…) — из OpenStreetMap,
-// выгружены заранее в places-osm.json скриптом scripts/fetch-places.mjs.
+// карточки снизу — MapSheets.jsx. Места города (кафе, музеи, мечети…) — из OpenStreetMap, places.js.
+// Город один на всю жизнь экрана: сменился — App пересоздаёт карту (key={city.id}).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { AnimatePresence, motion } from "motion/react";
 import { List, MapPin, Navigation, RotateCw, Route, Search, X } from "lucide-react";
-import PLACES from "./places-osm.json";
+import { usePlaces } from "./places";
+import { nearestCity } from "./cities";
+import { CityButton } from "./CityPick.jsx";
 import { SHEET } from "./components/shared";
 import { C_CULTURE, CAT, MAP_GROUPS, styleFont } from "./mapStyle";
-import { CITY } from "./data";
 import { fallbackOf } from "./i18n";
 import { distKm, fetchRoute, getPosition } from "./routing";
 import { primeSpeech } from "./navigation";
@@ -18,6 +19,7 @@ import { OWN_WAIT_MS, addStop, withStops } from "./own-route";
 import { Navigator } from "./Navigator";
 import { NearbyLayer } from "./NearbyLayer.jsx";
 import { PlaceList, PlaceSheet, RouteSheet } from "./MapSheets.jsx";
+import { useContent } from "./content-context";
 import { useSettings } from "./settings-context";
 import { useBackClose } from "./useBackClose.js";
 import { distanceM, walkMinutes } from "./twogis";
@@ -28,7 +30,12 @@ import "./OshMap.css";
 
 // ── большая карта: туры + важные места ──────────────────────────
 
-const EXPLORE_OPTS = { center: [CITY.lng, CITY.lat], zoom: 14, maxZoom: 19, minZoom: 10, memo: {} };
+// где была камера в прошлый раз ({ center, zoom }) и в каком городе
+let camera = { city: null, memo: {} };
+function exploreOpts(city) {
+  if (camera.city !== city.id) camera = { city: city.id, memo: {} };
+  return { center: [city.lng, city.lat], zoom: city.zoom, maxZoom: 19, minZoom: 6, memo: camera.memo };
+}
 
 // линия маршрута и номера остановок для источников карты
 function routeLine(r) {
@@ -37,15 +44,22 @@ function routeLine(r) {
   return fc([{ type: "Feature", geometry: { type: "LineString", coordinates: coords }, properties: { approx: Boolean(r.data.approx) } }]);
 }
 const routeStops = (r) => fc(routePoints(r).map(({ lng, lat, ...props }) => point(lng, lat, props)));
+// слои меток и чем они гаснут
+const PIN_LAYERS = {
+  places: ["icon-opacity", "text-opacity"],
+  tours: ["icon-opacity", "text-opacity"],
+  clusters: ["circle-opacity", "circle-stroke-opacity"],
+  "clusters-n": ["text-opacity"],
+};
 // маршрут на карте — метки мест и туров плавно гаснут и освобождают место подписям улиц; закрыли — возвращаются
 function showPins(map, on, ms = PIN_FADE_MS) {
   if (!map.getLayer("places")) return;
   clearTimeout(map.__oshPins);
   const fade = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms;
-  const each = (fn) => ["places", "tours"].forEach((id) => map.getLayer(id) && fn(id));
+  const each = (fn) => Object.keys(PIN_LAYERS).forEach((id) => map.getLayer(id) && fn(id));
   if (on) each((id) => map.setLayoutProperty(id, "visibility", "visible"));
   each((id) => {
-    for (const prop of ["icon-opacity", "text-opacity"]) {
+    for (const prop of PIN_LAYERS[id]) {
       map.setPaintProperty(id, `${prop}-transition`, { duration: fade });
       map.setPaintProperty(id, prop, on ? 1 : 0);
     }
@@ -53,23 +67,30 @@ function showPins(map, on, ms = PIN_FADE_MS) {
   // ушли с карты раньше, чем метки погасли, — у закрытой карты стиля уже нет
   if (!on) map.__oshPins = setTimeout(() => map.style && each((id) => map.setLayoutProperty(id, "visibility", "none")), fade);
 }
-// дальше этого от центра — значит, человек не в Оше, и маршрут от него не нужен
-const NEAR_OSH_KM = 40;
-const CENTER = [CITY.lng, CITY.lat];
+// дальше этого от центра — значит, человек не в этом городе, и маршрут от него не нужен
+const NEAR_CITY_KM = 40;
+const CITY_M = 15000; // тур «в черте города»: в кадр и в подсказки
+const SINGLE = ["!", ["has", "point_count"]]; // метка, а не кружок с числом
 const SHEET_OFFSET = [0, -110]; // место — выше середины: снизу его карточка
 const SLOW_LIST_MS = 1500; // карта грузится дольше — показываем список мест
 // выбранное место — крупной меткой; обычную под ней прячем
 function showPicked(map, p, label) {
   map.getSource("picked")?.setData(fc(p ? [point(p.lng, p.lat, { icon: `pin-${p.cat}`, label })] : []));
-  if (map.getLayer("places")) map.setFilter("places", p ? ["!=", ["get", "id"], p.id] : null);
+  if (map.getLayer("places")) map.setFilter("places", p ? ["all", SINGLE, ["!=", ["get", "id"], p.id]] : SINGLE);
 }
 
 // nav — маршрут дня из вкладки «Маршрут»: { stops: [{ lng, lat, label }] }; onNavEnd — его закрыли
 const NONE = new Set();
+const NO_CITIES = [];
 
+// onShown(id города) — карта нарисована или не загрузилась: заставку перехода можно убирать.
 // placeId — открыть сразу карточку места (ссылка «поделиться», «Избранное»); saved / onToggleSave — избранное
-export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE, onToggleSave }) {
-  const { t, loc, lang } = useSettings();
+export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE, onToggleSave, onShown }) {
+  const { t, loc, lang, setCity } = useSettings();
+  const { city, cities } = useContent();
+  const [options] = useState(() => exploreOpts(city));
+  const CENTER = useMemo(() => [city.lng, city.lat], [city.lng, city.lat]);
+  const PLACES = usePlaces(useMemo(() => [city], [city]));
   const ref = useRef(null);
   const wrapRef = useRef(null);
   const [query, setQuery] = useState("");
@@ -79,6 +100,21 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
   // системная «назад» закрывает карточку места, а не уводит с карты
   const closePicked = useBackClose(Boolean(picked), () => setPicked(null));
   const pickedRef = useRef(picked);
+  // ссылка на место: список мог докачаться позже, а само место — оказаться в другом городе
+  const [linked, setLinked] = useState(!placeId || Boolean(picked));
+  const everywhere = usePlaces(linked ? NO_CITIES : cities);
+  if (!linked) {
+    const p = PLACES.find((x) => x.id === placeId);
+    if (p) {
+      setLinked(true);
+      setPicked(p);
+    }
+  }
+  useEffect(() => {
+    const p = !linked && everywhere.find((x) => x.id === placeId);
+    const home = p && nearestCity(cities, [p.lng, p.lat]).id;
+    if (home && home !== city.id) setCity(home);
+  }, [linked, everywhere, placeId, cities, city.id, setCity]);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState(false);
   const [me, setMe] = useState(null); // [lng, lat] — для расстояний
@@ -115,9 +151,11 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
   });
   const onOpenRef = useRef(onOpen);
   const itemsRef = useRef(items);
+  const placesRef = useRef(PLACES);
   useEffect(() => {
     onOpenRef.current = onOpen;
     itemsRef.current = items;
+    placesRef.current = PLACES;
   });
 
   const placeName = useCallback(
@@ -152,7 +190,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
       ),
       count: tours.length + places.length,
     };
-  }, [items, query, cat, saved, loc, t, placeName]);
+  }, [items, PLACES, query, cat, saved, loc, t, placeName]);
 
   const dataRef = useRef({ tourFeatures, placeFeatures });
   useEffect(() => {
@@ -193,7 +231,8 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
       paint: { "line-color": dark ? "#12161F" : "#FAF6F0", "line-width": 3, "line-dasharray": [1, 2] },
     });
 
-    map.addSource("places", { type: "geojson", data: fc(dataRef.current.placeFeatures) });
+    // издалека места собираются в кружки с числом, вблизи — обычные метки
+    map.addSource("places", { type: "geojson", data: fc(dataRef.current.placeFeatures), cluster: true, clusterMaxZoom: 12, clusterRadius: 46 });
     map.addSource("tours", { type: "geojson", data: fc(dataRef.current.tourFeatures) });
     map.addSource("me", { type: "geojson", data: fc(userPos.current ? [point(userPos.current[0], userPos.current[1], {})] : []) });
 
@@ -201,6 +240,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
       id: "places",
       type: "symbol",
       source: "places",
+      filter: SINGLE,
       layout: {
         "icon-image": ["get", "icon"],
         "icon-size": ["interpolate", ["linear"], ["zoom"], 12, 0.7, 16, 1],
@@ -214,6 +254,21 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
         "text-max-width": 9,
       },
       paint: { "text-color": text, "text-halo-color": halo, "text-halo-width": 1.4 },
+    });
+    map.addLayer({
+      id: "clusters",
+      type: "circle",
+      source: "places",
+      filter: ["has", "point_count"],
+      paint: { "circle-radius": ["step", ["get", "point_count"], 16, 25, 20, 100, 25], "circle-color": dark ? "#EDE7DD" : "#1E2638", "circle-stroke-color": halo, "circle-stroke-width": 2.5 },
+    });
+    map.addLayer({
+      id: "clusters-n",
+      type: "symbol",
+      source: "places",
+      filter: ["has", "point_count"],
+      layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": font, "text-size": 13, "text-allow-overlap": true },
+      paint: { "text-color": halo },
     });
     map.addLayer({
       id: "tours",
@@ -304,7 +359,13 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
       map.on("click", (ev) => {
         setSearchOpen(false);
         if (routeRef.current && (!routeRef.current.build || navModeRef.current)) return;
-        const hit = map.queryRenderedFeatures(ev.point, { layers: ["route-stops", "tours", "places"].filter((l) => map.getLayer(l)) });
+        const hit = map.queryRenderedFeatures(ev.point, { layers: ["route-stops", "tours", "clusters", "places"].filter((l) => map.getLayer(l)) });
+        // кружок с числом — подъезжаем ближе, пока он не распадётся на места
+        if (hit[0]?.layer.id === "clusters") {
+          const center = hit[0].geometry.coordinates;
+          map.getSource("places").getClusterExpansionZoom(hit[0].properties.cluster_id).then((zoom) => map.easeTo({ center, zoom: zoom + 0.5, duration: 500 }), () => {});
+          return;
+        }
         if (routeRef.current) {
           // «свой маршрут»: место, тур или пустая карта — новая точка; уже поставленную не трогаем
           const f = hit[0];
@@ -327,25 +388,33 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
       map.on("click", "places", (ev) => {
         if (routeRef.current) return;
         const id = ev.features?.[0]?.properties?.id;
-        const p = PLACES.find((x) => x.id === id);
+        const p = placesRef.current.find((x) => x.id === id);
         if (!p) return;
         setPicked(p);
         map.easeTo({ center: [p.lng, p.lat], offset: SHEET_OFFSET, duration: 400 });
       });
-      for (const layer of ["tours", "places"]) {
+      for (const layer of ["tours", "clusters", "places"]) {
         map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
         map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
       }
     }
   }, []);
 
-  const { mapRef, failed, ready, retry } = useMapLibre(ref, EXPLORE_OPTS, onStyle);
+  const { mapRef, failed, ready, retry } = useMapLibre(ref, options, onStyle);
+  useEffect(() => {
+    if (failed) onShown?.(city.id);
+    const map = mapRef.current;
+    if (!ready || !map) return undefined;
+    const shown = () => onShown?.(city.id);
+    map.once("idle", shown);
+    return () => map.off("idle", shown);
+  }, [ready, failed, mapRef, city.id, onShown]);
 
   // место выбрали из списка, пока карта грузилась (или пришли по ссылке), — показываем его, как только она готова
   useEffect(() => {
     const p = pickedRef.current;
     if (ready && p) mapRef.current?.easeTo({ center: [p.lng, p.lat], zoom: 16, offset: SHEET_OFFSET, duration: 0 });
-  }, [ready, mapRef]);
+  }, [ready, linked, mapRef]);
   useEffect(() => {
     if (ready && mapRef.current) showPicked(mapRef.current, picked, picked && placeName(picked));
   }, [picked, ready, mapRef, placeName]);
@@ -373,16 +442,16 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
     const map = mapRef.current;
     if (!map || id === "all") return;
     const pts =
-      // в кадр — только туры по Ошу: походы на Памир и Иссык-Куль утащили бы карту на всю страну
+      // в кадр — только туры в черте города: походы на Памир и Иссык-Куль утащили бы карту на всю страну
       id === "tours"
-        ? items.filter((x) => x.lat != null && distanceM(CENTER, [x.lng, x.lat]) < 15000).map((x) => [x.lng, x.lat])
+        ? items.filter((x) => x.lat != null && distanceM(CENTER, [x.lng, x.lat]) < CITY_M).map((x) => [x.lng, x.lat])
         : PLACES.filter((p) => inCat(p, id, saved)).map((p) => [p.lng, p.lat]);
     if (pts.length === 0) return;
     map.fitBounds(boundsOf(pts), { padding: { top: 150, bottom: id === "tours" ? 140 : 380, left: 40, right: 40 }, maxZoom: 16, duration: 600 });
   }
 
   // ── маршрут внутри приложения ──
-  // Старт: где человек сейчас (если он в Оше). Иначе для одной цели — центр города,
+  // Старт: где человек сейчас (если он в этом городе). Иначе для одной цели — центр города,
   // а маршрут дня — просто от первой остановки.
   const startRoute = useCallback(
     async (stops, title) => {
@@ -396,7 +465,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
         userPos.current = me;
         mapRef.current?.getSource("me")?.setData(fc([point(me[0], me[1], {})]));
       }
-      const near = Boolean(me) && distKm(me, CENTER) < NEAR_OSH_KM;
+      const near = Boolean(me) && distKm(me, CENTER) < NEAR_CITY_KM;
       let start = null;
       let note = null;
       if (near) start = me;
@@ -407,7 +476,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
       // пока ждали геолокацию, маршрут могли закрыть или начать другой
       setRoute((r) => (r && r.stops === stops ? { ...r, start, startIsMe: near, note, ready: true } : r));
     },
-    [mapRef],
+    [mapRef, CENTER],
   );
 
   // старт выбран / сменились точки или способ — прокладываем заново
@@ -472,7 +541,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
     if (ready && mapRef.current) showPins(mapRef.current, !pinsHidden);
   }, [pinsHidden, ready, mapRef]);
 
-  // «свой маршрут»: старт — от человека, если он в Оше, иначе — от первой точки
+  // «свой маршрут»: старт — от человека, если он в этом городе, иначе — от первой точки
   async function startOwn() {
     setPicked(null);
     setList(false);
@@ -484,7 +553,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
     userPos.current = pos;
     mapRef.current?.getSource("me")?.setData(fc([point(pos[0], pos[1], {})]));
     // пока ждали геолокацию, маршрут могли закрыть, открыть заново или уже начать
-    if (distKm(pos, CENTER) < NEAR_OSH_KM && !navModeRef.current) setRoute((r) => (r?.build === build ? { ...r, start: pos, startIsMe: true, loading: r.stops.length > 0 } : r));
+    if (distKm(pos, CENTER) < NEAR_CITY_KM && !navModeRef.current) setRoute((r) => (r?.build === build ? { ...r, start: pos, startIsMe: true, loading: r.stops.length > 0 } : r));
   }
 
   function setMode(mode) {
@@ -501,7 +570,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
   }
 
   // ── пошаговая навигация ──
-  // "live" — по GPS (человек в Оше), "demo" — стрелка сама едет по маршруту
+  // "live" — по GPS (человек в этом городе), "demo" — стрелка сама едет по маршруту
   function startNav(kind) {
     primeSpeech();
     if (kind === "live") viewBefore.current = null; // человек ушёл с места — старый вид уже ни к чему
@@ -587,16 +656,16 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
   }
 
   // список под поиском: сначала туры (их ищут чаще всего), потом места — ближайшие сверху.
-  // Пустой запрос — подсказки «что посмотреть»: туры в черте Оша.
+  // Пустой запрос — подсказки «что посмотреть»: туры в черте города.
   const q = query.trim().toLowerCase();
   const { tourHits, placeHits } = useMemo(() => {
     const showTours = cat === "all" || cat === "tours";
-    const inOsh = (raw) => raw.lat != null && raw.lng != null && distanceM(CENTER, [raw.lng, raw.lat]) < 15000;
-    if (!q) return { tourHits: showTours ? items.filter(inOsh).slice(0, 5) : [], placeHits: [] };
+    const inTown = (raw) => raw.lat != null && raw.lng != null && distanceM(CENTER, [raw.lng, raw.lat]) < CITY_M;
+    if (!q) return { tourHits: showTours ? items.filter(inTown).slice(0, 5) : [], placeHits: [] };
     const tourHits = showTours
       ? items
           .filter((raw) => {
-            if (!inOsh(raw)) return false;
+            if (raw.lat == null || raw.lng == null) return false;
             const e = loc(raw);
             return `${e.title} ${e.place} ${raw.title} ${raw.place} ${raw.en?.title || ""}`.toLowerCase().includes(q);
           })
@@ -610,8 +679,8 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
           );
     if (me) list.sort((a, b) => distanceM(me, [a.lng, a.lat]) - distanceM(me, [b.lng, b.lat]));
     return { tourHits, placeHits: list.slice(0, 40) };
-  }, [q, cat, saved, me, t, items, loc]);
-  const streets = useStreets(cat === "all" ? q : "");
+  }, [q, cat, saved, me, t, items, loc, PLACES, CENTER]);
+  const streets = useStreets(cat === "all" ? q : "", city.bbox || undefined);
 
   function openStreet(st) {
     setSearchOpen(false);
@@ -619,9 +688,9 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
     mapRef.current?.flyTo({ center: [st.lng, st.lat], zoom: 16.5, duration: 600 });
   }
   const tourCat = CAT.tours;
-  const listPlaces = useMemo(() => (listOn ? nearPlaces(PLACES, cat, me || CENTER, saved) : []), [listOn, cat, saved, me]);
+  const listPlaces = useMemo(() => (listOn ? nearPlaces(PLACES, cat, me || CENTER, saved) : []), [listOn, cat, saved, me, PLACES, CENTER]);
   const group = MAP_GROUPS.find((g) => g.id === cat || CAT_GROUPS[g.id]?.includes(cat));
-  const savedCount = useMemo(() => savedPlaces(saved, PLACES).length, [saved]);
+  const savedCount = useMemo(() => savedPlaces(saved, PLACES).length, [saved, PLACES]);
   const routeTo = (p) => startRoute([{ lng: p.lng, lat: p.lat, label: placeName(p) }], t("map.nav.title"));
 
   if (navMode && route?.data) {
@@ -640,6 +709,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
       {/* во время маршрута поиск убираем: карте нужно место */}
       {!route && <div className="map-search-bar">
         <div className="search map-search-input">
+          <CityButton />
           <Search size={18} color="var(--muted-2)" />
           <input
             value={query}

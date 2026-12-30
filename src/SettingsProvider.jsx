@@ -77,6 +77,8 @@ export function SettingsProvider({ children }) {
   const [travelMode, setTravelModeRaw] = useState(() =>
     initial.travelMode === "self" || initial.travelMode === "guided" ? initial.travelMode : null
   );
+  // город — только на устройстве: в аккаунт не едет (телефон в Оше, компьютер в Бишкеке). null — не выбирал
+  const [city, setCity] = useState(() => (typeof initial.city === "string" ? initial.city : null));
   // Какие настройки человек поменял сам на этом устройстве (а не стоят по умолчанию).
   // При входе в аккаунт именно они перекрывают облако; после слияния список очищается.
   const [touched, setTouched] = useState(() => new Set(Array.isArray(initial.touched) ? initial.touched : []));
@@ -107,12 +109,12 @@ export function SettingsProvider({ children }) {
     try {
       localStorage.setItem(
         KEY,
-        JSON.stringify({ lang, currency, notifs, travelMode, theme, touched: [...touched] })
+        JSON.stringify({ lang, currency, notifs, travelMode, theme, city, touched: [...touched] })
       );
     } catch {
       /* хранилище недоступно */
     }
-  }, [lang, currency, notifs, travelMode, theme, touched]);
+  }, [lang, currency, notifs, travelMode, theme, city, touched]);
 
   // Тема: атрибут data-theme на <html> (index.css), при "system" следим за сменой в телефоне
   useEffect(() => {
@@ -150,6 +152,8 @@ export function SettingsProvider({ children }) {
       setTravelMode,
       theme,
       setTheme,
+      cityId: city,
+      setCity,
       // для синхронизации с аккаунтом (useAccountSync)
       touched,
       applySynced,
@@ -181,6 +185,7 @@ export function SettingsProvider({ children }) {
       notifs,
       travelMode,
       theme,
+      city,
       touched,
       setLang,
       setCurrency,

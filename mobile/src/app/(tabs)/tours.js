@@ -21,9 +21,8 @@ import { EnterView } from "../../../lib/Enter";
 const rise = (i) => FadeInDown.duration(300).delay((i % 6) * 30).easing(EASE_OUT);
 
 // агентства под списком «с гидом» — как AgencyBlock в src/views/ToursView.jsx
-function AgencyBlock({ q, found, onPick }) {
+function AgencyBlock({ tours, q, found, onPick }) {
   const { t, plural } = useSettings();
-  const { tours } = useContent();
   const c = useColors();
   const all = useMemo(() => agenciesOf(tours), [tours]);
   // при поиске — только агентства по запросу или с найденными турами
@@ -66,24 +65,32 @@ function AgencyBlock({ q, found, onPick }) {
 const CHIPS_H = 64; // полоса чипов: у неё свой жест вбок
 function ToursList({ mode, query, setQuery, category, setCategory, toTop }) {
   const { t, loc } = useSettings();
-  const { tours, selfTours } = useContent();
+  const { cityTours, otherTours } = useContent();
   const c = useColors();
-  const pool = mode === "guided" ? tours : selfTours;
+  const ofMode = (x) => Boolean(x.selfGuided) === (mode === "self");
+  const pool = cityTours.filter(ofMode);
   const cats = CATEGORIES.filter((x) => x.id === "all" || pool.some((e) => e.category === x.id));
   const active = cats.some((x) => x.id === category) ? category : "all";
   const q = query.trim().toLowerCase();
-  const list = pool.filter((raw) => {
-    if (active !== "all" && raw.category !== active) return false;
+  const matches = (raw) => {
     if (!q) return true;
     const e = loc(raw);
     return `${e.title} ${e.place} ${e.type} ${raw.title} ${raw.place} ${raw.type} ${raw.agencyName || ""}`
       .toLowerCase()
       .includes(q);
-  });
+  };
+  const list = pool.filter((raw) => (active === "all" || raw.category === active) && matches(raw));
+  const elsewhere = q ? otherTours.filter((raw) => ofMode(raw) && matches(raw)) : []; // ищут то, чего в этом городе нет
   const open = (item) => router.push(`/tour/${encodeURIComponent(item.id)}`);
 
+  const card = (item, i) => (
+    <EnterView key={item.id} entering={rise(i)} exiting={tourExit} layout={listLayout}>
+      <TourCard item={item} onPress={() => open(item)} />
+    </EnterView>
+  );
+
   // агентств ещё нет — «Скоро» (src/views/ToursView.jsx)
-  if (pool.length === 0) {
+  if (pool.length === 0 && elsewhere.length === 0) {
     return (
       <View style={{ alignItems: "center", gap: 6, marginTop: 16, marginHorizontal: 16, padding: 24, ...cardBox(c) }}>
         <Compass color={c.accent} size={32} />
@@ -100,22 +107,21 @@ function ToursList({ mode, query, setQuery, category, setCategory, toTop }) {
         </View>
 
         <Animated.View layout={listLayout} style={{ paddingHorizontal: 16, paddingBottom: 20, marginTop: 4, gap: 14 }}>
-          {list.length === 0 && (
+          {list.length === 0 && elsewhere.length === 0 && (
             <EnterView entering={ZoomIn.duration(200).easing(EASE_OUT)} style={{ alignItems: "center", gap: 6, padding: 24, ...cardBox(c) }}>
               <Search color={c.ink} size={32} />
               <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("tours.emptyTitle")}</Text>
               <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, textAlign: "center" }}>{t("tours.emptyText")}</Text>
             </EnterView>
           )}
-          {list.map((item, i) => (
-            <EnterView key={item.id} entering={rise(i)} exiting={tourExit} layout={listLayout}>
-              <TourCard item={item} onPress={() => open(item)} />
-            </EnterView>
-          ))}
+          {list.map(card)}
+          {elsewhere.length > 0 && <Text style={{ ...FONT.display, fontSize: 17, color: c.ink, marginTop: 8 }}>{t("city.elsewhere")}</Text>}
+          {elsewhere.map(card)}
         </Animated.View>
 
         {mode === "guided" && (
           <AgencyBlock
+            tours={pool}
             q={q}
             found={list}
             onPick={(name) => {

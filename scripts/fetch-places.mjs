@@ -1,15 +1,21 @@
-// Выгрузка важных мест Оша из OpenStreetMap (Overpass) в src/places-osm.json.
-// Запуск: node scripts/fetch-places.mjs  (Node 18+, только встроенный fetch)
+// Выгрузка важных мест города из OpenStreetMap (Overpass). Node 18+, только встроенный fetch.
+// Ош:          node scripts/fetch-places.mjs → src/places-osm.json
+// другой город: node scripts/fetch-places.mjs bishkek supabase/migrations/<дата>_bishkek_places.sql
+//              → sql: заменяет места города и поднимает places_version (телефоны скачают новый список)
 
 import { writeFile, mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CITIES, HOME_CITY } from "../src/cities.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = resolve(ROOT, "src", "places-osm.json");
+const [CITY = HOME_CITY, SQL_FILE] = process.argv.slice(2);
+const bbox = CITIES.find((c) => c.id === CITY)?.bbox;
+if (!bbox || (CITY !== HOME_CITY && !SQL_FILE)) throw new Error("город из src/cities.js и файл .sql: fetch-places.mjs bishkek supabase/migrations/….sql");
+const OUT = CITY === HOME_CITY ? resolve(ROOT, "src", "places-osm.json") : resolve(ROOT, SQL_FILE);
 
-// bbox Оша: south, west, north, east
-const BBOX = "40.47,72.70,40.60,72.88";
+// south, west, north, east; у Оша рамка мест уже рамки карты
+const BBOX = CITY === HOME_CITY ? "40.47,72.70,40.60,72.88" : [bbox[1], bbox[0], bbox[3], bbox[2]].join();
 const ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
@@ -170,6 +176,14 @@ function dedupe(places) {
   return kept;
 }
 
+const toSql = (json) => `-- Места на карте: ${CITY}. Создано scripts/fetch-places.mjs, руками не править. Данные: OpenStreetMap, ODbL.
+delete from public.places where city_id = '${CITY}';
+insert into public.places (id, city_id, cat, name, lat, lng, info)
+select p->>'id', '${CITY}', p->>'cat', p->>'name', (p->>'lat')::float8, (p->>'lng')::float8, p - '{id,cat,name,lat,lng}'::text[]
+from jsonb_array_elements($places$${json.trim()}$places$::jsonb) p;
+update public.cities set places_version = places_version + 1 where id = '${CITY}';
+`;
+
 async function main() {
   const query = buildQuery();
   const { json, url } = await queryOverpass(query);
@@ -184,7 +198,9 @@ async function main() {
     return a.name.localeCompare(b.name, "ru");
   });
 
-  const text = JSON.stringify(unique).replace(/\},\{/g, "},\n{") + "\n";
+  const list = JSON.stringify(unique).replace(/\},\{/g, "},\n{") + "\n";
+  if (list.includes("$places$")) throw new Error("в данных есть $places$ — sql сломается");
+  const text = CITY === HOME_CITY ? list : toSql(list);
   await mkdir(dirname(OUT), { recursive: true });
   await writeFile(OUT, text, "utf8");
 

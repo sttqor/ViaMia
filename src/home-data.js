@@ -26,26 +26,27 @@ export function weatherKind(code, isDay) {
 export const WX_KEY = "osh-weather-v3";
 export const WX_TTL = 10 * 60 * 1000;
 
+const wxKey = (city) => (city.id && city.id !== "osh" ? `${WX_KEY}-${city.id}` : WX_KEY);
 // "2026-11-17" — сегодняшняя дата в Оше
 export const oshDay = (d = new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: OSH.tz }).format(d);
 
-function readWxCache() {
+function readWxCache(city) {
   try {
-    const c = JSON.parse(localStorage.getItem(WX_KEY));
+    const c = JSON.parse(localStorage.getItem(wxKey(city)));
     return c?.data?.sun?.length ? c : null;
   } catch {
     return null;
   }
 }
 
-async function fetchWeather(signal) {
+async function fetchWeather(city) {
   const url =
-    `https://api.open-meteo.com/v1/forecast?latitude=${OSH.lat}&longitude=${OSH.lng}` +
+    `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lng}` +
     "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day" +
     "&hourly=temperature_2m,weather_code,precipitation_probability,is_day&forecast_hours=13" +
     "&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min&forecast_days=2" +
     `&wind_speed_unit=ms&timezone=${encodeURIComponent(OSH.tz)}`;
-  const r = await fetch(url, { signal, cache: "no-store" });
+  const r = await fetch(url, { cache: "no-store" });
   if (!r.ok) throw new Error(String(r.status));
   const j = await r.json();
   const h = j.hourly;
@@ -71,26 +72,27 @@ async function fetchWeather(signal) {
 }
 
 // Погода держится свежей сама: раз в 10 минут, при возврате в приложение и при появлении сети.
-export function useOshWeather() {
+// Город — на всё время жизни компонента: при смене города ставьте key, иначе мелькнёт чужая погода.
+export function useOshWeather(city = OSH) {
   const [state, setState] = useState(() => {
-    const c = readWxCache();
+    const c = readWxCache(city);
     return { data: c?.data ?? null, at: c?.at ?? 0, loading: false, failed: false };
   });
   const busy = useRef(false);
 
   const refresh = useCallback(async (force = false) => {
-    const c = readWxCache();
+    const c = readWxCache(city);
     // свежий кэш берём, только если восход/закат в нём на сегодня
     if (!force && c && Date.now() - c.at < WX_TTL && c.data.sun[0].rise.startsWith(oshDay())) return;
     if (busy.current) return;
     busy.current = true;
     setState((s) => ({ ...s, loading: true }));
     try {
-      const data = await fetchWeather();
+      const data = await fetchWeather(city);
       const at = Date.now();
       setState({ data, at, loading: false, failed: false });
       try {
-        localStorage.setItem(WX_KEY, JSON.stringify({ at, data }));
+        localStorage.setItem(wxKey(city), JSON.stringify({ at, data }));
       } catch {
         /* хранилище недоступно — просто не кэшируем */
       }
@@ -100,7 +102,7 @@ export function useOshWeather() {
     } finally {
       busy.current = false;
     }
-  }, []);
+  }, [city]);
 
   useEffect(() => {
     const first = setTimeout(refresh, 0);

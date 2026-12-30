@@ -1,22 +1,24 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Circle, ImagePlus, Save, Send, X } from "lucide-react";
 import { useSettings } from "../settings-context";
+import { useContent } from "../content-context";
 import { CATEGORIES } from "../data";
 import { dropUnusedPhotos, removePhoto, saveTour, uploadPhoto } from "./agency-api";
 import { revealError } from "../components/shared";
 import { AgencyHeader, Field, StatusBadge } from "./ui";
-import { LANGS, MAX_PHOTOS, badPrice, checklist, fromRow, toRow } from "./tour-form";
+import { LANGS, MAX_PHOTOS, badPath, badPrice, checklist, fromRow, toRow, togglePlace } from "./tour-form";
 
 const PickMap = lazy(() => import("../SmallMaps.jsx").then((m) => ({ default: m.PickMap })));
 
 export function TourEditor({ agency, tour, onClose, onSaved }) {
   const { t, loc, money } = useSettings();
-  const [f, setF] = useState(() => fromRow(tour));
+  const { allCities, cityName } = useContent();
+  const [f, setF] = useState(() => fromRow(tour, agency.city_id));
   const [busy, setBusy] = useState(null); // null | "draft" | "review" | "photo"
   const [error, setError] = useState(null);
   const [showChecks, setShowChecks] = useState(false);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
-  const checks = useMemo(() => checklist(f), [f]);
+  const checks = useMemo(() => checklist(f, allCities), [f, allCities]);
   const ready = checks.every(([, ok]) => ok);
   const cats = CATEGORIES.filter((c) => c.id !== "all");
   const wasPublished = tour?.status === "published";
@@ -73,6 +75,10 @@ export function TourEditor({ agency, tour, onClose, onSaved }) {
     }
     if (badPrice(f)) {
       setError("ag.tour.errPrice");
+      return;
+    }
+    if (badPath(f, allCities)) {
+      setError("ag.tour.errPath");
       return;
     }
     if (status === "review" && !ready) {
@@ -143,6 +149,20 @@ export function TourEditor({ agency, tour, onClose, onSaved }) {
             <Field label={t("ag.t.type")} hint={t("ag.t.typeHint")} required>
               <input className="ag-input" value={f.type} onChange={set("type")} maxLength={40} />
             </Field>
+          </div>
+          <div className="ag-field" role="group" aria-label={t("ag.t.path")}>
+            <span className="ag-label">{t("ag.t.path")}<span className="req"> *</span></span>
+            <div className="row wrap gap-6">
+              {allCities.map(({ id }) => {
+                const n = f.regions.indexOf(id) + 1;
+                return (
+                  <button key={id} type="button" className={`pill pill-sm ${n ? "on" : ""}`} aria-pressed={n > 0} onClick={() => setF((x) => togglePlace(x, id, allCities))}>
+                    {n ? `${n}. ` : ""}{cityName(id)}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="ag-hint">{t("ag.t.pathHint")}</span>
           </div>
           <Field label={t("ag.t.place")} hint={t("ag.t.placeHint")} required>
             <input className="ag-input" value={f.place} onChange={set("place")} maxLength={80} />

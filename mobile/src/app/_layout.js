@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Stack, router } from "expo-router";
+import { Stack, router, usePathname } from "expo-router";
 import { AppState } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Splash } from "../../lib/Splash";
 import { Onboarding } from "../../lib/Onboarding";
+import { CityScreen } from "../../lib/CityPick";
+import { CityTravel } from "../../lib/CityTravel";
+import { isShownCity } from "../../lib/shownCity";
+import { useContent } from "../../../src/content-context";
 import { ErrorBoundary, OfflineBanner } from "../../lib/Status";
 import { UpdateGate } from "../../lib/UpdateGate";
 import { FlyLayer } from "../../lib/FlyLayer";
@@ -25,7 +29,16 @@ import { unsubscribePush } from "../../lib/push";
 function Screens() {
   const c = useColors();
   const [splash, setSplash] = useState(true);
-  const { travelMode, setTravelMode } = useSettings();
+  const { travelMode, setTravelMode, cityId, setCity } = useSettings();
+  const { city, cities } = useContent();
+  const onMap = usePathname() === "/map";
+  // город сменился — козёл идёт по карте, пока грузится новая (как в src/App.jsx)
+  const [seenCity, setSeenCity] = useState(city);
+  const [travel, setTravel] = useState(null); // { from, to }
+  if (seenCity.id !== city.id) {
+    setSeenCity(city);
+    if (travelMode !== null) setTravel({ from: seenCity, to: city });
+  }
   const { home } = useRoles();
   const afterPick = useRef(null); // куда перейти после первого экрана
   const pickRole = (role) => {
@@ -51,16 +64,18 @@ function Screens() {
     const sub = AppState.addEventListener("change", (s) => s === "active" && refreshRates());
     return () => sub.remove();
   }, []);
+  const first = travelMode === null && !splash && !home; // новый человек: сначала город, потом «турист или турагентство»
   return (
     <>
       <StatusBar style={c.dark ? "light" : "dark"} />
       {/* первый запуск: «турист или турагентство» */}
       {/* как <ErrorBoundary full> и <OfflineBanner /> в src/App.jsx */}
       <ErrorBoundary full>
-        {travelMode === null && !splash && !home ? <Onboarding onPick={pickRole} /> : <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: "slide_from_right" }} />}
+        {first && cityId === null && cities.length > 1 ? <CityScreen onPick={setCity} /> : first ? <Onboarding onPick={pickRole} /> : <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: "slide_from_right" }} />}
       </ErrorBoundary>
       <OfflineBanner />
       <FlyLayer />
+      {travel && !home && <CityTravel from={travel.from} to={travel.to} isReady={() => !onMap || isShownCity(city.id)} onDone={() => setTravel(null)} />}
       {splash && <Splash bg={c.bg} onDone={() => setSplash(false)} />}
     </>
   );

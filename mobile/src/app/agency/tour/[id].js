@@ -4,9 +4,10 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { Check, Circle, ImagePlus, Save, Send, X } from "lucide-react-native";
 import { useSettings } from "../../../../../src/settings-context";
+import { useContent } from "../../../../../src/content-context";
 import { CATEGORIES } from "../../../../../src/data";
 import { dropUnusedPhotos, fetchMyTours, removePhoto, saveTour, uploadPhoto } from "../../../../../src/agency/agency-api";
-import { LANGS, MAX_PHOTOS, badPrice, checklist, fromRow, toRow } from "../../../../../src/agency/tour-form";
+import { LANGS, MAX_PHOTOS, badPath, badPrice, checklist, fromRow, toRow, togglePlace } from "../../../../../src/agency/tour-form";
 import { Button } from "../../../../lib/ui";
 import { FONT, RADIUS, useColors } from "../../../../lib/theme";
 import { AgencyGate, NoAgency } from "../../../../lib/agency/Gate";
@@ -48,14 +49,15 @@ function Loader({ agency, id }) {
 function Editor({ agency, tour }) {
   const { t, loc, money } = useSettings();
   const c = useColors();
-  const [start] = useState(() => fromRow(tour));
+  const { allCities, cityName } = useContent();
+  const [start] = useState(() => fromRow(tour, agency.city_id));
   const [f, setF] = useState(start);
   const allowLeave = useLeaveGuard(JSON.stringify(f) !== JSON.stringify(start));
   const [busy, setBusy] = useState(null); // null | "draft" | "review" | "photo"
   const [error, setError] = useState(null);
   const [showChecks, setShowChecks] = useState(false);
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
-  const checks = useMemo(() => checklist(f), [f]);
+  const checks = useMemo(() => checklist(f, allCities), [f, allCities]);
   const ready = checks.every(([, ok]) => ok);
   const cats = CATEGORIES.filter((x) => x.id !== "all");
   const wasPublished = tour?.status === "published";
@@ -101,6 +103,7 @@ function Editor({ agency, tour }) {
   async function save(status) {
     if (f.title.trim().length < 3) return setError("ag.tour.errTitle");
     if (badPrice(f)) return setError("ag.tour.errPrice");
+    if (badPath(f, allCities)) return setError("ag.tour.errPath");
     if (status === "review" && !ready) {
       setShowChecks(true);
       return setError("ag.tour.errChecklist");
@@ -169,6 +172,14 @@ function Editor({ agency, tour }) {
           <Chips value={f.category} onChange={set("category")} options={cats.map((x) => ({ value: x.id, label: loc(x).label }))} />
         </Field>
         <Field label={t("ag.t.type")} hint={t("ag.t.typeHint")} required><Input value={f.type} onChangeText={set("type")} maxLength={40} /></Field>
+        <Field label={t("ag.t.path")} hint={t("ag.t.pathHint")} required>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {allCities.map(({ id: place }) => {
+              const n = f.regions.indexOf(place) + 1;
+              return <Chip key={place} label={`${n ? `${n}. ` : ""}${cityName(place)}`} on={n > 0} onPress={() => setF((x) => togglePlace(x, place, allCities))} />;
+            })}
+          </View>
+        </Field>
         <Field label={t("ag.t.place")} hint={t("ag.t.placeHint")} required><Input value={f.place} onChangeText={set("place")} maxLength={80} /></Field>
         <Field label={t("ag.t.hours")} hint={t("ag.t.hoursHint")} required><Input value={f.hours} onChangeText={set("hours")} keyboardType="decimal-pad" placeholder="2.5" /></Field>
         <Field label={t("ag.t.group")} hint={t("ag.t.groupHint")}><Input value={f.group_size} onChangeText={set("group_size")} maxLength={40} /></Field>
@@ -204,7 +215,7 @@ function Editor({ agency, tour }) {
           <Input multiline rows={3} value={f.meeting} onChangeText={set("meeting")} maxLength={300} />
         </Field>
         <Txt kind="small">{f.pointSet ? t("ag.t.pointSet") : t("ag.t.pointHint")}</Txt>
-        <PickMap lat={f.lat} lng={f.lng} onPick={(p) => setF((x) => ({ ...x, ...p, pointSet: true }))} />
+        <PickMap key={f.pointSet ? "set" : f.regions[0]} lat={f.lat} lng={f.lng} onPick={(p) => setF((x) => ({ ...x, ...p, pointSet: true }))} />
         <Field label={t("ag.t.source")} hint={t("ag.t.sourceHint")}>
           <Input value={f.source_url} onChangeText={set("source_url")} placeholder="https://" autoCapitalize="none" keyboardType="url" maxLength={300} />
         </Field>

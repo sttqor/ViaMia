@@ -4,6 +4,8 @@ import { Image } from "expo-image";
 import * as Clipboard from "expo-clipboard";
 import { BadgeCheck, Ban, FileText, Search, X } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
+import { useContent } from "../../../src/content-context";
+import { pathText } from "../../../src/cities";
 import { useAuth } from "../../../src/auth-context";
 import { durationMinutes } from "../../../src/i18n";
 import { prettyPhone } from "../../../src/phone";
@@ -228,6 +230,7 @@ function AgenciesReview() {
 
 function ToursReview() {
   const { t, money, fmtDuration } = useSettings();
+  const { cityName } = useContent();
   const c = useColors();
   const { list, error, load } = useList(fetchToursForReview);
   const [filter, setFilter] = useState("review");
@@ -264,6 +267,7 @@ function ToursReview() {
           <Txt kind="small">
             {[x.type, x.place, fmtDuration(durationMinutes(x.duration)), x.price == null ? t("price.request") : money(Number(x.price)), x.langs, x.group_size].filter(Boolean).join(" · ")}
           </Txt>
+          <Txt><Txt kind="bold">{`${t("ag.t.path")}: `}</Txt>{pathText(x, cityName, t)}</Txt>
           {x.description ? <Txt>{x.description}</Txt> : null}
           {x.highlights.map((h) => <Txt key={h}>{`• ${h}`}</Txt>)}
           {x.includes.length > 0 ? <Txt kind="small">{`✓ ${x.includes.join(" · ")}`}</Txt> : null}

@@ -4,6 +4,8 @@ import { FACTS } from "./data";
 import { fetchContent } from "./api";
 import { onResume } from "./supabase";
 import { SELF_TOURS } from "./selfTours";
+import { CITIES, cityName, currentCity, inCity, openCities } from "./cities";
+import { useSettings } from "./settings-context";
 
 // Откуда берутся туры и факты:
 // 1) сразу — из кэша прошлой загрузки; первый запуск — без туров агентств («Скоро»);
@@ -16,16 +18,17 @@ const DEFAULT_CONFIG = { minVersion: null, nearbyOn: true };
 function loadInitial() {
   try {
     const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-    if (Array.isArray(cached?.tours)) return { tours: cached.tours, facts: cached.facts || [], config: cached.config || DEFAULT_CONFIG, source: "cache" };
+    if (Array.isArray(cached?.tours)) return { tours: cached.tours, facts: cached.facts || [], config: cached.config || DEFAULT_CONFIG, cities: cached.cities || CITIES, source: "cache" };
   } catch {
     /* кэша нет */
   }
   // туры из data.js не показываем: в базе они скрыты, при первом открытии мелькали бы
-  return { tours: [], facts: FACTS, config: DEFAULT_CONFIG, source: "local" };
+  return { tours: [], facts: FACTS, config: DEFAULT_CONFIG, cities: CITIES, source: "local" };
 }
 
 export function ContentProvider({ children }) {
   const [content, setContent] = useState(loadInitial);
+  const { cityId, lang } = useSettings();
   const last = useRef({ at: 0, json: "" });
 
   const refresh = useCallback(() => {
@@ -37,7 +40,7 @@ export function ContentProvider({ children }) {
         if (json === last.current.json) return; // ничего не поменялось — экраны не перерисовываем
         last.current.json = json;
         // настройки не пришли — держим прежние: выключенное не должно включаться от сбоя сети
-        setContent((c) => ({ ...remote, config: remote.config || c.config, source: "remote" }));
+        setContent((c) => ({ ...remote, config: remote.config || c.config, cities: remote.cities || c.cities, source: "remote" }));
       })
       .catch((err) => console.warn("Supabase: не удалось загрузить туры, показываю сохранённые", err));
   }, []);
@@ -45,7 +48,7 @@ export function ContentProvider({ children }) {
   useEffect(() => {
     if (content.source !== "remote") return;
     try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ tours: content.tours, facts: content.facts, config: content.config }));
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ tours: content.tours, facts: content.facts, config: content.config, cities: content.cities }));
     } catch {
       /* хранилище недоступно */
     }
@@ -56,12 +59,29 @@ export function ContentProvider({ children }) {
     return onResume(() => Date.now() - last.current.at > RESUME_MS && refresh());
   }, [refresh]);
 
-  const value = useMemo(() => {
+  const catalog = useMemo(() => {
     // самостоятельные туры всегда из кода, туры агентств — из базы/кэша
     const allTours = [...content.tours, ...SELF_TOURS];
     const map = new Map(allTours.map((t) => [t.id, t]));
-    return { ...content, selfTours: SELF_TOURS, allTours, byId: (id) => map.get(id), refresh };
-  }, [content, refresh]);
+    return { ...content, allTours, byId: (id) => map.get(id) };
+  }, [content]);
+
+  const value = useMemo(() => {
+    const city = currentCity(content.cities, cityId);
+    const cities = openCities(content.cities);
+    const cityTours = catalog.allTours.filter((x) => inCity(x, city.id));
+    return {
+      ...catalog,
+      refresh,
+      city,
+      allCities: content.cities, // и закрытые, и точки пути («Алай») — для кабинета агентства
+      cities,
+      cityTours,
+      selfTours: cityTours.filter((x) => x.selfGuided),
+      otherTours: catalog.allTours.filter((x) => !inCity(x, city.id) && cities.some((c) => inCity(x, c.id))),
+      cityName: (id) => cityName(content.cities, id, lang),
+    };
+  }, [catalog, content.cities, cityId, lang, refresh]);
 
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;
 }

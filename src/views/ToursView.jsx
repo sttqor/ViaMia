@@ -11,9 +11,8 @@ import { ModeScreen, ModeTitle } from "../components/ModeScreen.jsx";
 
 // 3. ТУРЫ: два списка. «Сам» — бесплатные самостоятельные туры (в маршрут),
 // «с гидом» — туры агентств с бронью и сами агентства. Поиск и фильтры общие.
-function AgencyBlock({ onPick, q, found }) {
+function AgencyBlock({ tours, onPick, q, found }) {
   const { t, plural } = useSettings();
-  const { tours } = useContent();
   const all = useMemo(() => agenciesOf(tours), [tours]);
   // при поиске — только агентства по запросу или с найденными турами, иначе «ничего не нашли» выглядит странно
   const agencies = q ? all.filter((a) => a.name.toLowerCase().includes(q) || found.some((x) => x.agencyName === a.name)) : all;
@@ -52,24 +51,38 @@ function AgencyBlock({ onPick, q, found }) {
 function ToursList({ mode, query, setQuery, category, setCategory, saved, routeItems, onOpen, onToggleSave, onToggleRoute }) {
   const { t, loc } = useSettings();
   const q = query.trim().toLowerCase();
-  const { tours, selfTours } = useContent();
-  const pool = mode === "guided" ? tours : selfTours;
+  const { cityTours, otherTours } = useContent();
+  const ofMode = (x) => Boolean(x.selfGuided) === (mode === "self");
+  const pool = cityTours.filter(ofMode);
   // чипы — только категории, которые есть в текущем списке
   const cats = CATEGORIES.filter((c) => c.id === "all" || pool.some((x) => x.category === c.id));
   const activeCat = cats.some((c) => c.id === category) ? category : "all";
-  const filtered = pool.filter((raw) => {
-    const byCat = activeCat === "all" || raw.category === activeCat;
-    if (!byCat) return false;
+  const matches = (raw) => {
     if (!q) return true;
     const e = loc(raw);
     // ищем и по переводу, и по русскому тексту, и по агентству
     return `${e.title} ${e.place} ${e.type} ${raw.title} ${raw.place} ${raw.type} ${raw.agencyName || ""}`
       .toLowerCase()
       .includes(q);
-  });
+  };
+  const filtered = pool.filter((raw) => (activeCat === "all" || raw.category === activeCat) && matches(raw));
+  // ищут то, чего здесь нет («Иссык-Куль» из Оша), — показываем и другие города
+  const elsewhere = q ? otherTours.filter((raw) => ofMode(raw) && matches(raw)) : [];
+  const card = (exp, index) => (
+    <motion.div key={exp.id} {...inView(index)}>
+      <ExperienceCard
+        exp={exp}
+        saved={saved.has(exp.id)}
+        inRoute={routeItems.some((r) => r.id === exp.id)}
+        onOpen={onOpen}
+        onToggleSave={onToggleSave}
+        onToggleRoute={onToggleRoute}
+      />
+    </motion.div>
+  );
 
   // агентств ещё нет — «Скоро»; появится первый тур, откроется обычный список
-  if (pool.length === 0) {
+  if (pool.length === 0 && elsewhere.length === 0) {
     return (
       <div className="tours-list mt-12">
         <div className="card ornament-accent empty">
@@ -96,7 +109,7 @@ function ToursList({ mode, query, setQuery, category, setCategory, saved, routeI
           transition={{ duration: 0.2, ease: "easeOut" }}
           className="tours-list"
         >
-          {filtered.length === 0 && (
+          {filtered.length === 0 && elsewhere.length === 0 && (
             <motion.div
               className="card ornament-accent empty"
               initial={{ opacity: 0, scale: 0.97 }}
@@ -108,23 +121,15 @@ function ToursList({ mode, query, setQuery, category, setCategory, saved, routeI
               <span>{t("tours.emptyText")}</span>
             </motion.div>
           )}
-          {filtered.map((exp, index) => (
-            <motion.div key={exp.id} {...inView(index)}>
-              <ExperienceCard
-                exp={exp}
-                saved={saved.has(exp.id)}
-                inRoute={routeItems.some((r) => r.id === exp.id)}
-                onOpen={onOpen}
-                onToggleSave={onToggleSave}
-                onToggleRoute={onToggleRoute}
-              />
-            </motion.div>
-          ))}
+          {filtered.map(card)}
+          {elsewhere.length > 0 && <h2 className="section-title">{t("city.elsewhere")}</h2>}
+          {elsewhere.map(card)}
         </motion.div>
       </AnimatePresence>
 
       {mode === "guided" && (
         <AgencyBlock
+          tours={pool}
           q={q}
           found={filtered}
           onPick={(name) => {

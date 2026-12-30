@@ -10,7 +10,7 @@ import { TourHero } from "./TourHero.jsx";
 import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
 import { SPRING, SCREEN_IN, STAGGER, RISE, TAP, isEatery } from "../components/shared";
-import { SaveHeart, Ticker } from "../components/ui.jsx";
+import { SaveHeart, Ticker, TourPath } from "../components/ui.jsx";
 
 // раскрывающаяся строка «заголовок · стрелка»
 function Fold({ title, open, onToggle, children }) {
@@ -91,6 +91,7 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
         </button>
       </TourHero>
       <motion.div className="screen-body detail-sheet" variants={STAGGER} initial="hidden" animate="show">
+        <TourPath exp={raw} />
         {included.length > 0 && (
           <motion.section variants={RISE}>
             <h2 className="detail-h">{t("detail.includes")}</h2>

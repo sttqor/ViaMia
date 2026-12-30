@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { fallbackOf } from "./i18n";
+import { CityButton } from "./CityPick.jsx";
 import { OSH, PHRASES, SOS, deg, useOshWeather, weatherKind } from "./home-data";
 import { useSettings } from "./settings-context";
 import { canSpeak, recordingOf, useSpeak } from "./useSpeak.js";
@@ -36,9 +37,9 @@ function useOshNow() {
 }
 
 // bell — колокольчик: в одном ряду с погодой, чтобы не ложился на неё
-export function OshHeader({ bell }) {
+export function OshHeader({ bell, city }) {
   const { t, locale, fmtWhen } = useSettings();
-  const weather = useOshWeather();
+  const weather = useOshWeather(city);
   const wx = weather.data;
   const now = useOshNow();
 
@@ -58,7 +59,7 @@ export function OshHeader({ bell }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       >
-        <h1>{t("home.city")}</h1>
+        <h1><CityButton className="city-title" fallback={t("home.city")} /></h1>
       </motion.div>
 
       {/* погода — одна строка; тап обновляет (сама обновляется раз в 10 мин) */}

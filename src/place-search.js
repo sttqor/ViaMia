@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 // Поиск по карте: места из OSM (с синонимами категорий, чтобы «кафе» находило все кафе)
-// и улицы/адреса Оша через Photon (геокодер на данных OSM, бесплатно, без ключа). Общий для сайта и телефона.
+// и улицы/адреса города через Photon (геокодер на данных OSM, бесплатно, без ключа). Общий для сайта и телефона.
 
 // слова, по которым находится вся категория; русский + английский + кыргызский
 const CAT_WORDS = {
@@ -26,13 +26,13 @@ export function placeMatches(p, q, catLabel) {
   return (CAT_WORDS[p.cat] || []).some((w) => w.startsWith(q) || (q.length > 3 && q.startsWith(w.slice(0, Math.max(4, w.length - 1)))));
 }
 
-const OSH_BBOX = "72.70,40.45,72.90,40.60";
+const OSH_BBOX = [72.7, 40.45, 72.9, 40.6];
 
-// улицы и адреса в Оше; пустой массив при ошибке сети — поиск по местам работает и так
-export async function searchStreets(q, signal) {
+// улицы и адреса в рамке города [запад, юг, восток, север]; пустой массив при ошибке сети — поиск по местам работает и так
+export async function searchStreets(q, signal, bbox = OSH_BBOX) {
   if (q.trim().length < 3) return [];
   try {
-    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q.trim())}&bbox=${OSH_BBOX}&limit=6`;
+    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q.trim())}&bbox=${bbox.join()}&limit=6`;
     const res = await fetch(url, { signal });
     if (!res.ok) return [];
     const { features = [] } = await res.json();
@@ -51,13 +51,13 @@ export async function searchStreets(q, signal) {
 }
 
 // улицы под запросом с задержкой 350 мс; старый ответ на другой запрос не показываем
-export function useStreets(q) {
+export function useStreets(q, bbox) {
   const [res, setRes] = useState({ q: "", list: [] });
   useEffect(() => {
     if (q.trim().length < 3) return;
     const ac = new AbortController();
-    const id = setTimeout(() => searchStreets(q, ac.signal).then((list) => !ac.signal.aborted && setRes({ q, list })), 350);
+    const id = setTimeout(() => searchStreets(q, ac.signal, bbox).then((list) => !ac.signal.aborted && setRes({ q, list })), 350);
     return () => (clearTimeout(id), ac.abort());
-  }, [q]);
+  }, [q, bbox]);
   return res.q === q ? res.list : [];
 }

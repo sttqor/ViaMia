@@ -1,15 +1,17 @@
-// Карта Оша без интернета: заранее кладём в кэш стиль, тайлы, значки и шрифты.
+import { CITIES, HOME_CITY } from "./cities";
+
+// Карта города без интернета: заранее кладём в кэш стиль, тайлы, значки и шрифты.
 // Сервис-воркер (vite.config.js → runtimeCaching "osh-map") отдаёт их из того же кэша,
 // поэтому MapLibre не замечает, что сети нет. Векторные тайлы OpenFreeMap — до z14,
 // дальше карта просто увеличивает их сама, так что всё влезает в ~4 МБ.
 export const MAP_CACHE = "osh-map";
 const STYLES = ["positron", "dark"];
-// Ош с окрестностями (Сулайман-Тоо, аэропорт, Кара-Суу)
-const BBOX = { w: 72.62, s: 40.43, e: 73.0, n: 40.66 };
+// shortcut: попутно кэшируем тайлы только городов из запасного списка; новый город — дописать его рамку в cities.js
+const BOXES = CITIES.map((c) => c.bbox).filter(Boolean);
 const ZOOMS = [8, 9, 10, 11, 12, 13, 14];
 // латиница + кириллица — этого хватает для подписей на ru/en/ky
 const GLYPH_RANGES = ["0-255", "256-511", "1024-1279"];
-const DONE_KEY = "osh-map-offline";
+const doneKey = (id) => (id === HOME_CITY ? "osh-map-offline" : `osh-map-offline-${id}`);
 
 const lng2x = (lng, z) => Math.floor(((lng + 180) / 360) * 2 ** z);
 const lat2y = (lat, z) => {
@@ -19,16 +21,16 @@ const lat2y = (lat, z) => {
 
 // ── свой протокол для MapLibre: osh://… = https://…, но сначала из кэша ──
 // Работает везде, где есть Cache API.
-// Всё, что карта загрузила по сети, тоже кладём в кэш — тайлы только в пределах Оша.
+// Всё, что карта загрузила по сети, тоже кладём в кэш — тайлы только в пределах городов.
 const HOST = "https://tiles.openfreemap.org";
 export const toOsh = (url) => (typeof url === "string" ? url.replace(HOST, "osh://tiles.openfreemap.org") : url);
 
-function inOsh(url) {
+function inCities(url) {
   const m = /\/(\d+)\/(\d+)\/(\d+)\.pbf/.exec(url);
   if (!m) return true; // стиль, tilejson, шрифты, значки — кэшируем всегда
   const [z, x, y] = m.slice(1).map(Number);
   if (z > 14) return false;
-  return x >= lng2x(BBOX.w, z) && x <= lng2x(BBOX.e, z) && y >= lat2y(BBOX.n, z) && y <= lat2y(BBOX.s, z);
+  return BOXES.some(([w, s, e, n]) => x >= lng2x(w, z) && x <= lng2x(e, z) && y >= lat2y(n, z) && y <= lat2y(s, z));
 }
 
 // адрес с версией (тайлы) или вечный (шрифты, значки) — раз скачали, сеть не ждём
@@ -41,7 +43,7 @@ export async function cachedFetch(url, signal) {
   if (hit && FOREVER.test(url)) return hit;
   const net = fetch(url, { signal }).then((r) => {
     if (!r.ok) throw new Error(String(r.status));
-    if (cache && inOsh(url)) cache.put(url, r.clone()).catch(() => {});
+    if (cache && inCities(url)) cache.put(url, r.clone()).catch(() => {});
     return r;
   });
   if (!hit) return net;
@@ -65,9 +67,9 @@ export function registerOshProtocol(maplibregl) {
   });
 }
 
-export function offlineMapSaved() {
+export function offlineMapSaved(cityId) {
   try {
-    return localStorage.getItem(DONE_KEY);
+    return localStorage.getItem(doneKey(cityId));
   } catch {
     return null;
   }
@@ -81,7 +83,7 @@ async function json(url) {
   return r.json();
 }
 
-async function collectUrls() {
+async function collectUrls([west, south, east, north]) {
   const urls = new Set();
   for (const name of STYLES) {
     const styleUrl = `https://tiles.openfreemap.org/styles/${name}`;
@@ -109,8 +111,8 @@ async function collectUrls() {
       }
       for (const tpl of tiles || []) {
         for (const z of ZOOMS) {
-          for (let x = lng2x(BBOX.w, z); x <= lng2x(BBOX.e, z); x++) {
-            for (let y = lat2y(BBOX.n, z); y <= lat2y(BBOX.s, z); y++) {
+          for (let x = lng2x(west, z); x <= lng2x(east, z); x++) {
+            for (let y = lat2y(north, z); y <= lat2y(south, z); y++) {
               urls.add(tpl.replace("{z}", z).replace("{x}", x).replace("{y}", y));
             }
           }
@@ -122,10 +124,10 @@ async function collectUrls() {
 }
 
 // onProgress(done, total, bytes). Возвращает { files, bytes }.
-export async function downloadOshMap(onProgress) {
+export async function downloadOshMap(city, onProgress) {
   if (!offlineSupported()) throw new Error("unsupported");
   const cache = await caches.open(MAP_CACHE);
-  const urls = await collectUrls();
+  const urls = await collectUrls(city.bbox);
   let done = 0;
   let bytes = 0;
   let failed = 0;
@@ -155,7 +157,7 @@ export async function downloadOshMap(onProgress) {
   await Promise.all(Array.from({ length: 6 }, worker));
   if (failed > urls.length * 0.05) throw new Error("partial");
   try {
-    localStorage.setItem(DONE_KEY, new Date().toISOString());
+    localStorage.setItem(doneKey(city.id), new Date().toISOString());
   } catch {
     /* не страшно */
   }

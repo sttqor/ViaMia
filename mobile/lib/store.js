@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useContent } from "../../src/content-context";
+import { inCity } from "../../src/cities";
 import { useAccountSync } from "../../src/useAccountSync";
 
 // Избранное, маршрут и брони — тот же ключ и формат, что в src/App.jsx (osh-guide-v1),
@@ -21,7 +22,7 @@ const StoreContext = createContext(null);
 export const useStore = () => useContext(StoreContext);
 
 export function StoreProvider({ children }) {
-  const { byId } = useContent();
+  const { byId, city } = useContent();
   const [initial] = useState(loadStore);
   const [saved, setSaved] = useState(() => initial?.saved || new Set());
   const [routeIds, setRouteIds] = useState(() => initial?.route || DEFAULT_ROUTE);
@@ -46,12 +47,14 @@ export function StoreProvider({ children }) {
     }
   }, [saved, routeIds, bookings]);
 
-  const value = useMemo(
-    () => ({
+  const value = useMemo(() => {
+    const routeItems = routeIds.map(byId).filter(Boolean);
+    return {
       saved,
       routeIds,
       setRouteIds,
-      routeItems: routeIds.map(byId).filter(Boolean),
+      routeItems,
+      cityRoute: routeItems.filter((x) => inCity(x, city.id)), // точки выбранного города, остальные ждут своего
       bookings,
       setBookings,
       account,
@@ -64,9 +67,8 @@ export function StoreProvider({ children }) {
           return next;
         }),
       toggleRoute: (id) => setRouteIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id])),
-    }),
-    [saved, routeIds, bookings, byId, account, rememberContact, updateAccount]
-  );
+    };
+  }, [saved, routeIds, bookings, byId, city.id, account, rememberContact, updateAccount]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

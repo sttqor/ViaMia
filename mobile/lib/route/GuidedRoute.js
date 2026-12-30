@@ -8,6 +8,7 @@ import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
 import { fetchTrip } from "../../../src/booking/booking-api";
 import { bookableInRoute, dayKey, nowIndex, splitTrips, tourMinutes, TZ } from "../../../src/guided-route";
+import { useShowOnMap } from "../shownCity";
 import { useStore } from "../store";
 import { Button, PressScale } from "../ui";
 import { MiniMap } from "../map/MiniMap";
@@ -40,6 +41,7 @@ function Card({ children, style }) {
 }
 
 function NextTrip({ booking }) {
+  const showOnMap = useShowOnMap();
   const { t, loc, fmtWhen, fmtDate, fmtDuration } = useSettings();
   const c = useColors();
   const trip = useTrip(booking);
@@ -113,7 +115,7 @@ function NextTrip({ booking }) {
               <Button
                 title={t("gr.toMeeting")}
                 icon={<Navigation color={c.onDark} size={18} />}
-                onPress={() => router.navigate({ pathname: "/map", params: { to: `${exp.lat},${exp.lng}`, label: exp.title } })}
+                onPress={() => showOnMap(exp, exp.title)}
               />
             )}
             <Button secondary title={t("gr.chat")} icon={<MessageCircle color={c.ink} size={18} />} onPress={() => openChat(booking)} />
@@ -179,8 +181,8 @@ function Row({ i, onPress, exp, meta, children }) {
 // вкладка «Маршрут», режим «с гидом» (src/views/GuidedRouteView.jsx)
 export function GuidedRoute() {
   const { t, loc, fmtDate } = useSettings();
-  const soon = useContent().tours.length === 0; // агентств ещё нет
-  const { bookings, routeItems } = useStore();
+  const soon = !useContent().cityTours.some((x) => !x.selfGuided); // агентств в этом городе ещё нет
+  const { bookings, cityRoute: routeItems } = useStore();
   const c = useColors();
   const { next, rest, wanted } = splitTrips(bookings, routeItems);
   const toBook = bookableInRoute(bookings, routeItems).length;

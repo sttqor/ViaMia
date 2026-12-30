@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Bookmark, Camera, Car, Check, Clock, Footprints, Gl
 import { C_TOUR, CAT } from "./mapStyle";
 import { instaUrl, openStatus, phones, placeTags, placeUrl, statusText, telUrl, weekRows } from "./place-card";
 import { SHEET, SPRING, safeHttp } from "./components/shared";
+import { useContent } from "./content-context";
 import { useSettings } from "./settings-context";
 import { OWN_MAX, moveStop, removeStop } from "./own-route";
 import { TIPS } from "./tips-data.js";
@@ -269,6 +270,7 @@ function fmtKm(m, locale, t) {
 // ── маршрут: способ, остановки, «начать» ── mapReady — навигатору нужна загруженная карта
 export function RouteSheet({ route, mapReady, setMode, setStops, onStart, onClose }) {
   const { t, locale, fmtDuration } = useSettings();
+  const { city, cityName } = useContent();
   const own = Boolean(route.build); // «свой маршрут»: точки можно двигать и убирать, кнопки не прыгают, пока линия считается
   const drawn = route.data?.coords.length > 1;
   const done = route.data && !route.loading && drawn;
@@ -293,7 +295,7 @@ export function RouteSheet({ route, mapReady, setMode, setStops, onStart, onClos
         <div className="map-sheet-row">{route.stops.length >= OWN_MAX ? t("map.own.max", { n: OWN_MAX }) : t("map.own.hint")}</div>
       )}
       <ol className={`map-route-stops ${own ? "is-own" : ""}`}>
-        {route.start && <li className="is-start">{route.startIsMe ? t("map.nav.fromMe") : t("home.city")}</li>}
+        {route.start && <li className="is-start">{route.startIsMe ? t("map.nav.fromMe") : cityName(city.id)}</li>}
         {route.stops.map((s, i) => (
           <li key={`${s.lng},${s.lat},${i}`}>
             <b>{i + 1}</b>

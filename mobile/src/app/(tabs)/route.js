@@ -79,7 +79,7 @@ function PlaceMenu({ open, onToggle, canUp, canDown, onUp, onDown, onRemove }) {
 // маршрут дня — как src/views/RouteView.jsx: итоги, таймлайн со временем, меню «…», навигация
 export default function RouteScreen() {
   const { t, loc, plural, fmtDuration, locale } = useSettings();
-  const { routeItems: items, routeIds, setRouteIds, bookings } = useStore();
+  const { cityRoute: items, routeIds, setRouteIds, bookings } = useStore();
   const toBook = bookableInRoute(bookings, items).length; // 2 и больше — одна кнопка на все (book-all.js)
   const c = useColors();
   const insets = useSafeAreaInsets();

@@ -5,6 +5,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { FadeInDown, SlideInDown } from "react-native-reanimated";
 import { ChevronRight, Languages, Phone, X } from "lucide-react-native";
 import { OSH, SOS, useOshWeather } from "../../../../src/home-data";
+import { useContent } from "../../../../src/content-context";
+import { CityButton } from "../../../lib/CityPick";
 import { useSettings } from "../../../../src/settings-context";
 import { BellButton, IconButton, PressScale } from "../../../lib/ui";
 import { speakText } from "../../../lib/speech";
@@ -19,12 +21,18 @@ import { TundukBg } from "../../../lib/Status";
 import { EnterView } from "../../../lib/Enter";
 
 // главная — как src/views/HomeView.jsx: «Ош» и погода, сторис фактов, быстрые кнопки, фразы, SOS
+// погода у каждого города своя: сменился город — экран собирается заново
 export default function HomeScreen() {
+  const { city } = useContent();
+  return <Home key={city.id} city={city} />;
+}
+
+function Home({ city }) {
   const { t, locale, fmtWhen } = useSettings();
   const c = useColors();
   const scroll = useRef(null);
   useScrollToTop(scroll);
-  const weather = useOshWeather();
+  const weather = useOshWeather(city);
   const [now, setNow] = useState(() => new Date());
   const [speaking, setSpeaking] = useState(null);
   const [sosOpen, setSosOpen] = useState(false);
@@ -46,6 +54,7 @@ export default function HomeScreen() {
     });
     return () => sub.remove();
   }, []);
+  const title = { ...FONT.display, letterSpacing: -0.5, fontSize: 44, lineHeight: 44, color: c.ink };
   const dateText = fmtWhen(now, { timeZone: OSH.tz, weekday: "long", day: "numeric", month: "long" });
   const timeText = new Intl.DateTimeFormat(locale, { timeZone: OSH.tz, hour: "2-digit", minute: "2-digit" }).format(now);
 
@@ -55,7 +64,12 @@ export default function HomeScreen() {
       <ScrollView ref={scroll} onScroll={tabScroll} scrollEventThrottle={16} contentContainerStyle={{ padding: 16, gap: 22, paddingBottom: TABBAR_SPACE + 16 }}>
         <EnterView entering={FadeInDown.duration(350)} style={{ gap: 6, paddingBottom: 14 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Text style={{ flex: 1, ...FONT.display, letterSpacing: -0.5, fontSize: 44, lineHeight: 44, color: c.ink }}>{t("home.city")}</Text>
+            <CityButton
+              style={{ flex: 1 }}
+              textStyle={title}
+              chevron={24}
+              fallback={<Text style={[title, { flex: 1 }]}>{t("home.city")}</Text>}
+            />
             <Weather weather={weather} />
             <BellButton />
           </View>

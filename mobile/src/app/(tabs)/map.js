@@ -1,4 +1,4 @@
-// Карта Оша — как ExploreMap в src/OshMap.jsx: поиск с подсказками, чипы категорий (кадр на все места),
+// Карта города — как ExploreMap в src/OshMap.jsx: поиск с подсказками, чипы категорий (кадр на все места),
 // метки со значками, карточка места (совет к случаю, часы, маршрут, 2ГИС, звонок, сайт), тур — сразу экран тура,
 // маршрут от места и маршрут дня из «Маршрута» (/map?nav=1&ids=… или ?to=lat,lng&label=…), пошаговый навигатор.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -8,8 +8,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { withTiming } from "react-native-reanimated";
 import { Camera, GeoJSONSource, Layer, Map } from "@maplibre/maplibre-react-native";
 import { ArrowDown, ArrowUp, Car, Footprints, List, Map as MapIcon, MapPin, Navigation, RotateCw, Route, Search, X } from "lucide-react-native";
-import PLACES from "../../../../src/places-osm.json";
-import { CITY } from "../../../../src/data";
+import { usePlaces } from "../../../../src/places";
+import { nearestCity } from "../../../../src/cities";
 import { fallbackOf } from "../../../../src/i18n";
 import { C_CULTURE, C_TOUR, CAT, MAP_GROUPS } from "../../../../src/mapStyle";
 import { distKm, fetchRoute } from "../../../../src/routing";
@@ -25,6 +25,8 @@ import { CAT_GROUPS, beenId, inCat, nearPlaces, savedPlaceId, savedPlaces } from
 import { placeMatches, useStreets } from "../../../../src/place-search";
 import { IconButton } from "../../../lib/ui";
 import { useStore } from "../../../lib/store";
+import { CityButton } from "../../../lib/CityPick";
+import { isShownCity, setShownCity } from "../../../lib/shownCity";
 import { PlaceList, PlaceSheet } from "../../../lib/map/PlaceSheets";
 import { spring } from "../../../lib/motion";
 import { FONT, H, RADIUS, useColors } from "../../../lib/theme";
@@ -37,9 +39,11 @@ import { NearbyButton, NearbyChatButton, NearbyMarkers, NearbySheet } from "../.
 import { EnterText, EnterView } from "../../../lib/Enter";
 
 const SPRING = spring(320);
-const CENTER = [CITY.lng, CITY.lat];
+const NO_CITIES = [];
+const CITY_M = 15000; // тур «в черте города»: в кадр и в подсказки
+const SINGLE = ["!", ["has", "point_count"]]; // метка, а не кружок с числом
 const LIVE_PATHS = ["/map", "/near-chat"]; // где нужны gps и «рядом»: в чате о встрече человека тоже должно быть видно
-const NEAR_OSH_KM = 40; // дальше — человек не в Оше, маршрут от него не нужен
+const NEAR_CITY_KM = 40; // дальше — человек не в этом городе, маршрут от него не нужен
 const PICK_PAD = { top: 0, bottom: 240, left: 0, right: 0 }; // место — выше середины: снизу его карточка
 const NO_PAD = { top: 0, bottom: 0, left: 0, right: 0 };
 const SLOW_LIST_MS = 1500; // карта грузится дольше — показываем список мест
@@ -69,9 +73,17 @@ const sheetOut = () => {
   "worklet";
   return { initialValues: { opacity: 1, transform: [{ translateY: 0 }] }, animations: { opacity: withTiming(0, SPRING), transform: [{ translateY: withTiming(24, SPRING) }] } };
 };
+// город один на всю жизнь экрана: сменился — карта собирается заново
 export default function MapScreen() {
-  const { t, lang, loc, locale, fmtDuration } = useSettings();
-  const { allTours, byId } = useContent();
+  const { city } = useContent();
+  return <CityMap key={city.id} />;
+}
+
+function CityMap() {
+  const { t, lang, loc, locale, fmtDuration, setCity } = useSettings();
+  const { cityTours: allTours, byId, city, cities, cityName } = useContent();
+  const CENTER = useMemo(() => [city.lng, city.lat], [city.lng, city.lat]);
+  const PLACES = usePlaces(useMemo(() => [city], [city]));
   const c = useColors();
   const above = useAboveTabBar();
   const sheetBottom = above(16);
@@ -89,6 +101,7 @@ export default function MapScreen() {
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [picked, setPicked] = useState(() => PLACES.find((p) => p.id === params.place) || null);
+  const placesSource = useRef(null);
   const [me, setMe] = useState(null); // [lng, lat]
   const [demoPos, setDemoPos] = useState(null); // стрелка демо; в me не пишем — по нему «туристы рядом» видят человека
   const [meHeading, setMeHeading] = useState(null); // в навигации — стрелка по ходу
@@ -125,7 +138,7 @@ export default function MapScreen() {
   // связь медленная — не держим человека у пустой карты: список мест, потом «повторить»
   useEffect(() => {
     if (loaded) return undefined;
-    const a = setTimeout(() => !routeRef.current && setList(true), SLOW_LIST_MS);
+    const a = setTimeout(() => !routeRef.current && isShownCity(null) && setList(true), SLOW_LIST_MS); // сменили город — ждать помогает козёл
     const b = setTimeout(() => setMapFailed(true), SLOW_FAIL_MS);
     return () => (clearTimeout(a), clearTimeout(b));
   }, [loaded, attempt]);
@@ -176,23 +189,23 @@ export default function MapScreen() {
       placeFeatures: fc(places.map((p) => point(p.lng, p.lat, { id: p.id, cat: p.cat, icon: `pin-${p.cat}`, prio: CAT[p.cat]?.prio ?? 9, label: placeName(p) }))),
       count: tours.length + places.length,
     };
-  }, [allTours, q, cat, saved, loc, t, placeName]);
+  }, [allTours, PLACES, q, cat, saved, loc, t, placeName]);
 
-  // список под поиском: сначала туры в черте Оша, потом места — ближайшие сверху; пусто — «что посмотреть»
+  // список под поиском: сначала туры в черте города, потом места — ближайшие сверху; пусто — «что посмотреть»
   const { tourHits, placeHits } = useMemo(() => {
     const showTours = cat === "all" || cat === "tours";
-    const inOsh = (raw) => raw.lat != null && raw.lng != null && distanceM(CENTER, [raw.lng, raw.lat]) < 15000;
-    if (!q) return { tourHits: showTours ? allTours.filter(inOsh).slice(0, 5) : [], placeHits: [] };
+    const inTown = (raw) => raw.lat != null && raw.lng != null && distanceM(CENTER, [raw.lng, raw.lat]) < CITY_M;
+    if (!q) return { tourHits: showTours ? allTours.filter(inTown).slice(0, 5) : [], placeHits: [] };
     const tours = showTours
       ? allTours
-          .filter((raw) => inOsh(raw) && `${loc(raw).title} ${loc(raw).place} ${raw.title} ${raw.place} ${raw.en?.title || ""}`.toLowerCase().includes(q))
+          .filter((raw) => inTown(raw) && `${loc(raw).title} ${loc(raw).place} ${raw.title} ${raw.place} ${raw.en?.title || ""}`.toLowerCase().includes(q))
           .slice(0, 3)
       : [];
     const list = cat === "tours" ? [] : PLACES.filter((p) => inCat(p, cat, saved) && placeMatches(p, q, t(`map.cat.${p.cat}`)));
     if (me) list.sort((a, b) => distanceM(me, [a.lng, a.lat]) - distanceM(me, [b.lng, b.lat]));
     return { tourHits: tours, placeHits: list.slice(0, 40) };
-  }, [q, cat, saved, me, t, allTours, loc]);
-  const streets = useStreets(cat === "all" ? q : "");
+  }, [q, cat, saved, me, t, allTours, loc, PLACES, CENTER]);
+  const streets = useStreets(cat === "all" ? q : "", city.bbox || undefined);
 
   function distLabel(lat, lng) {
     if (!me) return null;
@@ -207,10 +220,10 @@ export default function MapScreen() {
     setPicked(null);
     setList(id !== "all" && id !== "tours");
     if (id === "all") return;
-    // в кадр — только туры по Ошу: походы на Памир и Иссык-Куль утащили бы карту на всю страну
+    // в кадр — только туры в черте города: походы на Памир и Иссык-Куль утащили бы карту на всю страну
     const pts =
       id === "tours"
-        ? allTours.filter((x) => x.lat != null && distanceM(CENTER, [x.lng, x.lat]) < 15000).map((x) => [x.lng, x.lat])
+        ? allTours.filter((x) => x.lat != null && distanceM(CENTER, [x.lng, x.lat]) < CITY_M).map((x) => [x.lng, x.lat])
         : PLACES.filter((p) => inCat(p, id, saved)).map((p) => [p.lng, p.lat]);
     // одно место рамкой не покажешь: масштаб ушёл бы в предел
     if (pts.length === 1) camera.current?.flyTo({ center: pts[0], zoom: 16, padding: PICK_PAD, duration: 600 });
@@ -231,6 +244,14 @@ export default function MapScreen() {
   }, []);
   // «Избранное» → место на карте (/map?place=ID): вкладка уже могла быть открыта
   const placeId = params.place;
+  const isHere = !placeId || PLACES.some((x) => x.id === placeId);
+  const everywhere = usePlaces(isHere ? NO_CITIES : cities);
+  // место в другом городе — переходим туда, карта соберётся заново и откроет его
+  useEffect(() => {
+    const p = !isHere && everywhere.find((x) => x.id === placeId);
+    const home = p && nearestCity(cities, [p.lng, p.lat]).id;
+    if (home && home !== city.id) setCity(home);
+  }, [isHere, everywhere, placeId, cities, city.id, setCity]);
   useEffect(() => {
     const p = placeId && loaded && PLACES.find((x) => x.id === placeId);
     if (!p) return undefined;
@@ -239,9 +260,9 @@ export default function MapScreen() {
       router.setParams({ place: undefined });
     }, 0);
     return () => clearTimeout(id);
-  }, [placeId, loaded, openPlace]);
+  }, [placeId, loaded, openPlace, PLACES]);
 
-  // ── маршрут внутри приложения: старт — где человек (если в Оше); иначе для одной цели — центр города
+  // ── маршрут внутри приложения: старт — где человек (если в этом городе); иначе для одной цели — центр города
   const startRoute = useCallback(async (stops, title) => {
     setPicked(null);
     if (!routeRef.current) {
@@ -252,7 +273,7 @@ export default function MapScreen() {
     setRoute({ title, stops, start: null, startIsMe: false, note: null, mode, ready: false, data: null, loading: true });
     const pos = await getPosition();
     if (pos) setMe(pos);
-    const near = Boolean(pos) && distKm(pos, CENTER) < NEAR_OSH_KM;
+    const near = Boolean(pos) && distKm(pos, CENTER) < NEAR_CITY_KM;
     let start = null;
     let note = null;
     if (near) start = pos;
@@ -262,7 +283,7 @@ export default function MapScreen() {
     }
     // пока ждали геолокацию, маршрут могли закрыть или начать другой
     setRoute((r) => (r && r.stops === stops ? { ...r, start, startIsMe: near, note, ready: true } : r));
-  }, []);
+  }, [CENTER]);
 
   const routeKey = route?.ready ? JSON.stringify([route.start, route.stops.map((s) => [s.lng, s.lat]), route.mode]) : "";
   useEffect(() => {
@@ -308,12 +329,16 @@ export default function MapScreen() {
       if (Number.isFinite(lat) && Number.isFinite(lng)) stops = [{ lat, lng, label: String(params.label || "") }];
     }
     if (!stops.length) return undefined;
-    const id = setTimeout(() => startRoute(stops, t("map.nav.dayTitle")), 0);
+    const id = setTimeout(() => {
+      startRoute(stops, t("map.nav.dayTitle"));
+      // отработали: иначе после смены города карта снова открыла бы этот маршрут
+      router.setParams({ nav: undefined, ids: undefined, to: undefined, label: undefined });
+    }, 0);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- запускаем один раз на новый набор параметров
   }, [navKey]);
 
-  // «свой маршрут»: старт — от человека, если он в Оше, иначе — от первой точки
+  // «свой маршрут»: старт — от человека, если он в этом городе, иначе — от первой точки
   const setStops = (fn) => setRoute((r) => (r ? withStops(r, fn(r.stops)) : r));
   const addPoint = (s) => setStops((x) => addStop(x, s));
   async function startOwn() {
@@ -327,7 +352,7 @@ export default function MapScreen() {
     if (!pos) return;
     setMe(pos);
     // пока ждали геолокацию, маршрут могли закрыть, открыть заново или уже начать
-    if (distKm(pos, CENTER) < NEAR_OSH_KM) setRoute((r) => (r?.build === build && !navModeRef.current ? { ...r, start: pos, startIsMe: true, loading: r.stops.length > 0 } : r));
+    if (distKm(pos, CENTER) < NEAR_CITY_KM) setRoute((r) => (r?.build === build && !navModeRef.current ? { ...r, start: pos, startIsMe: true, loading: r.stops.length > 0 } : r));
   }
   function endRoute() {
     if (route?.build) ownStops.current = route.stops;
@@ -337,7 +362,6 @@ export default function MapScreen() {
     setMeHeading(null);
     if (viewBefore.current) camera.current?.easeTo({ ...viewBefore.current, pitch: 0, bearing: 0, padding: NO_PAD, duration: 600 });
     viewBefore.current = null;
-    router.setParams({ nav: undefined, ids: undefined, to: undefined, label: undefined });
   }
   const setMode = (mode) => setRoute((r) => (r && r.mode !== mode ? { ...r, mode, rerouted: null, loading: true } : r));
   const onReroute = (data, from, restStops) => setRoute((r) => (r ? { ...r, start: from, rerouted: from, startIsMe: true, stops: restStops, data, loading: false } : r));
@@ -414,6 +438,12 @@ export default function MapScreen() {
     e.stopPropagation?.();
     const fs = e.nativeEvent.features || [];
     const f = fs.reduce((best, x) => (!best || (x.properties.prio ?? 9) < (best.properties.prio ?? 9) ? x : best), null);
+    // кружок с числом — подъезжаем ближе, пока он не распадётся на места
+    if (f?.properties.point_count) {
+      const center = f.geometry.coordinates;
+      placesSource.current?.getClusterExpansionZoom(f.properties.cluster_id).then((zoom) => camera.current?.easeTo({ center, zoom: zoom + 0.5, padding: NO_PAD, duration: 500 }), () => {});
+      return;
+    }
     const p = f && PLACES.find((x) => x.id === f.properties.id);
     if (!p) return;
     if (own) return addPoint({ lng: p.lng, lat: p.lat, label: placeName(p) });
@@ -445,9 +475,9 @@ export default function MapScreen() {
   const meFC = shown ? fc([point(shown[0], shown[1], meHeading != null ? { heading: meHeading } : {})]) : fc([]);
   const pickedFC = picked ? fc([point(picked.lng, picked.lat, { icon: `pin-${picked.cat}`, label: placeName(picked) })]) : fc([]);
   const listOn = list && !picked && !route && !nearAsk && !nearPerson;
-  const listPlaces = useMemo(() => (listOn ? nearPlaces(PLACES, cat, me || CENTER, saved) : []), [listOn, cat, saved, me]);
+  const listPlaces = useMemo(() => (listOn ? nearPlaces(PLACES, cat, me || CENTER, saved) : []), [listOn, cat, saved, me, PLACES, CENTER]);
   const group = MAP_GROUPS.find((g) => g.id === cat || CAT_GROUPS[g.id]?.includes(cat));
-  const savedCount = useMemo(() => savedPlaces(saved, PLACES).length, [saved]);
+  const savedCount = useMemo(() => savedPlaces(saved, PLACES).length, [saved, PLACES]);
   const routeTo = (p) => startRoute([{ lng: p.lng, lat: p.lat, label: placeName(p) }], t("map.nav.title"));
   const tourCat = CAT.tours;
   const shadow = { shadowColor: "#000", shadowOpacity: c.dark ? 0.45 : 0.12, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8 };
@@ -470,10 +500,10 @@ export default function MapScreen() {
           attributionPosition={{ bottom: above(-8), left: 8 }}
           onPress={onMapPress}
           onRegionWillChange={(e) => e.nativeEvent.userInteraction && (setSearchOpen(false), setUserMoved((n) => n + 1))}
-          onDidFinishLoadingMap={() => setLoaded(true)}
-          onDidFailLoadingMap={() => setMapFailed(true)}
+          onDidFinishLoadingMap={() => (setLoaded(true), setShownCity(city.id))}
+          onDidFailLoadingMap={() => (setMapFailed(true), setShownCity(city.id))}
         >
-          <Camera ref={camera} initialViewState={{ center: CENTER, zoom: 14 }} minZoom={10} maxZoom={19} />
+          <Camera ref={camera} initialViewState={{ center: CENTER, zoom: city.zoom }} minZoom={6} maxZoom={19} />
           <MapPins />
           {/* линия маршрута — под метками; прямые (сервис не ответил) — пунктиром */}
           <GeoJSONSource id="route" data={lineFC}>
@@ -481,11 +511,12 @@ export default function MapScreen() {
             <Layer id="route-line" type="line" layout={{ "line-join": "round", "line-cap": "round" }} paint={{ "line-color": C_TOUR, "line-width": 5 }} />
             <Layer id="route-approx" type="line" filter={["==", ["get", "approx"], true]} layout={{ "line-join": "round" }} paint={{ "line-color": c.bg, "line-width": 3, "line-dasharray": [1, 2] }} />
           </GeoJSONSource>
-          <GeoJSONSource id="places" data={placeFeatures} onPress={routing ? undefined : onPlacePress}>
+          {/* издалека места собираются в кружки с числом, вблизи — обычные метки */}
+          <GeoJSONSource ref={placesSource} id="places" data={placeFeatures} cluster clusterMaxZoom={12} clusterRadius={46} onPress={routing ? undefined : onPlacePress}>
             <Layer
               id="places"
               type="symbol"
-              filter={["!=", ["get", "id"], picked?.id || ""]}
+              filter={["all", SINGLE, ["!=", ["get", "id"], picked?.id || ""]]}
               layout={{
                 ...pinsLayout,
                 "icon-image": ["get", "icon"],
@@ -500,6 +531,20 @@ export default function MapScreen() {
                 "text-max-width": 9,
               }}
               paint={{ ...pinsPaint, "text-color": text, "text-halo-color": halo, "text-halo-width": 1.4 }}
+            />
+            <Layer
+              id="clusters"
+              type="circle"
+              filter={["has", "point_count"]}
+              layout={pinsLayout}
+              paint={{ "circle-radius": ["step", ["get", "point_count"], 16, 25, 20, 100, 25], "circle-color": c.solid, "circle-stroke-color": halo, "circle-stroke-width": 2.5, "circle-opacity": routing ? 0 : 1, "circle-stroke-opacity": routing ? 0 : 1 }}
+            />
+            <Layer
+              id="clusters-n"
+              type="symbol"
+              filter={["has", "point_count"]}
+              layout={{ ...pinsLayout, "text-field": ["get", "point_count_abbreviated"], "text-font": font, "text-size": 13, "text-allow-overlap": true }}
+              paint={{ "text-color": c.onSolid, "text-opacity": routing ? 0 : 1 }}
             />
           </GeoJSONSource>
           <GeoJSONSource id="tours" data={tourFeatures} onPress={routing ? undefined : onTourPress}>
@@ -567,6 +612,7 @@ export default function MapScreen() {
           {!route && <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 0, right: 0 }} pointerEvents="box-none">
             <View style={{ paddingHorizontal: 14, paddingTop: 14 }} pointerEvents="box-none">
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: H.btn, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.bg, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
+                <CityButton style={{ marginRight: 2, paddingRight: 10, borderRightWidth: 1, borderColor: c.line }} />
                 <Search color={c.muted2} size={18} />
                 <TextInput
                   value={query}
@@ -720,7 +766,7 @@ export default function MapScreen() {
                 {route.start && (
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <View style={{ width: 12, height: 12, marginHorizontal: 5, borderRadius: 6, borderWidth: 3, borderColor: c.accent }} />
-                    <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{route.startIsMe ? t("map.nav.fromMe") : t("home.city")}</Text>
+                    <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{route.startIsMe ? t("map.nav.fromMe") : cityName(city.id)}</Text>
                   </View>
                 )}
                 {route.stops.map((s, i) => (

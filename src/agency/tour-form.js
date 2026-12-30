@@ -1,4 +1,4 @@
-import { CITY } from "../data.js";
+import { CITIES, HOME_CITY, cityName, regionsOf } from "../cities.js";
 import { durationMinutes } from "../i18n.js";
 
 // Форма тура агентства ↔ строка таблицы tours. Общая для веба (TourEditor.jsx) и телефона (mobile/src/app/agency/tour/[id].js).
@@ -18,9 +18,23 @@ function textToPlan(text) {
     });
 }
 
-export function fromRow(r) {
+// путь тура: точки по порядку нажатия, первая — старт. Старт — только город, куда агентствам уже можно (не «Алай» и не закрытый)
+export const MAX_PATH = 8; // столько же в базе (path_ok)
+export const canStart = (c) => c.kind === "city" && c.status !== "off";
+export const badPath = (f, cities) => f.regions.length > MAX_PATH || !cities.some((c) => c.id === f.regions[0] && canStart(c));
+export function togglePlace(f, id, cities) {
+  const regions = f.regions.includes(id) ? f.regions.filter((x) => x !== id) : [...f.regions, id].slice(0, MAX_PATH);
+  const start = cities.find((c) => c.id === regions[0]);
+  // точку встречи ещё не ставили — карта переезжает в город старта
+  return { ...f, regions, ...(start && !f.pointSet && { lat: start.lat, lng: start.lng }) };
+}
+
+// home — город агентства: с него начинается новый тур
+export function fromRow(r, home = HOME_CITY) {
+  const city = CITIES.find((c) => c.id === home) || CITIES[0];
   return {
     title: r?.title || "",
+    regions: r ? regionsOf(r) : [city.id],
     category: r?.category || "tours",
     type: r?.type || "",
     place: r?.place || "",
@@ -34,8 +48,8 @@ export function fromRow(r) {
     includes: (r?.includes || []).join("\n"),
     plan: planToText(r?.itinerary),
     images: r?.images || [],
-    lat: r?.lat ?? CITY.lat,
-    lng: r?.lng ?? CITY.lng,
+    lat: r?.lat ?? city.lat,
+    lng: r?.lng ?? city.lng,
     pointSet: Boolean(r),
     free_cancel: r?.free_cancel ?? true,
     source_url: r?.source_url || "",
@@ -46,9 +60,10 @@ export function toRow(f, status) {
   const mins = Math.round(parseFloat(String(f.hours).replace(",", ".")) * 60);
   return {
     title: f.title.trim(),
+    regions: f.regions,
     category: f.category,
     type: f.type.trim() || "—",
-    place: f.place.trim() || "Ош",
+    place: f.place.trim() || cityName(CITIES, f.regions[0], "ru"),
     duration: Number.isFinite(mins) && mins > 0 ? String(mins) : "60",
     price: f.price.trim() === "" ? null : Math.max(0, Number(String(f.price).replace(",", "."))),
     langs: f.langs.join(" · ") || null,
@@ -73,12 +88,13 @@ export const badPrice = (f) => String(f.price).trim() !== "" && !Number.isFinite
 
 // Что должно быть в туре, чтобы турист понял, за что платит и куда идти.
 // Без этого тур не уходит на проверку (черновик сохранить можно всегда).
-export function checklist(f) {
+export function checklist(f, cities) {
   const hours = parseFloat(String(f.hours).replace(",", "."));
   return [
     ["photos", f.images.length >= 3],
     ["title", f.title.trim().length >= 8],
     ["type", f.type.trim().length >= 3 && f.place.trim().length >= 2],
+    ["path", !badPath(f, cities)],
     ["duration", hours > 0 && hours <= 24 * 14],
     ["price", Number(String(f.price).replace(",", ".")) > 0],
     ["langs", f.langs.length > 0],

@@ -3,6 +3,8 @@ import { BadgeCheck, Ban, Building2, FileText, LogOut, Search, X } from "lucide-
 import { safeHttp } from "../components/shared";
 import { useAuth } from "../auth-context";
 import { useSettings } from "../settings-context";
+import { useContent } from "../content-context";
+import { pathText } from "../cities";
 import { LoginScreen } from "../Login";
 import { Segmented } from "../Segmented";
 import { durationMinutes } from "../i18n";
@@ -249,6 +251,7 @@ function AgenciesReview() {
 
 function ToursReview() {
   const { t, money, fmtDuration } = useSettings();
+  const { cityName } = useContent();
   const { list, error, load } = useList(fetchToursForReview);
   const [filter, setFilter] = useState("review");
 
@@ -302,6 +305,7 @@ function ToursReview() {
             {r.langs ? ` · ${r.langs}` : ""}
             {r.group_size ? ` · ${r.group_size}` : ""}
           </div>
+          <div className="t-sm"><b>{t("ag.t.path")}:</b> {pathText(r, cityName, t)}</div>
           {r.description && <p className="body-text t-sm">{r.description}</p>}
           {r.highlights.length > 0 && <ul className="t-sm">{r.highlights.map((h) => <li key={h}>{h}</li>)}</ul>}
           {r.itinerary?.length > 0 && (

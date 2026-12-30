@@ -12,6 +12,9 @@ import { TabBar } from "./TabBar";
 import { FlyLayer } from "./FlyLayer";
 import { useMinimizeOnScroll } from "./useMinimizeOnScroll";
 import { Onboarding } from "./Onboarding";
+import { CityScreen } from "./CityPick.jsx";
+import { CityTravel } from "./CityTravel.jsx";
+import { editRoute, inCity, regionsOf } from "./cities";
 import { TipsScreen } from "./Tips.jsx";
 import { LoginScreen } from "./Login.jsx";
 import { oauthFailed } from "./supabase";
@@ -169,8 +172,8 @@ export default function App() {
 }
 
 function AppScreens() {
-  const { t, lang, travelMode, setTravelMode } = useSettings();
-  const { allTours, byId } = useContent();
+  const { t, lang, travelMode, setTravelMode, cityId, setCity } = useSettings();
+  const { city, cities, cityTours, byId } = useContent();
   // место на карте, которое надо открыть: ссылка «поделиться» /?place=ID или «Избранное»
   const [mapPlace, setMapPlace] = useState(() => {
     const id = new URLSearchParams(window.location.search).get("place");
@@ -211,7 +214,27 @@ function AppScreens() {
 
   const [routeIds, setRouteIds] = useState(() => initialStore?.route || DEFAULT_ROUTE);
   const routeItems = useMemo(() => routeIds.map(byId).filter(Boolean), [routeIds, byId]);
-  const setRouteItems = (items) => setRouteIds(items.map((x) => x.id));
+  // на экране «Маршрут» — точки выбранного города, остальные ждут своего
+  const cityRoute = useMemo(() => routeItems.filter((x) => inCity(x, city.id)), [routeItems, city.id]);
+  const setCityRoute = (items) => setRouteIds((ids) => editRoute(ids, cityRoute.map((x) => x.id), items.map((x) => x.id)));
+
+  // город сменился (кнопкой, ссылкой на место, туром другого города) — козёл идёт по карте, пока грузится новая
+  const [seenCity, setSeenCity] = useState(city);
+  const [travel, setTravel] = useState(null); // { from, to }
+  const [shownCity, setShownCity] = useState(null); // чья карта уже нарисована
+  if (seenCity.id !== city.id) {
+    setSeenCity(city);
+    setShownCity(null);
+    if (travelMode !== null) setTravel({ from: seenCity, to: city });
+  }
+
+  // точка тура на карте; тур не из этого города — сначала переходим в город старта
+  function showOnMap(exp) {
+    const start = regionsOf(exp)[0];
+    if (!inCity(exp, city.id) && cities.some((c) => c.id === start)) setCity(start);
+    setNavPlan({ stops: [{ lng: exp.lng, lat: exp.lat, label: exp.title }] });
+    setTab("map");
+  }
 
   // ── Аккаунт ───────────────────────────────────────────────────
   // Избранное, маршрут, брони и настройки сливаются с облаком при входе и
@@ -330,7 +353,7 @@ function AppScreens() {
     setBookings((b) => [{ ...entry, synced, id }, ...b]);
   }
   function openBookAll() {
-    setBookAllItems(bookableInRoute(bookings, routeItems)); // снимок: отправленные не пропадут с экрана
+    setBookAllItems(bookableInRoute(bookings, cityRoute)); // снимок: отправленные не пропадут с экрана
     setPage("bookAll");
   }
 
@@ -366,12 +389,14 @@ function AppScreens() {
       </ErrorBoundary>
     );
   }
+  // новый человек: сначала город, потом «турист или агентство». У кого приложение уже было — остаётся в Оше без вопросов
+  if (travelMode === null && cityId === null && cities.length > 1) return <CityScreen onPick={setCity} />;
   if (travelMode === null) {
     return (
       <Onboarding
         onPick={(role) => {
           setTravelMode("self"); // «сам | с гидом» дальше — во вкладке «Маршрут»
-          setTab("home");
+          if (!mapPlace) setTab("home"); // пришли по ссылке на место — откроется карта
           if (role === "agency") setPage("agency"); // без входа кабинет сам покажет вход
           if (role === "login") setPage("login");
         }}
@@ -405,8 +430,7 @@ function AppScreens() {
         onCancel={cancelBooking}
         onNavigate={(exp) => {
           setTicket(null);
-          setNavPlan({ stops: [{ lng: exp.lng, lat: exp.lat, label: exp.title }] });
-          setTab("map");
+          showOnMap(exp);
         }}
         onOpenChat={openChat}
       />
@@ -428,8 +452,7 @@ function AppScreens() {
         onToggleRoute={toggleRoute}
         onOpenMap={(exp) => {
           setSelected(null);
-          setNavPlan({ stops: [{ lng: exp.lng, lat: exp.lat, label: exp.title }] });
-          setTab("map");
+          showOnMap(exp);
         }}
       />
     );
@@ -502,19 +525,20 @@ function AppScreens() {
 
   return (
     <div className="gyg-app ornament-bg">
+      {travel && <CityTravel from={travel.from} to={travel.to} ready={tab !== "map" || shownCity === city.id} onDone={() => setTravel(null)} />}
       <OfflineBanner />
       {tab === "home" && (
         <HomeView onOpenTips={() => setPage("tips")} onOpenTranslator={() => setPage("translate")} onOpenBooking={openBookingById} />
       )}
 
       {tab === "map" && (
-        <ExploreMap items={allTours} onOpen={(x) => (setMapPlace(null), setSelected(x))} nav={navPlan} onNavEnd={() => setNavPlan(null)} placeId={mapPlace} saved={saved} onToggleSave={toggleSave} />
+        <ExploreMap key={city.id} items={cityTours} onShown={setShownCity} onOpen={(x) => (setMapPlace(null), setSelected(x))} nav={navPlan} onNavEnd={() => setNavPlan(null)} placeId={mapPlace} saved={saved} onToggleSave={toggleSave} />
       )}
 
       {tab === "route" && (
         <RouteView
-          items={routeItems}
-          setItems={setRouteItems}
+          items={cityRoute}
+          setItems={setCityRoute}
           onGoToTours={() => setTab("tours")}
           onNavigate={(stops) => {
             if (stops.length === 0) return;
@@ -527,8 +551,7 @@ function AppScreens() {
           onOpenChat={openChat}
           onOpenExp={setSelected}
           onNavigateTo={(exp) => {
-            setNavPlan({ stops: [{ lng: exp.lng, lat: exp.lat, label: exp.title }] });
-            setTab("map");
+            showOnMap(exp);
           }}
         />
       )}

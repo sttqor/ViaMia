@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useSettings } from "../settings-context";
 import { EASE_OUT } from "./shared";
+import { CityButton } from "../CityPick.jsx";
 import "./ModeScreen.css";
 
 // «Сам | С гидом» — две страницы рядом: листаются пальцем по экрану или нажатием на заголовок.
@@ -200,9 +201,12 @@ export function ModeTitle({ p }) {
           ))}
         </button>
       </h1>
-      <span className="mode-dots" aria-hidden="true">
-        <i className={on ? "" : "is-on"} />
-        <i className={on ? "is-on" : ""} />
+      <span className="mode-side">
+        <CityButton />
+        <span className="mode-dots" aria-hidden="true">
+          <i className={on ? "" : "is-on"} />
+          <i className={on ? "is-on" : ""} />
+        </span>
       </span>
     </div>
   );

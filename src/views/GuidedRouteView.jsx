@@ -148,7 +148,7 @@ function NextTrip({ booking, onOpenTicket, onOpenChat, onNavigate }) {
 
 export function GuidedRouteView({ bookings, routeItems, onBookAll, onOpenTicket, onOpenChat, onOpenExp, onGoToTours, onNavigate }) {
   const { t, loc, fmtDate } = useSettings();
-  const soon = useContent().tours.length === 0; // агентств ещё нет
+  const soon = !useContent().cityTours.some((x) => !x.selfGuided); // агентств в этом городе ещё нет
   const today = dayKey(new Date());
   // предстоящие — ждут ответа или подтверждены и дата не прошла; ближайшая — первой
   const upcoming = bookings.filter((b) => ACTIVE.includes(b.status) && !(b.date < today)).sort((a, b) => String(a.date).localeCompare(String(b.date)));

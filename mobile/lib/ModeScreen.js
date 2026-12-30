@@ -6,6 +6,7 @@ import { useSettings } from "../../src/settings-context";
 import { setMinimized, tabScroll } from "./fly";
 import { EASE_OUT } from "./motion";
 import { TABBAR_SPACE } from "./TabBar";
+import { CityButton } from "./CityPick";
 import { useColors } from "./theme";
 import { useTitleStyle } from "./titleStyle";
 
@@ -152,6 +153,7 @@ function ModeTitle({ p, on, onToggle }) {
           ))}
         </View>
       </Pressable>
+      <CityButton />
       <View style={{ flexDirection: "row", gap: 6 }}>
         {keys.map((key, i) => (
           <View key={key} style={{ width: i === on ? 20 : 8, height: 8, borderRadius: 999, backgroundColor: i === on ? c.accent : c.line }} />

@@ -2,6 +2,8 @@ import { Suspense, lazy } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { BadgeCheck, Check, Heart, Plus, Star } from "lucide-react";
 import { durationMinutes } from "../i18n";
+import { pathMatters, pathText } from "../cities";
+import { useContent } from "../content-context";
 import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
 import { ErrorBoundary, Loader } from "../Status.jsx";
@@ -127,6 +129,13 @@ export function StarRow({ rating }) {
   );
 }
 
+// Путь тура: «Ош → Алай → Бишкек · Старт: Ош»; тур одного, но не выбранного города — его название; иначе ничего
+export function TourPath({ exp }) {
+  const { t } = useSettings();
+  const { city, cityName } = useContent();
+  return pathMatters(exp, city.id) ? <p className="tour-path">{pathText(exp, cityName, t)}</p> : null;
+}
+
 export function ExperienceCard({ exp: raw, saved, inRoute, onOpen, onToggleSave, onToggleRoute }) {
   const { t, loc, moneyParts, fmtDuration } = useSettings();
   const exp = loc(raw);
@@ -150,6 +159,7 @@ export function ExperienceCard({ exp: raw, saved, inRoute, onOpen, onToggleSave,
         <button className="exp-title" onClick={() => onOpen(raw)}>
           {exp.title}
         </button>
+        <TourPath exp={raw} />
         {exp.selfGuided ? null : exp.agencyName ? (
           <span className={`exp-org ${raw.agencyVerified ? "is-verified" : ""}`}>
             {raw.agencyVerified && <BadgeCheck size={14} aria-label={t("label.verified")} />}

@@ -8,6 +8,8 @@ import Animated, { Easing, FadeIn, SlideInDown, useAnimatedScrollHandler, useSha
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { BadgeCheck, ChevronDown, ChevronRight } from "lucide-react-native";
 import { isEatery } from "../../../../src/components/shared";
+import { pathMatters, pathText } from "../../../../src/cities";
+import { useShowOnMap } from "../../../lib/shownCity";
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
 import { planDays, tourLength } from "../../../../src/tour-plan";
@@ -67,7 +69,8 @@ function Schedule({ days }) {
 // экран тура — как src/views/Detail.jsx: фото сжимается в шапку, что включено, расписание, описание, отзывы
 export default function TourScreen() {
   const { id } = useLocalSearchParams();
-  const { byId } = useContent();
+  const { byId, city, cityName } = useContent();
+  const showOnMap = useShowOnMap();
   const { t, loc, money, moneyParts, fmtDuration } = useSettings();
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -114,6 +117,7 @@ export default function TourScreen() {
       <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never" contentContainerStyle={{ paddingBottom: 110 + insets.bottom, minHeight: height * 2 - min }}>
         <TourHero y={y} width={width} height={height} min={min} photos={photos} title={exp.title} facts={facts.join(" · ")} />
         <View style={{ paddingHorizontal: 24, paddingTop: 28, paddingBottom: 32 }}>
+          {pathMatters(raw, city.id) && <Text style={[muted, { marginBottom: 20 }]}>{pathText(raw, cityName, t)}</Text>}
           {included.length > 0 && (
             <View>
               <Text style={heading}>{t("detail.includes")}</Text>
@@ -141,7 +145,7 @@ export default function TourScreen() {
             <Fold title={t(self ? "detail.start" : "detail.meeting")} open={meetOpen} onToggle={() => setMeetOpen((o) => !o)}>
               <Lines items={[exp.meeting].filter(Boolean)} />
               {exp.lat != null && exp.lng != null && (
-                <Pressable accessibilityRole="button" onPress={() => router.push(`/map?to=${exp.lat},${exp.lng}&label=${encodeURIComponent(exp.title)}`)} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
+                <Pressable accessibilityRole="button" onPress={() => showOnMap(raw, exp.title)} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
                   <Text style={{ ...FONT.heavy, fontSize: 15, color: c.accentDark }}>{t("detail.openMap")}</Text>
                 </Pressable>
               )}

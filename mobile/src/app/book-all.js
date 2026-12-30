@@ -25,10 +25,10 @@ import { FONT, H, RADIUS, cardBox, useColors } from "../../lib/theme";
 export default function BookAllScreen() {
   const { t, loc, money, plural, fmtDuration, lang } = useSettings();
   const { enabled: authOn, user } = useAuth();
-  const { account, bookings, routeItems, setBookings, rememberContact } = useStore();
+  const { account, bookings, cityRoute, setBookings, rememberContact } = useStore();
   const c = useColors();
   // снимок при открытии: отправленные туры не пропадают с экрана
-  const [opened] = useState(() => bookableInRoute(bookings, routeItems));
+  const [opened] = useState(() => bookableInRoute(bookings, cityRoute));
   const { byId, refresh } = useContent();
   const items = opened.map((x) => byId(x.id) || x); // цены — свежие
   const dates = useMemo(() => upcomingDates(), []);

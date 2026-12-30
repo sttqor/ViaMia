@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, Heart, Route as RouteIcon, Search, Undo2, X } from "lucide-react";
 import { CATEGORIES } from "../data";
-import PLACES from "../places-osm.json";
+import { usePlaces } from "../places";
 import { fallbackOf } from "../i18n";
 import { CAT } from "../mapStyle";
 import { savedPlaceId, savedPlaces } from "../place-card";
@@ -16,14 +16,15 @@ import { Ticker, ChipRow, ExperienceCard } from "../components/ui.jsx";
 // ИЗБРАННОЕ: отдельный экран из профиля, устроен как вкладка «Туры»
 export function SavedView({ saved, routeItems, onBack, onOpen, onToggleSave, onToggleRoute, onGoToTours, onOpenPlace }) {
   const { t, loc, lang, plural } = useSettings();
-  const { allTours } = useContent();
+  const { allTours, cities } = useContent();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [undoId, setUndoId] = useState(null);
   const hideUndo = useCallback(() => setUndoId(null), []);
 
   const items = allTours.filter((e) => saved.has(e.id));
-  const places = savedPlaces(saved, PLACES);
+  const allPlaces = usePlaces(cities);
+  const places = savedPlaces(saved, allPlaces);
   const cats = CATEGORIES.filter((c) => c.id === "all" || items.some((x) => x.category === c.id));
   const activeCat = cats.some((c) => c.id === category) ? category : "all";
   const q = query.trim().toLowerCase();

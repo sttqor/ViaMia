@@ -282,6 +282,94 @@ test("app_config: читают все, менять нельзя; «рядом»
   await db.exec("update app_config set nearby_on = true; delete from nearby_presence");
 });
 
+// ── города ─────────────────────────────────────────────────────
+const tourIn = async (uid, regions, status = "review") =>
+  (await as(uid, `insert into tours (agency_id, title, type, category, place, duration, price, lat, lng, status${regions ? ", regions" : ""})
+    values ('${agency}', 'Тур по городам', 'x', 'tours', 'Ош', '2', 10, 40, 72, '${status}'${regions ? `, '${regions}'` : ""}) returning id, status, regions, city_id`))[0];
+const city = (id, status) => db.exec(`update cities set status = '${status}' where id = '${id}'`);
+const setTour = async (uid, id, set) => (await as(uid, `update tours set ${set} where id = '${id}' returning status, regions`))[0];
+const serve = (list) => as(owner, `update agencies set service_regions = '${list}' where id = '${agency}' returning status, verified`);
+const seen = async (id) => (await as(tourist, `select id from tours where id = '${id}'`)).length === 1;
+
+test("всё, что было до городов, — Ош; старая версия создаёт тур без города", async () => {
+  assert.deepEqual(await q("select distinct regions, city_id from tours"), [{ regions: ["osh"], city_id: "osh" }]);
+  assert.deepEqual(await q(`select city_id, service_regions from agencies where id = '${agency}'`), [{ city_id: "osh", service_regions: ["osh"] }]);
+  const t = await tourIn(owner);
+  assert.deepEqual([t.status, t.regions], ["review", ["osh"]]);
+  const lead = await q("insert into tours (title, type, category, place, duration, price, lat, lng) values ('Без агентства', 'x', 'tours', 'Ош', '2', 1, 40, 72) returning regions");
+  assert.deepEqual(lead[0].regions, ["osh"]);
+});
+
+test("битый путь тура не принимается", async () => {
+  for (const bad of ["{mars}", "{osh,osh}", "{osh,NULL}", "{alay,osh}", "{{osh,bishkek}}", "[2:2]={osh}"]) await assert.rejects(tourIn(owner, bad), /bad_regions/, bad);
+  assert.deepEqual((await tourIn(owner, "{osh,alay,bishkek}")).regions, ["osh", "alay", "bishkek"]);
+  await assert.rejects(setTour(owner, (await tourIn(owner)).id, "regions = '{}'"), /bad_regions/);
+});
+
+test("агентство добавляет город само, но не закрытый; одобрение не сбрасывается", async () => {
+  await city("bishkek", "off");
+  await assert.rejects(serve("{osh,bishkek}"), /city_closed/);
+  await assert.rejects(serve("{osh,alay}"), /bad_regions/);
+  await assert.rejects(serve("{bishkek}"), /bad_regions/); // базовый город остаётся в списке
+  await assert.rejects(tourIn(owner, "{bishkek}"), /agency_city/);
+  await city("bishkek", "agency");
+  assert.equal((await serve("{osh,bishkek}"))[0].status, "approved");
+  assert.equal((await tourIn(owner, "{bishkek}")).status, "review");
+  await assert.rejects(serve("{osh}"), /city_has_tours/);
+  // новое агентство с закрытым городом
+  await assert.rejects(as(tourist, `insert into agencies (name, owner_user_id, city_id, service_regions) values ('Нарын', '${tourist}', 'naryn', '{naryn}')`), /city_closed/);
+});
+
+test("тур не попадает в город без модерации", async () => {
+  const { id } = await tourIn(owner, "{osh}");
+  await setTour(admin, id, "status = 'published'");
+  await setTour(owner, id, "status = 'hidden'");
+  assert.equal((await setTour(owner, id, "status = 'review'")).status, "published"); // ошский вернулся сразу, как раньше
+  assert.equal((await setTour(owner, id, "regions = '{osh,bishkek}'")).status, "review"); // смена пути — проверка
+  await setTour(admin, id, "status = 'published'");
+  await setTour(owner, id, "status = 'hidden'");
+  await setTour(owner, id, "regions = '{bishkek}'");
+  assert.equal((await setTour(owner, id, "status = 'review'")).status, "review");
+  // город убрали, пока тур скрыт, — назад он не вернётся
+  await setTour(admin, id, "status = 'published'");
+  await setTour(owner, id, "status = 'hidden'");
+  await db.exec(`delete from tours where city_id = 'bishkek' and id <> '${id}'`);
+  await serve("{osh}");
+  await assert.rejects(setTour(owner, id, "status = 'review'"), /agency_city/);
+  await serve("{osh,bishkek}");
+});
+
+test("закрытый город: тура не видно и не забронировать, своя бронь цела", async () => {
+  const { id } = await tourIn(owner, "{bishkek}");
+  await setTour(admin, id, "status = 'published'");
+  assert.equal(await seen(id), false); // город открыт только агентствам
+  await assert.rejects(book(tourist, "CITY001", id), /tour not available/);
+  await city("bishkek", "open");
+  assert.equal(await seen(id), true);
+  const other = (await tourIn(owner, "{bishkek}")).id;
+  await setTour(admin, other, "status = 'published'");
+  await book(tourist, "CITY002", id);
+  await city("bishkek", "off");
+  assert.deepEqual([await seen(id), await seen(other)], [true, false]); // первый — тур своей брони
+  assert.equal((await setTour(owner, id, "status = 'hidden'")).status, "hidden");
+  assert.equal((await setTour(admin, other, "status = 'rejected'")).status, "rejected");
+  // межрегиональный виден, пока открыт хоть один город пути
+  const long = (await tourIn(owner, "{osh,alay,bishkek}")).id;
+  await setTour(admin, long, "status = 'published'");
+  assert.equal(await seen(long), true);
+});
+
+test("места города одним ответом; пишет только сервер", async () => {
+  await db.exec(`insert into places (id, city_id, cat, name, lat, lng, info, published) values
+    ('n1', 'naryn', 'cafe', 'Кафе', 42.8, 74.6, '{"hours":"24/7"}', true), ('n2', 'naryn', 'cafe', 'Закрылось', 42.8, 74.6, '{}', false)`);
+  assert.deepEqual((await as(tourist, "select city_places('naryn') p"))[0].p, { version: 0, list: [{ id: "n1", cat: "cafe", name: "Кафе", lat: 42.8, lng: 74.6, hours: "24/7" }] });
+  // выгрузка Бишкека (scripts/fetch-places.mjs) легла целиком и подняла версию
+  const [{ p }] = await as(tourist, "select city_places('bishkek') p");
+  assert.equal(p.version, 1);
+  assert.ok(p.list.length > 2000 && p.list.every((x) => x.id && x.cat && x.lat > 42.7 && x.lat < 43 && x.lng > 74.4 && x.lng < 74.8));
+  for (const t of ["cities", "places", "routes"]) await assert.rejects(as(tourist, `delete from ${t}`), /permission denied/);
+});
+
 test("у гостя и вошедшего нет truncate, trigger и references ни на одной таблице", async () => {
   const bad = await q(`select table_name, grantee, privilege_type from information_schema.role_table_grants
     where table_schema = 'public' and grantee in ('anon','authenticated') and privilege_type in ('TRUNCATE','TRIGGER','REFERENCES')`);

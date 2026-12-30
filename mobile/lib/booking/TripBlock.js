@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
-import { router } from "expo-router";
 import { Clock, MessageCircle, Navigation, Phone, Send, UserRound } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
 import { fetchTrip } from "../../../src/booking/booking-api";
+import { useShowOnMap } from "../shownCity";
 import { Button } from "../ui";
 import { enter } from "../motion";
 import { FONT, RADIUS, cardBox, useColors } from "../theme";
@@ -20,6 +20,7 @@ const tgLink = (tg) => {
 
 // «Поездка» внутри билета — как src/booking/TripBlock.jsx: встреча, гид, программа, связь (чат — отдельный экран).
 export function TripBlock({ booking }) {
+  const showOnMap = useShowOnMap();
   const { t, loc, fmtWhen } = useSettings();
   const { user } = useAuth();
   const c = useColors();
@@ -91,7 +92,7 @@ export function TripBlock({ booking }) {
                 secondary
                 icon={<Navigation size={16} color={c.ink} />}
                 title={t("trip.howToGet")}
-                onPress={() => router.navigate({ pathname: "/map", params: { to: `${raw.lat},${raw.lng}`, label: exp.title } })}
+                onPress={() => showOnMap(raw, exp.title)}
               />
             </View>
           ) : null}
