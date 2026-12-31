@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { router, useScrollToTop } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearTransition } from "react-native-reanimated";
-import { Building2, ChevronRight, CreditCard, DollarSign, FileText, Globe, Heart, HelpCircle, LogOut, MessageSquare, Share2, ShieldCheck, Trash2 } from "lucide-react-native";
+import { Building2, ChevronRight, CreditCard, DollarSign, FileText, Globe, Heart, HelpCircle, LogOut, MessageSquare, Pencil, Share2, ShieldCheck, Trash2, UserRound } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
 import { savedPlaces } from "../../../../src/place-card";
 import { usePlaces } from "../../../../src/places";
@@ -49,7 +49,9 @@ export default function ProfileScreen() {
   const [del, setDel] = useState({ ask: false, busy: false, err: null });
   const [deletedToast, setDeletedToast] = useState(false);
   const hideDeleted = useCallback(() => setDeletedToast(false), []);
-  const [tab, setTab] = useState("trips"); // "trips" | "saved" | "settings"
+  const [picked, setTab] = useState(null); // "trips" | "saved" | "settings"
+  // гостю без поездок сразу нужное в дороге: язык, валюта, карта без сети
+  const tab = picked ?? (user || bookings.length > 0 ? "trips" : "settings");
   const [shareError, setShareError] = useState(false);
   const hideShareError = useCallback(() => setShareError(false), []);
   const my = useRoles();
@@ -116,19 +118,40 @@ export default function ProfileScreen() {
         <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
       </View>
     ) : null;
-  block("card", <ProfileCard card={person} onEdit={user ? (what) => router.push(what === "name" ? "/profile-edit?focus=name" : "/profile-edit") : undefined} />);
-
-  block(
-    "acts",
-    <View style={{ gap: 10 }}>
-      {user ? (
-        <Button icon={<Share2 color={c.onDark} size={18} />} title={t("map.poi.share")} onPress={onShare} disabled={sharing} />
-      ) : (
+  // большая карточка — когда есть что показать: после первой поездки
+  if (tours > 0) {
+    block("card", <ProfileCard card={person} onEdit={user ? (what) => router.push(what === "name" ? "/profile-edit?focus=name" : "/profile-edit") : undefined} />);
+    if (user) block("acts", <Button icon={<Share2 color={c.onDark} size={18} />} title={t("map.poi.share")} onPress={onShare} disabled={sharing} />);
+  }
+  const face = { width: 52, height: 52, borderRadius: 26, backgroundColor: c.bg2, alignItems: "center", justifyContent: "center" };
+  if (tours === 0 && user) {
+    block(
+      "me",
+      <PressScale accessibilityRole="button" accessibilityLabel={t("profile.edit")} onPress={() => router.push("/profile-edit")} style={[card, { flexDirection: "row", alignItems: "center" }]}>
+        {person.photo ? <Image source={person.photo} style={face} contentFit="cover" /> : <View style={face}><Text style={{ ...FONT.heavy, fontSize: 22, color: c.accentDark }}>{person.name.trim().charAt(0).toUpperCase()}</Text></View>}
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{person.name}</Text>
+          <Text style={muted}>{t("pc.hint")}</Text>
+        </View>
+        <Pencil color={c.muted} size={16} />
+      </PressScale>
+    );
+  }
+  if (!user) {
+    block(
+      "guest",
+      <View style={card}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <View style={face}><UserRound color={c.accentDark} size={22} /></View>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("profile.guestTitle")}</Text>
+            <Text style={muted}>{t("profile.guestText")}</Text>
+          </View>
+        </View>
         <Button title={t(enabled ? "login.cta" : "profile.soon")} disabled={!enabled} onPress={() => router.push("/login")} />
-      )}
-      {(!user || tours === 0) && <Text style={[muted, { textAlign: "center" }]}>{t(user ? "pc.hint" : "profile.guestNote")}</Text>}
-    </View>
-  );
+      </View>
+    );
+  }
 
   block(
     "tabs",

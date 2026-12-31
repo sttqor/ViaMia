@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Building2, Check, CreditCard, FileText, ChevronLeft, ChevronRight, DollarSign, Globe, HelpCircle, LogOut, MessageSquare, Moon, Search, Share2, ShieldCheck, Trash2 } from "lucide-react";
+import { Building2, Check, Pencil, UserRound, CreditCard, FileText, ChevronLeft, ChevronRight, DollarSign, Globe, HelpCircle, LogOut, MessageSquare, Moon, Search, Share2, ShieldCheck, Trash2 } from "lucide-react";
 import { deleteMyAccount, fetchAccountRoles, paymentsOn } from "../api";
 import { CURRENCIES, LANGUAGES, currencySymbol, displayName } from "../i18n";
 import { dayKey } from "../guided-route";
@@ -97,7 +97,7 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
   const [del, setDel] = useState({ ask: false, busy: false, err: null });
   const [deletedToast, setDeletedToast] = useState(false);
   const hideDeleted = useCallback(() => setDeletedToast(false), []);
-  const [tab, setTab] = useState("trips"); // "trips" | "saved" | "settings"
+  const [picked, setTab] = useState(null); // "trips" | "saved" | "settings"
   const [sharing, setSharing] = useState(false);
   const [shareNote, setShareNote] = useState(null); // ключ подсказки после «поделиться»
   const hideShareNote = useCallback(() => setShareNote(null), []);
@@ -127,6 +127,8 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
     photo: (authUser && account?.avatar) || null,
     stats: [[tours, plural("pc.tours", tours)]],
   };
+  // гостю без поездок сразу нужное в дороге: язык, валюта, карта без сети
+  const tab = picked ?? (authUser || bookings.length > 0 ? "trips" : "settings");
   const share = async () => {
     if (!account?.name) return setScreen("edit-name"); // карточка без имени никому не нужна
     setSharing(true);
@@ -208,22 +210,43 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
         <EventsBell onOpen={onOpenBooking} />
       </div>
 
-      <motion.div variants={RISE}>
-        <ProfileCard card={card} onEdit={authUser ? (what) => setScreen(what === "name" ? "edit-name" : "edit") : undefined} />
-      </motion.div>
-
-      <motion.div className="profile-acts" variants={RISE}>
-        {authUser ? (
-          <motion.button className="cta" whileTap={TAP} onClick={share} disabled={sharing} aria-busy={sharing}>
-            <Share2 size={18} /> {t("map.poi.share")}
-          </motion.button>
-        ) : (
-          <motion.button className="cta" whileTap={TAP} onClick={onOpenLogin} disabled={!authOn}>
+      {/* большая карточка — когда есть что показать: после первой поездки */}
+      {tours > 0 && (
+        <motion.div className="mb-12" variants={RISE}>
+          <ProfileCard card={card} onEdit={authUser ? (what) => setScreen(what === "name" ? "edit-name" : "edit") : undefined} />
+          {authUser && (
+            <div className="profile-acts">
+              <motion.button className="cta" whileTap={TAP} onClick={share} disabled={sharing} aria-busy={sharing}>
+                <Share2 size={18} /> {t("map.poi.share")}
+              </motion.button>
+            </div>
+          )}
+        </motion.div>
+      )}
+      {tours === 0 && authUser && (
+        <motion.button className="card panel profile-me" variants={RISE} onClick={() => setScreen("edit")} aria-label={t("profile.edit")}>
+          <span className="avatar">{account?.avatar ? <img src={account.avatar} alt="" /> : card.name.trim().charAt(0).toUpperCase()}</span>
+          <span className="grow">
+            <b className="t-md">{card.name}</b>
+            <span className="muted t-xs">{t("pc.hint")}</span>
+          </span>
+          <Pencil size={16} color="var(--muted-2)" />
+        </motion.button>
+      )}
+      {!authUser && (
+        <motion.div className="card panel" variants={RISE}>
+          <div className="profile-me">
+            <span className="avatar"><UserRound size={22} /></span>
+            <span className="grow">
+              <b className="t-md">{t("profile.guestTitle")}</b>
+              <span className="muted t-xs">{t("profile.guestText")}</span>
+            </span>
+          </div>
+          <motion.button className="cta mt-12" whileTap={TAP} onClick={onOpenLogin} disabled={!authOn}>
             {t(authOn ? "login.cta" : "profile.soon")}
           </motion.button>
-        )}
-      </motion.div>
-      <p className="muted t-xs profile-hint">{!authUser ? t("profile.guestNote") : tours === 0 ? t("pc.hint") : null}</p>
+        </motion.div>
+      )}
 
       <motion.div className="mb-12" variants={RISE}>
         <Segmented

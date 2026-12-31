@@ -978,7 +978,8 @@ a.row-btn { color: inherit; text-decoration: none; }
 .profile-card-name:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .profile-acts { display: flex; gap: 10px; margin: 12px auto 0; }
 .profile-acts .cta { flex: 1; }
-.profile-hint { margin: 8px 0 14px; text-align: center; min-height: 6px; }
+.profile-me { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; color: var(--ink); }
+.profile-me .grow { display: grid; gap: 3px; }
 .profile-label { font-weight: 700; margin-bottom: 8px; }
 .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .profile-head-btn { all: unset; display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; cursor: pointer; }
