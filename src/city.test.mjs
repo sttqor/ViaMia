@@ -11,13 +11,13 @@ import { hopsBetween, nameSpot, NAME_SIZE, regionAt, VIEW } from "./city-travel.
 import { project } from "./kyrgyz-map.js";
 import { LANGUAGES } from "./i18n.js";
 
-const both = CITIES.map((c) => ({ ...c, status: "open" }));
 
-test("запасной список: открыты Ош и Бишкек, области — «Скоро»; закрытый выбор ведёт в Ош", () => {
-  assert.deepEqual(openCities(CITIES).map((c) => c.id), ["osh", "bishkek"]);
-  assert.deepEqual(soonCities([...CITIES, { id: "alay", kind: "area", status: "off" }]).map((c) => c.id), ["chuy", "issyk-kul", "naryn", "jalal-abad", "batken", "talas"]);
-  for (const id of [null, undefined, "chuy", "mars"]) assert.equal(currentCity(CITIES, id).id, "osh");
-  assert.equal(currentCity(both, "bishkek").id, "bishkek");
+test("запасной список: открыты все города и области; закрытый выбор ведёт в Ош", () => {
+  const closed = CITIES.map((c) => (c.id === "chuy" ? { ...c, status: "off" } : c));
+  assert.equal(openCities(CITIES).length, 8);
+  assert.deepEqual(soonCities([...closed, { id: "alay", kind: "area", status: "off" }]).map((c) => c.id), ["chuy"]);
+  for (const id of [null, undefined, "chuy", "mars"]) assert.equal(currentCity(closed, id).id, "osh");
+  assert.equal(currentCity(CITIES, "bishkek").id, "bishkek");
   assert.equal(currentCity([], "osh").id, "osh"); // список пуст — запасной Ош
 });
 
@@ -74,17 +74,17 @@ test("правка маршрута не трогает точки другог�
 });
 
 test("ближайший город и названия на всех языках", () => {
-  assert.equal(nearestCity(both, [74.6, 42.8]).id, "bishkek");
-  assert.equal(nearestCity(both, [72.8, 40.5]).id, "osh");
+  assert.equal(nearestCity(CITIES, [74.6, 42.8]).id, "bishkek");
+  assert.equal(nearestCity(CITIES, [72.8, 40.5]).id, "osh");
   for (const { code } of LANGUAGES) for (const id of [...CITIES.map((c) => c.id), "alay"]) assert.notEqual(cityName([], id, code), id, `${code}: ${id}`);
   const row = cityFromRow({ id: "tokmok", kind: "city", name: "Токмок", i18n: { en: { name: "Tokmok" } }, center_lat: 1, center_lng: 2, default_zoom: 13, bbox: null, status: "off", places_version: 0 });
   assert.deepEqual([cityName([row], "tokmok", "en"), cityName([row], "tokmok", "de")], ["Tokmok", "Токмок"]);
 });
 
 test("область узнаём по границе, а город внутри неё — точнее", () => {
-  const at = (lat, lng, list = both) => nearestCity(list, [lng, lat]).id;
+  const at = (lat, lng, list = CITIES) => nearestCity(list, [lng, lat]).id;
   assert.deepEqual([at(42.87, 74.6), at(42.84, 75.3), at(42.65, 77.08), at(40.82, 75.29), at(41.34, 72.93), at(40.01, 70.35), at(42.52, 72.38)], ["bishkek", "chuy", "issyk-kul", "naryn", "jalal-abad", "batken", "talas"]);
-  assert.equal(at(42.84, 75.3, both.slice(0, 2)), "bishkek"); // Чуй закрыт — ближайший открытый
+  assert.equal(at(42.84, 75.3, CITIES.slice(0, 2)), "bishkek"); // Чуй закрыт — ближайший открытый
   assert.equal(at(43.24, 76.9), "chuy"); // Алматы: вне страны — ближайший центр
 });
 
@@ -93,7 +93,7 @@ test("каждая прогулка лежит в своём городе или
   for (const x of SELF_TOURS) for (const id of regionsOf(x)) {
     const c = CITIES.find((y) => y.id === id);
     assert.ok(c, `${x.id}: нет города ${id}`);
-    if (id !== "osh" && id !== "bishkek" && !["self-saimaluu-tash", "self-boom"].includes(x.id)) assert.equal(nearestCity(both, [x.lng, x.lat]).id, id, x.id);
+    if (id !== "osh" && id !== "bishkek" && !["self-saimaluu-tash", "self-boom"].includes(x.id)) assert.equal(nearestCity(CITIES, [x.lng, x.lat]).id, id, x.id);
     if (defaultMode(c) === "car") assert.ok(isInTown(c, [x.lng, x.lat]), `${x.id}: вне рамки ${id}`);
   }
 });

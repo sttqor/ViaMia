@@ -379,12 +379,7 @@ test("места города одним ответом; пишет только
   const [{ p }] = await as(tourist, "select city_places('bishkek') p");
   assert.equal(p.version, 1);
   assert.ok(p.list.length > 2000 && p.list.every((x) => x.id && x.cat && x.lat > 42.7 && x.lat < 43 && x.lng > 74.4 && x.lng < 74.8));
-  // области: места легли целиком, в чужие рамки не попали; закрыты, пока не запустят open-regions.sql
-  const regions = async () => (await as(tourist, "select count(*)::int n, count(*) filter (where status = 'open')::int open from cities where default_zoom = 7"))[0];
-  await city("naryn", "off"); // открывал тест выше
-  assert.deepEqual(await regions(), { n: 6, open: 0 });
-  await db.exec(sql("open-regions.sql"));
-  assert.deepEqual(await regions(), { n: 6, open: 6 });
+  // области: места легли целиком, в чужие рамки не попали
   const { rows } = await db.query("select c.id, count(p.id)::int n, bool_and(p.lng between c.bbox[1] and c.bbox[3] and p.lat between c.bbox[2] and c.bbox[4]) inside from cities c join places p on p.city_id = c.id where c.default_zoom = 7 group by c.id");
   assert.equal(rows.length, 6);
   for (const r of rows) assert.ok(r.n > 150 && r.inside, r.id);
