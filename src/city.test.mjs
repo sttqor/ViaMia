@@ -53,7 +53,8 @@ test("сервер маршрутов молчит 10 секунд — прям�
   const pts = [[72.8, 40.5], [72.81, 40.51]];
   const slow = fetchRoute(pts);
   t.mock.timers.tick(10000);
-  assert.equal((await slow).approx, true);
+  const { approx, duration, legs } = await slow;
+  assert.deepEqual({ approx, duration, legs }, { approx: true, duration: null, legs: [] }); // время не выдумываем, навигатору вести не по чему
   const ctrl = new AbortController();
   const dropped = fetchRoute(pts, "foot", ctrl.signal);
   ctrl.abort();

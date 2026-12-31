@@ -1,11 +1,11 @@
 // Прокладка маршрута по улицам: OSRM на серверах FOSSGIS (бесплатно, без ключа, CORS открыт).
-// Пешком — routed-foot, на машине — routed-car. Не ответил — прямые линии с оценкой времени.
+// Пешком — routed-foot, на машине — routed-car. Не ответил — прямые линии (approx): это направление, а не дорога,
+// поэтому без времени и без навигатора — в горах прямая ведёт через реку и обрыв.
 
 const BASE = {
   foot: "https://routing.openstreetmap.de/routed-foot/route/v1/foot",
   car: "https://routing.openstreetmap.de/routed-car/route/v1/driving",
 };
-const SPEED_KMH = { foot: 4.5, car: 25 }; // для запасного варианта
 const cache = new Map();
 const TIMEOUT_MS = 10000; // сервер молчит — прямые линии, а не вечная загрузка
 
@@ -19,15 +19,13 @@ export function distKm(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-function straight(points, mode) {
+function straight(points) {
   let km = 0;
-  for (let i = 1; i < points.length; i++) km += distKm(points[i - 1], points[i]) * 1.3;
-  // шаги для навигатора: только прибытие на каждую остановку
-  const legs = points.slice(1).map((p) => ({ steps: [{ name: "", maneuver: { type: "arrive", location: p } }] }));
-  return { coords: points, distance: km * 1000, duration: (km / SPEED_KMH[mode]) * 3600, legs, approx: true };
+  for (let i = 1; i < points.length; i++) km += distKm(points[i - 1], points[i]);
+  return { coords: points, distance: km * 1000, duration: null, legs: [], approx: true };
 }
 
-// points — [[lng, lat], …] в порядке обхода. Возвращает { coords, distance (м), duration (с), approx }
+// points — [[lng, lat], …] в порядке обхода. Возвращает { coords, distance (м), duration (с; null у approx), approx }
 export async function fetchRoute(points, mode = "foot", signal) {
   if (points.length < 2) return { coords: points, distance: 0, duration: 0, approx: false };
   const path = points.map(([lng, lat]) => `${lng.toFixed(6)},${lat.toFixed(6)}`).join(";");
@@ -56,7 +54,7 @@ export async function fetchRoute(points, mode = "foot", signal) {
     return res;
   } catch (err) {
     if (signal?.aborted) throw err;
-    return straight(points, mode);
+    return straight(points);
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", stop);

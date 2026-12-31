@@ -30,14 +30,14 @@ export function placeMatches(p, q, catLabel) {
 const MAX_STREETS = 6;
 const boxOf = (c) => c.bbox || [c.lng - 0.3, c.lat - 0.2, c.lng + 0.3, c.lat + 0.2];
 
-// улицы и адреса выбранного города; пустой массив при ошибке сети — поиск по местам работает и так.
+// улицы и адреса выбранного города; null — сеть не ответила (это не «улиц нет»), поиск по местам работает и так.
 // Рамка области задевает соседей, поэтому точку проверяем ещё и по границе. cities — все города, и закрытые
 export async function searchStreets(q, signal, city, cities) {
   if (q.trim().length < 3) return [];
   try {
     const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q.trim())}&bbox=${boxOf(city).join()}&limit=20`;
     const res = await fetch(url, { signal });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     const { features = [] } = await res.json();
     const seen = new Set();
     return features
@@ -51,11 +51,11 @@ export async function searchStreets(q, signal, city, cities) {
       .filter((s) => s.name && s.here && !seen.has(s.name) && seen.add(s.name))
       .slice(0, MAX_STREETS);
   } catch {
-    return [];
+    return null;
   }
 }
 
-// улицы под запросом с задержкой 350 мс; старый ответ на другой запрос не показываем
+// улицы под запросом с задержкой 350 мс; старый ответ на другой запрос не показываем. streetsOff — спросить не удалось
 export function useStreets(q, city, cities) {
   const [res, setRes] = useState({ q: "", list: [] });
   useEffect(() => {
@@ -64,5 +64,5 @@ export function useStreets(q, city, cities) {
     const id = setTimeout(() => searchStreets(q, ac.signal, city, cities).then((list) => !ac.signal.aborted && setRes({ q, list })), 350);
     return () => (clearTimeout(id), ac.abort());
   }, [q, city, cities]);
-  return res.q === q ? res.list : [];
+  return { streets: (res.q === q && res.list) || [], streetsOff: res.q === q && res.list === null };
 }

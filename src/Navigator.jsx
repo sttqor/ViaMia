@@ -118,7 +118,7 @@ export function Navigator({ mapRef, route, demo, onReroute, onExit }) {
           .then((data) => {
             setNotice(null);
             // нет сети — пришли прямые линии: старый маршрут по улицам полезнее, через 15 с спросим ещё раз
-            if (!data.approx || L.route.data.approx) L.onReroute(data, p, rest);
+            if (!data.approx) L.onReroute(data, p, rest);
           })
           .catch(() => setNotice(null));
       }

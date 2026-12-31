@@ -14,6 +14,16 @@ test("улицы — только выбранного города: сосед�
   assert.match(url, /bbox=75,42\.6/); // без рамки ищем вокруг центра, а не в Оше
 });
 
+test("нет сети — null, а не «улиц нет»; короткий запрос в сеть не ходит", async (t) => {
+  const osh = CITIES.find((c) => c.id === "osh");
+  const net = t.mock.method(globalThis, "fetch", async () => { throw new TypeError("Failed to fetch"); });
+  assert.equal(await searchStreets("ленина", undefined, osh, CITIES), null);
+  net.mock.mockImplementation(async () => ({ ok: false, status: 503 }));
+  assert.equal(await searchStreets("ленина", undefined, osh, CITIES), null);
+  assert.deepEqual(await searchStreets("ле", undefined, osh, CITIES), []);
+  assert.equal(net.mock.callCount(), 2);
+});
+
 test("«кафе» и «кафешки» находят всю категорию, чужие — нет", () => {
   const cafe = { name: "Navat", cat: "food" };
   const atm = { name: "", cat: "atm" };

@@ -136,6 +136,13 @@
   font-weight: 600;
 }
 
+/* дороги нет, на карте прямая: читать обязательно, поэтому крупнее и плашкой */
+.map-route-warn {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: var(--radius-btn);
+  background: var(--terracotta-glow); color: var(--ink); font-size: var(--fs-md); font-weight: 600; line-height: 1.35;
+}
+.map-route-warn svg { flex: none; color: var(--terracotta-dark); }
+
 .map-sheet-photo { position: relative; height: 150px; margin: 0; overflow: hidden; border-radius: var(--radius-btn); background: var(--sand-100); }
 .map-sheet-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .map-sheet-photo a {

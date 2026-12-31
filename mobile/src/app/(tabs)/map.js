@@ -7,7 +7,7 @@ import { router, useLocalSearchParams, usePathname } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { withTiming } from "react-native-reanimated";
 import { Camera, GeoJSONSource, Layer, Map } from "@maplibre/maplibre-react-native";
-import { ArrowDown, ArrowUp, Car, Footprints, List, Map as MapIcon, MapPin, Navigation, RotateCw, Route, Search, X } from "lucide-react-native";
+import { ArrowDown, ArrowUp, Car, Footprints, List, Map as MapIcon, MapPin, Navigation, RotateCw, Route, Search, TriangleAlert, X } from "lucide-react-native";
 import { cityOfPlace, usePlaces, usePlacesState } from "../../../../src/places";
 import { defaultMode, isInTown, isNearCity, mapCenter } from "../../../../src/cities";
 import { fallbackOf } from "../../../../src/i18n";
@@ -211,7 +211,7 @@ function CityMap() {
     if (me) list.sort((a, b) => distanceM(me, [a.lng, a.lat]) - distanceM(me, [b.lng, b.lat]));
     return { tourHits: tours, placeHits: list.slice(0, 40) };
   }, [q, cat, saved, me, t, allTours, loc, PLACES, city]);
-  const streets = useStreets(cat === "all" ? q : "", city, allCities);
+  const { streets, streetsOff } = useStreets(cat === "all" ? q : "", city, allCities);
 
   function distLabel(lat, lng) {
     if (!me) return null;
@@ -294,7 +294,7 @@ function CityMap() {
     setRoute((r) => (r && r.stops === stops ? { ...r, start, startIsMe: near, note, ready: true } : r));
   }, [CENTER, city]);
 
-  const routeKey = route?.ready ? JSON.stringify([route.start, route.stops.map((s) => [s.lng, s.lat]), route.mode]) : "";
+  const routeKey = route?.ready ? JSON.stringify([route.start, route.stops.map((s) => [s.lng, s.lat]), route.mode, route.tries]) : "";
   useEffect(() => {
     const r = routeRef.current;
     if (!routeKey || !r) return undefined;
@@ -374,6 +374,7 @@ function CityMap() {
   }
   const setMode = (mode) => setRoute((r) => (r && r.mode !== mode ? { ...r, mode, rerouted: null, loading: true } : r));
   const onReroute = (data, from, restStops) => setRoute((r) => (r ? { ...r, start: from, rerouted: from, startIsMe: true, stops: restStops, data, loading: false } : r));
+  const retryRoute = () => setRoute((r) => (r ? { ...r, rerouted: null, tries: (r.tries || 0) + 1, loading: true } : r));
   function startNav(kind) {
     if (kind === "live") viewBefore.current = null; // человек ушёл с места — старый вид уже ни к чему
     setNavMode(kind);
@@ -496,6 +497,7 @@ function CityMap() {
   const sheetBtn = (main) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 40, minWidth: 44, paddingHorizontal: 14, borderRadius: RADIUS.btn, borderWidth: 1, borderColor: main ? c.accent : c.line, backgroundColor: main ? c.accent : c.card, ...(main ? { flex: 1 } : null) });
   const chip = (on, flat) => [{ height: H.chip, borderRadius: 999, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: on ? c.solid : c.card, borderWidth: 1, borderColor: on ? c.solid : c.line }, !flat && shadow];
   const drawn = route?.data?.coords.length > 1;
+  const noRoad = Boolean(route?.data?.approx) && !route.loading && drawn; // дорогу не нашли, на карте — только направление
   const navigating = Boolean(navMode && route?.data);
 
   return (
@@ -650,7 +652,7 @@ function CityMap() {
                         <ResultRow key={raw.id} c={c} color={tourCat.color} Icon={tourCat.Icon} title={e.title} sub={`${e.type || e.place}${me ? ` · ${distLabel(raw.lat, raw.lng)}` : ""}`} onPress={() => openTour(raw)} />
                       );
                     })}
-                    {q && tourHits.length === 0 && placeHits.length === 0 && streets.length === 0 && (
+                    {q && tourHits.length === 0 && placeHits.length === 0 && streets.length === 0 && !(streetsOff && !placesFailed && !placesLoading) && (
                       <Text style={{ paddingVertical: 12, paddingHorizontal: 10, ...FONT.bold, fontSize: 13, color: c.muted }}>{t(placesFailed ? "map.placesError" : placesLoading ? "map.loading" : "common.nothing")}</Text>
                     )}
                     {placeHits.map((p) => (
@@ -659,6 +661,7 @@ function CityMap() {
                     {streets.map((st) => (
                       <ResultRow key={st.id} c={c} color={c.muted} Icon={MapPin} title={st.name} sub={st.sub} onPress={() => (setSearchOpen(false), setQuery(""), camera.current?.flyTo({ center: [st.lng, st.lat], zoom: 16.5, padding: NO_PAD, duration: 600 }))} />
                     ))}
+                    {streetsOff && <Text style={{ paddingVertical: 12, paddingHorizontal: 10, ...FONT.bold, fontSize: 13, color: c.muted }}>{t("map.streetsOff")}</Text>}
                   </ScrollView>
                 </EnterView>
               )}
@@ -751,7 +754,9 @@ function CityMap() {
                       ? t("map.nav.loading")
                       : !drawn
                         ? ""
-                        : `${fmtKm(route.data.distance, locale, t)} · ${fmtDuration(Math.max(1, Math.round(route.data.duration / 60)))}`}
+                        : noRoad
+                          ? t("map.nav.straight", { km: fmtKm(route.data.distance, locale, t) })
+                          : `${fmtKm(route.data.distance, locale, t)} · ${fmtDuration(Math.max(1, Math.round(route.data.duration / 60)))}`}
                     {own || route.stops.length > 1 ? `${drawn || route.loading ? " · " : ""}${t("map.nav.stops", { n: route.stops.length })}` : ""}
                   </Text>
                 </View>
@@ -795,13 +800,20 @@ function CityMap() {
                   </View>
                 ))}
               </ScrollView>
-              {(route.note || route.data?.approx) && <SheetRow c={c} text={t(route.data?.approx ? "map.nav.failed" : route.note)} />}
-              {drawn && !own && !route.loading && !route.startIsMe && !route.note && <SheetRow c={c} text={t("nav.demoHint")} />}
+              {noRoad ? (
+                <View accessibilityRole="alert" style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, padding: 12, borderRadius: RADIUS.btn, backgroundColor: c.accentGlow }}>
+                  <TriangleAlert color={c.accentDark} size={20} />
+                  <Text style={{ flex: 1, ...FONT.bold, fontSize: 15, lineHeight: 20, color: c.ink }}>{t("map.nav.failed")}</Text>
+                </View>
+              ) : route.note ? (
+                <SheetRow c={c} text={t(route.note)} />
+              ) : null}
+              {drawn && !noRoad && !own && !route.loading && !route.startIsMe && !route.note && <SheetRow c={c} text={t("nav.demoHint")} />}
               {drawn && (own || !route.loading) && (
                 <View style={{ flexDirection: "row", gap: 8 }}>
-                  <Pressable accessibilityRole="button" disabled={!loaded || route.loading} onPress={() => startNav(route.startIsMe ? "live" : "demo")} style={({ pressed }) => [sheetBtn(true), { minHeight: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
-                    <Navigation color={c.onDark} size={18} />
-                    <Text numberOfLines={1} style={{ flexShrink: 1, ...FONT.heavy, fontSize: 15, color: c.onDark }}>{route.startIsMe ? t("nav.start") : t("nav.demo")}</Text>
+                  <Pressable accessibilityRole="button" disabled={!noRoad && (!loaded || route.loading)} onPress={() => (noRoad ? retryRoute() : startNav(route.startIsMe ? "live" : "demo"))} style={({ pressed }) => [sheetBtn(true), { minHeight: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
+                    {noRoad ? <RotateCw color={c.onDark} size={18} /> : <Navigation color={c.onDark} size={18} />}
+                    <Text numberOfLines={1} style={{ flexShrink: 1, ...FONT.heavy, fontSize: 15, color: c.onDark }}>{t(noRoad ? "status.retry" : route.startIsMe ? "nav.start" : "nav.demo")}</Text>
                   </Pressable>
                   <Pressable accessibilityRole="link" onPress={() => open2gis(route.stops.at(-1))} style={({ pressed }) => [sheetBtn(false), { minHeight: H.btn }, pressed && { transform: [{ scale: 0.97 }] }]}>
                     <MapIcon color={c.ink} size={16} />

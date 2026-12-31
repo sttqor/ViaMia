@@ -1,7 +1,7 @@
 // Нижние карточки карты: место, список «рядом», маршрут. Тянутся за верхнюю часть: вверх — раскрыть, вниз — свернуть или закрыть.
 import { useState } from "react";
 import { AnimatePresence, motion, useDragControls } from "motion/react";
-import { ArrowDown, ArrowUp, Bookmark, Camera, Car, Check, Clock, Footprints, Globe, Lightbulb, Map as MapIcon, MapPin, Navigation, Phone, Route, Share2, Stamp, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Bookmark, Camera, Car, Check, Clock, Footprints, Globe, Lightbulb, Map as MapIcon, MapPin, Navigation, Phone, RotateCw, Route, Share2, Stamp, TriangleAlert, X } from "lucide-react";
 import { C_TOUR, CAT } from "./mapStyle";
 import { instaUrl, openStatus, phones, placeTags, placeUrl, statusText, telUrl, weekRows } from "./place-card";
 import { SHEET, SPRING, safeHttp } from "./components/shared";
@@ -253,17 +253,19 @@ function fmtKm(m, locale, t) {
 }
 
 // ── маршрут: способ, остановки, «начать» ── mapReady — навигатору нужна загруженная карта
-export function RouteSheet({ route, mapReady, setMode, setStops, onStart, onClose }) {
+export function RouteSheet({ route, mapReady, setMode, setStops, onRetry, onStart, onClose }) {
   const { t, locale, fmtDuration } = useSettings();
   const { city, cityName } = useContent();
   const own = Boolean(route.build); // «свой маршрут»: точки можно двигать и убирать, кнопки не прыгают, пока линия считается
   const drawn = route.data?.coords.length > 1;
   const done = route.data && !route.loading && drawn;
   const canStart = own ? drawn : done;
+  const noRoad = Boolean(route.data?.approx) && !route.loading && drawn; // дорогу не нашли, на карте — только направление
   const last = route.stops[route.stops.length - 1];
-  const sub = done ? [fmtKm(route.data.distance, locale, t), fmtDuration(Math.max(1, Math.round(route.data.duration / 60)))] : own && !route.loading ? [] : [t("map.nav.loading")];
+  const km = done && fmtKm(route.data.distance, locale, t);
+  const sub = noRoad ? [t("map.nav.straight", { km })] : done ? [km, fmtDuration(Math.max(1, Math.round(route.data.duration / 60)))] : own && !route.loading ? [] : [t("map.nav.loading")];
   if (own || route.stops.length > 1) sub.push(t("map.nav.stops", { n: route.stops.length }));
-  const note = route.data?.approx ? "map.nav.failed" : route.note || (done && !own && !route.startIsMe && "nav.demoHint");
+  const note = !noRoad && (route.note || (done && !own && !route.startIsMe && "nav.demoHint"));
   return (
     <Sheet className="map-route" onClose={onClose} head={<Head color={C_TOUR} Icon={Route} title={route.title} sub={sub.join(" · ")} closeLabel={t("map.nav.end")} onClose={onClose} />}>
       <div className="map-route-modes" role="tablist">
@@ -302,11 +304,22 @@ export function RouteSheet({ route, mapReady, setMode, setStops, onStart, onClos
         ))}
       </ol>
       {note && <div className="map-sheet-row">{t(note)}</div>}
+      {noRoad && (
+        <div className="map-route-warn" role="alert">
+          <TriangleAlert size={20} /> <span>{t("map.nav.failed")}</span>
+        </div>
+      )}
       {canStart && (
         <div className="map-sheet-actions">
-          <button type="button" className="map-sheet-btn is-main" disabled={!mapReady || !done} onClick={() => onStart(route.startIsMe ? "live" : "demo")}>
-            <Navigation size={18} /> {t(route.startIsMe ? "nav.start" : "nav.demo")}
-          </button>
+          {noRoad ? (
+            <button type="button" className="map-sheet-btn is-main" onClick={onRetry}>
+              <RotateCw size={18} /> {t("status.retry")}
+            </button>
+          ) : (
+            <button type="button" className="map-sheet-btn is-main" disabled={!mapReady || !done} onClick={() => onStart(route.startIsMe ? "live" : "demo")}>
+              <Navigation size={18} /> {t(route.startIsMe ? "nav.start" : "nav.demo")}
+            </button>
+          )}
           <a className="map-sheet-btn" href={twoGisPlace(last.lat, last.lng)} target="_blank" rel="noreferrer">
             <MapIcon size={16} /> {t("map.poi.open2gis")}
           </a>

@@ -480,7 +480,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, onPlaceShown
   );
 
   // старт выбран / сменились точки или способ — прокладываем заново
-  const routeKey = route?.ready ? JSON.stringify([route.start, route.stops.map((s) => [s.lng, s.lat]), route.mode]) : "";
+  const routeKey = route?.ready ? JSON.stringify([route.start, route.stops.map((s) => [s.lng, s.lat]), route.mode, route.tries]) : "";
   useEffect(() => {
     const r = routeRef.current;
     if (!routeKey || !r) return undefined;
@@ -571,6 +571,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, onPlaceShown
 
   // ── пошаговая навигация ──
   // "live" — по GPS (человек в этом городе), "demo" — стрелка сама едет по маршруту
+  const retryRoute = () => setRoute((r) => (r ? { ...r, rerouted: null, tries: (r.tries || 0) + 1, loading: true } : r));
   function startNav(kind) {
     primeSpeech();
     if (kind === "live") viewBefore.current = null; // человек ушёл с места — старый вид уже ни к чему
@@ -680,7 +681,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, onPlaceShown
     if (me) list.sort((a, b) => distanceM(me, [a.lng, a.lat]) - distanceM(me, [b.lng, b.lat]));
     return { tourHits, placeHits: list.slice(0, 40) };
   }, [q, cat, saved, me, t, items, loc, PLACES, city]);
-  const streets = useStreets(cat === "all" ? q : "", city, allCities);
+  const { streets, streetsOff } = useStreets(cat === "all" ? q : "", city, allCities);
 
   function openStreet(st) {
     setSearchOpen(false);
@@ -755,7 +756,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, onPlaceShown
                 </li>
               );
             })}
-            {q && tourHits.length === 0 && placeHits.length === 0 && streets.length === 0 && <li className="map-results-empty">{t(placesFailed ? "map.placesError" : placesLoading ? "map.loading" : "common.nothing")}</li>}
+            {q && tourHits.length === 0 && placeHits.length === 0 && streets.length === 0 && !(streetsOff && !placesFailed && !placesLoading) && <li className="map-results-empty">{t(placesFailed ? "map.placesError" : placesLoading ? "map.loading" : "common.nothing")}</li>}
             {placeHits.map((p) => {
               const c = CAT[p.cat];
               return (
@@ -788,6 +789,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, onPlaceShown
                 </button>
               </li>
             ))}
+            {streetsOff && <li className="map-results-empty">{t("map.streetsOff")}</li>}
           </ul>
         )}
         <div className="map-chips" role="group" aria-label={t("map.filters")}>
@@ -856,7 +858,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, onPlaceShown
       />
 
       <AnimatePresence>
-        {route && <RouteSheet key="route" route={route} mapReady={ready} setMode={setMode} setStops={(fn) => setRoute((r) => withStops(r, fn(r.stops)))} onStart={startNav} onClose={endRoute} />}
+        {route && <RouteSheet key="route" route={route} mapReady={ready} setMode={setMode} setStops={(fn) => setRoute((r) => withStops(r, fn(r.stops)))} onRetry={retryRoute} onStart={startNav} onClose={endRoute} />}
         {picked && !route && (
           <PlaceSheet
             key={picked.id}
