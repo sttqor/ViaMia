@@ -45,7 +45,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "ViaMia показывает, где вы на карте Оша, и ведёт по маршруту — в том числе когда приложение свёрнуто.",
+          "locationWhenInUsePermission": "ViaMia показывает, где вы на карте, и ведёт по маршруту — в том числе когда приложение свёрнуто.",
           "locationAlwaysAndWhenInUsePermission": "ViaMia ведёт по маршруту, пока он открыт, даже если приложение свёрнуто.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true

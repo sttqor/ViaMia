@@ -377,7 +377,7 @@ export default {
   "bell.lead": "Paneli olmayan acente için talep: {tour}, {date}",
   "bell.stale": "Acente yanıt vermiyor: {tour}, {date}",
   "offline.title": "Çevrimdışı harita: {city}",
-  "offline.get": "Dağlar ve dolaşım için indirin · ~4 MB",
+  "offline.get": "Dağlar ve dolaşım için indirin · ~{mb} MB",
   "offline.progress": "İndiriliyor… {pct}%",
   "offline.saved": "Kaydedildi: {date} · güncellemek için dokunun",
   "offline.error": "İndirme tamamlanmadı — bağlantınızı kontrol edip tekrar dokunun",

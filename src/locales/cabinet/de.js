@@ -377,7 +377,7 @@ export default {
   "bell.lead": "Anfrage für eine Agentur ohne Bereich: {tour}, {date}",
   "bell.stale": "Die Agentur antwortet nicht: {tour}, {date}",
   "offline.title": "Offline-Karte: {city}",
-  "offline.get": "Für Berge und Roaming laden · ~4 MB",
+  "offline.get": "Für Berge und Roaming laden · ~{mb} MB",
   "offline.progress": "Wird geladen… {pct}%",
   "offline.saved": "Gespeichert {date} · zum Aktualisieren tippen",
   "offline.error": "Download unvollständig – Verbindung prüfen und erneut tippen",

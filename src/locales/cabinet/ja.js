@@ -377,7 +377,7 @@ export default {
   "bell.lead": "管理画面のない旅行会社へのリクエスト：{tour}、{date}",
   "bell.stale": "旅行会社が返信していません：{tour}、{date}",
   "offline.title": "オフライン地図：{city}",
-  "offline.get": "山間部やローミング用にダウンロード · ~4 MB",
+  "offline.get": "山間部やローミング用にダウンロード · ~{mb} MB",
   "offline.progress": "ダウンロード中… {pct}%",
   "offline.saved": "{date}に保存 · タップして更新",
   "offline.error": "ダウンロードが完了していません。接続を確認して、もう一度タップしてください",

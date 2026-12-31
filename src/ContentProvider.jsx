@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ContentContext } from "./content-context";
-import { FACTS } from "./data";
 import { fetchContent } from "./api";
 import { onResume } from "./supabase";
 import { SELF_TOURS } from "./selfTours";
 import { CITIES, cityName, currentCity, inCity, openCities } from "./cities";
 import { useSettings } from "./settings-context";
 
-// Откуда берутся туры и факты:
+// Откуда берутся туры:
 // 1) сразу — из кэша прошлой загрузки; первый запуск — без туров агентств («Скоро»);
 // 2) затем — свежие из Supabase, и снова при возврате в приложение. База недоступна — остаётся шаг 1;
 //    ответила «туров нет» — показываем, что их нет.
@@ -18,12 +17,12 @@ const DEFAULT_CONFIG = { minVersion: null, nearbyOn: true };
 function loadInitial() {
   try {
     const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-    if (Array.isArray(cached?.tours)) return { tours: cached.tours, facts: cached.facts || [], config: cached.config || DEFAULT_CONFIG, cities: cached.cities || CITIES, source: "cache" };
+    if (Array.isArray(cached?.tours)) return { tours: cached.tours, config: cached.config || DEFAULT_CONFIG, cities: cached.cities || CITIES, source: "cache" };
   } catch {
     /* кэша нет */
   }
   // туры из data.js не показываем: в базе они скрыты, при первом открытии мелькали бы
-  return { tours: [], facts: FACTS, config: DEFAULT_CONFIG, cities: CITIES, source: "local" };
+  return { tours: [], config: DEFAULT_CONFIG, cities: CITIES, source: "local" };
 }
 
 export function ContentProvider({ children }) {
@@ -57,7 +56,7 @@ export function ContentProvider({ children }) {
   useEffect(() => {
     if (content.source !== "remote") return;
     try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ tours: content.tours, facts: content.facts, config: content.config, cities: content.cities }));
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ tours: content.tours, config: content.config, cities: content.cities }));
     } catch {
       /* хранилище недоступно */
     }

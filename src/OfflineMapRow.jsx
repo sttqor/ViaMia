@@ -4,6 +4,7 @@ import { ChevronRight, CloudDownload, Check } from "lucide-react";
 import { useContent } from "./content-context";
 import { useSettings } from "./settings-context";
 import { downloadOshMap, offlineMapSaved, offlineSupported } from "./offlineMap";
+import { offlineMb } from "./tiles";
 
 export function OfflineMapRow() {
   const { t, fmtDate } = useSettings();
@@ -28,7 +29,7 @@ export function OfflineMapRow() {
         ? t("offline.error")
         : state.saved
           ? t("offline.saved", { date: fmtDate(state.saved.slice(0, 10)) })
-          : t("offline.get");
+          : t("offline.get", { mb: offlineMb(city.id) });
 
   return (
     <button className="row-btn" onClick={start} disabled={busy || !supported} aria-busy={busy}>

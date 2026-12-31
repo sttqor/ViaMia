@@ -8,6 +8,10 @@ export const lat2y = (lat, z) => {
 export const OFFLINE_MIN_ZOOM = 6; // мельче карта не открывается (minZoom), область открывается на 7
 const DEEPEST = 14; // глубже у OpenFreeMap тайлов нет
 const MAX_TILES = 2000; // область до z14 — это 15–20 тысяч тайлов, сотни мегабайт
+// сколько МБ уйдёт из трафика: замер 31.12.2026 (выборка кусков, сжатые) плюс ~1 МБ шрифтов и значков, округлено вверх
+const SIZE_MB = { osh: 5, bishkek: 7, chuy: 14, "issyk-kul": 9, naryn: 9, "jalal-abad": 11, batken: 6, talas: 5 };
+export const offlineMb = (cityId) => SIZE_MB[cityId] ?? 14; // города нет в замере — называем самый большой
+
 const tilesAt = ([w, s, e, n], z) => (lng2x(e, z) - lng2x(w, z) + 1) * (lat2y(s, z) - lat2y(n, z) + 1);
 
 export function offlineMaxZoom(bbox) {

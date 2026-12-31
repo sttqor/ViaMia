@@ -377,7 +377,7 @@ export default {
   "bell.lead": "Solicitud para una agencia sin panel: {tour}, {date}",
   "bell.stale": "La agencia no responde: {tour}, {date}",
   "offline.title": "Mapa sin internet: {city}",
-  "offline.get": "Descargar para montaña y roaming · ~4 MB",
+  "offline.get": "Descargar para montaña y roaming · ~{mb} MB",
   "offline.progress": "Descargando… {pct}%",
   "offline.saved": "Guardado: {date} · toca para actualizar",
   "offline.error": "Descarga incompleta: comprueba la conexión y toca de nuevo",

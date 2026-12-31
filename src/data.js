@@ -235,6 +235,8 @@ export function upcomingDates(count = 60) {
   return out;
 }
 
+export const todayKey = () => upcomingDates(1)[0].key;
+
 // Код брони. По нему турист отменяет заявку, поэтому он случайный (crypto), а не Math.random.
 // Без похожих символов (0/O, 1/I), чтобы код было легко продиктовать гиду.
 export function makeCode() {

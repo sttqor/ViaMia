@@ -377,7 +377,7 @@ export default {
   "bell.lead": "无后台旅行社的申请：{tour}，{date}",
   "bell.stale": "旅行社未回复：{tour}，{date}",
   "offline.title": "离线地图：{city}",
-  "offline.get": "下载供山区和漫游使用 · ~4 MB",
+  "offline.get": "下载供山区和漫游使用 · ~{mb} MB",
   "offline.progress": "下载中… {pct}%",
   "offline.saved": "已保存 {date} · 点击更新",
   "offline.error": "下载未完成，请检查网络后再次点击",

@@ -377,7 +377,7 @@ export default {
   "bell.lead": "Demande pour une agence sans espace : {tour}, {date}",
   "bell.stale": "L’agence ne répond pas : {tour}, {date}",
   "offline.title": "Carte hors ligne : {city}",
-  "offline.get": "À télécharger pour la montagne et l’itinérance · ~4 Mo",
+  "offline.get": "À télécharger pour la montagne et l’itinérance · ~{mb} Mo",
   "offline.progress": "Téléchargement… {pct}%",
   "offline.saved": "Enregistrée le {date} · touchez pour mettre à jour",
   "offline.error": "Téléchargement incomplet — vérifiez la connexion et touchez à nouveau",

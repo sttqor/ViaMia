@@ -377,7 +377,7 @@ export default {
   "bell.lead": "관리 계정이 없는 여행사 요청: {tour}, {date}",
   "bell.stale": "여행사가 답하지 않고 있어요: {tour}, {date}",
   "offline.title": "오프라인 지도: {city}",
-  "offline.get": "산과 로밍용으로 다운로드 · ~4 MB",
+  "offline.get": "산과 로밍용으로 다운로드 · ~{mb} MB",
   "offline.progress": "다운로드 중… {pct}%",
   "offline.saved": "{date} 저장됨 · 눌러서 업데이트",
   "offline.error": "다운로드가 끝나지 않았어요. 인터넷을 확인하고 다시 누르세요",

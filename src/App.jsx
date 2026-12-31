@@ -160,6 +160,9 @@ if (payReturn) window.history.replaceState(window.history.state, "", window.loca
 const tourLink = tourFromPath(window.location.pathname);
 if (tourLink) window.history.replaceState(window.history.state, "", "/");
 
+// страницу обновили на открытом экране: запись в истории осталась от него, а открывается вкладка — без этого первая «назад» уходила впустую
+if (window.history.state) window.history.replaceState({ screen: 0 }, "");
+
 // ГЛАВНЫЙ ЭКСПОРТ
 // Слой «полёта в маршрут» живёт рядом с экранами, чтобы работать и на экранах без нижней панели
 export default function App() {

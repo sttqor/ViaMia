@@ -2,6 +2,7 @@
 import { supabase } from "./supabase";
 import { compressImage } from "./agency/compressImage";
 import { cityFromRow } from "./cities";
+import { todayKey } from "./data";
 import { isDuplicateBooking, sameRequest } from "./booking/booking-request";
 import { fetchTrip, pokeEvents } from "./booking/booking-api";
 
@@ -52,38 +53,17 @@ export function tourFromRow(r) {
   };
 }
 
-/** @param {import("./db-types").Tables<"facts">} r */
-export function factFromRow(r) {
-  return {
-    id: r.id,
-    title: r.title,
-    emoji: r.emoji,
-    short: r.short,
-    image: r.image,
-    tag: r.tag,
-    body: r.body || [],
-    points: r.points || [],
-    linkLabel: r.link_label,
-    linkTab: r.link_tab,
-    expId: r.exp_id,
-    ...i18nBlocks(r.i18n),
-  };
-}
-
-// Туры и факты из базы. null — база не настроена.
+// Туры, города и настройки из базы. null — база не настроена.
 export async function fetchContent() {
   if (!supabase) return null;
-  const [tours, facts, config, cities] = await Promise.all([
+  const [tours, config, cities] = await Promise.all([
     supabase.from("tours").select("*, agency:agencies(name, verified, logo_url, founded_year, tourists_per_year)").eq("published", true).order("sort").order("created_at"),
-    supabase.from("facts").select("*").eq("published", true).order("sort").order("created_at"),
     supabase.from("app_config").select("min_version, nearby_on").maybeSingle(), // не пришли — туры всё равно показываем
     supabase.from("cities").select("*").order("sort"),
   ]);
   if (tours.error) throw tours.error;
-  if (facts.error) throw facts.error;
   return {
     tours: tours.data.map(tourFromRow),
-    facts: facts.data.map(factFromRow),
     config: config.data ? { minVersion: config.data.min_version, nearbyOn: config.data.nearby_on } : null,
     cities: cities.data?.length ? cities.data.map(cityFromRow) : null,
   };
@@ -188,7 +168,7 @@ export async function fetchMyBookings(userId, byId) {
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (error) throw error;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
   return Promise.all(
     data.map(async (r) => {
       const booking = bookingFromRow(r, byId);
@@ -236,7 +216,7 @@ export async function deleteMyAccount() {
   if (sess?.session) {
     const uid = sess.session.user.id;
     // удалить не дадут (решает база) — тогда и фото не трогаем
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayKey();
     const { data: trips } = await supabase.from("booking_requests").select("id").eq("user_id", uid).eq("status", "confirmed").not("paid_at", "is", null).gte("date", today).limit(1);
     if (trips?.length) throw new Error("paid_booking");
     await clearAvatars(uid).catch(() => {});

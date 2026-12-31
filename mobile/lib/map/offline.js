@@ -6,14 +6,30 @@ import { PALETTE } from "../../../src/mapStyle";
 import { OFFLINE_MIN_ZOOM, offlineMaxZoom } from "../../../src/tiles";
 
 const doneKey = (id) => (id === HOME_CITY ? "osh-map-offline" : `osh-map-offline-${id}`); // те же ключи, что на сайте: дата скачивания
+const tilesKey = (id) => `osh-map-tiles-${id}`; // адрес тайлов скачанной версии: https://…/planet/20261227_…/{z}/{x}/{y}.pbf
 const styleUrl = (theme) => `https://tiles.openfreemap.org/styles/${PALETTE[theme].base}`;
 
-export function offlineMapSaved(cityId) {
+export function offlineTiles(cityId) {
   try {
-    return localStorage.getItem(doneKey(cityId));
+    return localStorage.getItem(tilesKey(cityId));
   } catch {
     return null;
   }
+}
+
+// скачано версией до 1.0.8 (без адреса тайлов) — после обновления карты на сервере такая без сети пустая, просим скачать заново
+export function offlineMapSaved(cityId) {
+  try {
+    return offlineTiles(cityId) && localStorage.getItem(doneKey(cityId));
+  } catch {
+    return null;
+  }
+}
+
+async function currentTiles() {
+  const r = await fetch("https://tiles.openfreemap.org/planet");
+  if (!r.ok) throw new Error(String(r.status));
+  return (await r.json()).tiles[0];
 }
 
 // один пакет; onPct(0..100)
@@ -37,6 +53,7 @@ const drop = (packs) => Promise.all(packs.map((p) => OfflineManager.deletePack(p
 // скачать заново: светлый и тёмный — по очереди, старые убираем только после новых (сорвалось — карта остаётся); onProgress(done, total) как на сайте
 export async function downloadOshMap(city, onProgress) {
   const old = await ownPacks(city.id);
+  const tiles = await currentTiles();
   const themes = ["light", "dark"];
   try {
     for (let i = 0; i < themes.length; i++) await pack(city, themes[i], (pct) => onProgress(i * 100 + pct, themes.length * 100));
@@ -47,6 +64,7 @@ export async function downloadOshMap(city, onProgress) {
   }
   await drop(old);
   try {
+    localStorage.setItem(tilesKey(city.id), tiles);
     localStorage.setItem(doneKey(city.id), new Date().toISOString());
   } catch {
     /* хранилище недоступно — карта всё равно скачана */

@@ -377,7 +377,7 @@ export default {
   "bell.lead": "Kabineti yoʻq agentlik uchun ariza: {tour}, {date}",
   "bell.stale": "Agentlik javob bermayapti: {tour}, {date}",
   "offline.title": "Internetsiz xarita: {city}",
-  "offline.get": "Togʻlar va rouming uchun yuklab olish · ~4 MB",
+  "offline.get": "Togʻlar va rouming uchun yuklab olish · ~{mb} MB",
   "offline.progress": "Yuklanmoqda… {pct}%",
   "offline.saved": "Saqlangan {date} · yangilash uchun bosing",
   "offline.error": "Hammasi yuklanmadi — internetni tekshirib, yana bosing",

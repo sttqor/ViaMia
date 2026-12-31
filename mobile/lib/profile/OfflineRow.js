@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { Check, CloudDownload } from "lucide-react-native";
 import { useContent } from "../../../src/content-context";
 import { useSettings } from "../../../src/settings-context";
+import { offlineMb } from "../../../src/tiles";
 import { downloadOshMap, offlineMapSaved } from "../map/offline";
 import { useColors } from "../theme";
 import { Row } from "./rows";
@@ -25,7 +26,7 @@ export function OfflineRow() {
       <Row
         Icon={state.saved && !busy ? Check : CloudDownload}
         title={t("offline.title", { city: cityName(city.id) })}
-        sub={busy ? t("offline.progress", { pct: state.pct }) : state.error ? t("offline.error") : state.saved ? t("offline.saved", { date: fmtDate(state.saved.slice(0, 10)) }) : t("offline.get")}
+        sub={busy ? t("offline.progress", { pct: state.pct }) : state.error ? t("offline.error") : state.saved ? t("offline.saved", { date: fmtDate(state.saved.slice(0, 10)) }) : t("offline.get", { mb: offlineMb(city.id) })}
         onPress={busy ? undefined : get}
       />
       {busy && (
