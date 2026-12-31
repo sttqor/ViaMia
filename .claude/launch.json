@@ -22,6 +22,21 @@
         "--strictPort"
       ],
       "port": 4173
+    },
+    {
+      "name": "dev-test",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--mode",
+        "staging",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
+      "port": 5174
     }
   ]
 }

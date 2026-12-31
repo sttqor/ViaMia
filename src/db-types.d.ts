@@ -1312,6 +1312,7 @@ export type Database = {
       my_guide_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_live_agencies: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_trip: { Args: { p_booking: string }; Returns: Json }
+      agency_unread: { Args: { p_agency: string | null }; Returns: Json }
       my_trips: { Args: Record<PropertyKey, never>; Returns: Json }
       nearby_blocked: { Args: { other: string }; Returns: boolean }
       nearby_visible: { Args: Record<PropertyKey, never>; Returns: boolean }

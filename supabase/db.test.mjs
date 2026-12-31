@@ -294,6 +294,26 @@ test("my_trips: все свои ближайшие подтверждённые 
   await db.exec("delete from booking_requests where code like 'TRIPS%'");
 });
 
+test("agency_unread: агентство видит число новых сообщений туриста, чужие — ничего", async () => {
+  const id = await book(tourist, "NEWMSG1", "T1", 24);
+  const lead = await book(tourist, "NEWMSG2", "LEAD", 24);
+  await say(tourist, id, "раз");
+  await say(tourist, id, "два");
+  await say(owner, id, "ответ"); // своё не считается
+  await say(tourist, lead, "без кабинета");
+  const unread = async (uid, a) => (await as(uid, `select agency_unread(${a ? `'${a}'` : "null"}) u`))[0].u;
+  assert.equal((await unread(owner, agency))[id], 2);
+  assert.equal(lead in (await unread(owner, agency)), false);
+  assert.deepEqual(await unread(tourist, agency), {});
+  assert.deepEqual(await unread(stranger, agency), {});
+  assert.deepEqual(await unread(owner, null), {});
+  assert.equal((await unread(admin, null))[lead], 1);
+  await as(owner, `select mark_chat_read('${id}')`);
+  assert.equal(id in (await unread(owner, agency)), false);
+  assert.equal((await q("select has_function_privilege('anon', 'agency_unread(uuid)', 'execute') ok"))[0].ok, false);
+  await db.exec("delete from booking_requests where code like 'NEWMSG%'");
+});
+
 test("«рядом»: видят только видимые, заблокированный не видит и не пишет", async () => {
   const seen = async (uid) => (await as(uid, "select user_id from nearby_presence")).map((r) => r.user_id).sort();
   const write = (from, to) => as(from, `insert into nearby_messages (to_id, body) values ('${to}', 'привет')`);

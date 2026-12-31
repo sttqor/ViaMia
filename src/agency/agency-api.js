@@ -129,15 +129,19 @@ const ofAgency = (q, col, id) => (id ? q.eq(col, id) : q.is(col, null));
 // длительность и программа — чтобы знать, в какой день тур кончается (booking-filter.js)
 const BOOKING_COLS = "*, tour:tours(title, images, duration, itinerary)";
 
+// 200 последних и все живые: поездка, забронированная давно, не должна выпасть из «Скоро»
 export async function fetchAgencyBookings(agencyId) {
-  return check(
-    await ofAgency(supabase.from("booking_requests").select(BOOKING_COLS), "agency_id", agencyId)
-      .order("created_at", { ascending: false })
-      .limit(200)
-  );
+  const rows = () => ofAgency(supabase.from("booking_requests").select(BOOKING_COLS), "agency_id", agencyId);
+  const monthAgo = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const [last, live] = (await Promise.all([
+    rows().order("created_at", { ascending: false }).limit(200),
+    rows().in("status", ["pending", "confirmed"]).gte("date", monthAgo).order("date").limit(500),
+  ])).map(check);
+  const seen = new Set(last.map((b) => b.id));
+  return [...last, ...live.filter((b) => !seen.has(b.id))].sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-// одна заявка — для экрана заявки (в списке только 200 последних)
+// одна заявка — для экрана заявки (в списке есть не все)
 export async function fetchAgencyBooking(id) {
   return check(await supabase.from("booking_requests").select(BOOKING_COLS).eq("id", id).maybeSingle());
 }
@@ -156,23 +160,7 @@ export async function updateBooking(booking, patch) {
 
 // непрочитанные сообщения туристов по заявкам агентства: { booking_id: число }
 export async function fetchUnreadByBooking(agencyId) {
-  const rows = check(
-    await ofAgency(
-      supabase.from("booking_messages").select("booking_id, created_at, booking:booking_requests!inner(agency_id, agency_read_at)"),
-      "booking.agency_id",
-      agencyId
-    )
-      .eq("from_agency", false)
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false })
-      .limit(500)
-  );
-  const out = {};
-  for (const r of rows) {
-    const seen = r.booking?.agency_read_at;
-    if (!seen || r.created_at > seen) out[r.booking_id] = (out[r.booking_id] || 0) + 1;
-  }
-  return out;
+  return check(await supabase.rpc("agency_unread", { p_agency: agencyId || null }));
 }
 
 // ── гиды ───────────────────────────────────────────────────────
@@ -298,15 +286,17 @@ export async function fetchUsage(days) {
 // брони, где этот гид назначен (права — booking_read_guide в 06-guide-accounts.sql)
 export async function fetchGuideBookings(guideIds) {
   if (!guideIds.length) return [];
-  return check(
+  // берём с конца: иначе после 200 поездок новые не видны; экрану отдаём по порядку дат
+  const rows = check(
     await supabase
       .from("booking_requests")
       .select("*, tour:tours(title, images, meeting)")
       .in("guide_id", guideIds)
       .in("status", ["confirmed", "done"])
-      .order("date", { ascending: true })
+      .order("date", { ascending: false })
       .limit(200)
   );
+  return rows.reverse();
 }
 
 // ── прогулки: правки и новые поверх вшитых (src/walks.js), пишет только админ ──
