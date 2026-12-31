@@ -4,19 +4,12 @@ appId: kg.viamia.app
 - launchApp:
     clearState: true
     permissions: { all: deny }
-- extendedWaitUntil: # открыто два города — сначала спрашиваем город
-    visible: "Выберите город или область|Карта, маршрут, туры и советы.*"
+- extendedWaitUntil: # первый запуск: выбор города
+    visible: "Выберите город или область"
     timeout: 60000
-- runFlow:
-    when: { visible: "Выберите город или область" }
-    commands:
-      - takeScreenshot: 00-city
-      - tapOn: "Ош"
-- extendedWaitUntil:
-    visible: "Карта, маршрут, туры и советы.*"
-    timeout: 20000
+- waitForAnimationToEnd
 - takeScreenshot: 01-first
-- tapOn: "Карта, маршрут, туры и советы.*"
+- tapOn: "Ош"
 - extendedWaitUntil:
     visible: "Советы"
     timeout: 20000

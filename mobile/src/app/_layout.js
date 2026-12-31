@@ -3,7 +3,6 @@ import { Stack, router } from "expo-router";
 import { AppState } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Splash } from "../../lib/Splash";
-import { Onboarding } from "../../lib/Onboarding";
 import { CityScreen } from "../../lib/CityPick";
 import { lastMapCity, setLastMapCity } from "../../lib/shownCity";
 import { useContent } from "../../../src/content-context";
@@ -36,10 +35,15 @@ function Screens() {
   }, [travelMode, city]);
   const { home } = useRoles();
   const afterPick = useRef(null); // куда перейти после первого экрана
-  const pickRole = (role) => {
-    afterPick.current = { agency: "/agency", login: "/login" }[role] ?? null;
+  const start = (path) => {
+    afterPick.current = path;
     setTravelMode("self"); // «сам | с гидом» дальше — во вкладке «Туры»
   };
+  // город уже выбран или открыт один — спрашивать нечего
+  const ask = cityId === null && cities.length > 1;
+  useEffect(() => {
+    if (travelMode === null && !ask) setTravelMode("self");
+  }, [travelMode, ask, setTravelMode]);
   // турагентство — сразу на вход в кабинет (/agency без входа показывает форму входа), «уже есть аккаунт» — на вход; ждём, пока смонтируется Stack
   useEffect(() => {
     const path = afterPick.current;
@@ -59,14 +63,13 @@ function Screens() {
     const sub = AppState.addEventListener("change", (s) => s === "active" && refreshRates());
     return () => sub.remove();
   }, []);
-  const first = travelMode === null && !splash && !home; // новый человек: сначала город, потом «турист или турагентство»
+  const first = travelMode === null && ask && !splash && !home; // новый человек выбирает город и сразу попадает в приложение
   return (
     <>
       <StatusBar style={c.dark ? "light" : "dark"} />
-      {/* первый запуск: «турист или турагентство» */}
       {/* как <ErrorBoundary full> и <OfflineBanner /> в src/App.jsx */}
       <ErrorBoundary full>
-        {first && cityId === null && cities.length > 1 ? <CityScreen onPick={setCity} /> : first ? <Onboarding onPick={pickRole} /> : <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: "slide_from_right" }} />}
+        {first ? <CityScreen onPick={(id) => (setCity(id), start(null))} onAgency={() => start("/agency")} onLogin={() => start("/login")} /> : <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: "slide_from_right" }} />}
       </ErrorBoundary>
       <OfflineBanner />
       <FlyLayer />

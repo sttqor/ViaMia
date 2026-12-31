@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, ChevronDown, LocateFixed, MapPin, X } from "lucide-react";
-import { soonCities } from "./cities";
+import { Check, ChevronDown, Globe, LocateFixed, X } from "lucide-react";
+import { cityAbout, soonCities } from "./cities";
+import { CITY_PHOTOS, CITY_PHOTO_CREDIT } from "./city-photos.js";
+import { LANGUAGES } from "./i18n";
 import { SPRING, EASE_OUT } from "./components/shared";
 import { getPosition } from "./routing";
 import { useContent } from "./content-context";
@@ -12,8 +14,9 @@ import { useSettings } from "./settings-context";
 import { useBackClose } from "./useBackClose.js";
 import "./CityPick.css";
 
-export function CityScreen({ onPick }) {
-  const { t } = useSettings();
+// первый экран нового человека: город, язык; агентству и тому, у кого есть аккаунт, — ссылки снизу
+export function CityScreen({ onPick, onAgency, onLogin }) {
+  const { t, lang, setLang } = useSettings();
   const { cities, allCities, cityName } = useContent();
   const [near, setNear] = useState(null);
   const [state, setState] = useState(null); // null | "busy" | "failed"
@@ -31,38 +34,58 @@ export function CityScreen({ onPick }) {
   return (
     <div className="onb">
       <motion.div className="onb-head" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE_OUT }}>
-        <span className="onb-kicker">{t("onb.kicker")}</span>
+        <div className="onb-top">
+          <span className="onb-kicker">{t("onb.kicker")}</span>
+          <label className="onb-lang">
+            <Globe size={16} aria-hidden />
+            <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label={t("profile.language")}>
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>{l.native}</option>
+              ))}
+            </select>
+          </label>
+        </div>
         <h1>{t("city.pick")}</h1>
+        <p>{t("city.hint")}</p>
       </motion.div>
-      <div className="onb-cards">
+      <div className="city-cards">
         {cities.map((c, i) => (
           <motion.button
             key={c.id}
             type="button"
-            className={`onb-card city-card ${near === c.id ? "is-on" : ""}`}
+            className={`city-card ${near === c.id ? "is-on" : ""}`}
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...SPRING, delay: 0.14 + i * 0.03 }}
             whileTap={{ scale: 0.97 }}
             onClick={() => onPick(c.id)}
           >
-            <span className="onb-icon"><MapPin size={24} /></span>
-            <span className="onb-card-title">{cityName(c.id)}</span>
-            {near === c.id && <span className="onb-card-text">{t("city.nearest")}</span>}
+            {CITY_PHOTOS[c.id] && <img src={CITY_PHOTOS[c.id]} alt="" width="480" height="326" />}
+            <span className="city-card-text">
+              <b>{cityName(c.id)}</b>
+              <span>{near === c.id ? t("city.nearest") : cityAbout(t, c.id)}</span>
+            </span>
           </motion.button>
         ))}
         {soonCities(allCities).map((c) => (
-          <button key={c.id} type="button" className="onb-card city-card is-soon" disabled>
-            <span className="onb-icon"><MapPin size={24} /></span>
-            <span className="onb-card-title">{cityName(c.id)}</span>
-            <span className="onb-card-text">{t("profile.soon")}</span>
+          <button key={c.id} type="button" className="city-card is-soon" disabled>
+            <span className="city-card-text">
+              <b>{cityName(c.id)}</b>
+              <span>{t("profile.soon")}</span>
+            </span>
           </button>
         ))}
       </div>
       <button type="button" className="text-btn onb-login city-locate" onClick={locate} disabled={state === "busy"} aria-busy={state === "busy"}>
         <LocateFixed size={16} /> {t("city.locate")}
       </button>
-      <p className="muted t-sm city-note" role="status">{state === "failed" && t("city.noGeo")}</p>
+      {state === "failed" && <p className="muted t-sm city-note" role="status">{t("city.noGeo")}</p>}
+      <div className="onb-foot">
+        {/* переустановили приложение: вход вернёт избранное, маршрут и брони */}
+        <button type="button" className="text-btn" onClick={onLogin}>{t("onb.haveAccount")}</button>
+        <button type="button" className="text-btn" onClick={onAgency}>{t("onb.agencyTitle")}</button>
+        <small>{CITY_PHOTO_CREDIT}</small>
+      </div>
     </div>
   );
 }
@@ -114,7 +137,11 @@ export function CityButton({ className = "city-chip", fallback = null }) {
                 </div>
                 {cities.map((c) => (
                   <button key={c.id} type="button" className="city-row" aria-current={c.id === city.id || undefined} onClick={() => pick(c.id)}>
-                    <span>{cityName(c.id)}</span>
+                    {CITY_PHOTOS[c.id] && <img src={CITY_PHOTOS[c.id]} alt="" width="56" height="42" loading="lazy" />}
+                    <span>
+                      {cityName(c.id)}
+                      <small>{cityAbout(t, c.id)}</small>
+                    </span>
                     {c.id === city.id && <Check size={18} color="var(--terracotta)" aria-hidden />}
                   </button>
                 ))}

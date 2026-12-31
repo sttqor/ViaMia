@@ -49,6 +49,13 @@ export const openCities = (cities) => cities.filter((c) => c.kind === "city" && 
 // ещё закрытые — «Скоро» в выборе города
 /** @param {import("./types").City[]} cities */
 export const soonCities = (cities) => cities.filter((c) => c.kind === "city" && c.status !== "open");
+// чем интересен, одной строкой; у нового города из базы строки ещё нет — пусто
+/** @param {(key: string) => string} t @param {string} id @returns {string} */
+export function cityAbout(t, id) {
+  const key = `city.about.${id}`;
+  const text = t(key);
+  return text === key ? "" : text;
+}
 // выбранный город; не выбран, закрыт или неизвестен — Ош
 /** @param {import("./types").City[]} cities @param {string | null | undefined} id @returns {import("./types").City} */
 export function currentCity(cities, id) {

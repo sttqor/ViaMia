@@ -11,7 +11,6 @@ import { useRoles } from "./roles-context";
 import { TabBar } from "./TabBar";
 import { FlyLayer } from "./FlyLayer";
 import { useMinimizeOnScroll } from "./useMinimizeOnScroll";
-import { Onboarding } from "./Onboarding";
 import { CityScreen } from "./CityPick.jsx";
 import { cityOfPoint, editRoute, inCity, regionsOf } from "./cities";
 import { trackUse } from "./track";
@@ -209,7 +208,9 @@ function AppScreens() {
   }
   // новый человек пришёл сразу в тур: первые экраны не показываем, город — тот, где тур (сначала он: первый выбор города — не переход)
   useEffect(() => {
-    if (!selected || travelMode !== null) return;
+    if (travelMode !== null) return;
+    // город уже выбран или открыт один — спрашивать нечего
+    if (!selected) return cityId !== null || cities.length < 2 ? setTravelMode("self") : undefined;
     if (cityId === null) setCity(cityOfPoint(cities, city, selected));
     else setTravelMode("self");
   }, [selected, travelMode, cityId, cities, city, setCity, setTravelMode]);
@@ -404,20 +405,14 @@ function AppScreens() {
       </ErrorBoundary>
     );
   }
-  // новый человек: сначала город, потом «турист или агентство». У кого приложение уже было — остаётся в Оше без вопросов
+  // новый человек выбирает город и сразу попадает в приложение. У кого приложение уже было — остаётся в Оше без вопросов
   if (linkId && travelMode === null && toursStatus === "loading") return <Loader full />;
-  if (!selected && travelMode === null && cityId === null && cities.length > 1) return <CityScreen onPick={setCity} />;
-  if (!selected && travelMode === null) {
-    return (
-      <Onboarding
-        onPick={(role) => {
-          setTravelMode("self"); // «сам | с гидом» дальше — во вкладке «Маршрут»
-          if (!mapPlace) setTab("home"); // пришли по ссылке на место — откроется карта
-          if (role === "agency") setPage("agency"); // без входа кабинет сам покажет вход
-          if (role === "login") setPage("login");
-        }}
-      />
-    );
+  if (!selected && travelMode === null && cityId === null && cities.length > 1) {
+    const start = (next) => {
+      setTravelMode("self"); // «сам | с гидом» дальше — во вкладке «Маршрут»
+      if (next) setPage(next); // "agency": без входа кабинет сам покажет вход
+    };
+    return <CityScreen onPick={(id) => (setCity(id), start())} onAgency={() => start("agency")} onLogin={() => start("login")} />;
   }
   const chatBooking = page === "chat" ? bookings.find((b) => b.code === chatCode) : null;
   if (chatBooking) {
