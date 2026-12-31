@@ -244,7 +244,7 @@ export function PlaceList({ cat, places, placeName, distOf, onPick, onRoute, onC
           return (
             <li key={p.id}>
               <button type="button" className="map-list-row" onClick={() => onPick(p)}>
-                <HitIcon img={PHOTOS[p.id]?.src} color={pc.color} Icon={pc.Icon} />
+                <HitIcon img={p.img || PHOTOS[p.id]?.src} color={pc.color} Icon={pc.Icon} />
                 <span className="map-result-text">
                   <b>{placeName(p)}</b>
                   <small>{[cat !== p.cat && t(`map.cat.${p.cat}`), dist, p.addr].filter(Boolean).join(" · ") || t(`map.cat.${p.cat}`)}</small>

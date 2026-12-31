@@ -21,7 +21,7 @@ import { HitIcon, PlaceList, PlaceSheet, RouteSheet, Status } from "./MapSheets.
 import { useContent } from "./content-context";
 import { useSettings } from "./settings-context";
 import { useBackClose } from "./useBackClose.js";
-import { CAT_GROUPS, beenId, distText, inCat, nearPlaces, placeName as nameOf, savedPlaceId, savedPlaces } from "./place-card";
+import { CAT_GROUPS, beenId, distText, inCat, nearPlaces, placeName as nameOf, savedPlaceId, savedPlaces, savedTourRows, tourInCat } from "./place-card";
 import { placeMatches, searchHits, useStreets } from "./place-search";
 import PHOTOS from "./place-photos.json";
 import { isGuideRequest } from "./tour-filter";
@@ -94,7 +94,7 @@ export function ExploreMap({ items: tours, onOpen, nav, onNavEnd, placeId, onPla
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState(["tours", "saved"].includes(start) ? start : "all"); // «На карте» в турах и избранном — сразу они
   const [picked, setPicked] = useState(() => PLACES.find((p) => p.id === placeId) || null);
-  const [list, setList] = useState(false); // список «рядом»
+  const [list, setList] = useState(start === "saved"); // список «рядом»
   // системная «назад» закрывает карточку места, а не уводит с карты
   const closePicked = useBackClose(Boolean(picked), () => setPicked(null));
   const pickedRef = useRef(picked);
@@ -172,15 +172,12 @@ export function ExploreMap({ items: tours, onOpen, nav, onNavEnd, placeId, onPla
   // что видно с учётом чипа и поиска
   const { tourFeatures, placeFeatures, count } = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const showTours = cat === "all" || cat === "tours";
-    const tours = showTours
-      ? items.filter((raw) => {
-          if (raw.lat == null || raw.lng == null) return false;
-          if (!q) return true;
-          const e = loc(raw);
-          return `${e.title} ${e.place} ${e.type} ${raw.title} ${raw.place}`.toLowerCase().includes(q);
-        })
-      : [];
+    const tours = items.filter((raw) => {
+      if (raw.lat == null || raw.lng == null || !tourInCat(raw, cat, saved)) return false;
+      if (!q) return true;
+      const e = loc(raw);
+      return `${e.title} ${e.place} ${e.type} ${raw.title} ${raw.place}`.toLowerCase().includes(q);
+    });
     const places =
       cat === "tours"
         ? []
@@ -445,16 +442,25 @@ export function ExploreMap({ items: tours, onOpen, nav, onNavEnd, placeId, onPla
     setCat(id);
     setPicked(null);
     setList(id !== "all" && id !== "tours");
+    fitCat(id);
+  }
+  function fitCat(id) {
     const map = mapRef.current;
     if (!map || id === "all") return;
     const pts =
       // в кадр — только туры в черте города: походы на Памир и Иссык-Куль утащили бы карту на всю страну
       id === "tours"
         ? items.filter((x) => x.lat != null && isInTown(city, [x.lng, x.lat])).map((x) => [x.lng, x.lat])
-        : PLACES.filter((p) => inCat(p, id, saved)).map((p) => [p.lng, p.lat]);
+        : [...PLACES.filter((p) => inCat(p, id, saved)), ...(id === "saved" ? savedTourRows(items, saved, loc) : [])].map((p) => [p.lng, p.lat]);
     if (pts.length === 0) return;
     map.fitBounds(boundsOf(pts), { padding: { top: 150, bottom: id === "tours" ? 140 : 380, left: 40, right: 40 }, maxZoom: 16, duration: 600 });
   }
+
+  // «На карте» из избранного: карта готова — всё сохранённое в кадре
+  useEffect(() => {
+    if (ready && start === "saved") fitCat("saved");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, start]);
 
   // ── маршрут внутри приложения ──
   // Старт: где человек сейчас (если он в этом городе). Иначе для одной цели — центр города,
@@ -666,7 +672,7 @@ export function ExploreMap({ items: tours, onOpen, nav, onNavEnd, placeId, onPla
   const hits = useMemo(
     () =>
       searchHits(q, {
-        tours: cat === "all" || cat === "tours" ? items.filter((raw) => raw.lat != null && raw.lng != null && isInTown(city, [raw.lng, raw.lat])) : [],
+        tours: items.filter((raw) => tourInCat(raw, cat, saved) && raw.lat != null && raw.lng != null && isInTown(city, [raw.lng, raw.lat])),
         places: cat === "tours" ? [] : PLACES.filter((p) => inCat(p, cat, saved)),
         from: me || CENTER,
         lang, loc, t, photos: PHOTOS,
@@ -687,9 +693,12 @@ export function ExploreMap({ items: tours, onOpen, nav, onNavEnd, placeId, onPla
     mapRef.current?.flyTo({ center: [st.lng, st.lat], zoom: 16.5, duration: 600 });
   }
   const noPlaces = placesFailed && cat !== "tours";
-  const listPlaces = useMemo(() => (listOn ? nearPlaces(PLACES, cat, me || CENTER, saved, me ? null : PHOTOS) : []), [listOn, cat, saved, me, PLACES, CENTER]);
+  const listPlaces = useMemo(
+    () => (listOn ? [...(cat === "saved" ? savedTourRows(items, saved, loc) : []), ...nearPlaces(PLACES, cat, me || CENTER, saved, me ? null : PHOTOS)] : []),
+    [listOn, cat, saved, me, PLACES, CENTER, items, loc],
+  );
   const group = MAP_GROUPS.find((g) => g.id === cat || CAT_GROUPS[g.id]?.includes(cat));
-  const savedCount = useMemo(() => savedPlaces(saved, PLACES).length, [saved, PLACES]);
+  const savedCount = useMemo(() => savedPlaces(saved, PLACES).length + items.filter((x) => saved.has(x.id)).length, [saved, PLACES, items]);
   const routeTo = (p) => startRoute([{ lng: p.lng, lat: p.lat, label: placeName(p) }], t("map.nav.title"));
 
   if (navMode && route?.data) {
@@ -854,7 +863,7 @@ export function ExploreMap({ items: tours, onOpen, nav, onNavEnd, placeId, onPla
             places={listPlaces}
             placeName={placeName}
             distOf={distOf}
-            onPick={openPlace}
+            onPick={(p) => (p.tour ? openTour(p.tour) : openPlace(p))}
             onRoute={routeTo}
             onClose={closeList}
           />

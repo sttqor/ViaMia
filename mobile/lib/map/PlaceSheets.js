@@ -237,7 +237,7 @@ export function PlaceList({ sheet, cat, places, placeName, distOf, onPick, onRou
           return (
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               <Pressable onPress={() => onPick(p)} style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingHorizontal: 6, backgroundColor: pressed ? c.bg2 : "transparent" })}>
-                <HitIcon key={p.id} img={PHOTOS[p.id]?.src} color={pc.color} Icon={pc.Icon} />
+                <HitIcon key={p.id} img={p.img || PHOTOS[p.id]?.src} color={pc.color} Icon={pc.Icon} />
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{placeName(p)}</Text>
                   <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 11, color: c.muted }}>{[cat !== p.cat && t(`map.cat.${p.cat}`), distOf(p), p.addr].filter(Boolean).join(" · ") || t(`map.cat.${p.cat}`)}</Text>

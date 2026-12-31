@@ -20,7 +20,7 @@ import { useContent } from "../../../../src/content-context";
 import { useAuth } from "../../../../src/auth-context";
 import { useNearby } from "../../../../src/useNearby";
 import { useNearbyChat } from "../../../../src/useNearbyChat";
-import { CAT_GROUPS, beenId, distText, inCat, nearPlaces, placeName as nameOf, savedPlaceId, savedPlaces } from "../../../../src/place-card";
+import { CAT_GROUPS, beenId, distText, inCat, nearPlaces, placeName as nameOf, savedPlaceId, savedPlaces, savedTourRows, tourInCat } from "../../../../src/place-card";
 import { placeMatches, searchHits, useStreets } from "../../../../src/place-search";
 import PHOTOS from "../../../../src/place-photos.json";
 import { isGuideRequest } from "../../../../src/tour-filter";
@@ -194,15 +194,12 @@ function CityMap() {
   const q = query.trim().toLowerCase();
   const savedHere = cat === "saved" ? saved : NO_SAVED; // сердечко вне «Избранного» метки не меняет — источник не перезаливаем
   const { tourFeatures, placeFeatures, count } = useMemo(() => {
-    const showTours = cat === "all" || cat === "tours";
-    const tours = showTours
-      ? allTours.filter((raw) => {
-          if (raw.lat == null || raw.lng == null) return false;
-          if (!q) return true;
-          const e = loc(raw);
-          return `${e.title} ${e.place} ${e.type} ${raw.title} ${raw.place}`.toLowerCase().includes(q);
-        })
-      : [];
+    const tours = allTours.filter((raw) => {
+      if (raw.lat == null || raw.lng == null || !tourInCat(raw, cat, savedHere)) return false;
+      if (!q) return true;
+      const e = loc(raw);
+      return `${e.title} ${e.place} ${e.type} ${raw.title} ${raw.place}`.toLowerCase().includes(q);
+    });
     const places =
       cat === "tours"
         ? []
@@ -218,7 +215,7 @@ function CityMap() {
   const hits = useMemo(
     () =>
       searchHits(q, {
-        tours: cat === "all" || cat === "tours" ? allTours.filter((raw) => raw.lat != null && raw.lng != null && isInTown(city, [raw.lng, raw.lat])) : [],
+        tours: allTours.filter((raw) => tourInCat(raw, cat, saved) && raw.lat != null && raw.lng != null && isInTown(city, [raw.lng, raw.lat])),
         places: cat === "tours" ? [] : PLACES.filter((p) => inCat(p, cat, saved)),
         from: me || CENTER,
         lang, loc, t, photos: PHOTOS,
@@ -243,7 +240,7 @@ function CityMap() {
     const pts =
       id === "tours"
         ? allTours.filter((x) => x.lat != null && isInTown(city, [x.lng, x.lat])).map((x) => [x.lng, x.lat])
-        : PLACES.filter((p) => inCat(p, id, saved)).map((p) => [p.lng, p.lat]);
+        : [...PLACES.filter((p) => inCat(p, id, saved)), ...(id === "saved" ? savedTourRows(allTours, saved, loc) : [])].map((p) => [p.lng, p.lat]);
     // одно место рамкой не покажешь: масштаб ушёл бы в предел
     if (pts.length === 1) camera.current?.flyTo({ center: pts[0], zoom: 16, padding: PICK_PAD, duration: 600 });
     else if (pts.length) camera.current?.fitBounds(bbox(pts), { padding: { top: 150, bottom: id === "tours" ? 140 : 380, left: 40, right: 40 }, duration: 600 });
@@ -504,9 +501,12 @@ function CityMap() {
   const meFC = useMemo(() => fc(shown ? [point(shown[0], shown[1], meHeading != null ? { heading: meHeading } : {})] : []), [shown, meHeading]);
   const pickedFC = useMemo(() => fc(picked ? [point(picked.lng, picked.lat, { icon: `pin-${picked.cat}`, label: placeName(picked) })] : []), [picked, placeName]);
   const listOn = list && !picked && !route && !nearAsk && !nearPerson;
-  const listPlaces = useMemo(() => (listOn ? nearPlaces(PLACES, cat, me || CENTER, saved, me ? null : PHOTOS) : []), [listOn, cat, saved, me, PLACES, CENTER]);
+  const listPlaces = useMemo(
+    () => (listOn ? [...(cat === "saved" ? savedTourRows(allTours, saved, loc) : []), ...nearPlaces(PLACES, cat, me || CENTER, saved, me ? null : PHOTOS)] : []),
+    [listOn, cat, saved, me, PLACES, CENTER, allTours, loc],
+  );
   const group = MAP_GROUPS.find((g) => g.id === cat || CAT_GROUPS[g.id]?.includes(cat));
-  const savedCount = useMemo(() => savedPlaces(saved, PLACES).length, [saved, PLACES]);
+  const savedCount = useMemo(() => savedPlaces(saved, PLACES).length + allTours.filter((x) => saved.has(x.id)).length, [saved, PLACES, allTours]);
   const routeTo = (p) => startRoute([{ lng: p.lng, lat: p.lat, label: placeName(p) }], t("map.nav.title"));
   const tourCat = CAT.tours;
   const shadow = { shadowColor: "#000", shadowOpacity: c.dark ? 0.45 : 0.12, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8 };
@@ -891,7 +891,7 @@ function CityMap() {
               onClose={() => setPicked(null)}
             />
           ) : listOn ? (
-            <PlaceList key={`list-${cat}`} sheet={sheetProps} cat={cat} places={listPlaces} placeName={placeName} distOf={distOf} onPick={openPlace} onRoute={routeTo} onClose={() => setList(false)} />
+            <PlaceList key={`list-${cat}`} sheet={sheetProps} cat={cat} places={listPlaces} placeName={placeName} distOf={distOf} onPick={(p) => (p.tour ? openTour(p.tour) : openPlace(p))} onRoute={routeTo} onClose={() => setList(false)} />
           ) : null}
 
           {near.on && near.error && !locateError && (

@@ -25,6 +25,16 @@ export function distText(p, me, city, t) {
   return `${d} · ${way}`;
 }
 
+/** Туры на карте: в «Избранном» — только сохранённые, в категориях мест — никаких. */
+export const tourInCat = (tour, cat, saved) => cat === "all" || cat === "tours" || (cat === "saved" && saved.has(tour.id));
+
+/** Сохранённые туры строками для списка «Избранное» под картой: выглядят как места. */
+export const savedTourRows = (tours, saved, loc) =>
+  tours.filter((x) => saved.has(x.id) && x.lat != null && x.lng != null).map((tour) => {
+    const { title, place } = loc(tour);
+    return { id: tour.id, tour, cat: "tours", img: tour.image, lng: tour.lng, lat: tour.lat, name: title, name_en: title, addr: place };
+  });
+
 const SAVED_PREFIX = "place:"; // места лежат в том же «избранном», что и туры
 export const savedPlaceId = (p) => SAVED_PREFIX + p.id;
 export const savedPlaces = (saved, places) => places.filter((p) => saved.has(savedPlaceId(p)));
