@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { claimReload, isStaleChunk, reloadOnUpdate } from "./stale-chunk.js";
 
@@ -39,4 +40,9 @@ test("новая версия: перезагружает, только если
   assert.equal(run({}, false), 1);
   assert.equal(run({}, true), 0);
   assert.equal(run(null, false), 0);
+});
+
+test("движок карты не тянет код приложения: имя его файла не меняется с выкладкой, открытая вкладка его находит", () => {
+  const code = readFileSync(new URL("./map-engine.js", import.meta.url), "utf8");
+  assert.doesNotMatch(code, /from\s*["']\./);
 });

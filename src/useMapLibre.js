@@ -2,15 +2,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MAP_CATS, PALETTE, recolor } from "./mapStyle";
 import { ARROW_SIZE, ARROW_SVG, pinSize, pinSvg } from "./map-pins";
-import { cachedFetch, toOsh } from "./offlineMap";
+import { cachedFetch, registerOshProtocol, toOsh } from "./offlineMap";
 import { useSettings } from "./settings-context";
+import { watchLostTiles } from "./lost-tiles";
+import { isStaleChunk, reloadFresh } from "./stale-chunk";
 
 // движок грузим один раз; не скачался — следующая попытка начинает заново
 let engine = null;
 let loading = null;
 export function loadEngine() {
   loading ||= import("./map-engine.js").then(
-    (m) => (engine = m),
+    (m) => {
+      registerOshProtocol(m); // тайлы, шрифты и значки — через кэш: карта работает без интернета
+      return (engine = m);
+    },
     (err) => {
       loading = null;
       throw err;
@@ -42,6 +47,8 @@ async function addPins(map, gone) {
     if (!gone() && !map.hasImage(name)) map.addImage(name, img, { pixelRatio: 2 });
   }
 }
+
+const tilesAlive = () => fetch("https://tiles.openfreemap.org/planet", { method: "HEAD", cache: "no-store" }).then((r) => r.ok, () => false);
 
 const styleCache = new Map();
 
@@ -84,10 +91,13 @@ export function useMapLibre(ref, options, onStyle) {
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const retry = useCallback(() => {
+  const lostEngine = useRef(0); // сколько раз не скачался файл движка
+  const again = useCallback(() => {
     setFailed(false);
     setAttempt((n) => n + 1);
   }, []);
+  // не скачался и со второго раза — на сервере его уже нет (новая версия), поможет только свежая страница
+  const retry = useCallback(() => (lostEngine.current > 1 && navigator.onLine !== false ? reloadFresh() : again()), [again]);
 
   useEffect(() => {
     onStyleRef.current = onStyle;
@@ -106,8 +116,9 @@ export function useMapLibre(ref, options, onStyle) {
           map = new lib.Map({ container: ref.current, style, attributionControl: false, ...mapOptions, ...memo });
           map.addControl(new lib.AttributionControl({ compact: true }), "bottom-left");
           mapRef.current = map;
-          // список тайлов не скачался — карта пустая; одиночный тайл maplibre потом запросит сам
+          // список тайлов не скачался — карта пустая; одиночные куски просит снова watchLostTiles
           map.on("error", (e) => (e.sourceId === "openmaptiles" && !e.tile ? setFailed(true) : console.warn(e.error)));
+          watchLostTiles(map, "openmaptiles", tilesAlive);
         } else {
           map.setStyle(style, { diff: false });
         }
@@ -124,6 +135,7 @@ export function useMapLibre(ref, options, onStyle) {
       .catch((err) => {
         clearTimeout(slow);
         console.warn(err);
+        if (isStaleChunk(err)) lostEngine.current += 1;
         fail();
       });
     return () => {
@@ -137,9 +149,9 @@ export function useMapLibre(ref, options, onStyle) {
   // интернет вернулся — пробуем сами
   useEffect(() => {
     if (!failed) return undefined;
-    window.addEventListener("online", retry);
-    return () => window.removeEventListener("online", retry);
-  }, [failed, retry]);
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  }, [failed, again]);
 
   // подпись © OpenStreetMap показана 5 секунд, дальше — под значком «i»
   useEffect(() => {
