@@ -62,6 +62,16 @@ export async function fetchRoute(points, mode = "foot", signal) {
 }
 
 // текущее местоположение или null (без ошибки — просто нет)
+// где человек, если он уже разрешал геолокацию; сами не спрашиваем
+export async function knownPosition() {
+  try {
+    const { state } = await navigator.permissions.query({ name: "geolocation" });
+    return state === "granted" ? await getPosition(8000, 10 * 60000) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function getPosition(timeout = 8000, maximumAge = 60000) {
   return new Promise((resolve) => {
     if (!navigator.geolocation) return resolve(null);

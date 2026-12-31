@@ -7,6 +7,7 @@ import {
   hasLang,
   loadLang,
   formatDate,
+  formatDistance,
   formatDuration,
   formatWhen,
   formatMoney,
@@ -178,6 +179,7 @@ export function SettingsProvider({ children }) {
       fmtDate: (key) => formatDate(key, lang),
       fmtWhen: (date, opts) => formatWhen(date, lang, opts),
       fmtDuration: (mins) => formatDuration(mins, lang),
+      fmtDistance: (km) => formatDistance(km, lang),
     }),
     [
       lang,

@@ -14,6 +14,7 @@ import { useMinimizeOnScroll } from "./useMinimizeOnScroll";
 import { CityScreen } from "./CityPick.jsx";
 import { cityOfPoint, editRoute, inCity, regionsOf } from "./cities";
 import { trackUse } from "./track";
+import { takeDay } from "./day-plan";
 import { TipsScreen } from "./Tips.jsx";
 import { LoginScreen } from "./Login.jsx";
 import { oauthFailed } from "./supabase";
@@ -187,8 +188,10 @@ function AppScreens() {
     return id;
   });
   const [tab, setTabState] = useState(mapPlace ? "map" : "home");
+  const [mapSearch, setMapSearch] = useState(false); // карту открыли строкой поиска с главной
   const setTab = (next) => {
     if (next !== "map") setMapPlace(null); // ушли с карты — в следующий раз она откроется обычной
+    setMapSearch(false);
     setTabState(next);
   };
   useEffect(() => {
@@ -238,6 +241,15 @@ function AppScreens() {
   // на экране «Маршрут» — точки выбранного города, остальные ждут своего
   const cityRoute = useMemo(() => routeItems.filter((x) => inCity(x, city.id)), [routeItems, city.id]);
   const setCityRoute = (items) => setRouteIds((ids) => editRoute(ids, cityRoute.map((x) => x.id), items.map((x) => x.id)));
+
+  // готовый день с главной или из «Маршрута»
+  function onTakeDay(day) {
+    setCityRoute(takeDay(cityRoute, day, DEFAULT_ROUTE));
+    day.forEach((x) => trackUse("route_add", city.id, x.id));
+    setTravelMode("self");
+    setTab("route");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   // чью карту видели последней: откроют карту другого города — козёл пойдёт оттуда. Самый первый выбор города — не переход
   const [mapCity, setMapCity] = useState(city);
@@ -538,17 +550,26 @@ function AppScreens() {
     <div className="gyg-app ornament-bg">
       <OfflineBanner />
       {tab === "home" && (
-        <HomeView onOpenTips={() => setPage("tips")} onOpenTranslator={() => setPage("translate")} onOpenBooking={openBookingById} />
+        <HomeView
+          onOpenTips={() => setPage("tips")}
+          onOpenTranslator={() => setPage("translate")}
+          onOpenBooking={openBookingById}
+          onSearch={() => (setTab("map"), setMapSearch(true))}
+          onOpen={setSelected}
+          onAllTours={() => setTab("tours")}
+          onTakeDay={onTakeDay}
+        />
       )}
 
       {tab === "map" && (
-        <ExploreMap key={city.id} from={mapCity} city={city} onArrive={setMapCity} items={cityTours} onOpen={(x) => (setMapPlace(null), setSelected(x))} nav={navPlan} onNavEnd={() => setNavPlan(null)} placeId={mapPlace} onPlaceShown={() => setMapPlace(null)} saved={saved} onToggleSave={toggleSave} />
+        <ExploreMap key={city.id} from={mapCity} city={city} onArrive={setMapCity} items={cityTours} onOpen={(x) => (setMapPlace(null), setSelected(x))} nav={navPlan} onNavEnd={() => setNavPlan(null)} startSearch={mapSearch} placeId={mapPlace} onPlaceShown={() => setMapPlace(null)} saved={saved} onToggleSave={toggleSave} />
       )}
 
       {tab === "route" && (
         <RouteView
           items={cityRoute}
           setItems={setCityRoute}
+          onTakeDay={onTakeDay}
           onGoToTours={() => setTab("tours")}
           onNavigate={(stops) => {
             if (stops.length === 0) return;

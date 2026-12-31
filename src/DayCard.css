@@ -1,0 +1,26 @@
+/* готовый день (DayCard.jsx) и карточки «Куда сходить» на главной */
+.day-card { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--card); }
+.day-head { display: grid; gap: 2px; }
+.day-head b { font-size: var(--fs-md); font-weight: 800; }
+.day-stops { display: grid; margin: 0; padding: 0; list-style: none; }
+.day-stops button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 4px 0; border: 0; background: none; font: inherit; font-size: var(--fs-md); font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
+.day-stops img { flex: none; width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: var(--sand-100); }
+/* линия дня между фото */
+.day-stops li { position: relative; }
+.day-stops li + li::before { content: ""; position: absolute; top: -5px; left: 21px; width: 2px; height: 10px; background: var(--terracotta); }
+
+.day-offer { display: grid; gap: 12px; margin-top: 28px; }
+.day-offer p { margin: -8px 0 0; }
+
+.home-search { display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); min-height: 48px; margin: 4px 16px 0; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--radius-btn, 14px); background: var(--card); font: inherit; font-size: var(--fs-md); color: var(--muted); text-align: left; cursor: pointer; }
+.home-search svg { flex: none; color: var(--terracotta); }
+.home-sec { margin: 22px 0 0; }
+.home-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px; }
+.home-sec-head h2 { margin: 0; font-family: var(--display); font-size: var(--fs-xl, 22px); line-height: 1.2; color: var(--ink); }
+.home-sec-pad { padding: 10px 16px 0; }
+.mini-row { display: flex; gap: 12px; margin: 0; padding: 10px 16px 4px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 16px; scrollbar-width: none; }
+.mini-row::-webkit-scrollbar { display: none; }
+.mini-card { flex: 0 0 158px; display: grid; align-content: start; gap: 6px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; scroll-snap-align: start; cursor: pointer; }
+.mini-card img { width: 158px; height: 118px; border-radius: 16px; object-fit: cover; background: var(--sand-100); }
+.mini-card b { font-size: var(--fs-md); line-height: 1.25; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mini-card small { font-size: var(--fs-sm); color: var(--muted); }

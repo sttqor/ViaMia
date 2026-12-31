@@ -83,7 +83,7 @@ const NO_CITIES = [];
 
 // onShown(true) — карта нарисована или не загрузилась: козла можно убирать.
 // placeId — открыть сразу карточку места (ссылка «поделиться», «Избранное»), onPlaceShown — открыли; saved / onToggleSave — избранное
-export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, onPlaceShown, saved = NONE, onToggleSave, onShown }) {
+export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, onPlaceShown, startSearch = false, saved = NONE, onToggleSave, onShown }) {
   const { t, loc, lang, setCity } = useSettings();
   const { city, cities, allCities } = useContent();
   const [options] = useState(() => exploreOpts(city));
@@ -120,6 +120,10 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, onPlaceShown
   const [locateError, setLocateError] = useState(false);
   const [me, setMe] = useState(null); // [lng, lat] — для расстояний
   const [searchOpen, setSearchOpen] = useState(false);
+  const searchInput = useRef(null);
+  useEffect(() => {
+    if (startSearch) searchInput.current?.focus(); // с главной по строке поиска: карта открылась — курсор сразу в поле
+  }, [startSearch]);
   const userPos = useRef(null);
   const watchId = useRef(null);
   useEffect(() => () => watchId.current != null && navigator.geolocation?.clearWatch(watchId.current), []);
@@ -723,6 +727,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, onPlaceShown
           <CityButton />
           <Search size={18} color="var(--muted-2)" />
           <input
+            ref={searchInput}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);

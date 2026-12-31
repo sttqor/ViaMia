@@ -8,7 +8,7 @@ import { useAccountSync } from "../../src/useAccountSync";
 // Избранное, маршрут и брони — тот же ключ и формат, что в src/App.jsx (osh-guide-v1),
 // и та же синхронизация с аккаунтом (src/useAccountSync.js)
 const STORE_KEY = "osh-guide-v1";
-const DEFAULT_ROUTE = ["self-sulaiman", "self-center"];
+export const DEFAULT_ROUTE = ["self-sulaiman", "self-center"];
 
 function loadStore() {
   try {

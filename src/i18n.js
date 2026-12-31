@@ -324,6 +324,16 @@ export const DICT = {
     "facts.title": "Интересные факты",
     "facts.kicker": "ФАКТ ДНЯ",
     "home.city": "Ош",
+    "home.search": "Места, кафе, улицы, прогулки",
+    "home.near": "Рядом с вами",
+    "home.go": "Куда сходить",
+    "day.title": "Готовый день",
+    "day.sub": "Места рядом друг с другом, обед по пути",
+    "day.n": "День {n}",
+    "day.take": "Взять этот день",
+    "route.ready": "Готовые дни",
+    "route.legCar": "🚗 {dist} на машине от предыдущей точки",
+    "route.way": "В пути",
     "city.pick": "Выберите город или область",
     "city.hint": "Сменить можно в любой момент",
     "city.about.osh": "Сулайман-Тоо и плов",
@@ -1001,6 +1011,16 @@ export const DICT = {
     "facts.title": "Interesting facts",
     "facts.kicker": "FACT OF THE DAY",
     "home.city": "Osh",
+    "home.search": "Places, cafés, streets, walks",
+    "home.near": "Near you",
+    "home.go": "Where to go",
+    "day.title": "A ready-made day",
+    "day.sub": "Places close to each other, lunch on the way",
+    "day.n": "Day {n}",
+    "day.take": "Take this day",
+    "route.ready": "Ready-made days",
+    "route.legCar": "🚗 {dist} by car from the previous stop",
+    "route.way": "On the way",
     "city.pick": "Choose a city or region",
     "city.hint": "You can change it any time",
     "city.about.osh": "Sulaiman-Too and plov",
@@ -1629,6 +1649,12 @@ export function durationMinutes(duration) {
   if (minMatch) minutes += parseInt(minMatch[1], 10);
   if (!hourMatch && !minMatch) minutes = 90;
   return minutes;
+}
+
+// расстояние: метры до километра, до 10 км — с десятыми
+export function formatDistance(km, lang) {
+  if (km < 1) return translate(lang, "unit.m", { n: Math.max(10, Math.round(km * 100) * 10) });
+  return translate(lang, "unit.km", { n: new Intl.NumberFormat(localeOf(lang), { maximumFractionDigits: km < 10 ? 1 : 0 }).format(km) });
 }
 
 export function formatDuration(mins, lang) {

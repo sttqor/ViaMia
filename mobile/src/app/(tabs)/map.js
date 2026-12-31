@@ -106,6 +106,13 @@ function CityMap() {
   const noPlaces = placesFailed && cat !== "tours";
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const searchInput = useRef(null);
+  // с главной по строке поиска: карта открылась — курсор сразу в поле
+  useEffect(() => {
+    if (!params.search || !arrived) return;
+    searchInput.current?.focus();
+    router.setParams({ search: undefined });
+  }, [params.search, arrived]);
   const [picked, setPicked] = useState(() => PLACES.find((p) => p.id === params.place) || null);
   const placesSource = useRef(null);
   const [me, setMe] = useState(null); // [lng, lat]
@@ -636,6 +643,7 @@ function CityMap() {
                 <CityButton style={{ marginRight: 2, paddingRight: 10, borderRightWidth: 1, borderColor: c.line }} />
                 <Search color={c.muted2} size={18} />
                 <TextInput
+                  ref={searchInput}
                   value={query}
                   onChangeText={(v) => (setQuery(v), setSearchOpen(true))}
                   onFocus={() => setSearchOpen(true)}

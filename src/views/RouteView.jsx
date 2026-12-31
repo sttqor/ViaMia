@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, ChevronUp, Clock, Compass, MapPin, MoreHorizontal, Route as RouteIcon, Trash2 } from "lucide-react";
 import { planRoute } from "../route-plan";
+import { readyDays } from "../day-plan";
+import { DayCard } from "../DayCard.jsx";
 import { bookableInRoute } from "../guided-route";
 import { useContent } from "../content-context";
 import { useSettings } from "../settings-context";
@@ -71,18 +73,21 @@ function PlaceMenu({ open, onToggle, onClose, canUp, canDown, onUp, onDown, onRe
 }
 
 // onNavigate(stops) — открыть маршрут дня на карте приложения (не во внешних картах)
-export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, onBookAll, onOpenTicket, onOpenChat, onOpenExp, onNavigateTo }) {
-  const { t, plural, loc, fmtDuration, locale, travelMode } = useSettings();
+export function RouteView({ items, setItems, onTakeDay, onGoToTours, onNavigate, bookings, onBookAll, onOpenTicket, onOpenChat, onOpenExp, onNavigateTo }) {
+  const { t, plural, loc, fmtDuration, fmtDistance, travelMode } = useSettings();
   const [expandedId, setExpandedId] = useState(null);
   const [menuId, setMenuId] = useState(null);
-  const { cityTours, toursStatus, reload } = useContent();
+  const { cityTours, selfTours, toursStatus, reload } = useContent();
+  // готовые дни; тот, что уже весь в маршруте, не предлагаем
+  const days = useMemo(() => readyDays(selfTours), [selfTours]);
+  const offer = days.map((day, i) => ({ day, n: i + 1 })).filter(({ day }) => !day.every((x) => items.some((r) => r.id === x.id)));
   const noTours = bookings.length === 0 && !cityTours.some((x) => !x.selfGuided); // «Скоро» — только когда каталог ответил
   // туры маршрута без брони, которые можно забронировать здесь: 2 и больше — одна кнопка на все
   const toBook = bookableInRoute(bookings, items).length;
 
   const { legs, totalKm, totalMin, times } = useMemo(() => planRoute(items), [items]);
 
-  const fmtKm = (km) => t("unit.km", { n: km.toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) });
+  const byCar = legs.some((x) => x.car);
 
   const moveItem = (index, dir) => {
     const target = index + dir;
@@ -105,9 +110,9 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
           <div className="route-stat">
             <div className="route-stat-value">
               <MapPin size={16} color="var(--terracotta)" />
-              <Ticker value={items.length === 0 ? t("unit.km", { n: 0 }) : fmtKm(totalKm)} />
+              <Ticker value={items.length === 0 ? t("unit.km", { n: 0 }) : fmtDistance(totalKm)} />
             </div>
-            <span className="route-stat-label">{t("route.walk")}</span>
+            <span className="route-stat-label">{t(byCar ? "route.way" : "route.walk")}</span>
           </div>
           <div className="route-stat-divider" />
           <div className="route-stat">
@@ -163,7 +168,6 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
                 const item = loc(raw);
                 const isOpen = expandedId === item.id;
                 const leg = legs[idx];
-                const legText = leg < 1 ? t("unit.m", { n: Math.round(leg * 1000) }) : fmtKm(leg);
                 return (
                   <motion.div
                     key={item.id}
@@ -181,7 +185,7 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
                     </div>
 
                     <div className="card route-place-card">
-                      {idx > 0 && <div className="route-leg">{t("route.leg", { dist: legText })}</div>}
+                      {idx > 0 && <div className="route-leg">{t(leg.car ? "route.legCar" : "route.leg", { dist: fmtDistance(leg.km) })}</div>}
                       <div className="route-place-row">
                         <img src={item.image?.replace("/960px-", "/250px-")} alt="" loading="lazy" decoding="async" className="route-place-thumb" />
                         <div className="route-place-info">
@@ -233,6 +237,15 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
               </motion.button>
             )}
           </>
+        )}
+        {offer.length > 0 && (
+          <section className="day-offer">
+            <b className="t-lg">{t("route.ready")}</b>
+            <p className="muted t-sm">{t("day.sub")}</p>
+            {offer.map(({ day, n }) => (
+              <DayCard key={n} day={day} title={t("day.n", { n })} onTake={onTakeDay} onOpen={onOpenExp} />
+            ))}
+          </section>
         )}
       </div>
     </>

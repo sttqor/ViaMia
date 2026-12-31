@@ -14,14 +14,14 @@ import { SPRING, EASE_OUT, TAP, priceText } from "./shared";
 const ExploreMapLazy = lazy(() => import("../OshMap").then((m) => ({ default: m.ExploreMap })));
 const MiniMapLazy = lazy(() => import("../SmallMaps.jsx").then((m) => ({ default: m.MiniMap })));
 // Пока карта грузится — козёл: from — город, чью карту видели последней; onArrive — карта этого города открыта
-export function ExploreMap({ from, city, onArrive, ...props }) {
+export function ExploreMap({ from, city, onArrive, startSearch, ...props }) {
   const [drawn, setDrawn] = useState(false);
   const [open, setOpen] = useState(false);
   return (
     <ErrorBoundary autoReload>
       {!open && <CityTravel from={from} to={city} ready={drawn} onDone={() => (setOpen(true), onArrive(city))} />}
       <Suspense fallback={<div className="map-wrap" />}>
-        <ExploreMapLazy {...props} onShown={setDrawn} />
+        <ExploreMapLazy {...props} startSearch={startSearch && open} onShown={setDrawn} />
       </Suspense>
     </ErrorBoundary>
   );

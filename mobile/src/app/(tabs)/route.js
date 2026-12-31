@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router, useScrollToTop } from "expo-router";
 import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, ZoomIn } from "react-native-reanimated";
@@ -8,6 +8,8 @@ import { ChevronDown, ChevronUp, Clock, Compass, MapPin, MoreHorizontal, Route a
 import { useContent } from "../../../../src/content-context";
 import { useSettings } from "../../../../src/settings-context";
 import { planRoute } from "../../../../src/route-plan";
+import { readyDays } from "../../../../src/day-plan";
+import { DayCard } from "../../../lib/DayCard";
 import { bookableInRoute } from "../../../../src/guided-route";
 import { useStore } from "../../../lib/store";
 import { Button, Ticker } from "../../../lib/ui";
@@ -79,9 +81,12 @@ function PlaceMenu({ open, onToggle, canUp, canDown, onUp, onDown, onRemove }) {
 
 // маршрут дня — как src/views/RouteView.jsx: итоги, таймлайн со временем, меню «…», навигация
 export default function RouteScreen() {
-  const { t, loc, plural, fmtDuration, locale } = useSettings();
+  const { t, loc, plural, fmtDuration, fmtDistance } = useSettings();
   const { cityRoute: items, routeIds, setRouteIds, bookings } = useStore();
-  const { cityTours, toursStatus, reload } = useContent();
+  const { cityTours, selfTours, toursStatus, reload } = useContent();
+  // готовые дни; тот, что уже весь в маршруте, не предлагаем
+  const days = useMemo(() => readyDays(selfTours), [selfTours]);
+  const offer = days.map((day, i) => ({ day, n: i + 1 })).filter(({ day }) => !day.every((x) => items.some((r) => r.id === x.id)));
   const noTours = bookings.length === 0 && !cityTours.some((x) => !x.selfGuided); // «Скоро» — только когда каталог ответил
   const toBook = bookableInRoute(bookings, items).length; // 2 и больше — одна кнопка на все (book-all.js)
   const c = useColors();
@@ -93,7 +98,7 @@ export default function RouteScreen() {
   const headFace = { ...FONT.display, fontSize: 22, lineHeight: 26.4, color: c.ink };
 
   const { legs, totalKm, totalMin, times } = planRoute(items);
-  const fmtKm = (km) => t("unit.km", { n: km.toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) });
+  const byCar = legs.some((x) => x.car);
 
   // меняем полный список id: туров, которых пока нет в каталоге (он ещё из кэша), не теряем
   const move = (i, d) => {
@@ -125,7 +130,7 @@ export default function RouteScreen() {
     <>
         <View style={{ paddingVertical: 12, paddingHorizontal: 16 }}>
           <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: 14, paddingHorizontal: 6, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
-            {stat(MapPin, items.length === 0 ? t("unit.km", { n: 0 }) : fmtKm(totalKm), t("route.walk"))}
+            {stat(MapPin, items.length === 0 ? t("unit.km", { n: 0 }) : fmtDistance(totalKm), t(byCar ? "route.way" : "route.walk"))}
             {divider}
             {stat(Clock, fmtDuration(items.length === 0 ? 0 : totalMin), t("route.time"))}
             {divider}
@@ -161,7 +166,6 @@ export default function RouteScreen() {
                   const isOpen = expandedId === raw.id;
                   const menuOpen = menuId === raw.id;
                   const leg = legs[idx];
-                  const legText = leg < 1 ? t("unit.m", { n: Math.round(leg * 1000) }) : fmtKm(leg);
                   return (
                     <EnterView
                       key={raw.id}
@@ -178,7 +182,7 @@ export default function RouteScreen() {
 
                       <View style={{ flex: 1, padding: 12, marginBottom: 14, ...cardBox(c) }}>
                         {idx > 0 && (
-                          <Text style={{ ...FONT.bold, fontSize: 11, color: c.accentDark, marginTop: -2, marginBottom: 8 }}>{t("route.leg", { dist: legText })}</Text>
+                          <Text style={{ ...FONT.bold, fontSize: 11, color: c.accentDark, marginTop: -2, marginBottom: 8 }}>{t(leg.car ? "route.legCar" : "route.leg", { dist: fmtDistance(leg.km) })}</Text>
                         )}
                         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
                           <Image source={item.image?.replace("/960px-", "/250px-")} style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
@@ -221,6 +225,17 @@ export default function RouteScreen() {
                 )}
               </Animated.View>
             </>
+          )}
+          {offer.length > 0 && (
+            <View style={{ gap: 12, marginTop: 28 }}>
+              <View style={{ gap: 4 }}>
+                <Text style={{ ...FONT.bold, fontSize: 17, color: c.ink }}>{t("route.ready")}</Text>
+                <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{t("day.sub")}</Text>
+              </View>
+              {offer.map(({ day, n }) => (
+                <DayCard key={n} day={day} title={t("day.n", { n })} />
+              ))}
+            </View>
           )}
         </View>
     </>

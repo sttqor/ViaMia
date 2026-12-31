@@ -13,6 +13,7 @@ import { speakText } from "../../../lib/speech";
 import { PhraseStack } from "../../../lib/PhraseStack";
 import { TABBAR_SPACE } from "../../../lib/TabBar";
 import { Weather } from "../../../lib/home/Weather";
+import { HomeSearch, Picks, ReadyDay } from "../../../lib/home/Picks";
 import { TipsCard } from "../../../lib/tips/TipsCard";
 import { tabScroll } from "../../../lib/fly";
 import { FONT, RADIUS, useColors } from "../../../lib/theme";
@@ -20,7 +21,7 @@ import { EASE_OUT, enter } from "../../../lib/motion";
 import { TundukBg } from "../../../lib/Status";
 import { EnterView } from "../../../lib/Enter";
 
-// главная — как src/views/HomeView.jsx: «Ош» и погода, сторис фактов, быстрые кнопки, фразы, SOS
+// главная — как src/views/HomeView.jsx: город и погода, поиск, куда сходить, готовый день, советы, фразы, переводчик, SOS
 // погода у каждого города своя: сменился город — экран собирается заново
 export default function HomeScreen() {
   const { city } = useContent();
@@ -75,6 +76,10 @@ function Home({ city }) {
           </View>
           <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{`${dateText.charAt(0).toUpperCase()}${dateText.slice(1)} · ${timeText}`}</Text>
         </EnterView>
+
+        <HomeSearch />
+        <Picks />
+        <ReadyDay />
 
         {/* советы: стол с предметами — как TipsCard на сайте (факты и кружки убраны 29.11) */}
         <TipsCard onOpen={() => router.push("/tips")} />

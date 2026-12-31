@@ -15,6 +15,17 @@ export async function getPosition(timeout = 8000) {
   }
 }
 
+// где человек, если он уже разрешал геолокацию; сами не спрашиваем (как knownPosition в src/routing.js)
+export async function knownPosition() {
+  try {
+    const { granted } = await Location.getForegroundPermissionsAsync();
+    const pos = granted ? await Location.getLastKnownPositionAsync() : null;
+    return pos ? [pos.coords.longitude, pos.coords.latitude] : null;
+  } catch {
+    return null;
+  }
+}
+
 // следить за положением; onFix(p, heading, speed), onError(); вернёт функцию «перестать»
 export function watchPosition(onFix, onError, opts = {}) {
   let sub = null;
