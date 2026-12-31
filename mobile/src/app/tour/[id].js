@@ -9,6 +9,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { BadgeCheck, ChevronRight, Share2 } from "lucide-react-native";
 import { isEatery, priceText } from "../../../../src/components/shared";
 import { factRows, isGuideRequest, walkFacts } from "../../../../src/tour-filter";
+import { hoursRow } from "../../../../src/walk-hours";
 import { MiniMap } from "../../../lib/map/MiniMap";
 import { pathMatters, pathText, regionsOf } from "../../../../src/cities";
 import { tourUrl } from "../../../../src/place-card";
@@ -119,7 +120,7 @@ export default function TourScreen() {
         <View style={{ paddingHorizontal: 24, paddingTop: 28, paddingBottom: 32 }}>
           {self && !isEatery(raw) && (
             <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 16, marginBottom: 28, paddingBottom: 28, borderBottomWidth: 1, borderColor: c.line }}>
-              {factRows(raw, t, length).map(([k, v]) => (
+              {[...factRows(raw, t, length), ...hoursRow(raw, t, lang)].map(([k, v]) => (
                 <View key={k} style={{ width: "50%", paddingRight: 12 }}>
                   <Text style={muted}>{k}</Text>
                   <Text style={{ ...FONT.bold, fontSize: 16, lineHeight: 21, marginTop: 2, color: c.ink }}>{v[0].toLocaleUpperCase(locale) + v.slice(1)}</Text>

@@ -4,6 +4,8 @@ import { ChevronDown, ChevronUp, Clock, Compass, MapPin, MoreHorizontal, Route a
 import { planRoute } from "../route-plan";
 import { readyDays } from "../day-plan";
 import { DayCard } from "../DayCard.jsx";
+import { TakeDay } from "../TakeDay.jsx";
+import { closedNote } from "../walk-hours";
 import { bookableInRoute } from "../guided-route";
 import { useContent } from "../content-context";
 import { useSettings } from "../settings-context";
@@ -85,7 +87,7 @@ export function RouteView({ items, setItems, onTakeDay, onGoToTours, onNavigate,
   // туры маршрута без брони, которые можно забронировать здесь: 2 и больше — одна кнопка на все
   const toBook = bookableInRoute(bookings, items).length;
 
-  const { legs, totalKm, totalMin, times } = useMemo(() => planRoute(items), [items]);
+  const { legs, totalKm, totalMin, mins, times } = useMemo(() => planRoute(items), [items]);
 
   const byCar = legs.some((x) => x.car);
 
@@ -168,6 +170,7 @@ export function RouteView({ items, setItems, onTakeDay, onGoToTours, onNavigate,
                 const item = loc(raw);
                 const isOpen = expandedId === item.id;
                 const leg = legs[idx];
+                const closed = closedNote(raw, mins[idx], t);
                 return (
                   <motion.div
                     key={item.id}
@@ -193,6 +196,7 @@ export function RouteView({ items, setItems, onTakeDay, onGoToTours, onNavigate,
                           <div className="route-place-meta">
                             {item.type} · {item.place}
                           </div>
+                          {closed && <div className="route-closed">{closed}</div>}
                           <Reveal show={isOpen}>
                             <p className="route-place-desc">{item.description}</p>
                           </Reveal>
@@ -231,6 +235,7 @@ export function RouteView({ items, setItems, onTakeDay, onGoToTours, onNavigate,
             >
               {t("route.navigate", { stops: plural("pl.stops", items.length) })}
             </motion.button>
+            <TakeDay items={items} />
             {toBook > 1 && (
               <motion.button layout="position" className="cta ghost mt-12" whileTap={TAP} onClick={onBookAll}>
                 {t("ba.open", { n: toBook })}

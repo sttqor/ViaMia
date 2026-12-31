@@ -16,12 +16,12 @@ export function planRoute(items) {
   const legs = items.map((item, i) => (i === 0 ? HERE : travel(items[i - 1], item)));
   const totalKm = legs.reduce((a, x) => a + x.km, 0);
   const totalMin = items.reduce((a, it, i) => a + durationMinutes(it.duration) + legs[i].min, 0);
-  const times = [];
+  const mins = []; // приход к точке, минут от полуночи
   let cursor = DAY_START;
   items.forEach((it, i) => {
     cursor += legs[i].min;
-    times.push(minutesToClock(cursor));
+    mins.push(cursor);
     cursor += durationMinutes(it.duration);
   });
-  return { legs, totalKm, totalMin, times };
+  return { legs, totalKm, totalMin, mins, times: mins.map(minutesToClock) };
 }

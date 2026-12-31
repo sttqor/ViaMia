@@ -16,6 +16,7 @@ import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
 import { SPRING, SCREEN_IN, STAGGER, RISE, TAP, isEatery, priceText } from "../components/shared";
 import { factRows, isGuideRequest, walkFacts } from "../tour-filter";
+import { hoursRow } from "../walk-hours";
 import { MiniMap, SaveHeart, Ticker, TourPath } from "../components/ui.jsx";
 
 // программа по дням: день, его название, пункты со временем
@@ -89,7 +90,7 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
       </TourHero>
       <motion.div className="screen-body detail-sheet" variants={STAGGER} initial="hidden" animate="show">
         {self && !isEatery(raw) && (
-          <dl className="fact-grid">{factRows(raw, t, length).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          <dl className="fact-grid">{[...factRows(raw, t, length), ...hoursRow(raw, t, lang)].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         )}
         <TourPath exp={raw} />
         {included.length > 0 && (

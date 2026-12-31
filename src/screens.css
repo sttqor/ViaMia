@@ -855,6 +855,12 @@ a.row-btn { color: inherit; text-decoration: none; }
 .offline-bar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--sand-100); overflow: hidden; }
 .offline-bar > span { display: block; height: 100%; background: var(--terracotta); transition: width 0.2s; }
 .is-danger { color: var(--danger) !important; }
+.take-day { border: 1px solid var(--line); display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 14px; font: inherit; text-align: left; color: var(--ink); cursor: pointer; }
+.take-day:disabled { cursor: default; }
+.take-day svg { flex: none; }
+.take-day b { display: block; font-size: var(--fs-md); }
+.take-day b + span { display: block; margin-top: 2px; font-size: var(--fs-sm); line-height: 1.4; }
+.route-closed { margin: 2px 0 4px; font-size: var(--fs-xs); font-weight: 700; color: var(--terracotta-dark); }
 
 /* вход через Google / Apple (правила брендов: Google — белая кнопка с цветной «G», Apple — чёрная) */
 .oauth {

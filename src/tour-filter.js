@@ -6,23 +6,24 @@ const EASY = 1;
 const MEDIUM = 2;
 const HARD = 3;
 
-/** @type {Record<string, { level?: number, paid?: boolean, summer?: boolean }>} */
-const WALK_FACTS = {
+/** @type {Record<string, { level?: number, paid?: boolean, summer?: boolean, hours?: string }>} */
+const WALK_FACTS = { // hours — часы самого места из OpenStreetMap
   sulaiman: { level: MEDIUM, paid: true },
   center: { level: EASY, paid: false },
   ravzat: { level: EASY, paid: false },
   "sulaiman-mosque": { level: EASY, paid: false },
   "ala-too": { level: EASY, paid: false },
-  "history-museum": { level: EASY, paid: true },
-  "fine-arts": { level: EASY, paid: true },
+  "history-museum": { level: EASY, paid: true, hours: "Tu-Su 10:00-18:00" },
+  "fine-arts": { level: EASY, paid: true, hours: "Tu-Su 11:00-18:00" },
   victory: { level: EASY, paid: false },
   "ata-beyit": { level: EASY },
   burana: { level: EASY, paid: true },
   "ala-archa": { paid: true },
   nevaket: { level: EASY },
-  "cholpon-ata": { level: EASY, paid: true },
-  "dungan-mosque": { level: EASY },
-  "karakol-church": { level: EASY },
+  "cholpon-ata": { level: EASY, paid: true, hours: "09:00-20:00" },
+  "dungan-mosque": { level: EASY, hours: "05:00-23:00" },
+  "karakol-church": { level: EASY, hours: "Mo-Sa 08:00-17:00; Su 07:00-17:00" },
+  "ashlan-fu": { hours: "09:00-19:00" },
   "jeti-oguz": { level: EASY },
   skazka: { level: MEDIUM, paid: true },
   "son-kul": { summer: true },
@@ -33,12 +34,12 @@ const WALK_FACTS = {
   "manas-ordo": { level: EASY, paid: true },
   "kirov-dam": { level: EASY },
   "kan-i-gut": { level: HARD },
-  "osh-bazaar": { level: EASY, paid: false },
+  "osh-bazaar": { level: EASY, paid: false, hours: "Mo-Sa 08:00-18:00" },
   boom: { level: EASY },
   suusamyr: { level: EASY },
   "ala-kul": { level: HARD, summer: true },
   "rukh-ordo": { level: EASY, paid: true },
-  przhevalsky: { level: EASY, paid: true },
+  przhevalsky: { level: EASY, paid: true, hours: "09:00-18:00" },
   barskoon: { level: MEDIUM },
   "kel-suu": { level: HARD, summer: true },
   taylak: { level: EASY },

@@ -10,6 +10,8 @@ import { useSettings } from "../../../../src/settings-context";
 import { planRoute } from "../../../../src/route-plan";
 import { readyDays } from "../../../../src/day-plan";
 import { DayCard } from "../../../lib/DayCard";
+import { TakeDay } from "../../../lib/route/TakeDay";
+import { closedNote } from "../../../../src/walk-hours";
 import { bookableInRoute } from "../../../../src/guided-route";
 import { useStore } from "../../../lib/store";
 import { Button, Ticker } from "../../../lib/ui";
@@ -97,7 +99,7 @@ export default function RouteScreen() {
   const [menuId, setMenuId] = useState(null);
   const headFace = { ...FONT.display, fontSize: 22, lineHeight: 26.4, color: c.ink };
 
-  const { legs, totalKm, totalMin, times } = planRoute(items);
+  const { legs, totalKm, totalMin, mins, times } = planRoute(items);
   const byCar = legs.some((x) => x.car);
 
   // меняем полный список id: туров, которых пока нет в каталоге (он ещё из кэша), не теряем
@@ -189,6 +191,7 @@ export default function RouteScreen() {
                           <View style={{ flex: 1, minWidth: 0 }}>
                             <Text style={{ ...FONT.heavy, fontSize: 15, lineHeight: 18.75, color: c.ink }}>{item.title}</Text>
                             <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted, marginTop: 2, marginBottom: 4 }}>{`${item.type} · ${item.place}`}</Text>
+                            {closedNote(raw, mins[idx], t) && <Text style={{ ...FONT.bold, fontSize: 11, color: c.accentDark, marginBottom: 4 }}>{closedNote(raw, mins[idx], t)}</Text>}
                             {isOpen && (
                               <EnterText entering={FadeIn.duration(250)} exiting={FadeOut.duration(150)} style={{ ...FONT.ui, fontSize: 13, lineHeight: 19.5, color: c.inkSoft, marginBottom: 4 }}>
                                 {item.description}
@@ -218,6 +221,7 @@ export default function RouteScreen() {
                   title={t("route.navigate", { stops: plural("pl.stops", items.length) })}
                   onPress={() => router.navigate({ pathname: "/map", params: { nav: "1", ids: items.map((x) => x.id).join(",") } })}
                 />
+                <TakeDay items={items} />
                 {toBook > 1 && (
                   <View style={{ marginTop: 12 }}>
                     <Button secondary title={t("ba.open", { n: toBook })} onPress={() => router.push("/book-all")} />

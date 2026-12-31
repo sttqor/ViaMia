@@ -95,6 +95,7 @@ export function parseHours(hours) {
   return week;
 }
 
+const hoursText = (times) => times.map(([a, b]) => `${hhmm(a)}–${hhmm(b)}`).join(", ") || null;
 const hhmm = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
 // время в Оше (UTC+6, без перевода часов), где бы ни был телефон
@@ -121,6 +122,14 @@ export function openStatus(hours, now = Date.now()) {
   return null;
 }
 
+// открыто ли сегодня в min минут от полуночи и часы на сегодня; часов не знаем — null
+export function openAt(hours, min, now = Date.now()) {
+  const week = parseHours(hours);
+  if (!week) return null;
+  const today = week[oshNow(now).day];
+  return { open: today.some(([a, b]) => a <= min && min < b), text: hoursText(today) };
+}
+
 export const weekday = (day, lang) =>
   formatWhen(new Date(Date.UTC(2024, 0, 1 + day)), lang, { weekday: "short", timeZone: "UTC" }); // 1.01.2024 — понедельник
 
@@ -136,7 +145,7 @@ export function weekRows(hours, lang) {
   if (!week) return [];
   const rows = [];
   week.forEach((times, d) => {
-    const text = times.map(([a, b]) => `${hhmm(a)}–${hhmm(b)}`).join(", ") || null;
+    const text = hoursText(times);
     const last = rows[rows.length - 1];
     if (last && last.text === text) last.to = d;
     else rows.push({ from: d, to: d, text });

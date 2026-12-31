@@ -25,11 +25,40 @@ function straight(points) {
   return { coords: points, distance: km * 1000, duration: null, legs: [], approx: true };
 }
 
+// «Взять день с собой»: путь последнего взятого дня лежит на устройстве
+const DAY_KEY = "osh-day-route";
+const keyOf = (points, mode) => `${mode}|${points.map(([lng, lat]) => `${lng.toFixed(6)},${lat.toFixed(6)}`).join(";")}`;
+function storedDay() {
+  try {
+    return JSON.parse(localStorage.getItem(DAY_KEY)) || {};
+  } catch {
+    return {}; // хранилище закрыто или запись битая — значит, день не взяли
+  }
+}
+export const keptDay = (points, mode) => keyOf(points, mode) in storedDay();
+export async function keepDay(points, mode) {
+  const res = await fetchRoute(points, mode);
+  if (res.approx) throw new Error("no route");
+  localStorage.setItem(DAY_KEY, JSON.stringify({ [keyOf(points, mode)]: res }));
+}
+const AT_START_KM = 0.3;
+// сети нет: взятый день целиком, а от человека до первой точки — прямая. Он далеко — это уже направление, а не дорога
+function fromDay(points, mode) {
+  const all = storedDay();
+  const same = all[keyOf(points, mode)];
+  if (same) return same;
+  const day = all[keyOf(points.slice(1), mode)];
+  if (!day) return null;
+  const km = distKm(points[0], points[1]);
+  if (km > AT_START_KM) return { coords: [points[0], ...day.coords], distance: day.distance + km * 1000, duration: null, legs: [], approx: true };
+  return { ...day, coords: [points[0], ...day.coords], distance: day.distance + km * 1000, legs: [{ steps: [] }, ...day.legs] };
+}
+
 // points — [[lng, lat], …] в порядке обхода. Возвращает { coords, distance (м), duration (с; null у approx), approx }
 export async function fetchRoute(points, mode = "foot", signal) {
   if (points.length < 2) return { coords: points, distance: 0, duration: 0, approx: false };
-  const path = points.map(([lng, lat]) => `${lng.toFixed(6)},${lat.toFixed(6)}`).join(";");
-  const key = `${mode}|${path}`;
+  const key = keyOf(points, mode);
+  const path = key.slice(mode.length + 1);
   if (cache.has(key)) return cache.get(key);
   const ctrl = new AbortController(); // AbortSignal.timeout / any в Hermes нет
   const stop = () => ctrl.abort();
@@ -54,7 +83,7 @@ export async function fetchRoute(points, mode = "foot", signal) {
     return res;
   } catch (err) {
     if (signal?.aborted) throw err;
-    return straight(points);
+    return fromDay(points, mode) || straight(points);
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", stop);
