@@ -113,6 +113,13 @@ function CityMap() {
     searchInput.current?.focus();
     router.setParams({ search: undefined });
   }, [params.search, arrived]);
+  // «На карте» в списке туров — сразу одни туры
+  useEffect(() => {
+    if (!params.tours || !arrived) return;
+    pickCat("tours");
+    router.setParams({ tours: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.tours, arrived]);
   const [picked, setPicked] = useState(() => PLACES.find((p) => p.id === params.place) || null);
   const placesSource = useRef(null);
   const [me, setMe] = useState(null); // [lng, lat]

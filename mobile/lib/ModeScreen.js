@@ -7,8 +7,7 @@ import { setMinimized, tabScroll } from "./fly";
 import { EASE_OUT } from "./motion";
 import { TABBAR_SPACE } from "./TabBar";
 import { CityButton } from "./CityPick";
-import { useColors } from "./theme";
-import { useTitleStyle } from "./titleStyle";
+import { FONT, useColors } from "./theme";
 
 // «Сам | С гидом» — две страницы рядом, листаются пальцем по экрану или нажатием на заголовок (src/components/ModeScreen.jsx).
 // У каждой своя прокрутка; шапка общая и стоит там, где велит прокрутка той страницы, к которой едем:
@@ -129,36 +128,32 @@ export function ModeScreen({ ref, inset = 0, below, self, guided, noSwipe = 0, o
           </Animated.View>
         )}
         <View onLayout={measure("bar")} style={{ position: "absolute", top: 0, left: 0, right: 0, paddingTop: inset + 8, paddingBottom: 4, paddingHorizontal: 16, backgroundColor: c.bg }}>
-          <ModeTitle p={p} on={idx} onToggle={() => setTravelMode(modeAt(1 - idx))} />
+          <ModeTitle p={p} on={idx} onPick={(i) => setTravelMode(modeAt(i))} />
         </View>
       </View>
     </GestureDetector>
   );
 }
 
-// заголовок слева вверху: «Без гида» перетекает в «С гидом»; нажатие — другая страница, точки — что их две
-function ModeTitle({ p, on, onToggle }) {
+// переключатель вверху: «Сам | С гидом», ползунок едет вслед за пальцем; рядом — город
+function ModeTitle({ p, on, onPick }) {
   const { t } = useSettings();
   const c = useColors();
-  const face = useTitleStyle();
-  const keys = ["mode.alone", "mode.guided"];
+  const half = useSharedValue(0);
+  const thumb = useAnimatedStyle(() => ({ width: half.value, transform: [{ translateX: Math.min(1, Math.max(0, p.value)) * half.value }] }));
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-      <Pressable onPress={onToggle} accessibilityRole="button" accessibilityLabel={t(keys[on])} accessibilityHint={t(keys[1 - on])} style={{ flex: 1, minHeight: 44, justifyContent: "center" }}>
-        <View>
-          {keys.map((key, i) => (
-            <ModeHead key={key} p={p} i={i}>
-              <Text numberOfLines={1} style={face}>{t(key)}</Text>
-            </ModeHead>
+      <View accessibilityRole="radiogroup" accessibilityLabel={t("mode.label")} style={{ flexShrink: 1, padding: 3, borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+        <View onLayout={(e) => half.set(e.nativeEvent.layout.width / 2)} style={{ flexDirection: "row" }}>
+          <Animated.View style={[{ position: "absolute", top: 0, bottom: 0, left: 0, borderRadius: 999, backgroundColor: c.solid }, thumb]} />
+          {["mode.self", "mode.guided"].map((key, i) => (
+            <Pressable key={key} onPress={() => onPick(i)} accessibilityRole="radio" accessibilityState={{ checked: i === on }} style={{ flex: 1, minWidth: 88, minHeight: 38, paddingHorizontal: 10, alignItems: "center", justifyContent: "center" }}>
+              <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 13, color: i === on ? c.onSolid : c.muted }}>{t(key)}</Text>
+            </Pressable>
           ))}
         </View>
-      </Pressable>
-      <CityButton />
-      <View style={{ flexDirection: "row", gap: 6 }}>
-        {keys.map((key, i) => (
-          <View key={key} style={{ width: i === on ? 20 : 8, height: 8, borderRadius: 999, backgroundColor: i === on ? c.accent : c.line }} />
-        ))}
       </View>
+      <CityButton />
     </View>
   );
 }

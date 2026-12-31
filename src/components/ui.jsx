@@ -8,20 +8,21 @@ import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
 import { CityTravel } from "../CityTravel.jsx";
 import { ErrorBoundary } from "../Status.jsx";
+import { walkFacts, walkNotes } from "../tour-filter";
 import { SPRING, EASE_OUT, TAP, priceText } from "./shared";
 
 // Экран карты — отдельный файл; движок maplibre (~1 МБ) он догружает сам (useMapLibre.js)
 const ExploreMapLazy = lazy(() => import("../OshMap").then((m) => ({ default: m.ExploreMap })));
 const MiniMapLazy = lazy(() => import("../SmallMaps.jsx").then((m) => ({ default: m.MiniMap })));
 // Пока карта грузится — козёл: from — город, чью карту видели последней; onArrive — карта этого города открыта
-export function ExploreMap({ from, city, onArrive, startSearch, ...props }) {
+export function ExploreMap({ from, city, onArrive, start, ...props }) {
   const [drawn, setDrawn] = useState(false);
   const [open, setOpen] = useState(false);
   return (
     <ErrorBoundary autoReload>
       {!open && <CityTravel from={from} to={city} ready={drawn} onDone={() => (setOpen(true), onArrive(city))} />}
       <Suspense fallback={<div className="map-wrap" />}>
-        <ExploreMapLazy {...props} startSearch={startSearch && open} onShown={setDrawn} />
+        <ExploreMapLazy {...props} start={start} startSearch={start === "search" && open} onShown={setDrawn} />
       </Suspense>
     </ErrorBoundary>
   );
@@ -159,7 +160,7 @@ export function ExperienceCard({ exp: raw, saved, inRoute, onOpen, onToggleSave,
       </div>
       <div className="exp-body">
         <div className="kicker">
-          {fmtDuration(durationMinutes(exp.duration))}
+          {[fmtDuration(durationMinutes(exp.duration)), ...walkNotes(raw, t)].join(" · ")}
         </div>
         <button className="exp-title" onClick={() => onOpen(raw)}>
           {exp.title}
@@ -179,7 +180,7 @@ export function ExperienceCard({ exp: raw, saved, inRoute, onOpen, onToggleSave,
       <div className="exp-stub">
         <div className="exp-price">
           {exp.selfGuided ? (
-            <b>{priceText(exp, t)}</b>
+            <b className={walkFacts(raw).paid ? "t-md" : undefined}>{priceText(exp, t)}</b>
           ) : exp.price == null ? (
             <b className="t-md">{t("price.request")}</b>
           ) : (

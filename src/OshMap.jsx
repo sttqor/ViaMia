@@ -83,7 +83,7 @@ const NO_CITIES = [];
 
 // onShown(true) — карта нарисована или не загрузилась: козла можно убирать.
 // placeId — открыть сразу карточку места (ссылка «поделиться», «Избранное»), onPlaceShown — открыли; saved / onToggleSave — избранное
-export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, onPlaceShown, startSearch = false, saved = NONE, onToggleSave, onShown }) {
+export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, onPlaceShown, start, startSearch = false, saved = NONE, onToggleSave, onShown }) {
   const { t, loc, lang, setCity } = useSettings();
   const { city, cities, allCities } = useContent();
   const [options] = useState(() => exploreOpts(city));
@@ -92,7 +92,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, onPlaceShown
   const ref = useRef(null);
   const wrapRef = useRef(null);
   const [query, setQuery] = useState("");
-  const [cat, setCat] = useState("all");
+  const [cat, setCat] = useState(start === "tours" ? "tours" : "all"); // «На карте» в списке туров — сразу одни туры
   const [picked, setPicked] = useState(() => PLACES.find((p) => p.id === placeId) || null);
   const [list, setList] = useState(false); // список «рядом»
   // системная «назад» закрывает карточку места, а не уводит с карты

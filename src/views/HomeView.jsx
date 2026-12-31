@@ -1,22 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
-import { motion } from "motion/react";
 import { Search } from "lucide-react";
 import { OshHeader, PhraseStack, SosCard, TranslatorCard } from "../HomeBlocks";
 import { TipsCard } from "../TipsParts.jsx";
 import { DayCard } from "../DayCard.jsx";
+import { MiniCards } from "../MiniCards.jsx";
 import { EventsBell } from "../booking/EventsBell.jsx";
 import { nearestTours, readyDays } from "../day-plan";
-import { durationMinutes } from "../i18n";
 import { knownPosition } from "../routing";
+import { inSeason } from "../tour-filter";
 import { useContent } from "../content-context";
 import { useSettings } from "../settings-context";
-import { TAP, inView } from "../components/shared";
 
 const PICKS = 8;
 
 // прогулки города с фото: человек здесь и разрешал геолокацию — сначала ближние
 function Picks({ onOpen, onAll }) {
-  const { t, loc, fmtDuration, fmtDistance } = useSettings();
+  const { t } = useSettings();
   const { selfTours } = useContent();
   const [me, setMe] = useState(null);
   useEffect(() => {
@@ -26,7 +25,7 @@ function Picks({ onOpen, onAll }) {
       live = false;
     };
   }, []);
-  const list = useMemo(() => nearestTours(selfTours, me).slice(0, PICKS), [selfTours, me]);
+  const list = useMemo(() => nearestTours(selfTours.filter((x) => inSeason(x)), me).slice(0, PICKS), [selfTours, me]);
   if (!list.length) return null;
   return (
     <section className="home-sec">
@@ -34,15 +33,7 @@ function Picks({ onOpen, onAll }) {
         <h2>{t(list[0].km == null ? "home.go" : "home.near")}</h2>
         <button type="button" className="text-btn" onClick={onAll}>{t("home.seeAll")}</button>
       </div>
-      <div className="mini-row">
-        {list.map(({ tour, km }, i) => (
-          <motion.button key={tour.id} type="button" className="mini-card" whileTap={TAP} onClick={() => onOpen(tour)} {...inView(i)}>
-            <img src={tour.image?.replace("/960px-", "/500px-")} alt="" loading="lazy" decoding="async" />
-            <b>{loc(tour).title}</b>
-            <small>{fmtDuration(durationMinutes(tour.duration))}{km != null && ` · ${fmtDistance(km)}`}</small>
-          </motion.button>
-        ))}
-      </div>
+      <MiniCards list={list} onOpen={onOpen} />
     </section>
   );
 }

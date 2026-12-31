@@ -1,6 +1,7 @@
 // Готовые дни по прогулкам города: без ИИ, по длительности и расстояниям. Общее для сайта и телефона.
 import { durationMinutes } from "./i18n.js";
 import { distKm } from "./routing.js";
+import { inSeason } from "./tour-filter.js";
 
 export const DAY_START = 9 * 60;
 const DAY_END = 19 * 60;
@@ -49,9 +50,9 @@ function dayFrom(first, pool) {
   return { stops, score: at - DAY_START - 2 * road };
 }
 
-/** До `count` готовых дней: места не повторяются; многодневные прогулки не берём. */
-export function readyDays(tours, count = 2) {
-  let pool = tours.filter((x) => x.lat != null && x.lng != null && minutes(x) <= MAX_VISIT);
+/** До `count` готовых дней: места не повторяются; многодневные прогулки и летние места не в сезон не берём. */
+export function readyDays(tours, count = 2, month = new Date().getMonth()) {
+  let pool = tours.filter((x) => x.lat != null && x.lng != null && minutes(x) <= MAX_VISIT && inSeason(x, month));
   const days = [];
   while (days.length < count) {
     const best = pool

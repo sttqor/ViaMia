@@ -15,6 +15,7 @@ import { CityScreen } from "./CityPick.jsx";
 import { cityOfPoint, editRoute, inCity, regionsOf } from "./cities";
 import { trackUse } from "./track";
 import { takeDay } from "./day-plan";
+import { NO_FILTER } from "./tour-filter";
 import { TipsScreen } from "./Tips.jsx";
 import { LoginScreen } from "./Login.jsx";
 import { oauthFailed } from "./supabase";
@@ -188,10 +189,10 @@ function AppScreens() {
     return id;
   });
   const [tab, setTabState] = useState(mapPlace ? "map" : "home");
-  const [mapSearch, setMapSearch] = useState(false); // карту открыли строкой поиска с главной
+  const [mapStart, setMapStart] = useState(null); // "search" — со строки поиска на главной, "tours" — «На карте» в турах
   const setTab = (next) => {
     if (next !== "map") setMapPlace(null); // ушли с карты — в следующий раз она откроется обычной
-    setMapSearch(false);
+    setMapStart(null);
     setTabState(next);
   };
   useEffect(() => {
@@ -200,6 +201,7 @@ function AppScreens() {
   }, []);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
+  const [tourFilter, setTourFilter] = useState(NO_FILTER);
   const [saved, setSaved] = useState(() => initialStore?.saved || new Set());
   const [selected, setSelected] = useState(null);
   // тур по ссылке: прогулка есть сразу, тур агентства — когда ответит база; его больше нет — обычный запуск
@@ -554,7 +556,7 @@ function AppScreens() {
           onOpenTips={() => setPage("tips")}
           onOpenTranslator={() => setPage("translate")}
           onOpenBooking={openBookingById}
-          onSearch={() => (setTab("map"), setMapSearch(true))}
+          onSearch={() => (setTab("map"), setMapStart("search"))}
           onOpen={setSelected}
           onAllTours={() => setTab("tours")}
           onTakeDay={onTakeDay}
@@ -562,7 +564,7 @@ function AppScreens() {
       )}
 
       {tab === "map" && (
-        <ExploreMap key={city.id} from={mapCity} city={city} onArrive={setMapCity} items={cityTours} onOpen={(x) => (setMapPlace(null), setSelected(x))} nav={navPlan} onNavEnd={() => setNavPlan(null)} startSearch={mapSearch} placeId={mapPlace} onPlaceShown={() => setMapPlace(null)} saved={saved} onToggleSave={toggleSave} />
+        <ExploreMap key={city.id} from={mapCity} city={city} onArrive={setMapCity} items={cityTours} onOpen={(x) => (setMapPlace(null), setSelected(x))} nav={navPlan} onNavEnd={() => setNavPlan(null)} start={mapStart} placeId={mapPlace} onPlaceShown={() => setMapPlace(null)} saved={saved} onToggleSave={toggleSave} />
       )}
 
       {tab === "route" && (
@@ -593,6 +595,10 @@ function AppScreens() {
           setQuery={setQuery}
           category={category}
           setCategory={setCategory}
+          filter={tourFilter}
+          setFilter={setTourFilter}
+          onMap={() => (setTab("map"), setMapStart("tours"))}
+          onBook={setBookingExp}
           saved={saved}
           routeItems={routeItems}
           onOpen={setSelected}

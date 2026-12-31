@@ -1,15 +1,17 @@
 import { useMemo, useRef, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router, useScrollToTop } from "expo-router";
 import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
 import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { BadgeCheck, Compass, Search } from "lucide-react-native";
+import { BadgeCheck, Check, Compass, Map as MapIcon, Search } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
 import { CATEGORIES } from "../../../../src/data";
 import { agenciesOf } from "../../../../src/agencies";
-import { ChipRow, TourCard } from "../../../lib/ui";
+import { Button, ChipRow, PressScale, TourCard } from "../../../lib/ui";
+import { MiniCards } from "../../../lib/MiniCards";
+import { NO_FILTER, filterChips, filterTours, inSeason, isGuideRequest } from "../../../../src/tour-filter";
 import { FONT, H, RADIUS, cardBox, useColors } from "../../../lib/theme";
 import { EASE_OUT } from "../../../lib/motion";
 import { ModeScreen } from "../../../lib/ModeScreen";
@@ -62,16 +64,67 @@ function AgencyBlock({ tours, q, found, onPick }) {
 }
 
 // список одного режима — та же логика и порядок, что в src/views/ToursView.jsx: чипы, карточки, агентства
-const CHIPS_H = 64; // полоса чипов: у неё свой жест вбок
-function ToursList({ mode, query, setQuery, category, setCategory, toTop }) {
-  const { t, loc } = useSettings();
-  const { cityTours, otherTours, toursStatus, reload } = useContent();
+const CHIPS_H = 112; // две полосы чипов: у них свой жест вбок
+const OWN = 3; // прогулок под запросом гида
+
+// сколько времени, «легко» и «на карте» — как Filters в src/views/ToursView.jsx
+function Filters({ chips, value, onChange }) {
+  const { t } = useSettings();
   const c = useColors();
-  const ofMode = (x) => Boolean(x.selfGuided) === (mode === "self");
+  const box = (on) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: H.chip, paddingHorizontal: 14, borderRadius: RADIUS.chip, borderWidth: 1, borderColor: on ? c.accent : c.line, backgroundColor: on ? c.accentGlow : c.card });
+  const chip = (key, on, next) => (
+    <PressScale key={key} onPress={() => onChange({ ...value, ...next })} accessibilityRole="button" accessibilityState={{ selected: on }} style={box(on)}>
+      <Text style={{ ...FONT.bold, fontSize: 13, color: on ? c.accentDark : c.ink }}>{t(`flt.${key}`)}</Text>
+    </PressScale>
+  );
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 12 }}>
+      <PressScale onPress={() => router.navigate({ pathname: "/map", params: { tours: String(Date.now()) } })} accessibilityRole="button" style={box(false)}>
+        <MapIcon color={c.accentDark} size={15} />
+        <Text style={{ ...FONT.bold, fontSize: 13, color: c.accentDark }}>{t("tours.onMap")}</Text>
+      </PressScale>
+      {chips.lengths.map((x) => chip(x, value.length === x, { length: value.length === x ? null : x }))}
+      {chips.easy && chip("easy", value.easy, { easy: !value.easy })}
+    </ScrollView>
+  );
+}
+
+// «Подобрать гида»: что будет и сразу выбор дня, без лишнего экрана
+function GuideRequest({ tour }) {
+  const { t, loc } = useSettings();
+  const c = useColors();
+  const e = loc(tour);
+  const points = [...(e.includes || []), ...(e.highlights || []).slice(0, -1)]; // последняя строка — автор фото, она на экране тура
+  const open = () => router.push(`/tour/${encodeURIComponent(tour.id)}`);
+  return (
+    <View style={cardBox(c)}>
+      <Pressable onPress={open}><Image source={e.image} style={{ height: 168, borderTopLeftRadius: RADIUS.card, borderTopRightRadius: RADIUS.card, backgroundColor: c.bg2 }} contentFit="cover" transition={200} /></Pressable>
+      <View style={{ padding: 14, gap: 12 }}>
+        <Pressable onPress={open} accessibilityRole="button"><Text style={{ ...FONT.display, letterSpacing: 0, fontSize: 21, lineHeight: 25, color: c.ink }}>{e.title}</Text></Pressable>
+        <View style={{ gap: 8 }}>
+          {points.map((x) => (
+            <View key={x} style={{ flexDirection: "row", gap: 8 }}>
+              <Check color={c.success} size={16} style={{ marginTop: 3 }} />
+              <Text style={{ flex: 1, ...FONT.ui, fontSize: 15, lineHeight: 21, color: c.ink }}>{x}</Text>
+            </View>
+          ))}
+        </View>
+        <Button title={t("detail.pickDate")} onPress={() => router.push(`/book/${encodeURIComponent(tour.id)}`)} />
+      </View>
+    </View>
+  );
+}
+
+function ToursList({ mode, query, setQuery, category, setCategory, filter, setFilter, toTop }) {
+  const { t, loc } = useSettings();
+  const { cityTours, selfTours, otherTours, toursStatus, reload } = useContent();
+  const c = useColors();
+  const ofMode = (x) => Boolean(x.selfGuided) === (mode === "self") && !isGuideRequest(x);
   const pool = cityTours.filter(ofMode);
   const cats = CATEGORIES.filter((x) => x.id === "all" || pool.some((e) => e.category === x.id));
   const active = cats.some((x) => x.id === category) ? category : "all";
   const q = query.trim().toLowerCase();
+  const request = mode === "guided" && !q ? cityTours.find(isGuideRequest) : null;
   const matches = (raw) => {
     if (!q) return true;
     const e = loc(raw);
@@ -79,7 +132,7 @@ function ToursList({ mode, query, setQuery, category, setCategory, toTop }) {
       .toLowerCase()
       .includes(q);
   };
-  const list = pool.filter((raw) => (active === "all" || raw.category === active) && matches(raw));
+  const list = filterTours(pool, filter).filter((raw) => (active === "all" || raw.category === active) && matches(raw));
   const elsewhere = q ? otherTours.filter((raw) => ofMode(raw) && matches(raw)) : []; // ищут то, чего в этом городе нет
   const open = (item) => router.push(`/tour/${encodeURIComponent(item.id)}`);
 
@@ -89,7 +142,17 @@ function ToursList({ mode, query, setQuery, category, setCategory, toTop }) {
     </EnterView>
   );
 
-  // агентств ещё нет — «Скоро» (src/views/ToursView.jsx)
+  // туров агентств ещё нет — запрос гида и прогулки, которые можно пройти самим
+  if (request && pool.length === 0) {
+    return (
+      <View style={{ marginTop: 12, gap: 14, paddingBottom: 20 }}>
+        <View style={{ paddingHorizontal: 16 }}><GuideRequest tour={request} /></View>
+        <Text style={{ ...FONT.display, fontSize: 17, color: c.ink, marginTop: 8, paddingHorizontal: 16 }}>{t("tours.meanwhile")}</Text>
+        <MiniCards list={selfTours.filter((x) => inSeason(x)).slice(0, OWN).map((tour) => ({ tour }))} />
+      </View>
+    );
+  }
+  // нет и запроса (каталог не загрузился) — «Скоро» (src/views/ToursView.jsx)
   if (pool.length === 0 && elsewhere.length === 0) {
     if (toursStatus === "loading") return <Loader />;
     if (toursStatus === "error") return <ErrorView onRetry={reload} />;
@@ -106,6 +169,7 @@ function ToursList({ mode, query, setQuery, category, setCategory, toTop }) {
     <>
         <View style={{ marginTop: 12 }}>
           <ChipRow items={cats} value={active} onChange={setCategory} />
+          <Filters chips={filterChips(pool)} value={filter} onChange={setFilter} />
         </View>
 
         <Animated.View layout={listLayout} style={{ paddingHorizontal: 16, paddingBottom: 20, marginTop: 4, gap: 14 }}>
@@ -117,6 +181,7 @@ function ToursList({ mode, query, setQuery, category, setCategory, toTop }) {
             </EnterView>
           )}
           {list.map(card)}
+          {request && <GuideRequest tour={request} />}
           {elsewhere.length > 0 && <Text style={{ ...FONT.display, fontSize: 17, color: c.ink, marginTop: 8 }}>{t("city.elsewhere")}</Text>}
           {elsewhere.map(card)}
         </Animated.View>
@@ -145,7 +210,8 @@ export default function ToursScreen() {
   useScrollToTop(scroll);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
-  const list = { query, setQuery, category, setCategory, toTop: () => scroll.current?.scrollTo({ y: 0, animated: true }) };
+  const [filter, setFilter] = useState(NO_FILTER);
+  const list = { query, setQuery, category, setCategory, filter, setFilter, toTop: () => scroll.current?.scrollTo({ y: 0, animated: true }) };
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.bgWarm }}>

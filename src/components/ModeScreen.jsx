@@ -188,26 +188,20 @@ export function ModeScreen({ head, self, guided }) {
   );
 }
 
-// заголовок слева вверху: «Без гида» перетекает в «С гидом»; нажатие — другая страница, точки — что их две
+// переключатель вверху: «Сам | С гидом», ползунок едет вслед за пальцем; рядом — город
 export function ModeTitle({ p }) {
   const { t, travelMode, setTravelMode } = useSettings();
   const on = travelMode === "guided" ? 1 : 0;
+  const x = useTransform(p, (v) => `${Math.min(1, Math.max(0, v)) * 100}%`);
   return (
     <div className="mode-bar">
-      <h1>
-        <button type="button" className="mode-heads letter-title" title={t(on ? "mode.alone" : "mode.guided")} onClick={() => setTravelMode(modeAt(1 - on))}>
-          {["mode.alone", "mode.guided"].map((key, i) => (
-            <ModeHead key={key} p={p} i={i} active={i === on}>{t(key)}</ModeHead>
-          ))}
-        </button>
-      </h1>
-      <span className="mode-side">
-        <CityButton />
-        <span className="mode-dots" aria-hidden="true">
-          <i className={on ? "" : "is-on"} />
-          <i className={on ? "is-on" : ""} />
-        </span>
-      </span>
+      <div className="mode-seg" role="group" aria-label={t("mode.label")}>
+        <motion.i aria-hidden style={{ x }} />
+        {["mode.self", "mode.guided"].map((key, i) => (
+          <button key={key} type="button" className={i === on ? "is-on" : undefined} aria-pressed={i === on} onClick={() => setTravelMode(modeAt(i))}>{t(key)}</button>
+        ))}
+      </div>
+      <CityButton />
     </div>
   );
 }

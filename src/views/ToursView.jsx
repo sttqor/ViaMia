@@ -1,11 +1,13 @@
 import { useMemo } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Compass, Search } from "lucide-react";
+import { BadgeCheck, Check, Compass, Map as MapIcon, Search } from "lucide-react";
 import { CATEGORIES } from "../data";
 import { agenciesOf } from "../agencies";
 import { useContent } from "../content-context";
 import { useSettings } from "../settings-context";
-import { SPRING, inView } from "../components/shared";
+import { SPRING, TAP, inView } from "../components/shared";
+import { filterChips, filterTours, inSeason, isGuideRequest } from "../tour-filter";
+import { MiniCards } from "../MiniCards.jsx";
 import { ChipRow, ExperienceCard } from "../components/ui.jsx";
 import { ErrorView, Loader } from "../Status.jsx";
 import { ModeScreen, ModeTitle } from "../components/ModeScreen.jsx";
@@ -48,13 +50,49 @@ function AgencyBlock({ tours, onPick, q, found }) {
   );
 }
 
+const OWN = 3; // прогулок под запросом гида
+
+// сколько времени, «легко» и «на карте»
+function Filters({ chips, value, onChange, onMap }) {
+  const { t } = useSettings();
+  const chip = (key, on, next) => (
+    <button key={key} type="button" className={`flt ${on ? "is-on" : ""}`} aria-pressed={on} onClick={() => onChange({ ...value, ...next })}>{t(`flt.${key}`)}</button>
+  );
+  return (
+    <div className="h-scroll flt-row" role="group" aria-label={t("flt.label")}>
+      <button type="button" className="flt flt-map" onClick={onMap}><MapIcon size={15} aria-hidden /> {t("tours.onMap")}</button>
+      {chips.lengths.map((x) => chip(x, value.length === x, { length: value.length === x ? null : x }))}
+      {chips.easy && chip("easy", value.easy, { easy: !value.easy })}
+    </div>
+  );
+}
+
+// «Подобрать гида»: что будет и сразу выбор дня, без лишнего экрана
+function GuideRequest({ tour, onOpen, onBook }) {
+  const { t, loc } = useSettings();
+  const exp = loc(tour);
+  const points = [...(exp.includes || []), ...(exp.highlights || []).slice(0, -1)]; // последняя строка — автор фото, она на экране тура
+  return (
+    <article className="card exp-card">
+      <div className="exp-media"><img className="cover" src={exp.image} alt="" loading="lazy" onClick={() => onOpen(tour)} /></div>
+      <div className="exp-body">
+        <button type="button" className="exp-title" onClick={() => onOpen(tour)}>{exp.title}</button>
+        <ul className="guide-points">{points.map((x) => <li key={x}><Check size={16} aria-hidden /> {x}</li>)}</ul>
+        <motion.button type="button" className="cta" whileTap={TAP} onClick={() => onBook(tour)}>{t("detail.pickDate")}</motion.button>
+      </div>
+    </article>
+  );
+}
+
 // список одного режима: «сам» — бесплатные самостоятельные туры, «с гидом» — туры агентств
-function ToursList({ mode, query, setQuery, category, setCategory, saved, routeItems, onOpen, onToggleSave, onToggleRoute }) {
+function ToursList({ mode, query, setQuery, category, setCategory, filter, setFilter, saved, routeItems, onOpen, onToggleSave, onToggleRoute, onMap, onBook }) {
   const { t, loc } = useSettings();
   const q = query.trim().toLowerCase();
-  const { cityTours, otherTours, toursStatus, reload } = useContent();
-  const ofMode = (x) => Boolean(x.selfGuided) === (mode === "self");
+  const { cityTours, selfTours, otherTours, toursStatus, reload } = useContent();
+  const ofMode = (x) => Boolean(x.selfGuided) === (mode === "self") && !isGuideRequest(x);
   const pool = cityTours.filter(ofMode);
+  const request = mode === "guided" && !q ? cityTours.find(isGuideRequest) : null;
+  const chips = filterChips(pool);
   // чипы — только категории, которые есть в текущем списке
   const cats = CATEGORIES.filter((c) => c.id === "all" || pool.some((x) => x.category === c.id));
   const activeCat = cats.some((c) => c.id === category) ? category : "all";
@@ -66,7 +104,7 @@ function ToursList({ mode, query, setQuery, category, setCategory, saved, routeI
       .toLowerCase()
       .includes(q);
   };
-  const filtered = pool.filter((raw) => (activeCat === "all" || raw.category === activeCat) && matches(raw));
+  const filtered = filterTours(pool, filter).filter((raw) => (activeCat === "all" || raw.category === activeCat) && matches(raw));
   // ищут то, чего здесь нет («Иссык-Куль» из Оша), — показываем и другие города
   const elsewhere = q ? otherTours.filter((raw) => ofMode(raw) && matches(raw)) : [];
   const card = (exp, index) => (
@@ -82,7 +120,17 @@ function ToursList({ mode, query, setQuery, category, setCategory, saved, routeI
     </motion.div>
   );
 
-  // агентств ещё нет — «Скоро»; появится первый тур, откроется обычный список
+  // туров агентств ещё нет — запрос гида и прогулки, которые можно пройти самим
+  if (request && pool.length === 0) {
+    return (
+      <>
+        <div className="tours-list mt-12"><GuideRequest tour={request} onOpen={onOpen} onBook={onBook} /></div>
+        <h2 className="section-title guide-own">{t("tours.meanwhile")}</h2>
+        <MiniCards list={selfTours.filter((x) => inSeason(x)).slice(0, OWN).map((tour) => ({ tour }))} onOpen={onOpen} />
+      </>
+    );
+  }
+  // нет и запроса (каталог не загрузился) — «Скоро»
   if (pool.length === 0 && elsewhere.length === 0) {
     if (toursStatus === "loading") return <Loader />;
     if (toursStatus === "error") return <ErrorView onRetry={reload} />;
@@ -102,10 +150,11 @@ function ToursList({ mode, query, setQuery, category, setCategory, saved, routeI
       <div className="mt-12">
         <ChipRow items={cats} value={activeCat} onChange={setCategory} layoutId={`cat-pill-${mode}`} />
       </div>
+      <Filters chips={chips} value={filter} onChange={setFilter} onMap={onMap} />
 
       <AnimatePresence mode="wait">
         <motion.div
-          key={activeCat}
+          key={`${activeCat}-${filter.length}-${filter.easy}`}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
@@ -125,6 +174,7 @@ function ToursList({ mode, query, setQuery, category, setCategory, saved, routeI
             </motion.div>
           )}
           {filtered.map(card)}
+          {request && <GuideRequest tour={request} onOpen={onOpen} onBook={onBook} />}
           {elsewhere.length > 0 && <h2 className="section-title">{t("city.elsewhere")}</h2>}
           {elsewhere.map(card)}
         </motion.div>

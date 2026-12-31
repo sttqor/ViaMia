@@ -1,14 +1,14 @@
 // «Куда сходить» и готовый день на главной — как Picks и ReadyDay в src/views/HomeView.jsx
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
-import { Image } from "expo-image";
+import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Search } from "lucide-react-native";
 import { nearestTours, readyDays } from "../../../src/day-plan";
-import { durationMinutes } from "../../../src/i18n";
+import { inSeason } from "../../../src/tour-filter";
 import { useContent } from "../../../src/content-context";
 import { useSettings } from "../../../src/settings-context";
 import { DayCard } from "../DayCard";
+import { MiniCards } from "../MiniCards";
 import { knownPosition } from "../map/position";
 import { FONT, H, RADIUS, useColors } from "../theme";
 import { PressScale } from "../ui";
@@ -39,7 +39,7 @@ export function HomeSearch() {
 
 // прогулки города с фото: человек здесь и разрешал геолокацию — сначала ближние
 export function Picks() {
-  const { t, loc, fmtDuration, fmtDistance } = useSettings();
+  const { t } = useSettings();
   const { selfTours } = useContent();
   const c = useColors();
   const [me, setMe] = useState(null);
@@ -50,7 +50,7 @@ export function Picks() {
       live = false;
     };
   }, []);
-  const list = useMemo(() => nearestTours(selfTours, me).slice(0, PICKS), [selfTours, me]);
+  const list = useMemo(() => nearestTours(selfTours.filter((x) => inSeason(x)), me).slice(0, PICKS), [selfTours, me]);
   if (!list.length) return null;
   return (
     <View style={{ gap: 10 }}>
@@ -59,15 +59,7 @@ export function Picks() {
           <Text style={{ ...FONT.heavy, fontSize: 13, color: c.accentDark }}>{t("home.seeAll")}</Text>
         </Pressable>
       </Head>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>
-        {list.map(({ tour, km }) => (
-          <PressScale key={tour.id} onPress={() => router.push(`/tour/${tour.id}`)} accessibilityRole="button" style={{ width: 158, gap: 6 }}>
-            <Image source={tour.image?.replace("/960px-", "/500px-")} style={{ width: 158, height: 118, borderRadius: 16, backgroundColor: c.bg2 }} contentFit="cover" />
-            <Text numberOfLines={2} style={{ ...FONT.bold, fontSize: 15, lineHeight: 19, color: c.ink }}>{loc(tour).title}</Text>
-            <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{`${fmtDuration(durationMinutes(tour.duration))}${km != null ? ` · ${fmtDistance(km)}` : ""}`}</Text>
-          </PressScale>
-        ))}
-      </ScrollView>
+      <MiniCards list={list} style={{ marginHorizontal: -16 }} />
     </View>
   );
 }

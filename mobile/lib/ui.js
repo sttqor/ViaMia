@@ -12,6 +12,7 @@ import { useContent } from "../../src/content-context";
 import { useSettings } from "../../src/settings-context";
 import { durationMinutes } from "../../src/i18n";
 import { priceText } from "../../src/components/shared";
+import { walkFacts, walkNotes } from "../../src/tour-filter";
 import { useStore } from "./store";
 import { useAuth } from "../../src/auth-context";
 import { fetchEvents, subscribeEvents } from "../../src/booking/booking-api";
@@ -124,7 +125,7 @@ export function TourCard({ item: raw, onPress }) {
         <SaveButton saved={saved.has(raw.id)} onPress={() => toggleSave(raw.id)} />
       </View>
       <View style={{ padding: 14 }}>
-        <Text style={{ ...FONT.heavy, fontSize: 11, letterSpacing: 0.2, color: c.muted, marginBottom: 4 }}>{fmtDuration(durationMinutes(e.duration))}</Text>
+        <Text style={{ ...FONT.heavy, fontSize: 11, letterSpacing: 0.2, color: c.muted, marginBottom: 4 }}>{[fmtDuration(durationMinutes(e.duration)), ...walkNotes(raw, t)].join(" · ")}</Text>
         <Pressable onPress={onPress} accessibilityRole="button">
           <Text style={{ ...FONT.display, letterSpacing: 0, fontSize: 21, lineHeight: 24, color: c.ink, marginTop: 4, marginBottom: 8 }}>{e.title}</Text>
         </Pressable>
@@ -151,7 +152,7 @@ export function TourCard({ item: raw, onPress }) {
               {price[1] ? <Text style={{ ...FONT.ui, fontSize: 11, lineHeight: 13, color: c.muted }}>{price[1]}</Text> : null}
             </>
           ) : (
-            <Text style={{ ...FONT.display, letterSpacing: 0, fontSize: e.selfGuided ? 24 : 15, color: c.ink }}>{e.selfGuided ? priceText(e, t) : t("price.request")}</Text>
+            <Text style={{ ...FONT.display, letterSpacing: 0, fontSize: e.selfGuided && !walkFacts(raw).paid ? 24 : 15, color: c.ink }}>{e.selfGuided ? priceText(e, t) : t("price.request")}</Text>
           )}
         </View>
         <PressScale

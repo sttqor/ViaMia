@@ -31,14 +31,14 @@ appId: kg.viamia.app
 # «Без гида ⇄ С гидом» пальцем туда и обратно: жест, который ронял приложение 1.0.6
 - waitForAnimationToEnd
 - swipe: { start: "80%, 60%", end: "20%, 60%" }
-- extendedWaitUntil: { visible: "Скоро|Подробнее", timeout: 20000 } # агентств ещё нет — «Скоро»
+- extendedWaitUntil: { visible: "Скоро|Подробнее|Выбрать дату", timeout: 20000 } # агентств ещё нет — «Подобрать гида»
 - waitForAnimationToEnd
 - takeScreenshot: 06-guided
 - swipe: { start: "20%, 60%", end: "80%, 60%" }
 - waitForAnimationToEnd
-- tapOn: "Без гида" # заголовок-переключатель: нажали — стало «С гидом»
+- tapOn: "С гидом" # переключатель вверху: туда и обратно
 - waitForAnimationToEnd
-- tapOn: "С гидом"
+- tapOn: "Сам"
 - extendedWaitUntil:
     visible: "Подробнее"
     timeout: 20000

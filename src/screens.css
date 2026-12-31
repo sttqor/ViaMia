@@ -26,11 +26,6 @@
   color: var(--ink);
 }
 
-/* крупный заголовок буквами в стиле цифр; в шрифте только А–Я, A–Z и Ө Ү Ң, поэтому ru, en и ky, остальным — обычный */
-.letter-title { font-size: var(--fs-2xl); color: var(--terracotta-dark); transform-origin: 0 50%; }
-.letter-title:lang(ru),
-.letter-title:lang(ky),
-.letter-title:lang(en) { font-family: "Этно", var(--sans); font-weight: 400; letter-spacing: 0.05em; }
 
 .section-title {
   margin: 0 0 12px;
@@ -200,6 +195,7 @@
   font-family: var(--display);
   font-size: 24px;
 }
+.exp-price .t-md { font-size: var(--fs-md); }
 .exp-route.on {
   background: var(--terracotta-glow);
   border-color: var(--terracotta);
@@ -208,6 +204,15 @@
 
 /* ── туры ────────────────────────────────────────────────── */
 .tours-search { padding: 4px 16px 0; }
+.flt-row { gap: 8px; padding-top: 0; }
+.flt { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: var(--h-chip); padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--card); font: inherit; font-size: var(--fs-sm); font-weight: 700; color: var(--ink-soft, var(--ink)); white-space: nowrap; cursor: pointer; }
+.flt.is-on { border-color: var(--terracotta); background: var(--terracotta-glow); color: var(--terracotta-dark); }
+.flt-map { color: var(--terracotta-dark); }
+.guide-points { display: grid; gap: 8px; margin: 6px 0 16px; padding: 0; list-style: none; font-size: var(--fs-md); }
+.guide-points li { display: flex; gap: 8px; align-items: flex-start; }
+.guide-points svg { flex: none; margin-top: 3px; color: var(--green); }
+.guide-own { margin: 8px 16px 0; }
+.tours-list.mt-12 { margin-top: 12px; }
 
 .tours-list {
   display: grid;

@@ -24,7 +24,6 @@
 .city-title span { min-width: 0; overflow-wrap: anywhere; text-align: left; }
 .city-title.is-long span { font-size: 0.6em; line-height: 1.6; white-space: nowrap; }
 .city-title svg { flex: none; color: var(--terracotta); }
-.mode-side { display: flex; align-items: center; gap: 14px; flex: none; }
 .map-search-input .city-chip { padding-right: 10px; border-right: 1px solid var(--line); }
 
 .city-row { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0 4px; border: 0; border-top: 1px solid var(--line); background: none; font-family: inherit; font-size: var(--fs-md); font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }

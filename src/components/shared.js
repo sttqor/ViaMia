@@ -1,4 +1,4 @@
-
+import { walkFacts } from "../tour-filter";
 
 // Движение (правила «20 ways»): появление — easeOut, перемещение — пружина без отскока,
 // лесенка — 30 мс, нажатие — 0.97. Отскок — только для подтверждения (сердечко, галочка). Только transform и opacity.
@@ -37,7 +37,7 @@ export const isEatery = (exp) => !!exp.selfGuided && exp.category === "food";
 // «от $17» или «цена по запросу»
 export function priceText(exp, t, money) {
   if (isEatery(exp)) return exp.type; // «Кафе»: средний чек — внутри карточки
-  if (exp.selfGuided) return t("price.free");
+  if (exp.selfGuided) return t(walkFacts(exp).paid ? "price.paidEntry" : "price.free");
   return exp.price == null ? t("price.request") : t("price.from", { price: money(exp.price) });
 }
 
