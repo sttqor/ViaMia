@@ -50,6 +50,8 @@
 .bk-chat-send:disabled { color: var(--muted-2); }
 
 /* гид */
+.trip-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+.trip-acts .cta { padding: 0 12px; font-size: var(--fs-sm); }
 .bk-guide { display: flex; align-items: center; gap: 12px; }
 .bk-guide-photo {
   width: 56px;

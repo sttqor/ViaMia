@@ -12,6 +12,7 @@ import { startTimes } from "../../../../src/start-times";
 import { readContact, typeContact } from "../../../../src/contact";
 import { submitBookingRequest, paymentsOn } from "../../../../src/api";
 import { bookingErrorText, guestsMax, isStaleTour } from "../../../../src/booking/booking-request";
+import { payRows } from "../../../../src/booking/trip-time";
 import { track } from "../../../../src/track";
 import { useStore } from "../../../lib/store";
 import { Screen } from "../../../lib/Screen";
@@ -26,7 +27,8 @@ export default function BookScreen() {
   const { id } = useLocalSearchParams();
   const { byId, refresh } = useContent();
   const raw = byId(String(id));
-  const { t, loc, money, bookingFee, plural, fmtDate, fmtDuration, lang } = useSettings();
+  const settings = useSettings();
+  const { t, loc, money, bookingFee, plural, fmtDate, fmtDuration, lang } = settings;
   const { enabled: authOn, user } = useAuth();
   const { account, setBookings, rememberContact } = useStore();
   const c = useColors();
@@ -154,24 +156,26 @@ export default function BookScreen() {
         {step(guests >= most, 1, "booking.more", Plus)}
       </View>
 
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", overflow: "hidden" }}>
-        <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>
-          {total == null ? plural("pl.guests", guests) : `${money(exp.price)} × ${plural("pl.guests", guests)}`}
-        </Text>
-        {total == null ? (
-          <Text style={{ ...FONT.heavy, fontSize: 16, color: c.ink }}>{t("price.request")}</Text>
-        ) : (
-          <Ticker value={money(total)} style={{ ...FONT.heavy, fontSize: 17, color: c.ink }} />
-        )}
-      </View>
-
-      {paymentsOn && total > 0 ? <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted }}>{t("booking.fee", { fee: `≈ ${money(bookingFee(total))}` })}</Text> : null}
-
       {label(t("booking.contacts"))}
       {field(nameRef, User, name, setName, t("booking.name"), tried && !nameOk, { autoComplete: "name", textContentType: "name", maxLength: 80 })}
       {/* маска только у номера с +996; чужой код страны, @telegram и почта остаются как набрано */}
       {field(contactRef, Phone, contact, (v) => setContact(typeContact(v)), t("booking.contact"), tried && !contactOk, { autoComplete: "tel", textContentType: "telephoneNumber", autoCapitalize: "none", maxLength: 120 })}
       <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted }}>{t("booking.note")}</Text>
+
+      <View style={{ gap: 8, padding: 14, borderRadius: RADIUS.btn, backgroundColor: c.bg2 }}>
+        {total != null && (
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 16, overflow: "hidden" }}>
+            <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{`${money(exp.price)} × ${plural("pl.guests", guests)}`}</Text>
+            <Ticker value={money(total)} style={{ ...FONT.heavy, fontSize: 17, color: c.ink }} />
+          </View>
+        )}
+        {payRows({ total, fee: paymentsOn && total > 0 ? bookingFee(total) : null, date, startTime, freeCancel: raw.freeCancel }, settings).map(([k, v]) => (
+          <View key={k} style={{ flexDirection: "row", justifyContent: "space-between", gap: 16 }}>
+            <Text style={{ flexShrink: 1, ...FONT.ui, fontSize: 13, lineHeight: 18, color: c.muted }}>{k}</Text>
+            <Text style={{ flexShrink: 1, ...FONT.bold, fontSize: 13, lineHeight: 18, color: c.ink, textAlign: "right" }}>{v}</Text>
+          </View>
+        ))}
+      </View>
 
       <Reveal show={Boolean(sendError)}><FormError>{bookingErrorText(sendError, raw, { t, fmtDate, fmtDuration }) || t("booking.error")}</FormError></Reveal>
       <Reveal show={!canSubmit}>

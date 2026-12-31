@@ -1,13 +1,20 @@
 // «Поездка» внутри билета: время встречи, гид, программа, связь. Чат — отдельный экран (ChatScreen).
 // Гид и контакты приходят из базы (my_trip) только после подтверждения агентством.
 import { motion } from "motion/react";
-import { Clock, MessageCircle, Navigation, Phone, Send, UserRound } from "lucide-react";
+import { CalendarPlus, Clock, MessageCircle, Navigation, Phone, Send, UserRound } from "lucide-react";
 import { useSettings } from "../settings-context";
 import { useAuth } from "../auth-context";
+import { MiniMap } from "../components/ui.jsx";
+import { TZ, icsText } from "./trip-time";
 import "./booking.css";
 import "./chat.css"; // .cs-note — ошибка и «повторить»
 
-const TZ = "Asia/Bishkek";
+// файл .ics: телефон и компьютер открывают его в своём календаре
+function saveIcs(code, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/calendar;charset=utf-8" }));
+  Object.assign(document.createElement("a"), { href: url, download: `${code}.ics` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
 const digits = (p) => (p || "").replace(/[^\d+]/g, "");
 const tgLink = (tg) => {
   const v = (tg || "").trim().replace(/^(?:https?:\/\/)?t\.me\//i, "").replace(/^@/, "").replace(/\/+$/, "");
@@ -16,7 +23,7 @@ const tgLink = (tg) => {
 
 // info — useTrip(booking) из билета
 export function TripBlock({ booking, info, onNavigate }) {
-  const { t, fmtWhen } = useSettings();
+  const { t, loc, fmtWhen } = useSettings();
   const { user } = useAuth();
   const exp = booking.exp;
   const canChat = Boolean(user && booking.id);
@@ -54,11 +61,18 @@ export function TripBlock({ booking, info, onNavigate }) {
           <div className="trip-akjol">{t("trip.akjol")}</div>
           <div className="t-lg b">{meetLabel}</div>
           {exp.meeting && <div className="muted t-sm">{exp.meeting}</div>}
-          {exp.lat != null && onNavigate && (
-            <button className="cta ghost mt-8" onClick={() => onNavigate(exp)}>
-              <Navigation size={16} /> {t("trip.howToGet")}
+          {/* карта остаётся в кэше: в день поездки точка встречи видна и без сети */}
+          {exp.lat != null && exp.lng != null && <div className="mt-8"><MiniMap lat={exp.lat} lng={exp.lng} label={exp.place} /></div>}
+          <div className="trip-acts">
+            {exp.lat != null && onNavigate && (
+              <button className="cta ghost" onClick={() => onNavigate(exp)}>
+                <Navigation size={16} /> {t("trip.howToGet")}
+              </button>
+            )}
+            <button className="cta ghost" onClick={() => saveIcs(booking.code, icsText(booking, loc(exp), meetAt))}>
+              <CalendarPlus size={16} /> {t("trip.calendar")}
             </button>
-          )}
+          </div>
         </section>
       )}
 

@@ -6,6 +6,7 @@ import { durationMinutes, weekdayShort } from "../i18n";
 import { startTimes } from "../start-times";
 import { paymentsOn } from "../api";
 import { bookingErrorText, guestsMax, isStaleTour } from "../booking/booking-request";
+import { payRows } from "../booking/trip-time";
 import { track } from "../track";
 import { useSettings } from "../settings-context";
 import { SCREEN_IN, TAP, revealError } from "../components/shared";
@@ -20,7 +21,8 @@ import { useBackClose } from "../useBackClose.js";
 export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
   const { byId, refresh } = useContent();
   const raw = byId(opened.id) || opened; // цена — свежая, а не та, что была при открытии
-  const { t, loc, money, bookingFee, plural, fmtDate, fmtDuration, lang } = useSettings();
+  const settings = useSettings();
+  const { t, loc, money, bookingFee, plural, fmtDate, fmtDuration, lang } = settings;
   const exp = loc(raw);
   const dates = useMemo(() => upcomingDates(), []);
   const [date, setDate] = useState(dates[1]?.key || dates[0].key);
@@ -130,22 +132,6 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
           </div>
         </div>
 
-        <div className="row between mb-16">
-          {total == null ? (
-            <>
-              <span className="muted">{plural("pl.guests", guests)}</span>
-              <b className="t-md">{t("price.request")}</b>
-            </>
-          ) : (
-            <>
-              <span className="muted">{money(exp.price)} × {plural("pl.guests", guests)}</span>
-              <b className="t-lg"><Ticker value={money(total)} /></b>
-            </>
-          )}
-        </div>
-
-        {paymentsOn && total > 0 && <div className="muted t-sm mb-16">{t("booking.fee", { fee: `≈ ${money(bookingFee(total))}` })}</div>}
-
         <b>{t("booking.contacts")}</b>
         <div className="stack-10 form-fields">
           <div className={`search ${tried && !nameOk ? "is-invalid" : ""}`}>
@@ -176,6 +162,16 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
           </div>
         </div>
         <div className="muted mb-16">{t("booking.note")}</div>
+
+        <dl className="pay-plan">
+          {total != null && (
+            <div>
+              <dt>{money(exp.price)} × {plural("pl.guests", guests)}</dt>
+              <dd className="t-lg"><Ticker value={money(total)} /></dd>
+            </div>
+          )}
+          {payRows({ total, fee: paymentsOn && total > 0 ? bookingFee(total) : null, date, startTime, freeCancel: raw.freeCancel }, settings).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+        </dl>
 
         <Reveal show={Boolean(sendError)}>
           <div ref={revealError} className="form-error" role="alert">{bookingErrorText(sendError, raw, { t, fmtDate, fmtDuration }) || t("booking.error")}</div>

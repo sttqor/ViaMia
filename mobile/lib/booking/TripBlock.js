@@ -1,8 +1,10 @@
 import { Linking, Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
-import { Clock, MessageCircle, Navigation, Phone, Send, UserRound } from "lucide-react-native";
+import { CalendarPlus, Clock, MessageCircle, Navigation, Phone, Send, UserRound } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
+import { calendarUrl } from "../../../src/booking/trip-time";
+import { MiniMap } from "../map/MiniMap";
 import { useShowOnMap } from "../shownCity";
 import { Button } from "../ui";
 import { enter } from "../motion";
@@ -75,7 +77,7 @@ export function TripBlock({ booking, info }) {
           {exp.meeting ? <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{exp.meeting}</Text> : null}
           {raw.lat != null && raw.lng != null ? (
             <View style={{ gap: 8, marginTop: 8 }}>
-              {/* карта читает to и label (отдельная задача карты) */}
+              <MiniMap lat={raw.lat} lng={raw.lng} label={exp.place} />
               <Button
                 secondary
                 icon={<Navigation size={16} color={c.ink} />}
@@ -84,6 +86,7 @@ export function TripBlock({ booking, info }) {
               />
             </View>
           ) : null}
+          <Button secondary icon={<CalendarPlus size={16} color={c.ink} />} title={t("trip.calendar")} onPress={() => Linking.openURL(calendarUrl(booking, exp, meetAt)).catch(() => {})} />
         </View>
       ) : null}
 
