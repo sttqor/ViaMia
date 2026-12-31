@@ -39,42 +39,6 @@ export const SELF_TOURS = [
     },
   },
   {
-    id: "self-jayma",
-    selfGuided: true,
-    title: "Базар Джайма: прогулка",
-    category: "tours",
-    type: "Прогулка",
-    place: "Базар Джайма",
-    duration: "1.5 часа",
-    price: 0,
-    rating: null,
-    reviews: null,
-    image: "https://images.unsplash.com/photo-1567696911980-2eed69a46042?w=1200&q=85",
-    lat: 40.53784,
-    lng: 72.75564,
-    meeting: "Новый муниципальный рынок, ул. Осмонова",
-    description:
-      "Джайма — не туристическая декорация, а живой рынок. Много столетий он стоял на берегу Ак-Бууры, а 1 июля 2025 года переехал на новое место: улица Осмонова, недалеко от аэропорта и нового автовокзала. В рядах — специи, сухофрукты, ножи, тюбетейки, ткани.",
-    highlights: [
-      "Ножи ручной ковки — один из главных местных сувениров",
-      "Курут, урюк и грецкий орех продают на вес, пробовать можно бесплатно",
-      "Оплата чаще наличными в сомах — карту принимают не везде",
-    ],
-    en: {
-      title: "Jayma Bazaar walk",
-      type: "Walk",
-      place: "Jayma Bazaar",
-      meeting: "New municipal market, Osmonov St",
-      description:
-        "Jayma isn't a tourist set — it's a living market. It stood on the banks of the Ak-Buura for centuries and moved on 1 July 2025 to a new site on Osmonov Street, near the airport and the new bus station. The rows sell spices, dried fruit, knives, skullcaps and fabrics.",
-      highlights: [
-        "Hand-forged knives are one of the top local souvenirs",
-        "Kurut, dried apricots and walnuts are sold by weight — tasting is free",
-        "Cash in som is usual — cards aren't accepted everywhere",
-      ],
-    },
-  },
-  {
     id: "self-center",
     selfGuided: true,
     title: "Центр Оша пешком",

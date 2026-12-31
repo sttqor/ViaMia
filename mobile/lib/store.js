@@ -1,18 +1,19 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useContent } from "../../src/content-context";
 import { inCity } from "../../src/cities";
+import { dropRemoved } from "../../src/account-merge";
 import { useAccountSync } from "../../src/useAccountSync";
 
 // Избранное, маршрут и брони — тот же ключ и формат, что в src/App.jsx (osh-guide-v1),
 // и та же синхронизация с аккаунтом (src/useAccountSync.js)
 const STORE_KEY = "osh-guide-v1";
-const DEFAULT_ROUTE = ["self-sulaiman", "self-center", "self-jayma"];
+const DEFAULT_ROUTE = ["self-sulaiman", "self-center"];
 
 function loadStore() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
     if (!raw) return null;
-    return { saved: new Set(raw.saved || []), route: raw.route || [], bookings: (raw.bookings || []).filter((b) => b.exp) };
+    return { saved: new Set(dropRemoved(raw.saved)), route: dropRemoved(raw.route), bookings: (raw.bookings || []).filter((b) => b.exp) };
   } catch {
     return null;
   }

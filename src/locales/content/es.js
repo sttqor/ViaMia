@@ -42,18 +42,6 @@ export default {
       "El museo del interior de la montaña ocupa una cueva natural",
     ],
   },
-  "self-jayma": {
-    type: "Paseo",
-    title: "Bazar Jayma: paseo",
-    place: "Bazar Jayma",
-    meeting: "Nuevo mercado municipal, calle Osmonov",
-    description: "Jayma no es un decorado para turistas, sino un mercado vivo. Durante siglos estuvo a orillas del Ak-Buura y el 1 de julio de 2025 se trasladó a la calle Osmonov, cerca del aeropuerto y de la nueva estación de autobuses. En sus puestos hay especias, fruta seca, cuchillos, gorros y telas.",
-    highlights: [
-      "Los cuchillos forjados a mano son uno de los mejores recuerdos locales",
-      "Kurut, orejones y nueces se venden al peso; probar es gratis",
-      "Se suele pagar en efectivo, en soms; no en todas partes aceptan tarjeta",
-    ],
-  },
   "self-center": {
     type: "Paseo",
     title: "El centro de Osh a pie",

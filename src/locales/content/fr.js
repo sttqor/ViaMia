@@ -42,18 +42,6 @@ export default {
       "Le musée dans la montagne occupe une grotte naturelle",
     ],
   },
-  "self-jayma": {
-    type: "Promenade",
-    title: "Bazar Jayma : promenade",
-    place: "Bazar Jayma",
-    meeting: "Nouveau marché municipal, rue Osmonov",
-    description: "Jayma n’est pas un décor pour touristes, c’est un marché bien vivant. Pendant des siècles, il s’est tenu au bord de l’Ak-Buura ; le 1er juillet 2025, il a déménagé rue Osmonov, près de l’aéroport et de la nouvelle gare routière. Dans les allées : épices, fruits secs, couteaux, calottes et tissus.",
-    highlights: [
-      "Les couteaux forgés à la main comptent parmi les meilleurs souvenirs locaux",
-      "Kourout, abricots secs et noix se vendent au poids, la dégustation est gratuite",
-      "On paie surtout en espèces, en soms — la carte n’est pas acceptée partout",
-    ],
-  },
   "self-center": {
     type: "Promenade",
     title: "Le centre d’Och à pied",

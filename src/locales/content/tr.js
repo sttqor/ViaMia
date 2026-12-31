@@ -42,18 +42,6 @@ export default {
       "Dağın içindeki müze doğal bir mağarada yer alıyor",
     ],
   },
-  "self-jayma": {
-    type: "Yürüyüş",
-    title: "Cayma Pazarı yürüyüşü",
-    place: "Cayma Pazarı",
-    meeting: "Yeni belediye pazarı, Osmonov Cad.",
-    description: "Cayma turistik bir dekor değil, yaşayan bir pazar. Yüzyıllarca Ak-Buura kıyısında durdu, 1 Temmuz 2025'te yeni yerine taşındı: Osmonov Caddesi, havaalanı ve yeni otogarın yakını. Tezgâhlarda baharat, kuru meyve, bıçak, takke ve kumaş var.",
-    highlights: [
-      "El dövmesi bıçaklar başlıca yerel hediyeliklerden",
-      "Kurut, kuru kayısı ve ceviz tartıyla satılır, tatmak ücretsiz",
-      "Genelde nakit som ile ödenir — kart her yerde geçmez",
-    ],
-  },
   "self-center": {
     type: "Yürüyüş",
     title: "Oş merkezi yürüyerek",

@@ -42,18 +42,6 @@ export default {
       "Das Museum im Berg liegt in einer natürlichen Höhle",
     ],
   },
-  "self-jayma": {
-    type: "Spaziergang",
-    title: "Spaziergang über den Jayma-Basar",
-    place: "Jayma-Basar",
-    meeting: "Neuer städtischer Markt, Osmonow-Straße",
-    description: "Jayma ist keine Touristenkulisse, sondern ein lebendiger Markt. Jahrhundertelang lag er am Ufer der Ak-Buura, am 1. Juli 2025 zog er um: in die Osmonow-Straße, nahe Flughafen und neuem Busbahnhof. In den Reihen gibt es Gewürze, Trockenfrüchte, Messer, Kappen und Stoffe.",
-    highlights: [
-      "Handgeschmiedete Messer gehören zu den beliebtesten Souvenirs",
-      "Kurut, getrocknete Aprikosen und Walnüsse werden nach Gewicht verkauft, Probieren ist gratis",
-      "Bezahlt wird meist bar in Som – Karten werden nicht überall genommen",
-    ],
-  },
   "self-center": {
     type: "Spaziergang",
     title: "Das Zentrum von Osch zu Fuß",

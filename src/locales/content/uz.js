@@ -42,18 +42,6 @@ export default {
       "Togʻ ichidagi muzey tabiiy gʻorda joylashgan",
     ],
   },
-  "self-jayma": {
-    type: "Sayr",
-    title: "Jayma bozori: sayr",
-    place: "Jayma bozori",
-    meeting: "Yangi munitsipal bozor, Osmonov koʻchasi",
-    description: "Jayma — sayyohlar uchun bezak emas, haqiqiy tirik bozor. Koʻp asrlar davomida Oqboʻra boʻyida turgan, 2025-yil 1-iyulda esa yangi joyga koʻchgan: Osmonov koʻchasi, aeroport va yangi avtovokzal yaqinida. Rastalarda — ziravorlar, quritilgan mevalar, pichoqlar, doʻppilar, matolar.",
-    highlights: [
-      "Qoʻlda yasalgan pichoq — asosiy mahalliy esdaliklardan biri",
-      "Qurt, turshak va yongʻoq tarozida sotiladi, tatib koʻrish bepul",
-      "Koʻpincha naqd som bilan toʻlanadi — karta hamma joyda ham oʻtmaydi",
-    ],
-  },
   "self-center": {
     type: "Sayr",
     title: "Oʻsh markazi piyoda",

@@ -1,7 +1,7 @@
 // node --test: слияние избранного, маршрута и броней при входе и с двух устройств
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyDelta, cancelLocal, mergeBookings, mergeOnStart, mergeRoute } from "./account-merge.js";
+import { applyDelta, cancelLocal, dropRemoved, mergeBookings, mergeOnStart, mergeRoute } from "./account-merge.js";
 
 test("отмена: бронь из базы остаётся со статусом «отменена», локальная убирается", () => {
   const list = [{ code: "A", status: "pending", synced: true }, { code: "B", synced: false }];
@@ -68,4 +68,10 @@ test("список меняли, пока шла запись — правки �
   const now = { saved: ["a", "c"], route: [] }; // b убрали, c добавили
   const written = { saved: ["a", "b", "x"], route: [] }; // x пришёл с другого устройства
   assert.deepEqual(applyDelta(sent, now, written).saved, ["a", "c", "x"]);
+});
+
+test("убранная прогулка уходит из сохранённого, старый стартовый маршрут не считается своим", () => {
+  const start = ["self-sulaiman", "self-center"];
+  assert.deepEqual(mergeRoute(["s1"], dropRemoved([...start, "self-jayma"]), start), ["s1"]);
+  assert.deepEqual(dropRemoved(undefined), []);
 });

@@ -36,7 +36,7 @@ shot 01b-after-onboarding
 
 # экраны по ссылкам (scheme viamia из app.json); после каждого — снимок и проверка, что живо
 i=2
-for path in tours "tour/self-jayma" "tour/food-tour" "org?tour=food-tour" map route profile tips saved; do
+for path in tours "tour/self-center" "tour/food-tour" "org?tour=food-tour" map route profile tips saved; do
   adb shell am start -W -a android.intent.action.VIEW -d "viamia://$path" "$PKG" > /dev/null 2>&1
   sleep 8
   shot "$(printf '%02d' $i)-${path//[\/?=]/-}"

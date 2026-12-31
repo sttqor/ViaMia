@@ -4,6 +4,10 @@
 /** @param {unknown[]} a @param {unknown[]} b */
 export const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
+// прогулку убрали из приложения (31.12): чистим и на устройстве, иначе старый стартовый маршрут сойдёт за свой
+/** @param {string[] | null | undefined} ids */
+export const dropRemoved = (ids) => (ids || []).filter((id) => id !== "self-jayma");
+
 // свои добавления и удаления (local против base) поверх того, что сейчас в аккаунте
 /** @param {import("./types").Lists} base @param {import("./types").Lists} local @param {Partial<import("./types").Lists> | null | undefined} profile @returns {import("./types").Lists} */
 export function applyDelta(base, local, profile) {

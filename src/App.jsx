@@ -3,7 +3,7 @@ import { Compass, Map as MapIcon, Route as RouteIcon, Sparkles, User } from "luc
 import { EXPERIENCES } from "./data";
 import { useContent } from "./content-context";
 import { cancelBookingRequest, submitBookingRequest } from "./api";
-import { cancelLocal } from "./account-merge";
+import { cancelLocal, dropRemoved } from "./account-merge";
 import { useAccountSync } from "./useAccountSync";
 import { onPushOpen } from "./push";
 import { useSettings } from "./settings-context";
@@ -139,8 +139,8 @@ function loadStore() {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
     if (!raw) return null;
     return {
-      saved: new Set(raw.saved || []),
-      route: raw.route || [],
+      saved: new Set(dropRemoved(raw.saved)),
+      route: dropRemoved(raw.route),
       bookings: (raw.bookings || [])
         .map((b) => (b.exp ? b : { ...b, exp: legacyTour(b.expId) })) // старый формат: только expId
         .filter((b) => b.exp),
@@ -151,7 +151,7 @@ function loadStore() {
 }
 
 const initialStore = loadStore();
-const DEFAULT_ROUTE = ["self-sulaiman", "self-center", "self-jayma"];
+const DEFAULT_ROUTE = ["self-sulaiman", "self-center"];
 
 // вернулись со страницы оплаты: адрес чистим сразу, чтобы перезагрузка не показала «проверяем оплату» снова
 const payReturn = parsePayReturn(window.location.search);
