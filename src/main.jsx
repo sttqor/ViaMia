@@ -12,6 +12,8 @@ import { ErrorBoundary } from './Status.jsx'
 import { reloadOnUpdate } from './stale-chunk.js'
 
 reloadOnUpdate()
+// шрифт — отдельно от стилей: медленный сервер шрифтов не держит первый экран
+document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap' }))
 // работа без сети: не вышло (робот магазина, обрыв сети) — сайт живёт и без воркера
 if (import.meta.env.PROD) window.addEventListener('load', () => navigator.serviceWorker?.register('/sw.js').catch(() => {}))
 

@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- Картинка превью ссылки (public/og.jpg, 1200×630): та же карта и козёл, что в приложении. Обновить: npm run dev, открыть
+     /scripts/og-banner.html в окне 1200×630 и снять экран в jpg. -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/src/index.css">
+<link rel="stylesheet" href="/src/CityTravel.css">
+<style>
+body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #D4532B; position: relative; }
+.travel { --card: #D4532B; --terracotta: #FAF6F0; --gt-land: #b8431f; --gt-here: #E9B44C; }
+svg { position: absolute; left: 250px; top: 12px; width: 960px; }
+.gt-name { display: none; }
+.gt-pin { stroke: #D4532B; }
+h1 { position: absolute; left: 64px; top: 52px; margin: 0; font: 800 104px/1 Inter, system-ui, sans-serif; letter-spacing: -0.04em; color: #FAF6F0; }
+p { position: absolute; left: 68px; top: 168px; margin: 0; font: 600 34px/1.3 Inter, system-ui, sans-serif; color: #FAF6F0; }
+small { position: absolute; right: 24px; bottom: 16px; font: 500 15px Inter, system-ui, sans-serif; color: #FAF6F0; opacity: 0.75; }
+</style>
+</head>
+<body>
+<div class="travel"><svg></svg></div>
+<h1>ViaMia</h1>
+<p>Кыргызстан<br>Kyrgyzstan</p>
+<small>© OpenStreetMap</small>
+<script type="module">
+import { CITIES } from "/src/cities.js";
+import { startTravel, VIEW } from "/src/city-travel.js";
+document.querySelector("svg").setAttribute("viewBox", VIEW.join(" "));
+const at = (id) => CITIES.find((c) => c.id === id);
+startTravel(document.querySelector("svg"), { from: at("osh"), to: at("bishkek"), isReady: () => false }).draw(Number(new URLSearchParams(location.search).get("ms")) || 1500);
+</script>
+</body>
+</html>

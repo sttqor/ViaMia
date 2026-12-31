@@ -31,6 +31,7 @@ import { Detail } from "./views/Detail.jsx";
 import { Booking } from "./views/Booking.jsx";
 import { BookAll } from "./views/BookAll.jsx";
 import { bookableInRoute } from "./guided-route";
+import { tourFromPath } from "./place-card";
 import { TicketView } from "./views/TicketView.jsx";
 import { PayBackView } from "./views/PayBackView.jsx";
 import { parsePayReturn } from "./pay-return.js";
@@ -42,7 +43,7 @@ import { ChatScreen } from "./booking/ChatScreen.jsx";
 // Пропускается тапом, при prefers-reduced-motion не показывается вовсе.
 const SPLASH_SPEED = 1; // новый ролик (4,3 с) играем как есть
 const SPLASH_LOGO_AT = 3.4; // с этой секунды ролика дорога сворачивается в логотип — играем как есть
-const SPLASH_START_MS = 5000; // ролик ~3 МБ: на медленной сети стартует не сразу; не пошёл за это время — пропускаем
+const SPLASH_START_MS = 5000; // на медленной сети ролик стартует не сразу; не пошёл за это время — пропускаем
 const SPLASH_SAFETY_MS = 7000; // только если видео зависло
 const SPLASH_FADE_MS = 900; // = transition в .splash (index.css)
 const SPLASH_FADE_EARLY_S = 0.6; // начинаем таять до конца ролика — приложение проступает сквозь логотип
@@ -155,11 +156,14 @@ const DEFAULT_ROUTE = ["self-sulaiman", "self-center"];
 // вернулись со страницы оплаты: адрес чистим сразу, чтобы перезагрузка не показала «проверяем оплату» снова
 const payReturn = parsePayReturn(window.location.search);
 if (payReturn) window.history.replaceState(window.history.state, "", window.location.pathname);
+// пришли по ссылке на тур: /t/ID или /en/t/ID
+const tourLink = tourFromPath(window.location.pathname);
+if (tourLink) window.history.replaceState(window.history.state, "", "/");
 
 // ГЛАВНЫЙ ЭКСПОРТ
 // Слой «полёта в маршрут» живёт рядом с экранами, чтобы работать и на экранах без нижней панели
 export default function App() {
-  const [splash, setSplash] = useState(!payReturn);
+  const [splash, setSplash] = useState(!payReturn && !tourLink);
   if (payReturn?.app) return <PayBackView code={payReturn.code} ok={payReturn.ok} />;
   return (
     <>
@@ -172,7 +176,7 @@ export default function App() {
 
 function AppScreens() {
   const { t, lang, travelMode, setTravelMode, cityId, setCity } = useSettings();
-  const { city, cities, cityTours, byId } = useContent();
+  const { city, cities, cityTours, byId, source, toursStatus } = useContent();
   // место на карте, которое надо открыть: ссылка «поделиться» /?place=ID или «Избранное»
   const [mapPlace, setMapPlace] = useState(() => {
     const id = new URLSearchParams(window.location.search).get("place");
@@ -192,6 +196,19 @@ function AppScreens() {
   const [category, setCategory] = useState("all");
   const [saved, setSaved] = useState(() => initialStore?.saved || new Set());
   const [selected, setSelected] = useState(null);
+  // тур по ссылке: прогулка есть сразу, тур агентства — когда ответит база; его больше нет — обычный запуск
+  const [linkId, setLinkId] = useState(tourLink);
+  const linked = linkId ? byId(linkId) : null;
+  if (linked || (linkId && source === "remote")) {
+    setLinkId(null);
+    if (linked) setSelected(linked);
+  }
+  // новый человек пришёл сразу в тур: первые экраны не показываем, город — тот, где тур (сначала он: первый выбор города — не переход)
+  useEffect(() => {
+    if (!selected || travelMode !== null) return;
+    if (cityId === null) setCity(cityOfPoint(cities, city, selected));
+    else setTravelMode("self");
+  }, [selected, travelMode, cityId, cities, city, setCity, setTravelMode]);
   const [bookingExp, setBookingExp] = useState(null);
   const [ticket, setTicket] = useState(null);
   const [chatCode, setChatCode] = useState(null); // код брони, чей чат открыт (page === "chat")
@@ -383,8 +400,9 @@ function AppScreens() {
     );
   }
   // новый человек: сначала город, потом «турист или агентство». У кого приложение уже было — остаётся в Оше без вопросов
-  if (travelMode === null && cityId === null && cities.length > 1) return <CityScreen onPick={setCity} />;
-  if (travelMode === null) {
+  if (linkId && travelMode === null && toursStatus === "loading") return <Loader full />;
+  if (!selected && travelMode === null && cityId === null && cities.length > 1) return <CityScreen onPick={setCity} />;
+  if (!selected && travelMode === null) {
     return (
       <Onboarding
         onPick={(role) => {

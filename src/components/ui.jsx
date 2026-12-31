@@ -21,7 +21,7 @@ export function ExploreMap({ from, city, onArrive, ...props }) {
     <ErrorBoundary autoReload>
       {!open && <CityTravel from={from} to={city} ready={drawn} onDone={() => (setOpen(true), onArrive(city))} />}
       <Suspense fallback={<div className="map-wrap" />}>
-        <ExploreMapLazy {...props} onShown={() => setDrawn(true)} />
+        <ExploreMapLazy {...props} onShown={setDrawn} />
       </Suspense>
     </ErrorBoundary>
   );

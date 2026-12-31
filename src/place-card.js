@@ -5,7 +5,7 @@ import { distanceM } from "./twogis.js";
 
 const DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const DAY = 1440;
-const SITE = "https://osh-explorer2.vercel.app";
+export const SITE = "https://osh-explorer2.vercel.app";
 
 const SAVED_PREFIX = "place:"; // места лежат в том же «избранном», что и туры
 export const savedPlaceId = (p) => SAVED_PREFIX + p.id;
@@ -28,6 +28,12 @@ const BEEN_M = 200; // дальше от места отметиться нел�
 export const beenId = (p) => BEEN_PREFIX + p.id;
 export const canCheckIn = (place, me) => distanceM(me, [place.lng, place.lat]) <= BEEN_M;
 export const placeUrl = (p) => `${SITE}/?place=${encodeURIComponent(p.id)}`;
+// ссылка на тур: язык в адресе — для превью в мессенджере (страницы делает scripts/tour-pages.mjs), приложение откроется на языке человека
+export const tourUrl = (id, lang) => `${SITE}/${lang === "ru" ? "" : `${lang}/`}t/${encodeURIComponent(id)}`;
+export function tourFromPath(path) {
+  const id = /^\/(?:[a-z]{2}\/)?t\/([\w-]+)\/?$/.exec(path)?.[1];
+  return id || null;
+}
 
 function dayList(str) {
   const out = [];

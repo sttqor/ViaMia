@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
-import { Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, Share, Text, useWindowDimensions, View } from "react-native";
 import { Image } from "expo-image";
 import { BlurView } from "expo-blur";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import Animated, { Easing, FadeIn, SlideInDown, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { BadgeCheck, ChevronDown, ChevronRight } from "lucide-react-native";
+import { BadgeCheck, ChevronDown, ChevronRight, Share2 } from "lucide-react-native";
 import { isEatery } from "../../../../src/components/shared";
 import { pathMatters, pathText } from "../../../../src/cities";
+import { tourUrl } from "../../../../src/place-card";
 import { useShowOnMap } from "../../../lib/shownCity";
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
@@ -22,7 +23,7 @@ import { flyToRoute } from "../../../lib/fly";
 import { FONT, useColors } from "../../../lib/theme";
 import { useStore } from "../../../lib/store";
 import { Screen } from "../../../lib/Screen";
-import { BackButton, Button, SaveButton } from "../../../lib/ui";
+import { BackButton, Button, IconButton, SaveButton } from "../../../lib/ui";
 import { EnterView } from "../../../lib/Enter";
 
 const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
@@ -74,7 +75,7 @@ export default function TourScreen() {
   const { id } = useLocalSearchParams();
   const { byId, city, cityName } = useContent();
   const showOnMap = useShowOnMap();
-  const { t, loc, money, moneyParts, fmtDuration } = useSettings();
+  const { t, loc, lang, money, moneyParts, fmtDuration } = useSettings();
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { saved, routeIds, toggleSave, toggleRoute } = useStore();
@@ -199,7 +200,14 @@ export default function TourScreen() {
       <SafeAreaView edges={["top"]} style={{ position: "absolute", left: 12, right: 12, top: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         {/* под кнопкой — стекло, как у сердечка: на тёмном фото стрелка иначе не видна */}
         <View style={{ borderRadius: 22, backgroundColor: c.glass }}><BackButton /></View>
-        <SaveButton saved={saved.has(raw.id)} onPress={() => toggleSave(raw.id)} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <View style={{ borderRadius: 22, backgroundColor: c.glass }}>
+            <IconButton label={t("map.poi.share")} onPress={() => Share.share({ message: `${exp.title}\n${tourUrl(raw.id, lang)}` }).catch(() => {})}>
+              <Share2 color={c.ink} size={20} />
+            </IconButton>
+          </View>
+          <SaveButton saved={saved.has(raw.id)} onPress={() => toggleSave(raw.id)} />
+        </View>
       </SafeAreaView>
 
       <EnterView

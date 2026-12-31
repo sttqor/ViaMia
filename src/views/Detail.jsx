@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { BadgeCheck, Check, ChevronDown, ChevronLeft, ChevronRight, Share2 } from "lucide-react";
 import { useAuth } from "../auth-context";
 import { LoginScreen } from "../Login.jsx";
 import { TourReviews } from "../Reviews.jsx";
@@ -8,6 +8,8 @@ import { AgencyProfile } from "../AgencyProfile.jsx";
 import { ReportDialog } from "../ReportDialog";
 import { track } from "../track";
 import { planDays, tourLength } from "../tour-plan";
+import { tourUrl } from "../place-card";
+import { useShareLink } from "../useShareLink";
 import { TourHero } from "./TourHero.jsx";
 import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
@@ -55,7 +57,8 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
   const [reporting, setReporting] = useState(false);
   const [showAgency, setShowAgency] = useState(false);
   const [meetOpen, setMeetOpen] = useState(false);
-  const { t, loc, moneyParts, fmtDuration } = useSettings();
+  const [copied, share] = useShareLink();
+  const { t, loc, lang, moneyParts, fmtDuration } = useSettings();
   const exp = loc(raw);
   const self = !!raw.selfGuided;
   // воронка — только туры из базы, прогулки «сам» не бронируют
@@ -95,6 +98,9 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
         </button>
         <button className="save-btn detail-save" onClick={() => onToggleSave(exp.id)} aria-label={saved ? t("common.unsave") : t("common.save")}>
           <SaveHeart saved={saved} />
+        </button>
+        <button className="save-btn detail-share" onClick={() => share(exp.title, tourUrl(raw.id, lang))} aria-label={t(copied ? "map.poi.copied" : "map.poi.share")}>
+          {copied ? <Check size={20} /> : <Share2 size={20} />}
         </button>
       </TourHero>
       <motion.div className="screen-body detail-sheet" variants={STAGGER} initial="hidden" animate="show">

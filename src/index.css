@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap");
-
 /* цифры как на часах (ромб-ноль, изломы) — всегда, в любом тексте: шрифт только из цифр стоит первым в --sans и --display.
    рисунок — scripts/make-digits.py */
 @font-face { font-family: "Этно Цифры"; src: url("/fonts/etno-digits-500.woff") format("woff"); font-weight: 100 500; font-display: swap; unicode-range: U+0030-0039; }

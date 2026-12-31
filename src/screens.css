@@ -445,7 +445,7 @@
 .tour-dots { display: flex; flex: none; gap: 6px; }
 .tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--on-dark); opacity: 0.5; transition: width 0.25s ease, opacity 0.25s ease; }
 .tour-dots .on { width: 18px; opacity: 1; }
-.tour-hero .detail-back, .tour-hero .detail-save { z-index: 2; }
+.tour-hero .detail-back, .tour-hero .detail-save, .tour-hero .detail-share { z-index: 2; }
 
 /* просмотр фото: всегда тёмный */
 .photo-viewer { position: fixed; inset: 0; z-index: 200; background: #07090d; color: var(--on-dark); }
@@ -455,13 +455,15 @@
 .photo-viewer .tour-dots { position: absolute; left: 0; right: 0; bottom: max(28px, env(safe-area-inset-bottom)); justify-content: center; }
 
 .detail-back,
-.detail-save {
+.detail-save,
+.detail-share {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
 }
 
 .detail-back { left: 12px; }
 .detail-save { right: 12px; left: auto; }
+.detail-share { right: 64px; left: auto; }
 
 .detail-sheet { padding: 28px 24px 32px; min-height: calc(100svh - 220px); }
 .detail-sheet > section + section { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--line); }

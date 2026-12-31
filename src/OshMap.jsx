@@ -80,7 +80,7 @@ function showPicked(map, p, label) {
 const NONE = new Set();
 const NO_CITIES = [];
 
-// onShown() — карта нарисована или не загрузилась: козла можно убирать.
+// onShown(true) — карта нарисована или не загрузилась: козла можно убирать.
 // placeId — открыть сразу карточку места (ссылка «поделиться», «Избранное»), onPlaceShown — открыли; saved / onToggleSave — избранное
 export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, onPlaceShown, saved = NONE, onToggleSave, onShown }) {
   const { t, loc, lang, setCity } = useSettings();
@@ -402,10 +402,10 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, onPlaceShown
 
   const { mapRef, failed, ready, retry } = useMapLibre(ref, options, onStyle);
   useEffect(() => {
-    if (failed) onShown?.();
+    if (failed) onShown?.(true);
     const map = mapRef.current;
     if (!ready || !map) return undefined;
-    const shown = () => onShown?.();
+    const shown = () => onShown?.(true);
     map.once("idle", shown);
     return () => map.off("idle", shown);
   }, [ready, failed, mapRef, onShown]);

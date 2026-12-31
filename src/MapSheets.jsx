@@ -1,5 +1,5 @@
 // Нижние карточки карты: место, список «рядом», маршрут. Тянутся за верхнюю часть: вверх — раскрыть, вниз — свернуть или закрыть.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion, useDragControls } from "motion/react";
 import { ArrowDown, ArrowUp, Bookmark, Camera, Car, Check, Clock, Footprints, Globe, Lightbulb, Map as MapIcon, MapPin, Navigation, Phone, Route, Share2, Stamp, X } from "lucide-react";
 import { C_TOUR, CAT } from "./mapStyle";
@@ -12,6 +12,7 @@ import { TIPS } from "./tips-data.js";
 import { twoGisPlace } from "./twogis";
 import { getPosition } from "./routing";
 import { useCheckIn } from "./useCheckIn";
+import { useShareLink } from "./useShareLink";
 import PHOTOS from "./place-photos.json"; // scripts/fetch-photos.mjs
 
 const PLACE_TIP = { mosque: "mosque-shoes", market: "bazaar-haggle" }; // у места — один совет к случаю
@@ -90,13 +91,8 @@ function Status({ hours }) {
 export function PlaceSheet({ place, name, dist, saved, been, onToggleSave, onCheckIn, onRoute, onClose }) {
   const { t, loc, lang } = useSettings();
   const [full, setFull] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, share] = useShareLink();
   const { busy, note, checkIn } = useCheckIn({ place, been, onMark: onCheckIn, getPosition });
-  useEffect(() => {
-    if (!copied) return undefined;
-    const id = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(id);
-  }, [copied]);
 
   const cat = CAT[place.cat];
   const tels = phones(place);
@@ -106,17 +102,6 @@ export function PlaceSheet({ place, name, dist, saved, been, onToggleSave, onChe
   const week = weekRows(place.hours, lang);
   const tip = TIPS.find((x) => x.id === PLACE_TIP[place.cat]);
   const hasMore = Boolean(place.addr || tels.length || insta || web || tags.length || place.hours || tip);
-
-  async function share() {
-    const url = placeUrl(place);
-    try {
-      if (navigator.share) return await navigator.share({ title: name, url });
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-    } catch {
-      /* человек закрыл окно «поделиться» */
-    }
-  }
 
   return (
     <Sheet
@@ -146,7 +131,7 @@ export function PlaceSheet({ place, name, dist, saved, been, onToggleSave, onChe
         <button type="button" className={`map-sheet-btn ${been ? "is-saved" : ""}`} aria-pressed={been} aria-busy={busy} disabled={busy} onClick={checkIn}>
           <Stamp size={16} /> {t(been ? "map.poi.beenOn" : "map.poi.been")}
         </button>
-        <button type="button" className="map-sheet-btn" onClick={share}>
+        <button type="button" className="map-sheet-btn" onClick={() => share(name, placeUrl(place))}>
           {copied ? <Check size={16} /> : <Share2 size={16} />} {t(copied ? "map.poi.copied" : "map.poi.share")}
         </button>
         <a className="map-sheet-btn" href={twoGisPlace(place.lat, place.lng)} target="_blank" rel="noreferrer">
