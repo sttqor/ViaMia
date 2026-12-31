@@ -1,0 +1,35 @@
+# Копия базы раз в сутки. Живёт в ОТДЕЛЬНОМ ПРИВАТНОМ репозитории: этот публичный, его файлы сборок скачает любой.
+# Секреты: DB_URL (Supabase → Connect → Session pooler, порт 5432) и BACKUP_PASSPHRASE (длинная фраза, хранить и у себя).
+name: db-backup
+on:
+  schedule:
+    - cron: "17 21 * * *" # 03:17 по Бишкеку
+  workflow_dispatch:
+permissions: {}
+jobs:
+  backup:
+    if: github.repository != 'sttqor/ViaMia' # публичный — здесь не запускать
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DB_URL: ${{ secrets.DB_URL }}
+      PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: снять копию
+        run: |
+          [ -n "$DB_URL" ] && [ ${#PASS} -ge 20 ] || { echo "::error::нет DB_URL или фраза короче 20 знаков"; exit 1; }
+          docker run --rm -e DB_URL postgres:17 sh -c 'pg_dump "$DB_URL" -Fc -n public -n auth -n storage -n supabase_migrations' > db.dump
+      - name: проверить и зашифровать
+        run: |
+          # пустая или оборванная копия хуже, чем никакой: в ней должны быть люди, брони и туры
+          docker run --rm -i postgres:17 pg_restore --list < db.dump > list.txt
+          for t in "auth users" "public booking_requests" "public tours" "public agencies"; do grep -q "TABLE DATA $t " list.txt || { echo "::error::в копии нет $t"; exit 1; }; done
+          printf %s "$PASS" | gpg --batch --yes --passphrase-fd 0 --pinentry-mode loopback -c --cipher-algo AES256 -o db.dump.gpg db.dump
+          printf %s "$PASS" | gpg --batch --quiet --passphrase-fd 0 --pinentry-mode loopback -d db.dump.gpg | cmp - db.dump
+          rm db.dump
+      - uses: actions/upload-artifact@v7
+        with:
+          name: db-${{ github.run_id }}
+          path: db.dump.gpg
+          retention-days: 14
+          if-no-files-found: error

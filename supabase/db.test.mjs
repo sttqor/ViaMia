@@ -144,6 +144,28 @@ test("тур без кабинета: заявку ведёт админ", async
   assert.equal((await as(admin, `update booking_requests set status = 'declined' where id = '${other}' returning id`)).length, 0);
 });
 
+test("«Подобрать гида»: карточка в каждом открытом городе на 12 языках, заявка без цены уходит админу", async () => {
+  const cards = await q("select * from tours where id like 'guide-%' and published");
+  assert.deepEqual(cards.map((c) => c.id).sort(), (await q("select 'guide-' || id as id from cities where status = 'open'")).map((c) => c.id).sort());
+  for (const c of cards) {
+    assert.match(c.images[0], /^https:\/\/upload\.wikimedia\.org\//);
+    assert.equal(Object.keys(c.i18n).length, 11, c.id);
+    for (const [lang, x] of Object.entries({ ru: c, ...c.i18n })) {
+      for (const k of ["type", "title", "place", "description", "meeting"]) assert.ok(x[k], `${c.id} ${lang}: ${k}`);
+      assert.ok(x.title.endsWith(x.place) && x.includes.length === 1 && x.highlights.length === 3, `${c.id} ${lang}`);
+      assert.match(x.highlights[2], /CC|License/, `${c.id} ${lang}: автор фото`);
+    }
+  }
+  const id = await book(tourist, "FINDGD1", "guide-bishkek", 200);
+  assert.deepEqual(await q(`select agency_id, total_usd, fee_kgs, status from booking_requests where id = '${id}'`), [{ agency_id: null, total_usd: null, fee_kgs: null, status: "pending" }]);
+  assert.equal((await as(admin, `select 1 from booking_events where booking_id = '${id}' and kind = 'lead'`)).length, 1);
+  assert.equal((await as(admin, `update booking_requests set status = 'confirmed' where id = '${id}' returning id`)).length, 1);
+  await db.exec(`delete from booking_requests where id = '${id}'`); // ниже тест удаляет туры Бишкека
+  // без цены — только эти карточки
+  await assert.rejects(db.exec("insert into tours (id, title, type, category, place, duration, lat, lng, status) values ('X1', 'x', 'x', 'tours', 'Ош', '2', 40, 72, 'published')"), /tours_price_required/);
+  await assert.rejects(as(owner, `insert into tours (id, agency_id, title, type, category, place, duration, lat, lng, status, images, meeting, description) values ('guide-x', '${agency}', 'x', 'x', 'tours', 'Ош', '2', 40, 72, 'review', '{a.jpg}', 'm', 'd')`), /tours_price_required/);
+});
+
 test("удалённое и изменённое сообщение меняется и в колокольчике", async () => {
   const id = await book(tourist, "DELETE1", "T1", 10);
   const m = (await say(tourist, id, "секрет"))[0].id;
@@ -302,7 +324,7 @@ const serve = (list) => as(owner, `update agencies set service_regions = '${list
 const seen = async (id) => (await as(tourist, `select id from tours where id = '${id}'`)).length === 1;
 
 test("всё, что было до городов, — Ош; старая версия создаёт тур без города", async () => {
-  assert.deepEqual(await q("select distinct regions, city_id from tours"), [{ regions: ["osh"], city_id: "osh" }]);
+  assert.deepEqual(await q("select distinct regions, city_id from tours where id not like 'guide-%'"), [{ regions: ["osh"], city_id: "osh" }]);
   assert.deepEqual(await q(`select city_id, service_regions from agencies where id = '${agency}'`), [{ city_id: "osh", service_regions: ["osh"] }]);
   const t = await tourIn(owner);
   assert.deepEqual([t.status, t.regions], ["review", ["osh"]]);
