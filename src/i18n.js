@@ -1497,7 +1497,9 @@ export function pluralize(lang, key, n) {
 export function localize(item, lang) {
   if (!item || lang === BASE_LANG) return item;
   const fb = fallbackOf(lang);
-  const tr = item[lang] ?? DICT[lang]?.content?.[item.id];
+  let tr = item[lang] ?? DICT[lang]?.content?.[item.id];
+  // прогулку поправили в модерации (walks.js) — переводы изменённых полей устарели
+  if (tr && !item[lang] && item.staleTexts?.length) tr = Object.fromEntries(Object.entries(tr).filter(([k]) => !item.staleTexts.includes(k)));
   const base = fb === BASE_LANG ? null : item[fb];
   return tr || base ? { ...item, ...base, ...tr } : item;
 }

@@ -1134,6 +1134,27 @@ export type Database = {
           },
         ]
       }
+      walks: {
+        Row: {
+          created_at: string
+          data: Json
+          hidden: boolean
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          data: Json
+          hidden?: boolean
+          id: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          hidden?: boolean
+          id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       agency_cards: {

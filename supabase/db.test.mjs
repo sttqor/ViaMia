@@ -6,6 +6,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { bookingFeeUsd } from "../src/booking-fee.js";
 import { groupLimit } from "../src/group-limit.js";
 import { tourLength } from "../src/tour-plan.js";
+import { SELF_TOURS } from "../src/selfTours.js";
+import { fromWalk, toWalk } from "../src/agency/walk-form.js";
 
 const dir = new URL("./", import.meta.url);
 const sql = (f) => fs.readFileSync(new URL(f, dir), "utf8").replace(/create extension[^;]*;/g, "");
@@ -645,4 +647,20 @@ test("функции триггеров снаружи не вызвать", asy
   const { rows } = await db.query(`select distinct p.proname from pg_proc p join pg_trigger t on t.tgfoid = p.oid
     where p.pronamespace = 'public'::regnamespace and p.prosecdef and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))`);
   assert.deepEqual(rows, []);
+});
+
+test("прогулки: читают все, пишет админ, сломанную карточку база не примет", async () => {
+  const quote = (x) => `'${JSON.stringify(x).replaceAll("'", "''")}'`;
+  const add = (uid, id, data) => as(uid, `insert into walks (id, data) values ('${id}', ${quote(data)}) returning id`);
+  // каждая вшитая проходит проверку базы: иначе её нельзя было бы ни поправить, ни скрыть
+  for (const w of SELF_TOURS) await add(admin, w.id, toWalk(fromWalk(w), w));
+  assert.equal((await as(tourist, "select 1 from walks")).length, SELF_TOURS.length);
+  const good = toWalk(fromWalk(SELF_TOURS[0]), SELF_TOURS[0]);
+  await assert.rejects(add(tourist, "self-mine", good), /row-level security/);
+  await assert.rejects(add(admin, "mine", good), /walks_id_check/);
+  for (const bad of [{ title: "" }, { lat: "40" }, { image: "https://example.com/a.jpg" }, { highlights: null }, { regions: [] }, { en: null }, { category: "x" }])
+    await assert.rejects(add(admin, "self-bad", { ...good, ...bad }), /walks_data_check/, JSON.stringify(bad));
+  assert.equal((await as(tourist, `update walks set hidden = true where id = '${SELF_TOURS[0].id}' returning id`)).length, 0);
+  assert.equal((await as(tourist, "delete from walks returning id")).length, 0);
+  assert.equal((await as(admin, "delete from walks returning id")).length, SELF_TOURS.length);
 });

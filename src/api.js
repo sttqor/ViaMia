@@ -56,16 +56,18 @@ export function tourFromRow(r) {
 // Туры, города и настройки из базы. null — база не настроена.
 export async function fetchContent() {
   if (!supabase) return null;
-  const [tours, config, cities] = await Promise.all([
+  const [tours, config, cities, walks] = await Promise.all([
     supabase.from("tours").select("*, agency:agencies(name, verified, logo_url, founded_year, tourists_per_year)").eq("published", true).order("sort").order("created_at"),
     supabase.from("app_config").select("min_version, nearby_on").maybeSingle(), // не пришли — туры всё равно показываем
     supabase.from("cities").select("*").order("sort"),
+    supabase.from("walks").select("id, hidden, data").order("created_at"), // правки и новые прогулки поверх вшитых (walks.js)
   ]);
   if (tours.error) throw tours.error;
   return {
     tours: tours.data.map(tourFromRow),
     config: config.data ? { minVersion: config.data.min_version, nearbyOn: config.data.nearby_on } : null,
     cities: cities.data?.length ? cities.data.map(cityFromRow) : null,
+    walks: walks.data,
   };
 }
 

@@ -3,6 +3,7 @@ import { ContentContext } from "./content-context";
 import { fetchContent } from "./api";
 import { onResume } from "./supabase";
 import { SELF_TOURS } from "./selfTours";
+import { mergeWalks } from "./walks";
 import { CITIES, cityName, currentCity, inCity, openCities } from "./cities";
 import { useSettings } from "./settings-context";
 
@@ -17,12 +18,12 @@ const DEFAULT_CONFIG = { minVersion: null, nearbyOn: true };
 function loadInitial() {
   try {
     const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-    if (Array.isArray(cached?.tours)) return { tours: cached.tours, config: cached.config || DEFAULT_CONFIG, cities: cached.cities || CITIES, source: "cache" };
+    if (Array.isArray(cached?.tours)) return { tours: cached.tours, config: cached.config || DEFAULT_CONFIG, cities: cached.cities || CITIES, walks: cached.walks || [], source: "cache" };
   } catch {
     /* кэша нет */
   }
   // туры из data.js не показываем: в базе они скрыты, при первом открытии мелькали бы
-  return { tours: [], config: DEFAULT_CONFIG, cities: CITIES, source: "local" };
+  return { tours: [], config: DEFAULT_CONFIG, cities: CITIES, walks: [], source: "local" };
 }
 
 export function ContentProvider({ children }) {
@@ -41,7 +42,7 @@ export function ContentProvider({ children }) {
         if (json === last.current.json) return; // ничего не поменялось — экраны не перерисовываем
         last.current.json = json;
         // настройки не пришли — держим прежние: выключенное не должно включаться от сбоя сети
-        setContent((c) => ({ ...remote, config: remote.config || c.config, cities: remote.cities || c.cities, source: "remote" }));
+        setContent((c) => ({ ...remote, config: remote.config || c.config, cities: remote.cities || c.cities, walks: remote.walks || c.walks, source: "remote" }));
       })
       .catch((err) => {
         console.warn("Supabase: не удалось загрузить туры, показываю сохранённые", err);
@@ -56,7 +57,7 @@ export function ContentProvider({ children }) {
   useEffect(() => {
     if (content.source !== "remote") return;
     try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ tours: content.tours, config: content.config, cities: content.cities }));
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ tours: content.tours, config: content.config, cities: content.cities, walks: content.walks }));
     } catch {
       /* хранилище недоступно */
     }
@@ -68,8 +69,8 @@ export function ContentProvider({ children }) {
   }, [refresh]);
 
   const catalog = useMemo(() => {
-    // самостоятельные туры всегда из кода, туры агентств — из базы/кэша
-    const allTours = [...content.tours, ...SELF_TOURS];
+    // прогулки — из кода с правками из базы, туры агентств — из базы/кэша
+    const allTours = [...content.tours, ...mergeWalks(SELF_TOURS, content.walks)];
     const map = new Map(allTours.map((t) => [t.id, t]));
     return { ...content, allTours, byId: (id) => map.get(id) };
   }, [content]);

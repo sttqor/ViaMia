@@ -308,3 +308,16 @@ export async function fetchGuideBookings(guideIds) {
       .limit(200)
   );
 }
+
+// ── прогулки: правки и новые поверх вшитых (src/walks.js), пишет только админ ──
+export async function fetchWalks() {
+  return check(await supabase.from("walks").select("id, hidden, data").order("created_at"));
+}
+
+export async function saveWalk(id, data, hidden) {
+  return check(await supabase.from("walks").upsert({ id, data, hidden }).select().single());
+}
+
+export async function deleteWalk(id) {
+  return check(await supabase.from("walks").delete().eq("id", id).select());
+}

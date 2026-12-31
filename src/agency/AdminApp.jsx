@@ -14,6 +14,8 @@ import { LogTab } from "./LogTab";
 import { BookingsTab } from "./BookingsTab";
 import { PaymentsTab } from "./PaymentsTab";
 import { ReportsTab } from "./ReportsTab";
+import { WalksTab } from "./WalksTab";
+import { useList } from "./useList";
 import { AgencyHeader, StatusBadge } from "./ui";
 import "./agency.css";
 
@@ -101,6 +103,7 @@ export default function AdminApp({ onExit, onOpenAgency }) {
           options={[
             { value: "agencies", label: t("adm.tab.agencies") },
             { value: "tours", label: t("adm.tab.tours") },
+            { value: "walks", label: t("adm.tab.walks") },
             { value: "leads", label: t("ag.tab.bookings") },
             { value: "payments", label: t("adm.tab.payments") },
             { value: "reports", label: t("adm.tab.reports") },
@@ -111,6 +114,7 @@ export default function AdminApp({ onExit, onOpenAgency }) {
       <div className="ag-body">
         {tab === "agencies" && <AgenciesReview />}
         {tab === "tours" && <ToursReview />}
+        {tab === "walks" && <WalksTab />}
         {tab === "leads" && <BookingsTab agency={NO_AGENCY} />}
         {tab === "payments" && <PaymentsTab />}
         {tab === "reports" && <ReportsTab />}
@@ -134,29 +138,6 @@ async function pause(t, kind, row, done) {
     console.warn(err);
     window.alert(t("ag.saveError"));
   }
-}
-
-function useList(fetcher) {
-  const [list, setList] = useState(null);
-  const [error, setError] = useState(false);
-  const [key, setKey] = useState(0);
-  useEffect(() => {
-    let off = false;
-    fetcher()
-      .then((d) => {
-        if (off) return;
-        setError(false);
-        setList(d);
-      })
-      .catch((err) => {
-        console.warn(err);
-        if (!off) setError(true);
-      });
-    return () => {
-      off = true;
-    };
-  }, [fetcher, key]);
-  return { list, error, load: () => setKey((k) => k + 1) };
 }
 
 function AgenciesReview() {
