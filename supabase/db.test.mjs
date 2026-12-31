@@ -314,6 +314,28 @@ test("agency_unread: агентство видит число новых соо�
   await db.exec("delete from booking_requests where code like 'NEWMSG%'");
 });
 
+test("просмотры и заявки тура видит своё агентство; напоминание о заявке — через час", async () => {
+  const stats = async (uid) => (await as(uid, `select agency_tour_stats('${agency}', 30) s`))[0].s;
+  const was = (await stats(owner)).T1;
+  await as(tourist, "select track_event('tour_view', 'T1', 'web')");
+  const id = await book(tourist, "STATS01", "T1", 26);
+  const now = (await stats(owner)).T1;
+  assert.deepEqual([now.view - was.view, now.created - was.created], [1, 1]);
+  assert.deepEqual(await stats(stranger), {});
+  assert.equal((await q("select has_function_privilege('anon', 'agency_tour_stats(uuid, int)', 'execute') ok"))[0].ok, false);
+
+  const reminders = async () => {
+    await q("select remind_stale_bookings()");
+    return (await q(`select count(*)::int n from booking_events where booking_id = '${id}' and kind = 'reminder'`))[0].n;
+  };
+  const day = (await q("select extract(hour from now() at time zone 'Asia/Bishkek') between 8 and 21 ok"))[0].ok; // ночью не будим
+  assert.equal(await reminders(), 0);
+  await db.exec(`alter table booking_requests disable trigger user; update booking_requests set created_at = now() - interval '61 minutes' where id = '${id}'; alter table booking_requests enable trigger user;`);
+  assert.equal(await reminders(), day ? 1 : 0);
+  assert.equal(await reminders(), day ? 1 : 0); // второе — только через 18 часов
+  await db.exec("delete from booking_requests where code = 'STATS01'");
+});
+
 test("«рядом»: видят только видимые, заблокированный не видит и не пишет", async () => {
   const seen = async (uid) => (await as(uid, "select user_id from nearby_presence")).map((r) => r.user_id).sort();
   const write = (from, to) => as(from, `insert into nearby_messages (to_id, body) values ('${to}', 'привет')`);

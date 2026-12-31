@@ -15,7 +15,9 @@ import { errorKey } from "./booking-helpers";
 import {
   deleteTour,
   fetchMyAgency,
+  STATS_DAYS,
   fetchMyTours,
+  fetchTourStats,
   openDoc,
   removeDoc,
   saveAgency,
@@ -457,6 +459,7 @@ function AgencyInfo({ agency, onEdit }) {
 function ToursTab({ agency, onEdit }) {
   const { t, money } = useSettings();
   const [tours, setTours] = useState(null);
+  const [stats, setStats] = useState({});
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -467,6 +470,7 @@ function ToursTab({ agency, onEdit }) {
         console.warn("Кабинет: туры", err);
         if (!off) setError("ag.loadError");
       });
+    fetchTourStats(agency.id).then((d) => !off && setStats(d), () => {}); // без цифр список туров всё равно работает
     return () => {
       off = true;
     };
@@ -512,6 +516,7 @@ function ToursTab({ agency, onEdit }) {
               </span>
               <span className="muted t-sm">{row.place} · {row.price == null ? t("price.request") : money(row.price)}</span>
               <span><StatusBadge kind="tour" status={row.status} /></span>
+              {row.status === "published" && stats[row.id] && <span className="muted t-sm">{t("ag.tour.stats", { days: STATS_DAYS, ...stats[row.id] })}</span>}
               {row.paused_at && <span className="ag-reason">{t("ag.paused.tour")}</span>}
               {(row.status === "rejected" || row.status === "draft") && row.reject_reason && (
                 <span className="ag-reason">{t("ag.reason")}: {row.reject_reason}</span>

@@ -127,7 +127,7 @@ const ofAgency = (q, col, id) => (id ? q.eq(col, id) : q.is(col, null));
 
 // ── заявки ─────────────────────────────────────────────────────
 // длительность и программа — чтобы знать, в какой день тур кончается (booking-filter.js)
-const BOOKING_COLS = "*, tour:tours(title, images, duration, itinerary)";
+const BOOKING_COLS = "*, tour:tours(title, images, duration, itinerary, group_size)";
 
 // 200 последних и все живые: поездка, забронированная давно, не должна выпасть из «Скоро»
 export async function fetchAgencyBookings(agencyId) {
@@ -161,6 +161,12 @@ export async function updateBooking(booking, patch) {
 // непрочитанные сообщения туристов по заявкам агентства: { booking_id: число }
 export async function fetchUnreadByBooking(agencyId) {
   return check(await supabase.rpc("agency_unread", { p_agency: agencyId || null }));
+}
+
+// сколько раз открыли каждый тур и сколько заявок пришло: { id тура: { view, created } }
+export const STATS_DAYS = 30;
+export async function fetchTourStats(agencyId) {
+  return check(await supabase.rpc("agency_tour_stats", { p_agency: agencyId, p_days: STATS_DAYS }));
 }
 
 // ── гиды ───────────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 // Заявки туристов: список (новые / идут сейчас / предстоящие / все) → карточка заявки:
 // подтвердить с гидом, временем встречи и комментарием, отклонить с причиной, «тур состоялся», чат.
 // Переходы статуса проверяет база (booking_guard), здесь — только удобство.
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, MessageCircle, Phone } from "lucide-react";
 import { useSettings } from "../settings-context";
 import { Segmented } from "../Segmented";
@@ -10,7 +10,7 @@ import { chatBooking } from "../booking/chat-booking";
 import { subscribeEvents } from "../booking/booking-api";
 import { Field, StatusBadge } from "./ui";
 import { fetchAgencyBookings, fetchGuides, fetchUnreadByBooking, updateBooking } from "./agency-api";
-import { emptyKey, filterBookings } from "./booking-filter";
+import { byDay, emptyKey, filterBookings, tripSeats, waitOf } from "./booking-filter";
 import { contactHref, errorKey, timeOsh, todayOsh } from "./booking-helpers";
 
 export function BookingsTab({ agency, onUnread, onGuides }) {
@@ -84,28 +84,39 @@ export function BookingsTab({ agency, onUnread, onGuides }) {
       {list && shown.length === 0 && (
         <div className="card ag-empty">{t(emptyKey(filter, list.length))}</div>
       )}
-      {shown.map((b) => (
-        <button key={b.id} className="card ag-item no-thumb ag-bk-row" onClick={() => setOpenId(b.id)}>
-          <span className="grow">
-            <span className="row between gap-6">
-              <span className="t-md b">{b.tour?.title || b.tour_id}</span>
-              <span className="row gap-6">
-                {b.paid_at && <span className="ag-paid">{t("ag.bk.paid")}</span>}
-                <StatusBadge kind="bk" status={b.status} />
-              </span>
-            </span>
-            <span className="muted t-sm">
-              {fmtDate(b.date)}
-              {b.meet_at || b.start_time ? `, ${timeOsh(b.meet_at) || b.start_time}` : ""} · {plural("pl.guests", b.guests)} · {b.total_usd == null ? t("price.request") : money(Number(b.total_usd))}
-            </span>
-            <span className="row between">
-              <span className="t-sm">{b.name}</span>
-              {unread[b.id] > 0 && (
-                <span className="row gap-6 t-xs"><MessageCircle size={14} /> <span className="bk-badge">{unread[b.id]}</span></span>
-              )}
-            </span>
-          </span>
-        </button>
+      {(filter === "soon" ? byDay(shown) : [{ date: "", items: shown }]).map((day) => (
+        <Fragment key={day.date}>
+          {day.date && <h2 className="ag-day">{fmtDate(day.date)} <span className="muted">· {plural("pl.guests", day.guests)}</span></h2>}
+          {day.items.map((b) => {
+            const seats = ["pending", "confirmed"].includes(b.status) && tripSeats(list, b);
+            const wait = waitOf(b);
+            return (
+              <button key={b.id} className="card ag-item no-thumb ag-bk-row" onClick={() => setOpenId(b.id)}>
+                <span className="grow">
+                  <span className="row between gap-6">
+                    <span className="t-md b">{b.tour?.title || b.tour_id}</span>
+                    <span className="row gap-6">
+                      {b.paid_at && <span className="ag-paid">{t("ag.bk.paid")}</span>}
+                      <StatusBadge kind="bk" status={b.status} />
+                    </span>
+                  </span>
+                  <span className="muted t-sm">
+                    {fmtDate(b.date)}
+                    {b.meet_at || b.start_time ? `, ${timeOsh(b.meet_at) || b.start_time}` : ""} · {plural("pl.guests", b.guests)} · {b.total_usd == null ? t("price.request") : money(Number(b.total_usd))}
+                  </span>
+                  <span className="row between">
+                    <span className="t-sm">{b.name}</span>
+                    {unread[b.id] > 0 && (
+                      <span className="row gap-6 t-xs"><MessageCircle size={14} /> <span className="bk-badge">{unread[b.id]}</span></span>
+                    )}
+                  </span>
+                  {seats && <span className="muted t-sm">{t("ag.bk.seats", seats)}</span>}
+                  {wait && <span className="ag-reason">{t("ag.bk.wait", wait)}</span>}
+                </span>
+              </button>
+            );
+          })}
+        </Fragment>
       ))}
     </>
   );

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { emptyKey, filterBookings, lastDay } from "./booking-filter.js";
+import { byDay, emptyKey, filterBookings, lastDay, tripSeats, waitOf } from "./booking-filter.js";
 
 const TODAY = "2026-12-31";
 const b = (id, date, status = "confirmed", tour = { duration: "180" }) => ({ id, date, status, tour });
@@ -36,4 +36,25 @@ test("последний день считается через границу �
 test("пустой список называет свою вкладку", () => {
   assert.equal(emptyKey("now", 5), "ag.bk.emptyNow");
   assert.equal(emptyKey("new", 0), "ag.bk.empty");
+});
+
+test("календарь выездов: по дням с числом гостей", () => {
+  const list = [{ date: "2027-01-03", guests: 2 }, { date: "2027-01-03", guests: 5 }, { date: "2027-01-05", guests: 1 }];
+  assert.deepEqual(byDay(list).map((d) => [d.date, d.items.length, d.guests]), [["2027-01-03", 2, 7], ["2027-01-05", 1, 1]]);
+});
+
+test("места на выезде: считаем подтверждённых на тот же тур, день и время", () => {
+  const trip = { tour_id: "t", date: "2027-01-03", start_time: "09:00", tour: { group_size: "до 12 человек" } };
+  const list = [{ ...trip, status: "confirmed", guests: 4 }, { ...trip, status: "confirmed", guests: 3 }, { ...trip, status: "pending", guests: 2 }, { ...trip, status: "confirmed", guests: 9, start_time: "14:00" }];
+  assert.deepEqual(tripSeats(list, trip), { n: 7, max: 12 });
+  assert.equal(tripSeats(list, { ...trip, tour: {} }), null);
+});
+
+test("заявка ждёт ответа: молчим первый час, потом говорим, сколько осталось", () => {
+  const now = Date.parse("2027-01-02T12:00:00Z");
+  const b = (created_at, rest) => ({ status: "pending", agency_id: "a", created_at, ...rest });
+  assert.equal(waitOf(b("2027-01-02T11:30:00Z"), now), null);
+  assert.deepEqual(waitOf(b("2027-01-02T09:00:00Z"), now), { h: 3, left: 21 });
+  assert.equal(waitOf(b("2027-01-02T09:00:00Z", { status: "confirmed" }), now), null);
+  assert.equal(waitOf(b("2027-01-02T09:00:00Z", { agency_id: null }), now), null);
 });

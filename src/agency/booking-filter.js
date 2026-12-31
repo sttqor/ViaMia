@@ -1,3 +1,4 @@
+import { groupLimit } from "../group-limit.js";
 import { tourLength } from "../tour-plan.js";
 
 // Вкладки заявок «Новые / Сейчас / Скоро / Все» — общее для сайта и телефона
@@ -19,6 +20,29 @@ export function filterBookings(list, filter, today) {
   if (filter === "now") return confirmed.filter((b) => b.date <= today && lastDay(b) >= today).sort(byDate);
   if (filter === "soon") return confirmed.filter((b) => b.date > today).sort(byDate);
   return list;
+}
+
+// календарь выездов: по дням, с числом гостей за день
+export function byDay(list) {
+  const days = new Map();
+  for (const b of list) days.set(b.date, [...(days.get(b.date) || []), b]);
+  return [...days].map(([date, items]) => ({ date, items, guests: items.reduce((n, b) => n + b.guests, 0) }));
+}
+
+// сколько гостей уже подтверждено на тот же выезд (тур, день, время) и сколько помещается; без размера группы — null
+export function tripSeats(list, booking) {
+  const max = groupLimit(booking.tour?.group_size);
+  if (!max) return null;
+  const same = (b) => b.status === "confirmed" && b.tour_id === booking.tour_id && b.date === booking.date && b.start_time === booking.start_time;
+  return { n: list.filter(same).reduce((sum, b) => sum + b.guests, 0), max };
+}
+
+// сколько заявка ждёт ответа и через сколько сгорит (сутки — expire_stale_bookings в базе), в часах
+const HOUR_MS = 60 * 60 * 1000;
+export function waitOf(booking, now = Date.now()) {
+  if (booking.status !== "pending" || !booking.agency_id) return null;
+  const waited = Math.floor((now - Date.parse(booking.created_at)) / HOUR_MS);
+  return waited < 1 ? null : { h: waited, left: Math.max(1, 24 - waited) };
 }
 
 export const emptyKey = (filter, total) =>

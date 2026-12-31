@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { BadgeCheck, MessageCircle, Pencil, Plus, Trash2 } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { subscribeEvents } from "../../../src/booking/booking-api";
-import { deleteGuide, deleteTour, fetchAgencyBookings, fetchGuides, fetchMyTours, fetchUnreadByBooking, setMyTourStatus } from "../../../src/agency/agency-api";
-import { emptyKey, filterBookings } from "../../../src/agency/booking-filter";
+import { deleteGuide, deleteTour, STATS_DAYS, fetchAgencyBookings, fetchGuides, fetchMyTours, fetchTourStats, fetchUnreadByBooking, setMyTourStatus } from "../../../src/agency/agency-api";
+import { byDay, emptyKey, filterBookings, tripSeats, waitOf } from "../../../src/agency/booking-filter";
 import { errorKey } from "../../../src/agency/booking-helpers";
 import { Button, Segmented } from "../ui";
 import { FONT, RADIUS, useColors } from "../theme";
@@ -108,6 +108,7 @@ export function ToursTab({ agency, tick }) {
   const { t, money } = useSettings();
   const c = useColors();
   const [tours, setTours] = useState(null);
+  const [stats, setStats] = useState({});
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -118,6 +119,7 @@ export function ToursTab({ agency, tick }) {
         console.warn("Кабинет: туры", err);
         if (!off) setError("ag.loadError");
       });
+    fetchTourStats(agency.id).then((d) => !off && setStats(d), () => {}); // без цифр список туров всё равно работает
     return () => {
       off = true;
     };
@@ -162,6 +164,7 @@ export function ToursTab({ agency, tick }) {
               <Txt kind="bold">{row.title}</Txt>
               <Txt kind="small">{`${row.place} · ${row.price == null ? t("price.request") : money(row.price)}`}</Txt>
               <StatusBadge kind="tour" status={row.status} />
+              {row.status === "published" && stats[row.id] ? <Txt kind="small">{t("ag.tour.stats", { days: STATS_DAYS, ...stats[row.id] })}</Txt> : null}
               {row.paused_at ? <Txt kind="reason">{t("ag.paused.tour")}</Txt> : null}
               {(row.status === "rejected" || row.status === "draft") && row.reject_reason ? <Txt kind="reason">{`${t("ag.reason")}: ${row.reject_reason}`}</Txt> : null}
             </View>
@@ -311,28 +314,39 @@ export function BookingsTab({ agency, tick, onUnread }) {
       {list && shown.length === 0 ? (
         <EmptyCard>{t(emptyKey(filter, list.length))}</EmptyCard>
       ) : null}
-      {shown.map((b) => (
-        <Pressable key={b.id} onPress={() => router.push(`/agency/booking/${b.id}`)}>
-          <Card style={{ gap: 4 }}>
-            <Row>
-              <Txt kind="bold" style={{ flex: 1 }}>{b.tour?.title || b.tour_id}</Txt>
-              {b.paid_at ? <PaidBadge text={t("ag.bk.paid")} /> : null}
-              <StatusBadge kind="bk" status={b.status} />
-            </Row>
-            <Txt kind="small">
-              {`${fmtDate(b.date)}${b.meet_at || b.start_time ? `, ${timeOsh(b.meet_at) || b.start_time}` : ""} · ${plural("pl.guests", b.guests)} · ${b.total_usd == null ? t("price.request") : money(Number(b.total_usd))}`}
-            </Txt>
-            <Row>
-              <Txt style={{ fontSize: 13 }}>{b.name}</Txt>
-              {unread[b.id] > 0 ? (
-                <Row>
-                  <MessageCircle color={c.accent} size={14} />
-                  <Txt kind="error">{String(unread[b.id])}</Txt>
-                </Row>
-              ) : null}
-            </Row>
-          </Card>
-        </Pressable>
+      {(filter === "soon" ? byDay(shown) : [{ date: "", items: shown }]).map((day) => (
+        <Fragment key={day.date}>
+          {day.date ? <Txt kind="bold">{`${fmtDate(day.date)} · ${plural("pl.guests", day.guests)}`}</Txt> : null}
+          {day.items.map((b) => {
+            const seats = ["pending", "confirmed"].includes(b.status) && tripSeats(list, b);
+            const wait = waitOf(b);
+            return (
+              <Pressable key={b.id} onPress={() => router.push(`/agency/booking/${b.id}`)}>
+                <Card style={{ gap: 4 }}>
+                  <Row>
+                    <Txt kind="bold" style={{ flex: 1 }}>{b.tour?.title || b.tour_id}</Txt>
+                    {b.paid_at ? <PaidBadge text={t("ag.bk.paid")} /> : null}
+                    <StatusBadge kind="bk" status={b.status} />
+                  </Row>
+                  <Txt kind="small">
+                    {`${fmtDate(b.date)}${b.meet_at || b.start_time ? `, ${timeOsh(b.meet_at) || b.start_time}` : ""} · ${plural("pl.guests", b.guests)} · ${b.total_usd == null ? t("price.request") : money(Number(b.total_usd))}`}
+                  </Txt>
+                  <Row>
+                    <Txt style={{ fontSize: 13 }}>{b.name}</Txt>
+                    {unread[b.id] > 0 ? (
+                      <Row>
+                        <MessageCircle color={c.accent} size={14} />
+                        <Txt kind="error">{String(unread[b.id])}</Txt>
+                      </Row>
+                    ) : null}
+                  </Row>
+                  {seats ? <Txt kind="small">{t("ag.bk.seats", seats)}</Txt> : null}
+                  {wait ? <Txt kind="reason">{t("ag.bk.wait", wait)}</Txt> : null}
+                </Card>
+              </Pressable>
+            );
+          })}
+        </Fragment>
       ))}
     </>
   );

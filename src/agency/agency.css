@@ -111,7 +111,7 @@
 .ag-item .grow { gap: 4px; }
 .ag-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 12px; }
 .ag-actions .pill { min-height: 36px; }
-.ag-reason { font-size: var(--fs-sm); color: var(--danger); }
+.ag-reason { font-size: var(--fs-sm); color: var(--terracotta-dark); }
 
 /* фото */
 .ag-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -188,6 +188,7 @@
 .ag-thumb-round { border-radius: 50%; }
 .ag-initial { display: grid; place-items: center; color: var(--terracotta-dark); font-weight: 700; font-size: var(--fs-lg); }
 .ag-bk-row { border: 1px solid var(--line); border-radius: var(--radius-card); }
+.ag-day { margin: 8px 0 0; font-size: var(--fs-md); font-weight: 700; color: var(--ink); }
 .ag-back { display: inline-flex; align-items: center; gap: 4px; justify-self: start; }
 .ag-actions-flat { padding: 0; }
 
