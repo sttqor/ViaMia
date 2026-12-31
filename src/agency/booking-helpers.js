@@ -17,6 +17,7 @@ export function contactHref(c) {
 const DB_ERRORS = {
   guide_busy: "ag.bk.guideBusy",
   guide_required: "ag.bk.guideRequired",
+  group_full: "ag.bk.groupFull",
   guide_has_trips: "ag.g.hasTrips",
   "bad status change": "ag.bk.changed",
   tour_incomplete: "ag.t.incomplete",

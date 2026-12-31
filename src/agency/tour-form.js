@@ -1,4 +1,5 @@
 import { CITIES, HOME_CITY, cityName, regionsOf } from "../cities.js";
+import { groupLimit } from "../group-limit.js";
 import { durationMinutes } from "../i18n.js";
 
 // Форма тура агентства ↔ строка таблицы tours. Общая для веба (TourEditor.jsx) и телефона (mobile/src/app/agency/tour/[id].js).
@@ -98,6 +99,7 @@ export function checklist(f, cities) {
     ["duration", hours > 0 && hours <= 24 * 14],
     ["price", Number(String(f.price).replace(",", ".")) > 0],
     ["langs", f.langs.length > 0],
+    ["group", groupLimit(f.group_size) > 0], // без числа база не посчитает места (group_full)
     ["description", f.description.trim().length >= 120],
     ["highlights", lines(f.highlights).length >= 3],
     ["includes", lines(f.includes).length >= 1],

@@ -4,7 +4,7 @@ import { compressImage } from "./agency/compressImage";
 import { cityFromRow } from "./cities";
 import { todayKey } from "./data";
 import { isDuplicateBooking, sameRequest } from "./booking/booking-request";
-import { fetchTrip, pokeEvents } from "./booking/booking-api";
+import { pokeEvents } from "./booking/booking-api";
 
 // Строки из таблиц Supabase → объекты в том же виде, что в data.js.
 // Переводы лежат в колонке i18n как {"en": {...}} с теми же именами полей, что в data.js
@@ -162,22 +162,21 @@ export function bookingFromRow(r, byId) {
 export async function fetchMyBookings(userId, byId) {
   if (!supabase) return [];
   await requireSession(userId);
-  const { data, error } = await supabase
-    .from("booking_requests")
-    .select("*, tour:tours(*, agency:agencies(name, verified, logo_url, founded_year, tourists_per_year))")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false });
+  const [{ data, error }, trips] = await Promise.all([
+    supabase
+      .from("booking_requests")
+      .select("*, tour:tours(*, agency:agencies(name, verified, logo_url, founded_year, tourists_per_year))")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false }),
+    // гид и связь ближайших поездок — вместе с бронями, чтобы билет открылся без сети; не пришли — остаются прежние (mergeBookings)
+    supabase.rpc("my_trips"),
+  ]);
   if (error) throw error;
-  const today = todayKey();
-  return Promise.all(
-    data.map(async (r) => {
-      const booking = bookingFromRow(r, byId);
-      if (r.status !== "confirmed" || r.date < today) return booking;
-      // гид и связь — вместе с бронью, чтобы билет открылся без сети; не пришли — остаются прежние (mergeBookings)
-      const trip = await fetchTrip(r.id).catch(() => null);
-      return trip ? { ...booking, trip } : booking;
-    })
-  );
+  const tripOf = /** @type {Record<string, import("./types").Trip>} */ (trips.data || {});
+  return data.map((r) => {
+    const booking = bookingFromRow(r, byId);
+    return tripOf[r.id] ? { ...booking, trip: tripOf[r.id] } : booking;
+  });
 }
 
 /** @param {string} userId */

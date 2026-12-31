@@ -278,6 +278,38 @@ test("счётчик непрочитанных в my_trip не считает �
   assert.equal(await unread(), 1);
 });
 
+test("my_trips: все свои ближайшие подтверждённые поездки разом, чужих и прошедших нет", async () => {
+  const [near, past, waiting] = [await book(tourist, "TRIPS01", "T1", 21), await book(tourist, "TRIPS02", "T1", 22), await book(tourist, "TRIPS03", "T1", 23)];
+  await confirm(near);
+  await confirm(past);
+  await db.exec(`update booking_requests set date = current_date - 3 where id = '${past}'`);
+  const trips = async (uid) => (await as(uid, "select my_trips() t"))[0].t;
+  const mine = await trips(tourist);
+  assert.deepEqual(mine[near], (await as(tourist, `select my_trip('${near}') t`))[0].t);
+  assert.equal(past in mine || waiting in mine, false);
+  assert.deepEqual(await trips(owner), {});
+  assert.equal((await q("select has_function_privilege('anon', 'my_trips()', 'execute') ok"))[0].ok, false);
+  await db.exec("delete from booking_requests where code like 'TRIPS%'");
+});
+
+test("«рядом»: видят только видимые, заблокированный не видит и не пишет", async () => {
+  const seen = async (uid) => (await as(uid, "select user_id from nearby_presence")).map((r) => r.user_id).sort();
+  const write = (from, to) => as(from, `insert into nearby_messages (to_id, body) values ('${to}', 'привет')`);
+  const show = (uid) => as(uid, "insert into nearby_presence (lat, lng, until) values (40, 72, now() + interval '10 minutes')");
+  await show(tourist);
+  assert.deepEqual(await seen(owner), []);
+  await assert.rejects(write(owner, tourist), /row-level security/);
+  await show(owner);
+  assert.deepEqual(await seen(owner), [tourist, owner].sort());
+  await write(owner, tourist);
+  assert.equal((await as(tourist, "select 1 from nearby_messages")).length, 1);
+  assert.equal((await as(admin, "select 1 from nearby_messages")).length, 0);
+  await as(tourist, `insert into nearby_blocks (blocked_id) values ('${owner}')`);
+  assert.deepEqual(await seen(owner), [owner]);
+  await assert.rejects(write(owner, tourist), /row-level security/);
+  await db.exec("delete from nearby_blocks; delete from nearby_messages; delete from nearby_presence");
+});
+
 test("цена изменилась, пока форма открыта: бронь не уходит со старой суммой", async () => {
   const send = (code, total) =>
     as(tourist, `insert into booking_requests (code, tour_id, date, guests, name, contact, total_usd) values ('${code}', 'T1', current_date + 40, 2, 'Имя', 'контакт', ${total}) returning total_usd`);
@@ -433,6 +465,23 @@ test("из конечного статуса заявку не вернуть �
 test("вторая живая заявка на тот же тур и день не проходит", async () => {
   await book(tourist, "TWICE01", "T1", 60);
   await assert.rejects(book(tourist, "TWICE02", "T1", 60), /booking_no_dup/);
+});
+
+test("в группу к одному гиду не подтвердить больше людей, чем мест", async () => {
+  await db.exec(`insert into tours (id, agency_id, title, type, category, place, duration, price, lat, lng, status, group_size) values ('SEATS', '${agency}', 'Тур', 'x', 'tours', 'Ош', '2 часа', 10, 40, 72, 'published', 'до 10 человек')`);
+  const g = await newGuide();
+  const ask = async (uid, code, guests) =>
+    (await as(uid, `insert into booking_requests (code, tour_id, date, guests, name, contact) values ('${code}', 'SEATS', current_date + 80, ${guests}, 'Имя', 'контакт') returning id`))[0].id;
+  const at = (id, guideId, time) => as(owner, `update booking_requests set status = 'confirmed', guide_id = '${guideId}', meet_at = (date + time '${time}') at time zone 'Asia/Bishkek' where id = '${id}'`);
+  const [six, four, five] = [await ask(tourist, "SEATS01", 6), await ask(owner, "SEATS02", 4), await ask(admin, "SEATS03", 5)];
+  await at(six, g, "09:00");
+  await assert.rejects(at(five, g, "09:00"), /group_full/);
+  await assert.rejects(at(five, g, "10:00"), /group_full/); // время чуть другое — гид всё равно ведёт одну группу
+  await at(four, g, "09:00"); // ровно 10
+  await at(five, g, "15:00"); // после обеда — другая группа
+  await assert.rejects(at(five, g, "09:00"), /group_full/); // перенос в полную группу
+  await at(five, await newGuide(), "09:00"); // второй гид — ещё 10 мест
+  await at(six, g, "09:00"); // повторное сохранение полной группе не мешает
 });
 
 test("без гида и с занятым гидом не подтвердить", async () => {
