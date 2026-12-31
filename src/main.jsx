@@ -12,6 +12,8 @@ import { ErrorBoundary } from './Status.jsx'
 import { reloadOnUpdate } from './stale-chunk.js'
 
 reloadOnUpdate()
+// работа без сети: не вышло (робот магазина, обрыв сети) — сайт живёт и без воркера
+if (import.meta.env.PROD) window.addEventListener('load', () => navigator.serviceWorker?.register('/sw.js').catch(() => {}))
 
 // фото не загрузилось (нет сети) — вместо значка битой картинки песочная плашка (.img-broken в index.css)
 window.addEventListener('error', (e) => {

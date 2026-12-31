@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Stack, router, usePathname } from "expo-router";
+import { Stack, router } from "expo-router";
 import { AppState } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Splash } from "../../lib/Splash";
 import { Onboarding } from "../../lib/Onboarding";
 import { CityScreen } from "../../lib/CityPick";
-import { CityTravel } from "../../lib/CityTravel";
-import { isShownCity } from "../../lib/shownCity";
+import { lastMapCity, setLastMapCity } from "../../lib/shownCity";
 import { useContent } from "../../../src/content-context";
 import { ErrorBoundary, OfflineBanner } from "../../lib/Status";
 import { UpdateGate } from "../../lib/UpdateGate";
@@ -31,14 +30,10 @@ function Screens() {
   const [splash, setSplash] = useState(true);
   const { travelMode, setTravelMode, cityId, setCity } = useSettings();
   const { city, cities } = useContent();
-  const onMap = usePathname() === "/map";
-  // город сменился — козёл идёт по карте, пока грузится новая (как в src/App.jsx)
-  const [seenCity, setSeenCity] = useState(city);
-  const [travel, setTravel] = useState(null); // { from, to }
-  if (seenCity.id !== city.id) {
-    setSeenCity(city);
-    if (travelMode !== null) setTravel({ from: seenCity, to: city });
-  }
+  // карту ещё не открывали — козёл пойдёт из города, с которым открыли приложение; самый первый выбор города — не переход
+  useEffect(() => {
+    if (travelMode === null || !lastMapCity()) setLastMapCity(city);
+  }, [travelMode, city]);
   const { home } = useRoles();
   const afterPick = useRef(null); // куда перейти после первого экрана
   const pickRole = (role) => {
@@ -75,7 +70,6 @@ function Screens() {
       </ErrorBoundary>
       <OfflineBanner />
       <FlyLayer />
-      {travel && !home && <CityTravel from={travel.from} to={travel.to} isReady={() => !onMap || isShownCity(city.id)} onDone={() => setTravel(null)} />}
       {splash && <Splash bg={c.bg} onDone={() => setSplash(false)} />}
     </>
   );

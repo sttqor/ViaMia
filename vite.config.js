@@ -10,8 +10,11 @@ export default defineConfig({
     // фото туров и ответы базы. Карта кэшируется отдельно (src/offlineMap.js).
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: null, // регистрируем сами в main.jsx: отказ браузера (роботы, обрыв сети) — не ошибка
       manifest: false, // свой public/manifest.webmanifest
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff,woff2,mp3}'],
         // движок карты (≈1,7 МБ) не качаем при первом заходе — он кэшируется, когда карту впервые открыли (ниже osh-code)
         globIgnores: ['**/splash*.mp4', '**/map-engine-*', '**/maplibre-gl-worker-*'],

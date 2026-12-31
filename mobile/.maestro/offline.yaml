@@ -5,6 +5,7 @@ appId: kg.viamia.app
 - extendedWaitUntil: { visible: "Ош. Сменить", timeout: 60000 }
 - openLink: "viamia://map"
 - waitForAnimationToEnd: { timeout: 8000 }
+- extendedWaitUntil: { notVisible: ".*Открываем карту.*", timeout: 40000 } # пока карта грузится, поверх неё стоит козёл
 - tapOn: "Ош. Сменить"
 - tapOn: "Бишкек"
 - extendedWaitUntil: { notVisible: "Ош → Бишкек.*", timeout: 90000 }

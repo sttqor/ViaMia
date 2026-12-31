@@ -14,14 +14,16 @@ export default {
   },
   "self-plov": {
     type: "Yemek",
-    place: "Cayma Pazarı",
-    meeting: "Yeni belediye pazarı, Osmonov Cad.",
+    place: "Farhad Çayhanesi",
+    meeting: "Mamırov Cad. 83",
     title: "Oş pilavı: nerede tadılır",
     description: "Devzira, Fergana Vadisi'nde yetişen, sıkı taneli, pembemsi kahverengi bir pirinçtir. Oş pilavına tane tane dokusunu o verir: tane suyu çeker ama lapa olmaz. Pazarda Devzira'yı unumsu kaplamasından ve tane boyunca uzanan çizgisinden tanırsınız.",
     highlights: [
+      "Farhad'da 20 yılı aşkın süredir pilav pişiyor; kalabalık gidecekseniz önceden yer ayırtın",
       "Normal pirinçten daha uzun sürede olgunlaşır — fiyatı bu yüzden yüksek",
       "Pişirmeden önce yıkanır ve ılık tuzlu suda bekletilir",
       "Oş pilavı kuyruk yağında pişirilir, havuç iki kat konur",
+      "Örnek fotoğraf: UzbekistanWikiEditor, CC0",
     ],
   },
   trips: {
@@ -40,6 +42,7 @@ export default {
       "Süleyman Dağı, 2009'dan beri UNESCO Dünya Mirası alanı",
       "Dağda kaya resimleri ve ibadet yerleri bulunan 100'den fazla nokta var",
       "Dağın içindeki müze doğal bir mağarada yer alıyor",
+      "Fotoğraf: Nefesh03, CC BY-SA 4.0",
     ],
   },
   "self-center": {
@@ -52,6 +55,7 @@ export default {
       "Pamir Yolu buradan başlar — Alay geçitlerine giden yol",
       "Eski Şehir'de zanaatkâr mahalleleri korunmuş",
       "Şehir tarihsel olarak iki dilli: Kırgızca ve Özbekçe",
+      "Fotoğraf: A.Savin, Free Art License",
     ],
   },
   "self-ravzat": {
@@ -60,6 +64,7 @@ export default {
     place: "Rabat Abdullahan Camii",
     meeting: "Kol Onorçulor Cad. 29",
     description: "Süleyman Dağı'nın kuzey eteğinde tarihi bir cami, Oş'un en eskilerinden biri.",
+    highlights: ["Fotoğraf: deactualizator, CC BY 3.0"],
   },
   "self-sulaiman-mosque": {
     type: "Yürüyüş",

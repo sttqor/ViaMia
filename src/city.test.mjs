@@ -7,7 +7,7 @@ import { fetchRoute } from "./routing.js";
 import { OFFLINE_MIN_ZOOM, lat2y, lng2x, offlineMaxZoom } from "./tiles.js";
 import { SELF_TOURS } from "./selfTours.js";
 import { badPath, fromRow, togglePlace, toRow } from "./agency/tour-form.js";
-import { frameFor, hopsBetween, regionAt } from "./city-travel.js";
+import { hopsBetween, nameSpot, NAME_SIZE, regionAt, VIEW } from "./city-travel.js";
 import { project } from "./kyrgyz-map.js";
 import { LANGUAGES } from "./i18n.js";
 
@@ -166,20 +166,18 @@ test("козёл знает, в какой он области", () => {
   assert.equal(at(45, 60), undefined);
 });
 
-test("переход: весь путь помещается в кадр между любыми городами на любом экране", () => {
-  for (const [w, h] of [[320, 568], [360, 640], [390, 844], [1280, 720]])
-    for (const from of CITIES) for (const to of CITIES) {
-      if (from === to) continue;
-      const at = `${from.id} → ${to.id}, ${w}×${h}`;
-      const { viewBox, name } = frameFor(from, to, w, h);
-      const [x, y, vw, vh] = viewBox.split(" ").map(Number);
-      const k = w / vw;
-      assert.ok(Math.abs(vw / vh - w / h) < 0.01, `${at}: кадр заполняет экран без полей`);
-      assert.ok(Math.abs(name * k - 18) < 0.2 && k <= 3.21 && k > 0.7, `${at}: масштаб ${k}`);
-      for (const p of [from, to].map(project)) {
-        assert.ok(p[0] + 12 - x >= 22 && x + vw - p[0] - 12 >= 22, `${at}: сбоку`);
-        assert.ok(p[1] + 48 - y >= 85 && y + vh - p[1] - 48 >= 39, `${at}: сверху и снизу`);
-      }
-      assert.ok(hopsBetween(project(from), project(to)).length > 0, `${at}: козлу некуда прыгать`);
+test("переход: козёл и названия на всех языках помещаются в кадр, тот же город — без прыжков", () => {
+  const [x, y, w, h] = VIEW;
+  for (const from of CITIES) for (const to of CITIES) {
+    const [a, b] = [from, to].map(project);
+    assert.ok(b[0] - 22 >= x && b[0] + 22 <= x + w && b[1] - 53 >= y && b[1] + 5 <= y + h, `${to.id}: козёл в кадре`);
+    assert.equal(hopsBetween(a, b).length > 0, from !== to, `${from.id} → ${to.id}`);
+    for (const { code } of LANGUAGES) {
+      const name = cityName(CITIES, from.id, code);
+      const { dx, dy, side } = nameSpot(a, b, name);
+      const len = name.length * NAME_SIZE * 0.62;
+      const left = a[0] + dx - { start: 0, middle: len / 2, end: len }[side];
+      assert.ok(left >= x && left + len <= x + w && a[1] + dy + 4 <= y + h, `${from.id} → ${to.id}, ${code}: «${name}» обрезано`);
     }
+  }
 });

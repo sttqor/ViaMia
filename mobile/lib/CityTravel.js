@@ -1,15 +1,15 @@
-// Переход между городами: козёл идёт по карте областей, пока грузится карта — как src/CityTravel.jsx.
+// Загрузка карты: козёл идёт по карте областей в новый город или стоит в том же — как src/CityTravel.jsx.
 // Рисунок и движение — общий src/city-travel.js: он пишет в узлы svg, здесь вместо них копия в памяти, её рисует react-native-svg.
 import { memo, useEffect, useRef, useState } from "react";
-import { BackHandler, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Ellipse, G, Path, Text as SvgText } from "react-native-svg";
-import { frameFor, startTravel } from "../../src/city-travel";
+import { NAME_SIZE, startTravel, VIEW } from "../../src/city-travel";
 import { useContent } from "../../src/content-context";
 import { useSettings } from "../../src/settings-context";
-import { FONT, useColors } from "./theme";
+import { FONT, RADIUS, useColors } from "./theme";
 
+const STILL_MS = 250; // город тот же, карта открылась сразу — козёл не мелькает
 const FRAME_MS = 32; // 30 кадров в секунду: каждый кадр — перерисовка react
 const TAGS = { g: G, path: Path, circle: Circle, ellipse: Ellipse, text: SvgText };
 // цвета козла — те же, что --gt-* в src/CityTravel.css
@@ -35,9 +35,9 @@ function node(name) {
   return n;
 }
 
-function paint(c, nameSize) {
+function paint(c) {
   const g = GOAT[c.dark ? "dark" : "light"];
-  const land = { stroke: c.bg, strokeWidth: 1.6, strokeLinejoin: "round" };
+  const land = { stroke: c.card, strokeWidth: 1.6, strokeLinejoin: "round" };
   return {
     "": { ...land, fill: g.land },
     "is-on": { ...land, fill: g.here },
@@ -51,7 +51,7 @@ function paint(c, nameSize) {
     "gt-shadow": { fill: "#000", opacity: 0.22 },
     "gt-trail": { fill: "none", stroke: c.accent, strokeWidth: 2, strokeDasharray: "1 5", strokeLinecap: "round" },
     "gt-pin": { fill: c.accent, stroke: c.card, strokeWidth: 2 },
-    "gt-name": { fill: c.ink, fontSize: nameSize, fontWeight: "700", fontFamily: "sans-serif" },
+    "gt-name": { fill: c.ink, fontSize: NAME_SIZE, fontWeight: "700", fontFamily: "sans-serif" },
   };
 }
 // тяжёлые области перерисовываем, только когда сменилась подсветка
@@ -72,14 +72,20 @@ function draw(n, i, looks) {
   );
 }
 
-// isReady() — карта нового города нарисована (или ждать нечего). Нажатие или «назад» — пропустить.
-export function CityTravel({ from, to, isReady, onDone }) {
+// from — город, чью карту видели последней; isReady() — карта нового нарисована. Нажатие или «назад» — пропустить.
+export function CityTravel({ from, to, isReady, onDone, bottom = 0 }) {
   const { t } = useSettings();
   const { cityName } = useContent();
   const c = useColors();
   const still = useReducedMotion();
   const [root] = useState(() => node("svg"));
   const [, setFrame] = useState(0);
+  const moved = from.id !== to.id;
+  const [visible, setVisible] = useState(moved);
+  useEffect(() => {
+    const id = setTimeout(() => setVisible(true), STILL_MS);
+    return () => clearTimeout(id);
+  }, []);
   const live = useRef({ isReady, onDone });
   useEffect(() => {
     live.current = { isReady, onDone };
@@ -103,18 +109,19 @@ export function CityTravel({ from, to, isReady, onDone }) {
     const back = BackHandler.addEventListener("hardwareBackPress", () => (live.current.onDone(), true));
     return () => (stop(), back.remove());
   }, [root, from.lat, from.lng, to.lat, to.lng, a, b, still]);
-  const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const frame = frameFor({ ...from, name: a }, { ...to, name: b }, width, height);
-  const looks = paint(c, frame.name);
+  const looks = paint(c);
   return (
-    <Pressable onPress={onDone} accessibilityLiveRegion="polite" accessibilityLabel={`${a} → ${b}. ${t("city.opening")}`} style={[StyleSheet.absoluteFill, { zIndex: 1500, elevation: 30, backgroundColor: c.bg }]}>
-      <Svg width="100%" height="100%" viewBox={frame.viewBox}>{root.children.map((n, i) => draw(n, i, looks))}</Svg>
-      <View style={{ position: "absolute", left: 16, right: 16, top: 24 + insets.top, alignItems: "center" }}>
-        <Text style={{ ...FONT.heavy, fontSize: 22, lineHeight: 28, color: c.ink }}>{`${a} → ${b}`}</Text>
-        <Text style={{ ...FONT.ui, fontSize: 13, color: c.ink }}>{t("city.opening")}</Text>
-      </View>
-      <Text style={{ ...FONT.ui, position: "absolute", left: 0, right: 0, bottom: 10 + insets.bottom, textAlign: "center", fontSize: 11, color: c.ink }}>© OpenStreetMap</Text>
+    <Pressable onPress={onDone} accessibilityLiveRegion="polite" accessibilityLabel={`${moved ? `${a} → ${b}` : b}. ${t("city.opening")}`} style={[StyleSheet.absoluteFill, { zIndex: 1290, elevation: 30, alignItems: "center", justifyContent: "center", padding: 16, paddingBottom: bottom, backgroundColor: c.bg }]}>
+      {visible && (
+        <>
+          <View style={{ width: "100%", maxWidth: 360, padding: 8, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+            <Svg width="100%" style={{ aspectRatio: VIEW[2] / VIEW[3] }} viewBox={VIEW.join(" ")}>{root.children.map((n, i) => draw(n, i, looks))}</Svg>
+            <Text style={{ ...FONT.ui, textAlign: "center", fontSize: 11, color: c.muted }}>© OpenStreetMap</Text>
+          </View>
+          <Text style={{ ...FONT.heavy, marginTop: 16, fontSize: 22, lineHeight: 28, color: c.ink }}>{moved ? `${a} → ${b}` : b}</Text>
+          <Text style={{ ...FONT.ui, fontSize: 13, color: c.ink }}>{t("city.opening")}</Text>
+        </>
+      )}
     </Pressable>
   );
 }

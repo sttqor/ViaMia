@@ -217,13 +217,6 @@ export const EXPERIENCES = [
   }
 ];
 
-export const ATTRACTIONS = [
-  { id: "a1", name: "Сулайман-Тоо", hint: "Гора ЮНЕСКО", lat: 40.52998, lng: 72.79273, image: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=600&q=80" },
-  { id: "a2", name: "Базар Джайма", hint: "Один из старейших базаров", lat: 40.53784, lng: 72.75564, image: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=600&q=80" },
-  { id: "a3", name: "Мечеть Рабат Абдуллахан", hint: "Одна из старейших мечетей Оша", lat: 40.53187, lng: 72.79181, image: "https://images.unsplash.com/photo-1548013146-72479768bada?w=600&q=80" },
-];
-
-
 // Ключ даты по локальному времени (toISOString даёт UTC и ночью сдвигает день)
 function localKey(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

@@ -13,7 +13,6 @@ import { FlyLayer } from "./FlyLayer";
 import { useMinimizeOnScroll } from "./useMinimizeOnScroll";
 import { Onboarding } from "./Onboarding";
 import { CityScreen } from "./CityPick.jsx";
-import { CityTravel } from "./CityTravel.jsx";
 import { cityOfPoint, editRoute, inCity } from "./cities";
 import { TipsScreen } from "./Tips.jsx";
 import { LoginScreen } from "./Login.jsx";
@@ -218,15 +217,9 @@ function AppScreens() {
   const cityRoute = useMemo(() => routeItems.filter((x) => inCity(x, city.id)), [routeItems, city.id]);
   const setCityRoute = (items) => setRouteIds((ids) => editRoute(ids, cityRoute.map((x) => x.id), items.map((x) => x.id)));
 
-  // город сменился (кнопкой, ссылкой на место, туром другого города) — козёл идёт по карте, пока грузится новая
-  const [seenCity, setSeenCity] = useState(city);
-  const [travel, setTravel] = useState(null); // { from, to }
-  const [shownCity, setShownCity] = useState(null); // чья карта уже нарисована
-  if (seenCity.id !== city.id) {
-    setSeenCity(city);
-    setShownCity(null);
-    if (travelMode !== null) setTravel({ from: seenCity, to: city });
-  }
+  // чью карту видели последней: откроют карту другого города — козёл пойдёт оттуда. Самый первый выбор города — не переход
+  const [mapCity, setMapCity] = useState(city);
+  if (travelMode === null && mapCity.id !== city.id) setMapCity(city);
 
   // точка тура на карте; она в другом городе — сначала переходим туда
   function showOnMap(exp) {
@@ -525,14 +518,13 @@ function AppScreens() {
 
   return (
     <div className="gyg-app ornament-bg">
-      {travel && <CityTravel from={travel.from} to={travel.to} ready={tab !== "map" || shownCity === city.id} onDone={() => setTravel(null)} />}
       <OfflineBanner />
       {tab === "home" && (
         <HomeView onOpenTips={() => setPage("tips")} onOpenTranslator={() => setPage("translate")} onOpenBooking={openBookingById} />
       )}
 
       {tab === "map" && (
-        <ExploreMap key={city.id} items={cityTours} onShown={setShownCity} onOpen={(x) => (setMapPlace(null), setSelected(x))} nav={navPlan} onNavEnd={() => setNavPlan(null)} placeId={mapPlace} onPlaceShown={() => setMapPlace(null)} saved={saved} onToggleSave={toggleSave} />
+        <ExploreMap key={city.id} from={mapCity} city={city} onArrive={setMapCity} items={cityTours} onOpen={(x) => (setMapPlace(null), setSelected(x))} nav={navPlan} onNavEnd={() => setNavPlan(null)} placeId={mapPlace} onPlaceShown={() => setMapPlace(null)} saved={saved} onToggleSave={toggleSave} />
       )}
 
       {tab === "route" && (

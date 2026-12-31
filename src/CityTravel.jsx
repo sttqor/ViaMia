@@ -1,28 +1,21 @@
-// Переход между городами, на весь экран: козёл идёт по карте областей, пока грузится карта (рисунок — city-travel.js).
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { frameFor, startTravel } from "./city-travel";
+// Загрузка карты: козёл идёт по карте областей в новый город или стоит в том же (рисунок — city-travel.js).
+import { useEffect, useRef } from "react";
+import { startTravel, VIEW } from "./city-travel";
 import { useContent } from "./content-context";
 import { useSettings } from "./settings-context";
 import "./CityTravel.css";
 
-// ready — карта нового города нарисована (или ждать нечего). Нажатие или Escape — пропустить.
+// from — город, чью карту видели последней; ready — карта нового нарисована. Нажатие или Escape — пропустить.
 export function CityTravel({ from, to, ready, onDone }) {
   const { t } = useSettings();
   const { cityName } = useContent();
   const svg = useRef(null);
-  const [size, setSize] = useState(() => [window.innerWidth, window.innerHeight]);
-  useEffect(() => {
-    const onResize = () => setSize([window.innerWidth, window.innerHeight]);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
   const live = useRef({ ready, onDone });
   useEffect(() => {
     live.current = { ready, onDone };
   });
   const [a, b] = [cityName(from.id), cityName(to.id)];
-  const frame = frameFor({ ...from, name: a }, { ...to, name: b }, ...size);
+  const moved = from.id !== to.id;
   useEffect(() => {
     const done = () => live.current.onDone();
     const stop = startTravel(svg.current, {
@@ -39,15 +32,14 @@ export function CityTravel({ from, to, ready, onDone }) {
       window.removeEventListener("keydown", onKey);
     };
   }, [from.lat, from.lng, to.lat, to.lng, a, b]);
-  return createPortal(
-    <div className="travel" onClick={onDone} role="status">
-      <svg ref={svg} viewBox={frame.viewBox} style={{ "--gt-name": `${frame.name}px` }} aria-hidden="true" />
-      <div className="travel-text">
-        <b>{a} → {b}</b>
-        <span>{t("city.opening")}</span>
+  return (
+    <div className={`travel ${moved ? "" : "is-still"}`} onClick={onDone} role="status">
+      <div className="travel-card">
+        <svg ref={svg} viewBox={VIEW.join(" ")} aria-hidden="true" />
+        <small>© OpenStreetMap</small>
       </div>
-      <small>© OpenStreetMap</small>
-    </div>,
-    document.body
+      <b>{moved ? `${a} → ${b}` : b}</b>
+      <span>{t("city.opening")}</span>
+    </div>
   );
 }

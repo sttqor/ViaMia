@@ -18,6 +18,7 @@ appId: kg.viamia.app
 # карта: пять раз туда и обратно. Козла здесь не ловим (maestro ждёт, пока экран замрёт) — его снимает goat.sh
 - openLink: "viamia://map"
 - waitForAnimationToEnd
+- extendedWaitUntil: { notVisible: ".*Открываем карту.*", timeout: 40000 } # пока карта грузится, поверх неё стоит козёл
 - repeat:
     times: 5
     commands:

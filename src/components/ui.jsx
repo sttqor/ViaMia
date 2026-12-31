@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { BadgeCheck, Check, Heart, Plus, Star } from "lucide-react";
 import { durationMinutes } from "../i18n";
@@ -6,17 +6,22 @@ import { pathMatters, pathText } from "../cities";
 import { useContent } from "../content-context";
 import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
-import { ErrorBoundary, Loader } from "../Status.jsx";
+import { CityTravel } from "../CityTravel.jsx";
+import { ErrorBoundary } from "../Status.jsx";
 import { SPRING, EASE_OUT, TAP, priceText } from "./shared";
 
 // Экран карты — отдельный файл; движок maplibre (~1 МБ) он догружает сам (useMapLibre.js)
 const ExploreMapLazy = lazy(() => import("../OshMap").then((m) => ({ default: m.ExploreMap })));
 const MiniMapLazy = lazy(() => import("../SmallMaps.jsx").then((m) => ({ default: m.MiniMap })));
-export function ExploreMap(props) {
+// Пока карта грузится — козёл: from — город, чью карту видели последней; onArrive — карта этого города открыта
+export function ExploreMap({ from, city, onArrive, ...props }) {
+  const [drawn, setDrawn] = useState(false);
+  const [open, setOpen] = useState(false);
   return (
     <ErrorBoundary autoReload>
-      <Suspense fallback={<div className="map-wrap"><Loader /></div>}>
-        <ExploreMapLazy {...props} />
+      {!open && <CityTravel from={from} to={city} ready={drawn} onDone={() => (setOpen(true), onArrive(city))} />}
+      <Suspense fallback={<div className="map-wrap" />}>
+        <ExploreMapLazy {...props} onShown={() => setDrawn(true)} />
       </Suspense>
     </ErrorBoundary>
   );

@@ -14,14 +14,16 @@ export default {
   },
   "self-plov": {
     type: "Comida",
-    place: "Bazar Jayma",
-    meeting: "Nuevo mercado municipal, calle Osmonov",
+    place: "Chaijana Farhad",
+    meeting: "Calle Mamyrov, 83",
     title: "Plov de Osh: dónde probarlo",
     description: "El devzira es un arroz marrón rosado de grano firme que se cultiva en el valle de Ferganá. Da al plov de Osh su textura suelta: el grano absorbe el caldo sin deshacerse. En el bazar se reconoce por su capa harinosa y el surco a lo largo del grano.",
     highlights: [
+      "En Farhad preparan plov desde hace más de 20 años; si vas en grupo, mejor reserva",
       "Madura más despacio que el arroz común, por eso cuesta más",
       "Antes de cocinarlo se lava y se remoja en agua tibia con sal",
       "El plov de Osh se cocina con grasa de cola de cordero y dos capas de zanahoria",
+      "Foto de ejemplo: UzbekistanWikiEditor, CC0",
     ],
   },
   trips: {
@@ -40,6 +42,7 @@ export default {
       "Sulaimán-Too es Patrimonio de la Humanidad de la UNESCO desde 2009",
       "En la montaña hay más de 100 lugares con petroglifos y sitios de culto",
       "El museo del interior de la montaña ocupa una cueva natural",
+      "Foto: Nefesh03, CC BY-SA 4.0",
     ],
   },
   "self-center": {
@@ -52,6 +55,7 @@ export default {
       "Aquí empieza la carretera del Pamir, camino a los puertos del Alay",
       "En la ciudad vieja se conservan barrios de artesanos",
       "La ciudad es históricamente bilingüe: kirguís y uzbeko",
+      "Foto: A.Savin, Free Art License",
     ],
   },
   "self-ravzat": {
@@ -60,6 +64,7 @@ export default {
     place: "Mezquita Rabat Abdullaján",
     meeting: "Calle Kol Onorchulor, 29",
     description: "Mezquita histórica en la ladera norte de Sulaimán-Too, una de las más antiguas de Osh.",
+    highlights: ["Foto: deactualizator, CC BY 3.0"],
   },
   "self-sulaiman-mosque": {
     type: "Paseo",

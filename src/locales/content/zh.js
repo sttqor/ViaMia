@@ -14,14 +14,16 @@ export default {
   },
   "self-plov": {
     type: "美食",
-    place: "扎伊马巴扎",
-    meeting: "新市政市场，奥斯莫诺夫街",
+    place: "法尔哈德茶馆",
+    meeting: "马梅罗夫街 83 号",
     title: "奥什抓饭：去哪儿品尝",
     description: "德夫齐拉是费尔干纳盆地出产的粉褐色硬粒米。奥什抓饭粒粒分明正因为它：米粒吸足汤汁却不会煮烂。在巴扎上，可以凭米粒表面的粉霜和纵向凹槽认出它。",
     highlights: [
+      "“法尔哈德”茶馆做抓饭已有 20 多年；多人前往最好提前订位",
       "它比普通大米成熟得更慢，因此价格更高",
       "下锅前要淘洗，并用温盐水浸泡",
       "奥什抓饭用羊尾油烹制，胡萝卜铺两层",
+      "示例照片：UzbekistanWikiEditor，CC0",
     ],
   },
   trips: {
@@ -40,6 +42,7 @@ export default {
       "苏莱曼山自 2009 年起列入联合国教科文组织世界遗产",
       "山上有 100 多处岩画和朝拜地点",
       "山中博物馆设在天然洞穴里",
+      "照片：Nefesh03，CC BY-SA 4.0",
     ],
   },
   "self-center": {
@@ -52,6 +55,7 @@ export default {
       "帕米尔公路由此开始，通往阿赖山口",
       "老城里仍保留着工匠街区",
       "这座城市历来通行双语：吉尔吉斯语和乌兹别克语",
+      "照片：A.Savin，Free Art License",
     ],
   },
   "self-ravzat": {
@@ -60,6 +64,7 @@ export default {
     place: "拉巴特·阿卜杜拉汗清真寺",
     meeting: "科尔·奥诺尔丘洛尔街 29 号",
     description: "苏莱曼山北麓的古老清真寺，奥什最古老的清真寺之一。",
+    highlights: ["照片：deactualizator，CC BY 3.0"],
   },
   "self-sulaiman-mosque": {
     type: "漫步",

@@ -11,6 +11,7 @@ const setup = (onLine = true) => {
 test("узнаёт пропавший кусок кода в Safari и Chrome, но не обычную ошибку", () => {
   assert.ok(isStaleChunk(new TypeError("Importing a module script failed.")));
   assert.ok(isStaleChunk(new TypeError("Failed to fetch dynamically imported module: https://x/assets/OshMap-1.js")));
+  assert.ok(isStaleChunk(new Error("Unable to preload CSS for /assets/OshMap-1.css")));
   assert.ok(!isStaleChunk(new TypeError("Cannot read properties of null")));
 });
 

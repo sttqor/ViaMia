@@ -1,4 +1,4 @@
-// Переход между городами: горный козёл прыгает по карте областей, пока грузится карта нового города.
+// Загрузка карты: горный козёл прыгает по карте областей из прошлого города в новый; город тот же — просто стоит в нём.
 // Идёт вверх — видно спину, вниз — лицо, вбок — бок. На месте встаёт лицом к человеку и стоит до готовности карты.
 // Чистый svg без React: вид — CityTravel.jsx, цвета — классы gt-* в CityTravel.css.
 // На телефоне вместо svg-узлов — их копия в памяти (mobile/lib/CityTravel.js), поэтому узлы создаём через ownerDocument.
@@ -9,9 +9,11 @@ const HOP_MS = 640;
 const STAND_MS = 1300; // столько козёл стоит в новом городе перед открытием карты
 const MAX_MS = 12000; // карта так и не загрузилась — открываем, она сама покажет «повторить»
 const LAND = 0.32; // доля прыжка на земле
-const SCALE = 0.34;
+const SCALE = 0.28;
 const HOP_PX = 34;
-const [OX, OY] = [12, 48];
+// кадр — вся страна целиком, сверху место для рогов козла в Бишкеке: [x, y, ширина, высота]
+export const VIEW = [-6, -46, 348, 224];
+export const NAME_SIZE = 14;
 
 const mix = (a, b, k) => a + (b - a) * k;
 const smooth = (k) => k * k * (3 - 2 * k);
@@ -227,46 +229,28 @@ const SHAPES = Object.fromEntries(Object.entries(REGIONS).map(([id, d]) => [id, 
 export const regionAt = (p) => Object.keys(SHAPES).find((id) => inside(SHAPES[id], p));
 
 // Где стоит название: точки близко по ширине — снаружи от пути; далеко — под точкой, а у верхней, от которой путь
-// идёт вниз, — сбоку внутрь. dx — сдвиг от точки, side — куда идёт текст от этого места.
+// идёт вниз, — сбоку внутрь; снаружи не влезает в кадр — под точкой. dx — сдвиг от точки, side — куда идёт текст от этого места.
 const WIDE = 60;
-function nameSpot(p, other) {
+export function nameSpot(p, other, name) {
   const left = p[0] < other[0];
-  const outside = { dx: left ? -10 : 10, side: left ? "end" : "start" };
-  if (Math.abs(p[0] - other[0]) < WIDE) return { ...outside, dy: p[1] > other[1] ? 12 : -3 };
-  if (other[1] - p[1] < 24) return { dx: 0, dy: 20, side: "middle" };
+  const outside = { dx: left ? -14 : 14, side: left ? "end" : "start" };
+  const edge = p[0] + outside.dx + (left ? -1 : 1) * name.length * NAME_SIZE * 0.62;
+  const fits = edge > VIEW[0] && edge < VIEW[0] + VIEW[2];
+  if (fits && Math.abs(p[0] - other[0]) < WIDE) return { ...outside, dy: p[1] > other[1] ? 12 : -3 };
+  if (!fits || other[1] - p[1] < 24) return { dx: 0, dy: 20, side: "middle" };
   return { dx: -outside.dx, dy: 4, side: left ? "start" : "end" };
 }
 
-// Кадр на весь экран w × h: путь целиком, названия не обрезаны, сверху место для заголовка и козла.
-// name — размер названий в единицах рисунка, чтобы на экране всегда было 18 px.
-const NAME_PX = 18;
-const MAX_SCALE = 3.2; // соседние города: крупнее козёл не влезает
-export function frameFor(from, to, w, h) {
-  const [a, b] = [project(from), project(to)];
-  const ends = a[0] < b[0] ? [[a, b, from], [b, a, to]] : [[b, a, to], [a, b, from]];
-  // сколько места нужно названию наружу от крайней точки: единицы рисунка и пиксели
-  const out = ends.map(([p, other, city], i) => {
-    const { dx, side } = nameSpot(p, other);
-    const px = (city.name || "").length * NAME_PX * 0.62;
-    if (side === "middle") return [0, px / 2 + 8];
-    return side === (i ? "start" : "end") ? [Math.abs(dx), px + 8] : [0, 0];
-  });
-  const [x1, x2] = [ends[0][0][0], ends[1][0][0]];
-  const [y1, y2] = [Math.min(a[1], b[1]) - 86, Math.max(a[1], b[1]) + 40];
-  const k = Math.min(MAX_SCALE, w / (x2 - x1 + 80), h / (y2 - y1), (w - out[0][1] - out[1][1]) / (x2 - x1 + out[0][0] + out[1][0]));
-  const [l, r] = out.map(([units, px]) => Math.max(38, units + px / k));
-  return { viewBox: [OX + (x1 - l + x2 + r - w / k) / 2, OY + y2 - h / k + (h / k - y2 + y1) * 0.4, w / k, h / k].map((v) => +v.toFixed(2)).join(" "), name: +(NAME_PX / k).toFixed(2) };
-}
-
-// from / to — { lat, lng, name }; isReady() — карта готова; onFrame — кадр нарисован. Возвращает остановку.
+// from / to — { lat, lng, name }, один и тот же город — козёл стоит; isReady() — карта готова; onFrame — кадр нарисован. Возвращает остановку.
 export function startTravel(svg, { from, to, isReady, still, onDone, onFrame }) {
   svg.replaceChildren();
   const [a, b] = [project(from), project(to)];
-  const regions = el("g", { class: "gt-regions", transform: `translate(${OX} ${OY})` }, svg);
+  const regions = el("g", { class: "gt-regions" }, svg);
   const areas = Object.entries(REGIONS).map(([id, d]) => [id, el("path", { d }, regions)]);
-  const trail = el("path", { class: "gt-trail", transform: `translate(${OX} ${OY})` }, svg);
-  const ends = [[a, from, b], [b, to, a]];
-  for (const [p] of ends) el("circle", { class: "gt-pin", cx: OX + p[0], cy: OY + p[1], r: 4.5 }, svg);
+  const trail = el("path", { class: "gt-trail" }, svg);
+  const hops = hopsBetween(a, b);
+  const ends = hops.length ? [[a, from, b], [b, to, a]] : [[b, to, b]];
+  for (const [p] of ends) el("circle", { class: "gt-pin", cx: p[0], cy: p[1], r: 4 }, svg);
   const shadow = el("ellipse", { class: "gt-shadow" }, svg);
   const goat = el("g", {}, svg);
   const side = sideGoat(goat);
@@ -275,11 +259,10 @@ export function startTravel(svg, { from, to, isReady, still, onDone, onFrame }) 
 
   // названия — поверх козла
   for (const [p, city, other] of ends) {
-    const { dx, dy, side: anchor } = nameSpot(p, other);
-    el("text", { class: "gt-name", x: OX + p[0] + dx, y: OY + p[1] + dy, "text-anchor": anchor }, svg).textContent = city.name;
+    const { dx, dy, side: anchor } = nameSpot(p, other, city.name);
+    el("text", { class: "gt-name", x: p[0] + dx, y: p[1] + dy, "text-anchor": anchor }, svg).textContent = city.name;
   }
 
-  const hops = hopsBetween(a, b);
   const walkMs = still ? 0 : hops.length * HOP_MS;
   const started = performance.now();
 
@@ -292,23 +275,24 @@ export function startTravel(svg, { from, to, isReady, still, onDone, onFrame }) 
     const [x, y] = hop ? [mix(hop.from[0], hop.to[0], f), mix(hop.from[1], hop.to[1], f)] : b;
     const view = views[hop ? hop.dir : "down"];
     for (const v of all) v.g.style.display = v === view ? "" : "none";
-    goat.setAttribute("transform", `translate(${OX + x} ${OY + y}) scale(${hop?.dir === "left" ? -SCALE : SCALE} ${SCALE})`);
+    goat.setAttribute("transform", `translate(${x} ${y}) scale(${hop?.dir === "left" ? -SCALE : SCALE} ${SCALE})`);
     if (hop) view.pose(t, 58);
     else view.idle(still ? 0 : ms - walkMs);
     const up = hop ? 4 * f * (1 - f) : 0;
-    const wide = view === side ? 17 : 11;
-    for (const [k, v] of Object.entries({ cx: OX + x, cy: OY + y + 1, rx: wide - 6 * up, ry: 3.6 - 1.4 * up })) shadow.setAttribute(k, v);
+    const wide = view === side ? 14 : 9;
+    for (const [k, v] of Object.entries({ cx: x, cy: y + 1, rx: wide - 6 * up, ry: 3.6 - 1.4 * up })) shadow.setAttribute(k, v);
     trail.setAttribute("d", `M${a}${hops.slice(0, walking ? n : hops.length).map((h) => `L${h.to}`).join("")}L${x} ${y}`);
     const here = regionAt([x, y]);
     for (const [id, r] of areas) r.setAttribute("class", id === here ? "is-on" : "");
     onFrame?.();
   }
 
+  const standMs = hops.length ? STAND_MS : 0; // никуда не шёл — не задерживает карту
   let raf = 0;
   const tick = (now) => {
     const ms = Math.max(0, now - started);
     draw(ms);
-    if (ms >= walkMs + STAND_MS && (isReady() || ms >= MAX_MS)) onDone?.();
+    if (ms >= walkMs + standMs && (isReady() || ms >= MAX_MS)) onDone?.();
     else raf = requestAnimationFrame(tick);
   };
   draw(0);

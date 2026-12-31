@@ -62,6 +62,7 @@ appId: kg.viamia.app
 - takeScreenshot: 07-route
 - openLink: "viamia://map"
 - waitForAnimationToEnd
+- extendedWaitUntil: { notVisible: ".*Открываем карту.*", timeout: 40000 } # пока карта грузится, поверх неё стоит козёл
 - takeScreenshot: 08-map
 # «Свой маршрут»: три точки пальцем, одну убрать, пройти в демо, вернуться к точкам
 - runFlow: # карта грузилась долго — сам открылся список «рядом»

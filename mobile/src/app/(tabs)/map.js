@@ -26,7 +26,8 @@ import { placeMatches, useStreets } from "../../../../src/place-search";
 import { IconButton } from "../../../lib/ui";
 import { useStore } from "../../../lib/store";
 import { CityButton } from "../../../lib/CityPick";
-import { isShownCity, setShownCity } from "../../../lib/shownCity";
+import { CityTravel } from "../../../lib/CityTravel";
+import { lastMapCity, setLastMapCity } from "../../../lib/shownCity";
 import { PlaceList, PlaceSheet } from "../../../lib/map/PlaceSheets";
 import { spring } from "../../../lib/motion";
 import { FONT, H, RADIUS, useColors } from "../../../lib/theme";
@@ -97,6 +98,8 @@ function CityMap() {
   const [loaded, setLoaded] = useState(false);
   const [mapFailed, setMapFailed] = useState(false); // сама карта не открылась или грузится слишком долго
   const failed = !loaded && (styleFailed || mapFailed);
+  const [from] = useState(() => lastMapCity() || city);
+  const [arrived, setArrived] = useState(false); // козёл дошёл, карта открыта
   const [list, setList] = useState(false); // список «рядом»
   const [cat, setCat] = useState("all");
   const noPlaces = placesFailed && cat !== "tours";
@@ -140,10 +143,10 @@ function CityMap() {
   // связь медленная — не держим человека у пустой карты: список мест, потом «повторить»
   useEffect(() => {
     if (loaded) return undefined;
-    const a = setTimeout(() => !routeRef.current && isShownCity(null) && setList(true), SLOW_LIST_MS); // сменили город — ждать помогает козёл
+    const a = setTimeout(() => !routeRef.current && from.id === city.id && setList(true), SLOW_LIST_MS); // сменили город — ждать помогает козёл
     const b = setTimeout(() => setMapFailed(true), SLOW_FAIL_MS);
     return () => (clearTimeout(a), clearTimeout(b));
-  }, [loaded, attempt]);
+  }, [loaded, attempt, from.id, city.id]);
   const retry = () => (setMapFailed(false), setAttempt((n) => n + 1));
   // «туристы рядом» (src/useNearby.js): включил — виден, пока не выключишь
   const { user } = useAuth();
@@ -272,7 +275,8 @@ function CityMap() {
     setPicked(null);
     if (!routeRef.current) {
       viewBefore.current = null; // zoom ≤ 5 — карта ещё не загрузилась и показывает весь мир, туда не возвращаем
-      mapView.current?.getViewState().then((v) => v.zoom > 5 && (viewBefore.current = { center: v.center, zoom: v.zoom })).catch(() => {});
+      // в then: пока карта не появилась, getViewState падает сразу, а не через отказ промиса
+      Promise.resolve().then(() => mapView.current?.getViewState()).then((v) => v?.zoom > 5 && (viewBefore.current = { center: v.center, zoom: v.zoom })).catch(() => {});
     }
     const mode = routeRef.current?.mode || defaultMode(city);
     setRoute({ title, stops, start: null, startIsMe: false, note: null, mode, ready: false, data: null, loading: true });
@@ -506,8 +510,8 @@ function CityMap() {
           attributionPosition={{ bottom: above(-8), left: 8 }}
           onPress={onMapPress}
           onRegionWillChange={(e) => e.nativeEvent.userInteraction && (setSearchOpen(false), setUserMoved((n) => n + 1))}
-          onDidFinishLoadingMap={() => (setLoaded(true), setShownCity(city.id))}
-          onDidFailLoadingMap={() => (setMapFailed(true), setShownCity(city.id))}
+          onDidFinishLoadingMap={() => setLoaded(true)}
+          onDidFailLoadingMap={() => setMapFailed(true)}
         >
           <Camera ref={camera} initialViewState={{ center: mapCenter(city), zoom: city.zoom }} minZoom={6} maxZoom={19} />
           <MapPins />
@@ -882,7 +886,10 @@ function CityMap() {
           )}
         </>
       )}
-
+      {/* вместо загрузки — козёл; карту собирают и в фоне, поэтому идёт, только когда вкладка открыта */}
+      {!arrived && path === "/map" && (from.id !== city.id || !(loaded || failed)) && (
+        <CityTravel from={from} to={city} isReady={() => loaded || failed} onDone={() => (setArrived(true), setLastMapCity(city))} bottom={above(40)} />
+      )}
     </View>
   );
 }

@@ -14,14 +14,16 @@ export default {
   },
   "self-plov": {
     type: "Essen",
-    place: "Jayma-Basar",
-    meeting: "Neuer städtischer Markt, Osmonow-Straße",
+    place: "Teehaus Farhad",
+    meeting: "Mamyrow-Straße 83",
     title: "Plow aus Osch: wo man ihn probiert",
     description: "Devzira ist ein rötlich-brauner, fester Reis aus dem Ferganatal. Er macht den Plow aus Osch so locker: Das Korn saugt die Brühe auf, ohne zu zerkochen. Auf dem Basar erkennt man Devzira am mehligen Belag und an der Rille entlang des Korns.",
     highlights: [
+      "Im „Farhad“ wird seit über 20 Jahren Plow gekocht; Gruppen reservieren besser vorab",
       "Der Reis reift länger als gewöhnlicher – daher der höhere Preis",
       "Vor dem Kochen wird er gewaschen und in warmem Salzwasser eingeweicht",
       "Plow aus Osch wird in Schwanzfett gekocht, die Karotten kommen in zwei Schichten hinein",
+      "Beispielfoto: UzbekistanWikiEditor, CC0",
     ],
   },
   trips: {
@@ -40,6 +42,7 @@ export default {
       "Sulaiman-Too ist seit 2009 UNESCO-Welterbe",
       "Auf dem Berg gibt es über 100 Orte mit Felsbildern und Kultstätten",
       "Das Museum im Berg liegt in einer natürlichen Höhle",
+      "Foto: Nefesh03, CC BY-SA 4.0",
     ],
   },
   "self-center": {
@@ -52,6 +55,7 @@ export default {
       "Hier beginnt der Pamir Highway – die Straße zu den Alai-Pässen",
       "In der Altstadt sind Handwerkerviertel erhalten",
       "Die Stadt ist historisch zweisprachig: Kirgisisch und Usbekisch",
+      "Foto: A.Savin, Free Art License",
     ],
   },
   "self-ravzat": {
@@ -60,6 +64,7 @@ export default {
     place: "Rabat-Abdullachan-Moschee",
     meeting: "Kol-Onortschulor-Straße 29",
     description: "Historische Moschee am Nordfuß des Sulaiman-Too, eine der ältesten in Osch.",
+    highlights: ["Foto: deactualizator, CC BY 3.0"],
   },
   "self-sulaiman-mosque": {
     type: "Spaziergang",

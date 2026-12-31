@@ -14,14 +14,16 @@ export default {
   },
   "self-plov": {
     type: "Cuisine",
-    place: "Bazar Jayma",
-    meeting: "Nouveau marché municipal, rue Osmonov",
+    place: "Tchaïkhana Farhad",
+    meeting: "83, rue Mamyrov",
     title: "Plov d’Och : où le goûter",
     description: "Le devzira est un riz brun rosé au grain ferme, cultivé dans la vallée de Ferghana. C’est lui qui rend le plov d’Och si léger : le grain absorbe le bouillon sans se défaire. Au bazar, on le reconnaît à sa pellicule farineuse et au sillon le long du grain.",
     highlights: [
+      "Au Farhad, on cuisine le plov depuis plus de 20 ans ; en groupe, mieux vaut réserver",
       "Il mûrit plus longtemps que le riz ordinaire, d’où son prix plus élevé",
       "Avant la cuisson, on le rince et on le fait tremper dans de l’eau tiède salée",
       "Le plov d’Och se cuit dans la graisse de queue de mouton, avec deux couches de carottes",
+      "Photo d’illustration : UzbekistanWikiEditor, CC0",
     ],
   },
   trips: {
@@ -40,6 +42,7 @@ export default {
       "Souleïman-Too est inscrit au patrimoine mondial de l’UNESCO depuis 2009",
       "La montagne compte plus de 100 sites de pétroglyphes et lieux de culte",
       "Le musée dans la montagne occupe une grotte naturelle",
+      "Photo : Nefesh03, CC BY-SA 4.0",
     ],
   },
   "self-center": {
@@ -52,6 +55,7 @@ export default {
       "La route du Pamir commence ici, vers les cols de l’Alaï",
       "La vieille ville conserve ses quartiers d’artisans",
       "La ville est historiquement bilingue : kirghize et ouzbek",
+      "Photo : A.Savin, Free Art License",
     ],
   },
   "self-ravzat": {
@@ -60,6 +64,7 @@ export default {
     place: "Mosquée Rabat-Abdoullakhan",
     meeting: "29, rue Kol-Onortchoulor",
     description: "Mosquée ancienne au pied nord de Souleïman-Too, l’une des plus vieilles d’Och.",
+    highlights: ["Photo : deactualizator, CC BY 3.0"],
   },
   "self-sulaiman-mosque": {
     type: "Promenade",

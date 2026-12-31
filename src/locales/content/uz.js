@@ -14,14 +14,16 @@ export default {
   },
   "self-plov": {
     type: "Ovqat",
-    place: "Jayma bozori",
-    meeting: "Yangi munitsipal bozor, Osmonov koʻchasi",
+    place: "«Farhod» choyxonasi",
+    meeting: "Mamirov koʻchasi, 83",
     title: "Oʻsh oshi: qayerda tatib koʻrish mumkin",
     description: "Devzira — Fargʻona vodiysida yetishtiriladigan, doni zich pushti-jigarrang guruch. Oʻsh oshining sochiluvchanligi aynan undan: don shoʻrvani shimadi, lekin ezilib ketmaydi. Bozorda devzirani unsimon gʻubori va don boʻylab chizigʻidan tanishadi.",
     highlights: [
+      "«Farhod»da osh 20 yildan ortiq vaqtdan beri pishiriladi; koʻpchilik boʻlib borsangiz, stolni oldindan band qiling",
       "Guruch odatdagidan uzoqroq pishadi — narxi shundan yuqori",
       "Pishirishdan oldin yuvib, iliq tuzli suvda ivitiladi",
       "Oʻsh oshi dumba yogʻida pishiriladi, sabzi ikki qavat solinadi",
+      "Namuna uchun surat: UzbekistanWikiEditor, CC0",
     ],
   },
   trips: {
@@ -40,6 +42,7 @@ export default {
       "Sulaymon togʻi — YUNESKOning Butunjahon merosi obyekti (2009-yildan)",
       "Togʻda qoyatosh rasmlari va ziyoratgohlari bor 100 dan ortiq joy mavjud",
       "Togʻ ichidagi muzey tabiiy gʻorda joylashgan",
+      "Surat: Nefesh03, CC BY-SA 4.0",
     ],
   },
   "self-center": {
@@ -52,6 +55,7 @@ export default {
       "Pomir trakti shu yerdan boshlanadi — Oloy dovonlariga yoʻl",
       "Eski shaharda hunarmandlar mahallalari saqlangan",
       "Shahar tarixan ikki tilli: qirgʻiz va oʻzbek",
+      "Surat: A.Savin, Free Art License",
     ],
   },
   "self-ravzat": {
@@ -60,6 +64,7 @@ export default {
     place: "Rabot Abdullaxon masjidi",
     meeting: "Kol Onorchulor koʻchasi, 29",
     description: "Sulaymon togʻining shimoliy etagidagi qadimiy masjid, Oʻshdagi eng eskilaridan biri.",
+    highlights: ["Surat: deactualizator, CC BY 3.0"],
   },
   "self-sulaiman-mosque": {
     type: "Sayr",
