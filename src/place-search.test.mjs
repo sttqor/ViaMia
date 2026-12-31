@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CITIES } from "./cities.js";
-import { placeMatches, searchStreets } from "./place-search.js";
+import { placeMatches, searchHits, searchStreets, thumb } from "./place-search.js";
 
 test("улицы — только выбранного города: соседняя область и заграница не попадают", async (t) => {
   const street = (id, lng, lat, countrycode = "KG") => ({ properties: { osm_type: "W", osm_id: id, name: `улица ${id}`, countrycode }, geometry: { coordinates: [lng, lat] } });
@@ -32,4 +32,18 @@ test("«кафе» и «кафешки» находят всю категори�
   assert.ok(!placeMatches(atm, "кафе", "Деньги"));
   assert.ok(placeMatches(atm, "банкомат", "Деньги"));
   assert.ok(placeMatches({ name: "Ак-Буура", cat: "park" }, "ак-бу", "Парки"));
+});
+
+test("список поиска: туры и места вместе, закрытые и дальние ниже, пустой запрос — туры и места с фото", () => {
+  const near = { id: "a", name: "чайхана \"Хан\"", cat: "food", lat: 40.51, lng: 72.8 };
+  const far = { id: "b", name: "Кафе Ош", cat: "cafe", lat: 40.6, lng: 72.8 };
+  const shut = { id: "c", name: "Кафе Ночь", cat: "cafe", lat: 40.501, lng: 72.8, hours: "Mo-Su 01:00-02:00" };
+  const tour = { id: "t", title: "Кафе и плов", place: "Ош", lat: 40.55, lng: 72.8, image: "x.jpg" };
+  const opts = { tours: [tour], places: [far, shut, near], from: [72.8, 40.5], lang: "ru", loc: (x) => x, t: (k) => k, photos: { b: { src: "b.jpg" } }, now: Date.UTC(2027, 0, 1, 6) };
+  const ids = (q) => searchHits(q, opts).map((h) => h.at.id);
+  assert.deepEqual(ids("кафе"), ["a", "t", "b", "c"]);
+  assert.deepEqual(ids("ош"), ["b", "t"]); // в имени — выше, чем в адресе
+  assert.deepEqual(ids(""), ["t", "b"]);
+  assert.equal(searchHits("хан", opts)[0].name, "Чайхана Хан");
+  assert.match(thumb("https://upload.wikimedia.org/a/960px-x.jpg"), /120px-/);
 });

@@ -10,26 +10,27 @@ import { Camera, GeoJSONSource, Layer, Map } from "@maplibre/maplibre-react-nati
 import { ArrowDown, ArrowUp, Car, Footprints, List, Map as MapIcon, MapPin, Navigation, RotateCw, Route, Search, TriangleAlert, X } from "lucide-react-native";
 import { cityOfPlace, usePlaces, usePlacesState } from "../../../../src/places";
 import { defaultMode, isInTown, isNearCity, mapCenter } from "../../../../src/cities";
-import { fallbackOf } from "../../../../src/i18n";
 import { C_CULTURE, C_TOUR, CAT, MAP_GROUPS } from "../../../../src/mapStyle";
 import { fetchRoute } from "../../../../src/routing";
 import { PIN_FADE_MS, STOP_RADIUS, routePoints, stopColor } from "../../../../src/route-focus";
 import { OWN_MAX, OWN_WAIT_MS, addStop, moveStop, removeStop, withStops } from "../../../../src/own-route";
-import { distanceM, twoGisPlace, walkMinutes } from "../../../../src/twogis";
+import { twoGisPlace } from "../../../../src/twogis";
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
 import { useAuth } from "../../../../src/auth-context";
 import { useNearby } from "../../../../src/useNearby";
 import { useNearbyChat } from "../../../../src/useNearbyChat";
-import { CAT_GROUPS, beenId, inCat, nearPlaces, savedPlaceId, savedPlaces } from "../../../../src/place-card";
-import { placeMatches, useStreets } from "../../../../src/place-search";
+import { CAT_GROUPS, beenId, distText, inCat, nearPlaces, placeName as nameOf, savedPlaceId, savedPlaces } from "../../../../src/place-card";
+import { placeMatches, searchHits, useStreets } from "../../../../src/place-search";
+import PHOTOS from "../../../../src/place-photos.json";
+import { isGuideRequest } from "../../../../src/tour-filter";
 import { trackUse } from "../../../../src/track";
 import { IconButton } from "../../../lib/ui";
 import { useStore } from "../../../lib/store";
 import { CityButton } from "../../../lib/CityPick";
 import { CityTravel } from "../../../lib/CityTravel";
 import { lastMapCity, setLastMapCity } from "../../../lib/shownCity";
-import { PlaceList, PlaceSheet } from "../../../lib/map/PlaceSheets";
+import { HitIcon, PlaceList, PlaceSheet, Status } from "../../../lib/map/PlaceSheets";
 import { spring } from "../../../lib/motion";
 import { FONT, H, RADIUS, useColors } from "../../../lib/theme";
 import { useMapStyle } from "../../../lib/map/useMapStyle";
@@ -84,7 +85,7 @@ export default function MapScreen() {
 let followed = null;
 function CityMap() {
   const { t, lang, loc, locale, fmtDuration, setCity } = useSettings();
-  const { cityTours: allTours, byId, city, cities, allCities, cityName } = useContent();
+  const { cityTours, byId, city, cities, allCities, cityName } = useContent();
   const CENTER = useMemo(() => [city.lng, city.lat], [city.lng, city.lat]);
   const { list: PLACES, loading: placesLoading, failed: placesFailed, retry: retryPlaces } = usePlacesState(useMemo(() => [city], [city]));
   const c = useColors();
@@ -186,7 +187,8 @@ function CityMap() {
     return () => clearTimeout(id);
   }, [locateError]);
 
-  const placeName = useCallback((p) => (fallbackOf(lang) === "ru" ? p.name : p.name_en || p.name) || t("map.poi.noName"), [lang, t]);
+  const allTours = useMemo(() => cityTours.filter((x) => !isGuideRequest(x)), [cityTours]); // «Подобрать гида» — не место
+  const placeName = useCallback((p) => nameOf(p, lang) || t("map.poi.noName"), [lang, t]);
 
   // что видно с учётом чипа и поиска
   const q = query.trim().toLowerCase();
@@ -212,32 +214,24 @@ function CityMap() {
     };
   }, [allTours, PLACES, q, cat, savedHere, loc, t, placeName]);
 
-  // список под поиском: сначала туры в черте города, потом места — ближайшие сверху; пусто — «что посмотреть»
-  const { tourHits, placeHits } = useMemo(() => {
-    const showTours = cat === "all" || cat === "tours";
-    const inTown = (raw) => raw.lat != null && raw.lng != null && isInTown(city, [raw.lng, raw.lat]);
-    if (!q) return { tourHits: showTours ? allTours.filter(inTown).slice(0, 5) : [], placeHits: [] };
-    const tours = showTours
-      ? allTours
-          .filter((raw) => inTown(raw) && `${loc(raw).title} ${loc(raw).place} ${raw.title} ${raw.place} ${raw.en?.title || ""}`.toLowerCase().includes(q))
-          .slice(0, 3)
-      : [];
-    const list = cat === "tours" ? [] : PLACES.filter((p) => inCat(p, cat, saved) && placeMatches(p, q, t(`map.cat.${p.cat}`)));
-    if (me) list.sort((a, b) => distanceM(me, [a.lng, a.lat]) - distanceM(me, [b.lng, b.lat]));
-    return { tourHits: tours, placeHits: list.slice(0, 40) };
-  }, [q, cat, saved, me, t, allTours, loc, PLACES, city]);
+  // список под поиском: туры и места вместе, ближние и открытые сверху; пустой запрос — «что посмотреть»
+  const hits = useMemo(
+    () =>
+      searchHits(q, {
+        tours: cat === "all" || cat === "tours" ? allTours.filter((raw) => raw.lat != null && raw.lng != null && isInTown(city, [raw.lng, raw.lat])) : [],
+        places: cat === "tours" ? [] : PLACES.filter((p) => inCat(p, cat, saved)),
+        from: me || CENTER,
+        lang, loc, t, photos: PHOTOS,
+      }),
+    [q, cat, saved, me, lang, t, allTours, loc, PLACES, city, CENTER],
+  );
   const { streets, streetsOff, streetsNone } = useStreets(cat === "all" ? q : "", city, allCities);
-  const foundNothing = streetsNone && !tourHits.length && !placeHits.length && !placesLoading && !placesFailed;
+  const foundNothing = streetsNone && !hits.length && !placesLoading && !placesFailed;
   useEffect(() => {
     if (foundNothing) trackUse("search_empty", city.id);
   }, [foundNothing, city.id]);
 
-  function distLabel(lat, lng) {
-    if (!me) return null;
-    const m = distanceM(me, [lng, lat]);
-    const d = m < 1000 ? t("map.m", { n: Math.round(m / 10) * 10 }) : t("map.km", { n: (m / 1000).toFixed(1) });
-    return m > 15000 ? d : `${d} · ${t("map.walk", { n: walkMinutes(m) })}`;
-  }
+  const distOf = (p) => distText(p, me, city, t);
 
   // выбрали категорию — все её места в кадре
   function pickCat(id) {
@@ -267,6 +261,7 @@ function CityMap() {
     setQuery("");
     camera.current?.flyTo({ center: [p.lng, p.lat], zoom: 16, padding: PICK_PAD, duration: 600 });
   }, []);
+  const openHit = (h) => (h.tour ? openTour(h.tour) : openPlace(h.place));
   // «Избранное» → место на карте (/map?place=ID): вкладка уже могла быть открыта
   const placeId = params.place;
   const isHere = !placeId || PLACES.some((x) => x.id === placeId);
@@ -509,7 +504,7 @@ function CityMap() {
   const meFC = useMemo(() => fc(shown ? [point(shown[0], shown[1], meHeading != null ? { heading: meHeading } : {})] : []), [shown, meHeading]);
   const pickedFC = useMemo(() => fc(picked ? [point(picked.lng, picked.lat, { icon: `pin-${picked.cat}`, label: placeName(picked) })] : []), [picked, placeName]);
   const listOn = list && !picked && !route && !nearAsk && !nearPerson;
-  const listPlaces = useMemo(() => (listOn ? nearPlaces(PLACES, cat, me || CENTER, saved) : []), [listOn, cat, saved, me, PLACES, CENTER]);
+  const listPlaces = useMemo(() => (listOn ? nearPlaces(PLACES, cat, me || CENTER, saved, me ? null : PHOTOS) : []), [listOn, cat, saved, me, PLACES, CENTER]);
   const group = MAP_GROUPS.find((g) => g.id === cat || CAT_GROUPS[g.id]?.includes(cat));
   const savedCount = useMemo(() => savedPlaces(saved, PLACES).length, [saved, PLACES]);
   const routeTo = (p) => startRoute([{ lng: p.lng, lat: p.lat, label: placeName(p) }], t("map.nav.title"));
@@ -654,7 +649,7 @@ function CityMap() {
                   value={query}
                   onChangeText={(v) => (setQuery(v), setSearchOpen(true))}
                   onFocus={() => setSearchOpen(true)}
-                  onSubmitEditing={() => q && (tourHits[0] ? openTour(tourHits[0]) : placeHits[0] && openPlace(placeHits[0]))}
+                  onSubmitEditing={() => q && hits[0] && openHit(hits[0])}
                   returnKeyType="search"
                   placeholder={t("map.search")}
                   placeholderTextColor={c.muted}
@@ -666,22 +661,18 @@ function CityMap() {
                   </Pressable>
                 ) : null}
               </View>
-              {searchOpen && (q || tourHits.length > 0) && (
+              {searchOpen && (q || hits.length > 0) && (
                 <EnterView entering={sheetIn} style={[{ marginTop: 8, padding: 4, maxHeight: 360, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }, shadow]}>
                   <ScrollView keyboardShouldPersistTaps="handled">
                     {!q && <Text style={{ paddingTop: 8, paddingHorizontal: 10, paddingBottom: 4, ...FONT.bold, fontSize: 11, color: c.muted }}>{t("map.ideas")}</Text>}
-                    {tourHits.map((raw) => {
-                      const e = loc(raw);
-                      return (
-                        <ResultRow key={raw.id} c={c} color={tourCat.color} Icon={tourCat.Icon} title={e.title} sub={`${e.type || e.place}${me ? ` · ${distLabel(raw.lat, raw.lng)}` : ""}`} onPress={() => openTour(raw)} />
-                      );
+                    {hits.map((h) => {
+                      const { color, Icon } = h.tour ? tourCat : CAT[h.place.cat];
+                      const sub = [h.tour ? loc(h.tour).type : t(`map.cat.${h.place.cat}`), distOf(h.at)].filter(Boolean).join(" · ");
+                      return <ResultRow key={h.at.id} c={c} img={h.img} color={color} Icon={Icon} title={h.name} sub={sub} hours={h.place?.hours} onPress={() => openHit(h)} />;
                     })}
-                    {q && tourHits.length === 0 && placeHits.length === 0 && streets.length === 0 && !(streetsOff && !placesFailed && !placesLoading) && (
+                    {q && hits.length === 0 && streets.length === 0 && !(streetsOff && !placesFailed && !placesLoading) && (
                       <Text style={{ paddingVertical: 12, paddingHorizontal: 10, ...FONT.bold, fontSize: 13, color: c.muted }}>{t(placesFailed ? "map.placesError" : placesLoading ? "map.loading" : "common.nothing")}</Text>
                     )}
-                    {placeHits.map((p) => (
-                      <ResultRow key={p.id} c={c} color={CAT[p.cat].color} Icon={CAT[p.cat].Icon} title={placeName(p)} sub={`${t(`map.cat.${p.cat}`)}${me ? ` · ${distLabel(p.lat, p.lng)}` : ""}`} onPress={() => openPlace(p)} />
-                    ))}
                     {streets.map((st) => (
                       <ResultRow key={st.id} c={c} color={c.muted} Icon={MapPin} title={st.name} sub={st.sub} onPress={() => (setSearchOpen(false), setQuery(""), camera.current?.flyTo({ center: [st.lng, st.lat], zoom: 16.5, padding: NO_PAD, duration: 600 }))} />
                     ))}
@@ -891,7 +882,7 @@ function CityMap() {
               sheet={sheetProps}
               place={picked}
               name={placeName(picked)}
-              dist={distLabel(picked.lat, picked.lng)}
+              dist={distOf(picked)}
               saved={saved.has(savedPlaceId(picked))}
               onToggleSave={() => toggleSave(savedPlaceId(picked))}
               been={saved.has(beenId(picked))}
@@ -900,7 +891,7 @@ function CityMap() {
               onClose={() => setPicked(null)}
             />
           ) : listOn ? (
-            <PlaceList key={`list-${cat}`} sheet={sheetProps} cat={cat} places={listPlaces} placeName={placeName} distOf={(p) => distLabel(p.lat, p.lng)} onPick={openPlace} onRoute={routeTo} onClose={() => setList(false)} />
+            <PlaceList key={`list-${cat}`} sheet={sheetProps} cat={cat} places={listPlaces} placeName={placeName} distOf={distOf} onPick={openPlace} onRoute={routeTo} onClose={() => setList(false)} />
           ) : null}
 
           {near.on && near.error && !locateError && (
@@ -930,15 +921,14 @@ function CityMap() {
   );
 }
 
-function ResultRow({ c, color, Icon, title, sub, onPress }) {
+function ResultRow({ c, img, color, Icon, title, sub, hours, onPress }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 12, backgroundColor: pressed ? c.bg2 : "transparent" })}>
-      <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: color }}>
-        <Icon color={c.onDark} size={14} />
-      </View>
+      <HitIcon img={img} color={color} Icon={Icon} />
       <View style={{ flex: 1 }}>
         <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{title}</Text>
         <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 11, color: c.muted }}>{sub}</Text>
+        <Status hours={hours} size={11} />
       </View>
     </Pressable>
   );

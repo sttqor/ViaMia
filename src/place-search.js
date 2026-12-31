@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { nearestCity } from "./nearest-city.js";
+import { openStatus, placeName } from "./place-card.js";
+import { distanceM } from "./twogis.js";
 
 // Поиск по карте: места из OSM (с синонимами категорий, чтобы «кафе» находило все кафе)
 // и улицы/адреса города через Photon (геокодер на данных OSM, бесплатно, без ключа). Общий для сайта и телефона.
@@ -19,13 +21,38 @@ const CAT_WORDS = {
   sight: ["достопримечательность", "памятник", "sight", "monument", "эстелик"],
 };
 
+// «каф» → кафе; «кафешки» → кафе (длинное слово начинается с синонима)
+const catMatches = (cat, q, catLabel) =>
+  catLabel.toLowerCase().includes(q) || (CAT_WORDS[cat] || []).some((w) => w.startsWith(q) || (q.length > 3 && q.startsWith(w.slice(0, Math.max(4, w.length - 1)))));
+
 // q — уже trim + lowercase
-export function placeMatches(p, q, catLabel) {
-  if (!q) return true;
-  if (`${p.name} ${p.name_en || ""} ${catLabel}`.toLowerCase().includes(q)) return true;
-  // «каф» → кафе; «кафешки» → кафе (длинное слово начинается с синонима)
-  return (CAT_WORDS[p.cat] || []).some((w) => w.startsWith(q) || (q.length > 3 && q.startsWith(w.slice(0, Math.max(4, w.length - 1)))));
+export const placeMatches = (p, q, catLabel) => !q || `${p.name} ${p.name_en || ""}`.toLowerCase().includes(q) || catMatches(p.cat, q, catLabel);
+
+const MAX_HITS = 40;
+const MAX_IDEAS = 10;
+// Список под поиском: туры и места вместе — [{ tour | place, name, img }]. Сначала совпало имя, потом открытые, потом ближние.
+// Ищут вид места («кафе») — имя не важно, важно где ближе. Пустой запрос — что посмотреть: туры и места с фото.
+export function searchHits(q, { tours, places, from, lang, loc, t, photos, now }) {
+  const byCat = Boolean(q) && Object.keys(CAT_WORDS).some((cat) => catMatches(cat, q, t(`map.cat.${cat}`)));
+  const hits = [
+    ...tours
+      .map((tour) => ({ tour, e: loc(tour) }))
+      .filter(({ tour, e }) => !q || `${e.title} ${e.place} ${tour.title} ${tour.place} ${tour.en?.title || ""}`.toLowerCase().includes(q))
+      .map(({ tour, e }) => ({ tour, at: tour, name: e.title, img: tour.image })),
+    ...places
+      .filter((p) => (q ? placeMatches(p, q, t(`map.cat.${p.cat}`)) : photos[p.id]))
+      .map((place) => ({ place, at: place, name: placeName(place, lang) || t("map.poi.noName"), img: photos[place.id]?.src })),
+  ];
+  const rank = (h) => (!q || byCat || h.name.toLowerCase().includes(q) ? 0 : 1);
+  const closed = (h) => (q && h.place && openStatus(h.place.hours, now)?.open === false ? 1 : 0);
+  return hits
+    .map((h) => ({ ...h, rank: rank(h), closed: closed(h), m: distanceM(from, [h.at.lng, h.at.lat]) }))
+    .sort((a, b) => a.rank - b.rank || a.closed - b.closed || a.m - b.m)
+    .slice(0, q ? MAX_HITS : MAX_IDEAS);
 }
+
+// картинка в строку: с Commons берём маленькую
+export const thumb = (src) => src?.replace(/(upload\.wikimedia\.org\/.*\/)\d+px-/, "$1120px-");
 
 const MAX_STREETS = 6;
 const boxOf = (c) => c.bbox || [c.lng - 0.3, c.lat - 0.2, c.lng + 0.3, c.lat + 0.2];

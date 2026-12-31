@@ -3,9 +3,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Heart, Route as RouteIcon, Search, Undo2, X } from "lucide-react";
 import { CATEGORIES } from "../data";
 import { usePlaces } from "../places";
-import { fallbackOf } from "../i18n";
 import { CAT } from "../mapStyle";
-import { savedPlaceId, savedPlaces } from "../place-card";
+import { placeName, savedPlaceId, savedPlaces } from "../place-card";
 import { useContent } from "../content-context";
 import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
@@ -126,7 +125,7 @@ export function SavedView({ saved, routeItems, onBack, onOpen, onToggleSave, onT
                     <Icon size={16} color="#fff" />
                   </span>
                   <span>
-                    <b>{(fallbackOf(lang) === "ru" ? p.name : p.name_en || p.name) || t("map.poi.noName")}</b>
+                    <b>{placeName(p, lang) || t("map.poi.noName")}</b>
                     <small className="muted">{p.addr || t(`map.cat.${p.cat}`)}</small>
                   </span>
                 </button>

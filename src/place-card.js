@@ -1,11 +1,29 @@
 // Карточка места на карте — общая логика сайта и телефона: часы работы, телефоны, instagram, ссылка «поделиться», сортировка «рядом».
 // Пустых полей не выдумываем: чего нет в OpenStreetMap, того нет и в карточке.
-import { formatWhen } from "./i18n.js";
-import { distanceM } from "./twogis.js";
+import { fallbackOf, formatWhen } from "./i18n.js";
+import { distanceM, walkMinutes } from "./twogis.js";
+import { travel } from "./day-plan.js";
 
 const DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const DAY = 1440;
 export const SITE = "https://osh-explorer2.vercel.app";
+
+// имя без кавычек и с большой буквы: в OSM пишут «чайхана "Хан"»
+export function placeName(p, lang) {
+  const name = ((fallbackOf(lang) === "ru" ? p.name : p.name_en || p.name) || "").replace(/["«»“”„]/g, "").trim();
+  return name && name[0].toUpperCase() + name.slice(1);
+}
+// как далеко и сколько идти или ехать; где человек — не знаем, тогда от центра города (у области центра нет)
+const WALK_M = 5000;
+export function distText(p, me, city, t) {
+  if (!me && city.zoom < 11) return null;
+  const from = me || [city.lng, city.lat];
+  const m = distanceM(from, [p.lng, p.lat]);
+  const d = m < 1000 ? t("map.m", { n: Math.max(10, Math.round(m / 10) * 10) }) : t("map.km", { n: (m / 1000).toFixed(m < 10000 ? 1 : 0) });
+  if (!me) return t("map.fromCenter", { d });
+  const way = m <= WALK_M ? t("map.walk", { n: walkMinutes(m) }) : t("map.drive", { n: Math.round(travel({ lng: from[0], lat: from[1] }, p).min / 5) * 5 });
+  return `${d} · ${way}`;
+}
 
 const SAVED_PREFIX = "place:"; // места лежат в том же «избранном», что и туры
 export const savedPlaceId = (p) => SAVED_PREFIX + p.id;
@@ -133,13 +151,14 @@ export const instaUrl = (p) => (/^[\w.]{1,30}$/.test(p.insta || "") ? `https://w
 // удобства, отмеченные в OSM → ключи подписей
 export const placeTags = (p) => ["wifi", "cards", "terrace", "takeaway"].filter((k) => p[k]).map((k) => `map.poi.${k}`);
 
-// список «рядом»: ближайшие сверху, безымянные — в конце; в «всё» — только то, что интересно туристу
+// список «рядом»: ближайшие сверху, безымянные — в конце; в «всё» — только то, что интересно туристу.
+// photos — где человек, не знаем: сначала главные места, они с фото
 const DAILY = new Set(["atm", "pharmacy", "hospital", "hotel"]);
-export function nearPlaces(places, cat, from, saved) {
+export function nearPlaces(places, cat, from, saved, photos) {
   return places
     .filter((p) => (cat === "all" ? !DAILY.has(p.cat) : inCat(p, cat, saved)))
     .map((p) => ({ p, m: distanceM(from, [p.lng, p.lat]) }))
-    .sort((a, b) => !a.p.name - !b.p.name || a.m - b.m)
+    .sort((a, b) => (photos ? !photos[a.p.id] - !photos[b.p.id] : 0) || !a.p.name - !b.p.name || a.m - b.m)
     .slice(0, cat === "all" ? 60 : undefined)
     .map((x) => x.p);
 }

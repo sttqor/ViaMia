@@ -7,9 +7,8 @@ import { useSettings } from "../../../src/settings-context";
 import { useContent } from "../../../src/content-context";
 import { CATEGORIES } from "../../../src/data";
 import { usePlaces } from "../../../src/places";
-import { fallbackOf } from "../../../src/i18n";
 import { CAT } from "../../../src/mapStyle";
-import { savedPlaceId, savedPlaces } from "../../../src/place-card";
+import { placeName, savedPlaceId, savedPlaces } from "../../../src/place-card";
 import { useStore } from "../../lib/store";
 import { flyToRoute } from "../../lib/fly";
 import { ChipRow, Empty, PressScale, TourCard } from "../../lib/ui";
@@ -83,7 +82,7 @@ export default function SavedScreen() {
                       <Icon color={c.onDark} size={16} />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 13, color: c.ink }}>{(fallbackOf(lang) === "ru" ? p.name : p.name_en || p.name) || t("map.poi.noName")}</Text>
+                      <Text numberOfLines={1} style={{ ...FONT.heavy, fontSize: 13, color: c.ink }}>{placeName(p, lang) || t("map.poi.noName")}</Text>
                       <Text numberOfLines={1} style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{p.addr || t(`map.cat.${p.cat}`)}</Text>
                     </View>
                   </Pressable>

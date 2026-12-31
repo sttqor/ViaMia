@@ -5,7 +5,7 @@ import { FlatList, Linking, Pressable, ScrollView, Share, Text, View, useWindowD
 import { Image } from "expo-image";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import { Bookmark, Camera, Clock, Globe, Lightbulb, Map as MapIcon, MapPin, Phone, Route, Share2, Stamp, X } from "lucide-react-native";
+import { Bookmark, Camera, Clock, Globe, Lightbulb, Map as MapIcon, MapPin, PenLine, Phone, Route, Share2, Stamp, X } from "lucide-react-native";
 import { C_TOUR, CAT } from "../../../src/mapStyle";
 import { instaUrl, openStatus, phones, placeTags, placeUrl, statusText, telUrl, weekRows } from "../../../src/place-card";
 import { safeHttp } from "../../../src/components/shared";
@@ -15,6 +15,8 @@ import { TIPS } from "../../../src/tips-data";
 import { trackUse } from "../../../src/track";
 import { twoGisPlace } from "../../../src/twogis";
 import { useCheckIn } from "../../../src/useCheckIn";
+import { thumb } from "../../../src/place-search";
+import { writeSupport } from "../support";
 import { getPosition } from "./position";
 import PHOTOS from "../../../src/place-photos.json";
 import { EnterView } from "../Enter";
@@ -95,19 +97,31 @@ function Photo({ place, name }) {
   );
 }
 
-function Status({ hours, size = 13 }) {
+// круглый значок вида места или его фото — как HitIcon в src/MapSheets.jsx
+export function HitIcon({ img, color, Icon }) {
+  const c = useColors();
+  const [failed, setFailed] = useState(false);
+  if (img && !failed) return <Image source={thumb(img)} contentFit="cover" onError={() => setFailed(true)} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.bg2 }} />;
+  return (
+    <View style={{ width: 30, height: 30, marginHorizontal: 5, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: color }}>
+      <Icon color={c.onDark} size={14} />
+    </View>
+  );
+}
+
+export function Status({ hours, size = 13 }) {
   const c = useColors();
   const { t, lang } = useSettings();
   const st = openStatus(hours);
   return st && <Text style={{ ...FONT.bold, fontSize: size, color: st.open ? c.success : c.muted }}>{statusText(st, t, lang)}</Text>;
 }
 
-function Row({ Icon, text, color, url }) {
+function Row({ Icon, text, color, url, onPress }) {
   const c = useColors();
   return (
-    <Pressable disabled={!url} onPress={() => open(url)} accessibilityRole={url ? "link" : undefined} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: url ? 32 : 0 }}>
+    <Pressable disabled={!url && !onPress} onPress={onPress || (() => open(url))} accessibilityRole={url || onPress ? "link" : undefined} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: url || onPress ? 32 : 0 }}>
       <Icon color={color || c.muted} size={16} />
-      <Text style={{ flex: 1, ...FONT.bold, fontSize: 13, color: color || (url ? c.accentDark : c.ink) }}>{text}</Text>
+      <Text style={{ flex: 1, ...FONT.bold, fontSize: 13, color: color || (url || onPress ? c.accentDark : c.ink) }}>{text}</Text>
     </Pressable>
   );
 }
@@ -146,9 +160,8 @@ export function PlaceSheet({ sheet, place, name, dist, saved, been, onToggleSave
   const tags = placeTags(place);
   const week = weekRows(place.hours, lang);
   const tip = TIPS.find((x) => x.id === PLACE_TIP[place.cat]);
-  const hasMore = Boolean(place.addr || tels.length || insta || web || tags.length || place.hours || tip);
   return (
-    <Sheet {...sheet} full={full} setFull={hasMore ? setFull : undefined} onClose={onClose} head={<Head color={cat.color} Icon={cat.Icon} title={name} sub={[t(`map.cat.${place.cat}`), dist].filter(Boolean).join(" · ")} onClose={onClose} />}>
+    <Sheet {...sheet} full={full} setFull={setFull} onClose={onClose} head={<Head color={cat.color} Icon={cat.Icon} title={name} sub={[t(`map.cat.${place.cat}`), dist].filter(Boolean).join(" · ")} onClose={onClose} />}>
       <Photo place={place} name={name} />
       {openStatus(place.hours) && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -196,6 +209,7 @@ export function PlaceSheet({ sheet, place, name, dist, saved, been, onToggleSave
             </View>
           )}
           {tip && <Row Icon={Lightbulb} color={c.accentDark} text={loc(tip).title} />}
+          <Row Icon={PenLine} text={t("map.poi.fix")} onPress={() => writeSupport(`${t("map.poi.fixMail", { name })} · ${place.id}`)} />
         </ScrollView>
       )}
     </Sheet>
@@ -223,9 +237,7 @@ export function PlaceList({ sheet, cat, places, placeName, distOf, onPick, onRou
           return (
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               <Pressable onPress={() => onPick(p)} style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingHorizontal: 6, backgroundColor: pressed ? c.bg2 : "transparent" })}>
-                <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: pc.color }}>
-                  <pc.Icon color={c.onDark} size={14} />
-                </View>
+                <HitIcon key={p.id} img={PHOTOS[p.id]?.src} color={pc.color} Icon={pc.Icon} />
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{placeName(p)}</Text>
                   <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 11, color: c.muted }}>{[cat !== p.cat && t(`map.cat.${p.cat}`), distOf(p), p.addr].filter(Boolean).join(" · ") || t(`map.cat.${p.cat}`)}</Text>

@@ -1,10 +1,12 @@
 // Нижние карточки карты: место, список «рядом», маршрут. Тянутся за верхнюю часть: вверх — раскрыть, вниз — свернуть или закрыть.
 import { useState } from "react";
 import { AnimatePresence, motion, useDragControls } from "motion/react";
-import { ArrowDown, ArrowUp, Bookmark, Camera, Car, Check, Clock, Footprints, Globe, Lightbulb, Map as MapIcon, MapPin, Navigation, Phone, RotateCw, Route, Share2, Stamp, TriangleAlert, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Bookmark, Camera, Car, Check, Clock, Footprints, Globe, Lightbulb, Map as MapIcon, MapPin, Navigation, PenLine, Phone, RotateCw, Route, Share2, Stamp, TriangleAlert, X } from "lucide-react";
 import { C_TOUR, CAT } from "./mapStyle";
 import { instaUrl, openStatus, phones, placeTags, placeUrl, statusText, telUrl, weekRows } from "./place-card";
 import { SHEET, SPRING, safeHttp } from "./components/shared";
+import { thumb } from "./place-search";
+import { MailLink } from "./MailLink.jsx";
 import { useContent } from "./content-context";
 import { useSettings } from "./settings-context";
 import { OWN_MAX, moveStop, removeStop } from "./own-route";
@@ -82,7 +84,18 @@ function Photo({ place, name }) {
   );
 }
 
-function Status({ hours }) {
+// круглый значок вида места или его фото
+export function HitIcon({ img, color, Icon }) {
+  const [failed, setFailed] = useState(false);
+  if (img && !failed) return <img className="map-hit-img" src={thumb(img)} alt="" loading="lazy" onError={() => setFailed(true)} />;
+  return (
+    <span className="map-sheet-icon is-sm" style={{ background: color }}>
+      <Icon size={14} color="#fff" />
+    </span>
+  );
+}
+
+export function Status({ hours }) {
   const { t, lang } = useSettings();
   const st = openStatus(hours);
   return st && <span className={`map-open ${st.open ? "is-open" : ""}`}>{statusText(st, t, lang)}</span>;
@@ -103,12 +116,11 @@ export function PlaceSheet({ place, name, dist, saved, been, onToggleSave, onChe
   const tags = placeTags(place);
   const week = weekRows(place.hours, lang);
   const tip = TIPS.find((x) => x.id === PLACE_TIP[place.cat]);
-  const hasMore = Boolean(place.addr || tels.length || insta || web || tags.length || place.hours || tip);
 
   return (
     <Sheet
       full={full}
-      setFull={hasMore ? setFull : undefined}
+      setFull={setFull}
       onClose={onClose}
       head={<Head color={cat.color} Icon={cat.Icon} title={name} sub={[t(`map.cat.${place.cat}`), dist].filter(Boolean).join(" · ")} closeLabel={t("map.poi.close")} onClose={onClose} />}
     >
@@ -200,6 +212,9 @@ export function PlaceSheet({ place, name, dist, saved, been, onToggleSave, onChe
                   <Lightbulb size={16} /> <span>{loc(tip).title}</span>
                 </div>
               )}
+              <MailLink className="map-sheet-row is-link" subject={`${t("map.poi.fixMail", { name })} · ${place.id}`}>
+                <PenLine size={16} /> <span>{t("map.poi.fix")}</span>
+              </MailLink>
             </div>
           </motion.div>
         )}
@@ -229,9 +244,7 @@ export function PlaceList({ cat, places, placeName, distOf, onPick, onRoute, onC
           return (
             <li key={p.id}>
               <button type="button" className="map-list-row" onClick={() => onPick(p)}>
-                <span className="map-sheet-icon is-sm" style={{ background: pc.color }}>
-                  <pc.Icon size={14} color="#fff" />
-                </span>
+                <HitIcon img={PHOTOS[p.id]?.src} color={pc.color} Icon={pc.Icon} />
                 <span className="map-result-text">
                   <b>{placeName(p)}</b>
                   <small>{[cat !== p.cat && t(`map.cat.${p.cat}`), dist, p.addr].filter(Boolean).join(" · ") || t(`map.cat.${p.cat}`)}</small>
