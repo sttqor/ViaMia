@@ -226,10 +226,9 @@ function localKey(d) {
 export function upcomingDates(count = 365) {
   const out = [];
   // календарь Оша (UTC+6, без летнего времени), а не телефона: турист из другого пояса видит те же «сегодня/завтра», что и агентство
-  const now = new Date(Date.now() + (6 * 60 + new Date().getTimezoneOffset()) * 60000);
+  const osh = new Date(Date.now() + 6 * 3600_000);
   for (let i = 0; i < count; i += 1) {
-    const d = new Date(now);
-    d.setDate(now.getDate() + i);
+    const d = new Date(osh.getUTCFullYear(), osh.getUTCMonth(), osh.getUTCDate() + i, 12); // полдень: перевод часов у гостя день не сдвинет
     out.push({ key: localKey(d), date: d });
   }
   return out;
