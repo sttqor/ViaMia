@@ -121,7 +121,7 @@ export default function BookAllScreen() {
   if (askLogin && needLogin) {
     return (
       <Screen title={t("ba.title")}>
-        <LoginForm note={t("booking.loginWhy")} />
+        <LoginForm why="book" note={t("booking.loginWhy")} />
         <Pressable onPress={() => setAskLogin(false)} accessibilityRole="button" style={{ alignItems: "center", padding: 12 }}>
           <Text style={{ ...FONT.bold, color: c.muted }}>{t("common.back")}</Text>
         </Pressable>

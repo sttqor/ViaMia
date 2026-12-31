@@ -62,7 +62,7 @@ export default function AdminApp({ onExit, onOpenAgency }) {
       </div>
     );
   }
-  if (!user) return <LoginScreen onBack={exit} />;
+  if (!user) return <LoginScreen why="agency" onBack={exit} />;
 
   const logout = (
     <>

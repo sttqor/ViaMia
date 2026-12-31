@@ -83,7 +83,7 @@ export function AgencyGate({ title, children }) {
 
   const head = title || t("ag.brand");
   if (!enabled) return <Screen title={head}><Banner><Txt>{t("ag.noBackend")}</Txt></Banner></Screen>;
-  if (!user) return <Screen title={head}><LoginForm /></Screen>;
+  if (!user) return <Screen title={head}><LoginForm why="agency" /></Screen>;
   const who = user.email || prettyPhone(user.phone);
   if (loadError) {
     return (

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Check, ChevronLeft, Lock, UserRound } from "lucide-react";
 import { authErrorKey, useAuth } from "./auth-context";
 import { CodeStep, ErrorNote, IdField, OAuthButtons, PasswordField } from "./AuthParts";
-import { prettyPhone, readLoginId, showLoginId } from "./phone";
+import { SMS_READY, prettyPhone, readLoginId, showLoginId } from "./phone";
 import { useSettings } from "./settings-context";
 
 const SPRING = { type: "spring", bounce: 0, duration: 0.32 };
@@ -18,7 +18,8 @@ const SLIDE = (dir) => ({
 // Единое окно входа и регистрации: почта или номер +996 → код → готово.
 // Аккаунта нет — он создаётся при первом верном коде, без отдельной формы.
 // Пароль — по желанию: «войти по паролю» (если задан в профиле).
-export function LoginScreen({ onBack, initialError = null }) {
+// why — зачем входить там, где просим: "book" | "review" | "near" | "report" | "agency"
+export function LoginScreen({ onBack, initialError = null, why = null }) {
   const { t } = useSettings();
   const { user, sendCode, verifyCode, signInWithPassword } = useAuth();
   const [step, setStep] = useState("id"); // "id" | "code" | "password" | "done"
@@ -152,12 +153,12 @@ export function LoginScreen({ onBack, initialError = null }) {
               <span className="login-icon">
                 <UserRound size={26} />
               </span>
-              <h2>{t("login.heroTitle")}</h2>
-              <p className="muted">{t("login.heroText")}</p>
+              <h2>{t(why ? `login.why.${why}` : "login.heroTitle")}</h2>
+              <p className="muted">{t(SMS_READY ? "login.heroText" : "login.heroEmail")}</p>
               <OAuthButtons onError={setError} onDone={finish} />
               <IdField
                 value={raw}
-                placeholder={t("login.idPlaceholder")}
+                placeholder={t(SMS_READY ? "login.idPlaceholder" : "login.emailPlaceholder")}
                 onChange={(v) => {
                   setRaw(v);
                   if (error) setError(null);

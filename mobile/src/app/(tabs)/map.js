@@ -734,7 +734,7 @@ function CityMap() {
             {near.on && <NearbyChatButton unread={nearChat.unread} onPress={() => router.push("/near-chat")} />}
             {nearbyOn && (
               <View style={{ borderRadius: H.iconBtn / 2, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
-                <NearbyButton on={near.on} count={near.here.length} onPress={() => (user ? setNearAsk(true) : (setNearWant(true), router.push("/login")))} />
+                <NearbyButton on={near.on} count={near.here.length} onPress={() => (user ? setNearAsk(true) : (setNearWant(true), router.push("/login?why=near")))} />
               </View>
             )}
             <View style={{ borderRadius: H.iconBtn / 2, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>

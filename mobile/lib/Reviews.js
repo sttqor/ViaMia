@@ -215,12 +215,12 @@ export function TourReviews({ tourId }) {
       ) : user && !can ? (
         state.list.length > 0 && <Text style={muted}>{t("rev.afterTrip")}</Text>
       ) : (
-        <Pressable accessibilityRole="button" onPress={() => (user ? setForm({ rating: 0, body: "" }) : router.push("/login"))} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
+        <Pressable accessibilityRole="button" onPress={() => (user ? setForm({ rating: 0, body: "" }) : router.push("/login?why=review"))} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
           <Text style={{ ...FONT.heavy, fontSize: 15, color: c.accentDark }}>{t(user ? "rev.write" : "rev.login")}</Text>
         </Pressable>
       )}
       {others.length === 0 && !mine && <Text style={muted}>{t(state.error ? "profile.deleteErr.other" : "detail.noReviews")}</Text>}
-      {others.map((r) => <ReviewItem key={r.id} r={r} onReport={(x) => (user ? setReporting({ kind: "review", id: x.id }) : router.push("/login"))} />)}
+      {others.map((r) => <ReviewItem key={r.id} r={r} onReport={(x) => (user ? setReporting({ kind: "review", id: x.id }) : router.push("/login?why=report"))} />)}
       <ReportSheet target={reporting} onClose={() => setReporting(null)} />
     </View>
   );

@@ -113,7 +113,7 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
     return [t("ba.failed", { list: tours.map((x) => loc(x).title).join(", ") }), ...new Set(why)].join(" ");
   };
 
-  if (askLogin && needLogin) return <LoginScreen onBack={closeLogin} />;
+  if (askLogin && needLogin) return <LoginScreen why="book" onBack={closeLogin} />;
 
   const dateRow = (value, onPick, label) => <DateRow dates={dates} value={value} onChange={onPick} dayLabel={dayLabel} label={label} />;
   const allSame = new Set(Object.values(dateOf)).size === 1 ? Object.values(dateOf)[0] : null;

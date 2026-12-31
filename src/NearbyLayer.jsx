@@ -250,6 +250,7 @@ export function NearbyLayer({ mapRef, ready, me, onLocate, locateError, onRoute,
       {login && (
         <div className="map-login">
           <LoginScreen
+            why="near"
             onBack={() => {
               setLogin(false);
               setAsk(true); // вошёл — сразу к «показать меня»; не вошёл — карточка просто закроется крестиком

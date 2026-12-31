@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { Check, Lock, UserRound } from "lucide-react-native";
 import { useSettings } from "../../src/settings-context";
 import { authErrorKey, useAuth } from "../../src/auth-context";
-import { prettyPhone, readLoginId, showLoginId } from "../../src/phone";
+import { SMS_READY, prettyPhone, readLoginId, showLoginId } from "../../src/phone";
 import { Button } from "./ui";
 import { OAuthButtons } from "./OAuthButtons";
 import { CodeStep, ErrorNote, Heading, IdField, PasswordField, StepIcon, TextButton, popIn, slide } from "./profile/parts";
@@ -15,7 +15,8 @@ import { EnterView } from "./Enter";
 // по желанию — вход по паролю. Аккаунта нет — создаётся при первом верном коде.
 // note — пояснение под формой (например, в брони); onDone — экран входа: после «готово» закрыться.
 // Без onDone (форма внутри брони или кабинета) шага «готово» нет: вошёл — окно само сменится.
-export function LoginForm({ note, onDone }) {
+// why — зачем входить там, где просим (как src/Login.jsx).
+export function LoginForm({ note, why, onDone }) {
   const { t } = useSettings();
   const { user, sendCode, verifyCode, signInWithPassword } = useAuth();
   const c = useColors();
@@ -139,11 +140,11 @@ export function LoginForm({ note, onDone }) {
   return (
     <EnterView key="id" entering={slide(-1)} style={box}>
       <StepIcon Icon={UserRound} />
-      <Heading title={t("login.heroTitle")} text={t("login.heroText")} />
+      <Heading title={t(why ? `login.why.${why}` : "login.heroTitle")} text={t(SMS_READY ? "login.heroText" : "login.heroEmail")} />
       <OAuthButtons onError={(key) => setError(key)} />
       <IdField
         value={raw}
-        placeholder={t("login.idPlaceholder")}
+        placeholder={t(SMS_READY ? "login.idPlaceholder" : "login.emailPlaceholder")}
         onChange={(v) => {
           setRaw(v);
           if (error) setError(null);

@@ -196,7 +196,7 @@ export default function TourScreen() {
           <Text style={[heading, { marginTop: 32 }]}>{t("detail.reviews")}</Text>
           <TourReviews tourId={raw.id} />
           {!self && raw.agencyId ? (
-            <Pressable accessibilityRole="button" onPress={() => (user ? setReporting({ kind: "tour", id: raw.id }) : router.push("/login"))} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start", marginTop: 12 }}>
+            <Pressable accessibilityRole="button" onPress={() => (user ? setReporting({ kind: "tour", id: raw.id }) : router.push("/login?why=report"))} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start", marginTop: 12 }}>
               <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{t("rep.tour")}</Text>
             </Pressable>
           ) : null}

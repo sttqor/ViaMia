@@ -75,7 +75,7 @@ export default function AgencyApp({ onExit, account, onSaveAccount }) {
   }
 
   // экран входа сам размонтируется, когда появится user
-  if (!user) return <LoginScreen onBack={exit} />;
+  if (!user) return <LoginScreen why="agency" onBack={exit} />;
 
   const logout = (
     <button className="icon-btn" onClick={signOut} aria-label={t("login.out")}>

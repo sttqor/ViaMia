@@ -37,7 +37,7 @@ function Schedule({ days }) {
 // 5. ДЕТАЛЬНЫЙ ЭКРАН И БРОНИРОВАНИЕ
 export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggleRoute, onBook, onOpenMap, onOpenTour }) {
   const { user, enabled: authOn } = useAuth();
-  const [askLogin, setAskLogin] = useState(false);
+  const [askLogin, setAskLogin] = useState(null); // зачем вход: "review" | "report"
   const [reporting, setReporting] = useState(false);
   const [showAgency, setShowAgency] = useState(false);
   const [copied, share] = useShareLink();
@@ -63,7 +63,7 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
     setShowAgency(on);
     window.scrollTo(0, 0);
   };
-  if (askLogin && authOn && !user) return <LoginScreen onBack={() => setAskLogin(false)} />;
+  if (askLogin && authOn && !user) return <LoginScreen why={askLogin} onBack={() => setAskLogin(null)} />;
   if (showAgency)
     return (
       <AgencyProfile
@@ -148,9 +148,9 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
           </div>
         )}
         <h2 className="detail-h">{t("detail.reviews")}</h2>
-        <TourReviews tourId={raw.id} onLogin={() => setAskLogin(true)} />
+        <TourReviews tourId={raw.id} onLogin={setAskLogin} />
         {!self && raw.agencyId && (
-          <button type="button" className="text-btn text-btn-muted" onClick={() => (user ? setReporting(true) : setAskLogin(true))}>{t("rep.tour")}</button>
+          <button type="button" className="text-btn text-btn-muted" onClick={() => (user ? setReporting(true) : setAskLogin("report"))}>{t("rep.tour")}</button>
         )}
         {reporting && <ReportDialog target={{ kind: "tour", id: raw.id }} onClose={() => setReporting(false)} />}
       </motion.div>

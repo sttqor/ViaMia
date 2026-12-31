@@ -89,7 +89,7 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
     }
   }
 
-  if (askLogin && needLogin) return <LoginScreen onBack={closeLogin} />;
+  if (askLogin && needLogin) return <LoginScreen why="book" onBack={closeLogin} />;
 
   const dayLabel = (d, i) => (i === 0 ? t("booking.today") : i === 1 ? t("booking.tomorrow") : weekdayShort(d.date, lang));
 

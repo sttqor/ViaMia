@@ -201,12 +201,12 @@ export function TourReviews({ tourId, onLogin }) {
       ) : user && !can ? (
         state.list.length > 0 && <div className="muted t-sm">{t("rev.afterTrip")}</div>
       ) : (
-        <button className="text-link" onClick={() => (user ? setForm({ rating: 0, body: "" }) : onLogin?.())}>
+        <button className="text-link" onClick={() => (user ? setForm({ rating: 0, body: "" }) : onLogin?.("review"))}>
           {t(user ? "rev.write" : "rev.login")}
         </button>
       )}
       {others.length === 0 && !mine && <div className="muted t-sm">{t(state.error ? "profile.deleteErr.other" : "detail.noReviews")}</div>}
-      {others.map((r) => <ReviewItem key={r.id} r={r} onReport={(x) => (user ? setReporting(x) : onLogin?.())} />)}
+      {others.map((r) => <ReviewItem key={r.id} r={r} onReport={(x) => (user ? setReporting(x) : onLogin?.("report"))} />)}
       {reporting && <ReportDialog target={{ kind: "review", id: reporting.id }} onClose={() => setReporting(null)} />}
     </div>
   );

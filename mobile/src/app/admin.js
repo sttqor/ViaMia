@@ -51,7 +51,7 @@ export default function AdminScreen() {
 
   const title = t("adm.title");
   if (!enabled) return <AgScreen title={title}><Banner><Txt>{t("ag.noBackend")}</Txt></Banner></AgScreen>;
-  if (!user) return <AgScreen title={title}><LoginForm /></AgScreen>;
+  if (!user) return <AgScreen title={title}><LoginForm why="agency" /></AgScreen>;
   const who = user.email || prettyPhone(user.phone);
   // у админа со своим агентством — переход в его кабинет
   const right = (
