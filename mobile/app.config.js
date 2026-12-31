@@ -4,10 +4,19 @@
 // В облачной сборке файл пишется из секрета GOOGLE_SERVICES_JSON (.github/workflows/mobile-android.yml).
 const fs = require("fs");
 const path = require("path");
+const { withGradleProperties } = require("expo/config-plugins");
+
+// Google Play просит удалять неиспользуемые ресурсы (сжатие кода R8 в шаблоне Expo уже включено)
+const SHRINK = "android.enableShrinkResourcesInReleaseBuilds";
+const withShrinkResources = (config) =>
+  withGradleProperties(config, (c) => ({
+    ...c,
+    modResults: [...c.modResults.filter((x) => x.key !== SHRINK), { type: "property", key: SHRINK, value: "true" }],
+  }));
 
 module.exports = ({ config }) => {
   const gs = path.join(__dirname, "google-services.json");
-  return {
+  return withShrinkResources({
     ...config,
     android: {
       ...config.android,
@@ -15,5 +24,5 @@ module.exports = ({ config }) => {
       versionCode: Number(process.env.GITHUB_RUN_NUMBER) || config.android?.versionCode || 1,
       ...(fs.existsSync(gs) ? { googleServicesFile: "./google-services.json" } : {}),
     },
-  };
+  });
 };
