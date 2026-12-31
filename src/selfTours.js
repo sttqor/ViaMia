@@ -238,7 +238,7 @@ export const SELF_TOURS = [
     price: 0,
     rating: null,
     reviews: null,
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/2015-09-05-184602_-_Bishkek_-_Ala-Too_Platz.jpg/960px-2015-09-05-184602_-_Bishkek_-_Ala-Too_Platz.jpg",
+    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Bishkek-kyrgyzstan-alatoo-square.jpg/960px-Bishkek-kyrgyzstan-alatoo-square.jpg",
     lat: 42.8761,
     lng: 74.6037,
     meeting: "У памятника Манасу",
@@ -246,7 +246,7 @@ export const SELF_TOURS = [
     highlights: [
       "В июле 2025 года здесь поставили новый памятник Манасу",
       "Рядом Исторический музей: удобно посмотреть всё за один раз",
-      "На фото прежний памятник. Фото: Zossolino, CC BY-SA 4.0",
+      "Фото: Kalpaktravel, CC BY-SA 4.0",
     ],
     en: {
       title: "Ala-Too Square and Manas",
@@ -257,7 +257,7 @@ export const SELF_TOURS = [
       highlights: [
         "A new Manas monument was installed here in July 2025",
         "The History Museum is next door, so you can see both in one go",
-        "The photo shows the previous statue. Photo: Zossolino, CC BY-SA 4.0",
+        "Photo: Kalpaktravel, CC BY-SA 4.0",
       ],
     },
   },

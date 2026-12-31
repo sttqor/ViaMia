@@ -4,10 +4,12 @@ import { Image } from "expo-image";
 import { BlurView } from "expo-blur";
 import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import Animated, { Easing, FadeIn, SlideInDown, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
+import Animated, { Easing, SlideInDown, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { BadgeCheck, ChevronDown, ChevronRight, Share2 } from "lucide-react-native";
-import { isEatery } from "../../../../src/components/shared";
+import { BadgeCheck, ChevronRight, Share2 } from "lucide-react-native";
+import { isEatery, priceText } from "../../../../src/components/shared";
+import { factRows, isGuideRequest, walkFacts } from "../../../../src/tour-filter";
+import { MiniMap } from "../../../lib/map/MiniMap";
 import { pathMatters, pathText, regionsOf } from "../../../../src/cities";
 import { tourUrl } from "../../../../src/place-card";
 import { useShowOnMap } from "../../../lib/shownCity";
@@ -20,27 +22,13 @@ import { TourReviews } from "../../../lib/Reviews";
 import { ReportSheet } from "../../../lib/ReportSheet";
 import { TourHero } from "../../../lib/tour/TourHero";
 import { flyToRoute } from "../../../lib/fly";
-import { FONT, useColors } from "../../../lib/theme";
+import { FONT, H, RADIUS, useColors } from "../../../lib/theme";
 import { useStore } from "../../../lib/store";
 import { Screen } from "../../../lib/Screen";
 import { BackButton, Button, IconButton, SaveButton } from "../../../lib/ui";
 import { EnterView } from "../../../lib/Enter";
 
 const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
-// раскрывающаяся строка «заголовок · стрелка» (Fold в src/views/Detail.jsx)
-function Fold({ title, open, onToggle, children }) {
-  const c = useColors();
-  return (
-    <View style={{ borderBottomWidth: 1, borderColor: c.line }}>
-      <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 }}>
-        <Text style={{ flex: 1, ...FONT.heavy, fontSize: 15, color: c.ink }}>{title}</Text>
-        <ChevronDown color={c.muted2} size={18} style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }} />
-      </Pressable>
-      {open && <EnterView entering={FadeIn.duration(180)} style={{ paddingBottom: 20 }}>{children}</EnterView>}
-    </View>
-  );
-}
-
 // строки без галочек и чипов (.detail-list)
 function Lines({ items }) {
   const c = useColors();
@@ -75,12 +63,11 @@ export default function TourScreen() {
   const { id } = useLocalSearchParams();
   const { byId, city, cityName } = useContent();
   const showOnMap = useShowOnMap();
-  const { t, loc, lang, money, moneyParts, fmtDuration } = useSettings();
+  const { t, loc, lang, locale, money, moneyParts, fmtDuration } = useSettings();
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { saved, routeIds, toggleSave, toggleRoute } = useStore();
   const { user } = useAuth();
-  const [meetOpen, setMeetOpen] = useState(false);
   const [reporting, setReporting] = useState(null); // жалоба: { kind, id }
   // размер самого экрана: useWindowDimensions на android бывает без системных полос, поэтому уточняем по onLayout
   const win = useWindowDimensions();
@@ -130,6 +117,16 @@ export default function TourScreen() {
       <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never" contentContainerStyle={{ paddingBottom: 110 + insets.bottom, minHeight: height * 2 - min }}>
         <TourHero y={y} width={width} height={height} min={min} photos={photos} title={exp.title} facts={facts.join(" · ")} />
         <View style={{ paddingHorizontal: 24, paddingTop: 28, paddingBottom: 32 }}>
+          {self && !isEatery(raw) && (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 16, marginBottom: 28, paddingBottom: 28, borderBottomWidth: 1, borderColor: c.line }}>
+              {factRows(raw, t, length).map(([k, v]) => (
+                <View key={k} style={{ width: "50%", paddingRight: 12 }}>
+                  <Text style={muted}>{k}</Text>
+                  <Text style={{ ...FONT.bold, fontSize: 16, lineHeight: 21, marginTop: 2, color: c.ink }}>{v[0].toLocaleUpperCase(locale) + v.slice(1)}</Text>
+                </View>
+              ))}
+            </View>
+          )}
           {pathMatters(raw, city.id) && <Text style={[muted, { marginBottom: 20 }]}>{pathText(raw, cityName, t)}</Text>}
           {included.length > 0 && (
             <View>
@@ -154,15 +151,21 @@ export default function TourScreen() {
               {days.length > 0 && highlights.length > 0 && <View style={{ marginTop: 12 }}><Lines items={highlights} /></View>}
             </View>
           ) : null}
-          <View style={{ marginTop: 28, borderTopWidth: 1, borderColor: c.line }}>
-            <Fold title={t(self ? "detail.start" : "detail.meeting")} open={meetOpen} onToggle={() => setMeetOpen((o) => !o)}>
-              <Lines items={[exp.meeting].filter(Boolean)} />
-              {exp.lat != null && exp.lng != null && (
-                <Pressable accessibilityRole="button" onPress={() => showOnMap(raw, exp.title)} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
-                  <Text style={{ ...FONT.heavy, fontSize: 15, color: c.accentDark }}>{t("detail.openMap")}</Text>
-                </Pressable>
-              )}
-            </Fold>
+          <View style={divided}>
+            <Text style={heading}>{t(self ? "detail.start" : "detail.meeting")}</Text>
+            <Lines items={[exp.meeting].filter(Boolean)} />
+            {/* у «Подобрать гида» точка — центр города, место встречи ещё не выбрано: карты нет */}
+            {exp.lat != null && exp.lng != null && !isGuideRequest(raw) && (
+              <Pressable accessibilityRole="button" accessibilityLabel={t("detail.openMap")} onPress={() => showOnMap(raw, exp.title)} style={{ marginTop: 14 }}>
+                {focused && <MiniMap lat={exp.lat} lng={exp.lng} label={exp.place} zoom={raw.category === "trips" ? 10 : 15} />}
+                {!focused && <View style={{ height: 180 }} />}
+                <View style={{ position: "absolute", right: 10, bottom: 10, height: H.chip, borderRadius: RADIUS.chip, paddingHorizontal: 14, justifyContent: "center", backgroundColor: c.card }}>
+                  <Text style={{ ...FONT.bold, fontSize: 13, color: c.accentDark }}>{t("detail.openMap")}</Text>
+                </View>
+              </Pressable>
+            )}
+          </View>
+          <View style={!self && exp.agencyName ? { marginTop: 28, borderTopWidth: 1, borderColor: c.line } : null}>
             {!self && exp.agencyName ? (
               <Pressable onPress={() => router.push(`/org?tour=${encodeURIComponent(raw.id)}`)} accessibilityRole="button" accessibilityLabel={t("org.open", { name: exp.agencyName })} style={({ pressed }) => ({ paddingVertical: 16, borderBottomWidth: 1, borderColor: c.line, opacity: pressed ? 0.7 : 1 })}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -227,7 +230,7 @@ export default function TourScreen() {
                 <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink }}>{raw.avgCheck == null ? t("price.checkSoon") : money(raw.avgCheck)}</Text>
               </>
             ) : self ? (
-              <Text style={{ ...FONT.heavy, fontSize: 22, color: c.ink }}>{t("price.free")}</Text>
+              <Text style={{ ...FONT.heavy, fontSize: walkFacts(raw).paid ? 15 : 22, color: c.ink }}>{priceText(raw, t)}</Text>
             ) : exp.price == null ? (
               <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("price.request")}</Text>
             ) : (
@@ -237,6 +240,7 @@ export default function TourScreen() {
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ ...FONT.heavy, fontSize: 22, color: c.ink }}>{moneyParts(exp.price)[0]}</Text>
               </>
             )}
+            {!self && exp.freeCancel ? <Text style={{ ...FONT.bold, fontSize: 11, lineHeight: 14, color: c.success, marginTop: 2 }}>{t("detail.freeCancel")}</Text> : null}
           </View>
           <View style={{ flex: 1, minWidth: 140 }}>
             {self ? (

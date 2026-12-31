@@ -83,3 +83,14 @@ export function walkNotes(tour, t) {
   const { level, summer } = walkFacts(tour);
   return [level && t(`fact.level${level}`), summer && t("fact.summer")].filter(Boolean);
 }
+
+/** Четыре факта прогулки под фото: [подпись, значение]; чего не знаем — не показываем. */
+export function factRows(tour, t, length) {
+  const { level, paid, summer } = walkFacts(tour);
+  return [
+    ["fact.time", length],
+    level && ["fact.level", t(`fact.level${level}`)],
+    paid != null && ["fact.entry", t(paid ? "fact.paid" : "fact.free")],
+    summer && ["fact.season", t("fact.summer")],
+  ].filter(Boolean).map(([key, value]) => [t(key), value]);
+}

@@ -267,7 +267,7 @@ export default {
     highlights: [
       "2025년 7월 이곳에 새 마나스 동상이 세워졌어요",
       "역사 박물관이 바로 옆이라 한 번에 둘러볼 수 있어요",
-      "사진 속은 이전 동상입니다. 사진: Zossolino, CC BY-SA 4.0",
+      "사진: Kalpaktravel, CC BY-SA 4.0",
     ],
   },
   "self-history-museum": {

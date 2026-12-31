@@ -267,7 +267,7 @@ export default {
     highlights: [
       "2025年7月，这里立起了新的玛纳斯纪念碑",
       "历史博物馆就在旁边，可以一次看完",
-      "照片中为旧雕像. 照片: Zossolino, CC BY-SA 4.0",
+      "照片: Kalpaktravel, CC BY-SA 4.0",
     ],
   },
   "self-history-museum": {

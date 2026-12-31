@@ -267,7 +267,7 @@ export default {
     highlights: [
       "2025-yil iyulda bu yerga Manasning yangi haykali oʻrnatildi",
       "Yonida Tarix muzeyi bor: hammasini bir yoʻla koʻrish qulay",
-      "Fotoda avvalgi haykal. Foto: Zossolino, CC BY-SA 4.0",
+      "Foto: Kalpaktravel, CC BY-SA 4.0",
     ],
   },
   "self-history-museum": {

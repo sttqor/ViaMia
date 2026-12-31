@@ -267,7 +267,7 @@ export default {
     highlights: [
       "Temmuz 2025'te buraya yeni Manas anıtı dikildi",
       "Tarih Müzesi hemen yanında: ikisini birlikte gezebilirsiniz",
-      "Fotoğrafta önceki anıt. Fotoğraf: Zossolino, CC BY-SA 4.0",
+      "Fotoğraf: Kalpaktravel, CC BY-SA 4.0",
     ],
   },
   "self-history-museum": {

@@ -267,7 +267,7 @@ export default {
     highlights: [
       "En julio de 2025 se instaló aquí un nuevo monumento a Manas",
       "El Museo de Historia está al lado: puedes ver todo de una vez",
-      "La foto muestra la estatua anterior. Foto: Zossolino, CC BY-SA 4.0",
+      "Foto: Kalpaktravel, CC BY-SA 4.0",
     ],
   },
   "self-history-museum": {

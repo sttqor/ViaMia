@@ -475,6 +475,15 @@
 .detail-text { margin: 0; font-size: var(--fs-md); line-height: 1.65; color: var(--ink-soft); white-space: pre-line; }
 .detail-h { margin: 32px 0 14px; font-size: 20px; font-weight: 700; line-height: 1.25; }
 .detail-sheet > section .detail-h { margin-top: 0; }
+/* факты прогулки: время, сложность, вход, сезон */
+.fact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; margin: 0 0 28px; padding: 0 0 28px; border-bottom: 1px solid var(--line); }
+.fact-grid dt { font-size: var(--fs-sm); color: var(--muted); }
+.fact-grid dd { margin: 2px 0 0; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--ink); }
+.fact-grid dd::first-letter { text-transform: uppercase; }
+.detail-map { position: relative; margin-top: 14px; }
+.detail-map > button { position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-end; justify-content: flex-end; padding: 10px; border: 0; border-radius: var(--radius-btn); background: none; font: inherit; cursor: pointer; }
+.detail-map > button span { display: flex; align-items: center; min-height: var(--h-chip); padding: 0 14px; border-radius: var(--radius-pill); background: var(--card); font-size: var(--fs-sm); font-weight: 700; color: var(--terracotta-dark); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
+.buy-cancel { margin-top: 2px; font-size: var(--fs-xs); font-weight: 600; line-height: 1.25; color: var(--green); }
 .detail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .detail-head b { flex: none; font-size: 20px; color: var(--terracotta-dark); }
 .tour-days { margin: 0; padding: 0; list-style: none; }
@@ -1034,11 +1043,7 @@ a.row-btn { color: inherit; text-decoration: none; }
 /* экран тура: раскрывающиеся строки (Detail.jsx, Fold) */
 .folds { margin-top: 32px; border-top: 1px solid var(--line); }
 .fold { border-bottom: 1px solid var(--line); }
-.fold-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 0; background: none; border: 0; color: var(--ink); font: inherit; font-size: var(--fs-md); font-weight: 700; text-align: left; cursor: pointer; }
-.fold-chev { color: var(--muted-2); transition: transform 0.22s ease; flex: none; }
-.fold-chev.open { transform: rotate(180deg); }
-.fold-body { overflow: hidden; }
-.fold-inner { padding: 0 0 20px; font-size: var(--fs-md); line-height: 1.5; color: var(--ink-soft); }
+.fold-chev { color: var(--muted-2); flex: none; }
 .organizer { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px 0; background: none; border: 0; border-bottom: 1px solid var(--line); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
 .organizer .grow { display: grid; gap: 2px; }
 .organizer img.agency-logo { object-fit: cover; }

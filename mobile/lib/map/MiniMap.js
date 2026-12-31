@@ -4,7 +4,7 @@ import { RADIUS, useColors } from "../theme";
 import { useMapStyle } from "./useMapStyle";
 
 // маленькая карта точки (тур, место встречи) — как MiniMap в src/OshMap.jsx: не двигается, метка с подписью
-export function MiniMap({ lat, lng, label }) {
+export function MiniMap({ lat, lng, label, zoom = 15 }) {
   const c = useColors();
   const { json, font } = useMapStyle();
   const spot = { type: "Feature", geometry: { type: "Point", coordinates: [lng, lat] }, properties: { label: label || "" } };
@@ -13,7 +13,7 @@ export function MiniMap({ lat, lng, label }) {
       {json && (
         <Map style={{ flex: 1 }} mapStyle={json} logo={false} attribution={false}>
           {/* сменилось место — точка и карта переезжают без пересоздания (как jumpTo на сайте) */}
-          <Camera center={[lng, lat]} zoom={15} duration={0} />
+          <Camera center={[lng, lat]} zoom={zoom} duration={0} />
           <GeoJSONSource id="spot" data={spot}>
             {/* shortcut: метка — кружок, а не пин «pin-tours» сайта; пины со значками — вместе с картой */}
             <Layer id="spot-dot" type="circle" paint={{ "circle-color": c.accent, "circle-radius": 9, "circle-stroke-color": c.card, "circle-stroke-width": 3 }} />

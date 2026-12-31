@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { BadgeCheck, Check, ChevronDown, ChevronLeft, ChevronRight, Share2 } from "lucide-react";
+import { motion } from "motion/react";
+import { BadgeCheck, Check, ChevronLeft, ChevronRight, Share2 } from "lucide-react";
 import { useAuth } from "../auth-context";
 import { LoginScreen } from "../Login.jsx";
 import { TourReviews } from "../Reviews.jsx";
@@ -14,27 +14,9 @@ import { useShareLink } from "../useShareLink";
 import { TourHero } from "./TourHero.jsx";
 import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
-import { SPRING, SCREEN_IN, STAGGER, RISE, TAP, isEatery } from "../components/shared";
-import { SaveHeart, Ticker, TourPath } from "../components/ui.jsx";
-
-// раскрывающаяся строка «заголовок · стрелка»
-function Fold({ title, open, onToggle, children }) {
-  return (
-    <div className="fold">
-      <button className="fold-head" onClick={onToggle} aria-expanded={open}>
-        <span className="grow">{title}</span>
-        <ChevronDown size={18} className={open ? "fold-chev open" : "fold-chev"} />
-      </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div className="fold-body" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22 }}>
-            <div className="fold-inner">{children}</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
+import { SPRING, SCREEN_IN, STAGGER, RISE, TAP, isEatery, priceText } from "../components/shared";
+import { factRows, isGuideRequest, walkFacts } from "../tour-filter";
+import { MiniMap, SaveHeart, Ticker, TourPath } from "../components/ui.jsx";
 
 // программа по дням: день, его название, пункты со временем
 function Schedule({ days }) {
@@ -57,7 +39,6 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
   const [askLogin, setAskLogin] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [showAgency, setShowAgency] = useState(false);
-  const [meetOpen, setMeetOpen] = useState(false);
   const [copied, share] = useShareLink();
   const { t, loc, lang, moneyParts, fmtDuration } = useSettings();
   const exp = loc(raw);
@@ -107,6 +88,9 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
         </button>
       </TourHero>
       <motion.div className="screen-body detail-sheet" variants={STAGGER} initial="hidden" animate="show">
+        {self && !isEatery(raw) && (
+          <dl className="fact-grid">{factRows(raw, t, length).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+        )}
         <TourPath exp={raw} />
         {included.length > 0 && (
           <motion.section variants={RISE}>
@@ -131,14 +115,19 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
             {days.length > 0 && highlights.length > 0 && <ul className="detail-list mt-12">{highlights.map((h) => <li key={h}>{h}</li>)}</ul>}
           </motion.section>
         )}
-        <div className="folds">
-          <Fold title={t(self ? "detail.start" : "detail.meeting")} open={meetOpen} onToggle={() => setMeetOpen((o) => !o)}>
-            <div>{exp.meeting}</div>
-            {exp.lat != null && exp.lng != null && (
-              <button className="text-link" onClick={() => onOpenMap(raw)}>{t("detail.openMap")}</button>
-            )}
-          </Fold>
-          {!self && exp.agencyName && (
+        <section>
+          <h2 className="detail-h">{t(self ? "detail.start" : "detail.meeting")}</h2>
+          <p className="detail-text">{exp.meeting}</p>
+          {/* у «Подобрать гида» точка — центр города, место встречи ещё не выбрано: карты нет */}
+          {exp.lat != null && exp.lng != null && !isGuideRequest(raw) && (
+            <div className="detail-map">
+              <MiniMap lat={exp.lat} lng={exp.lng} label={exp.place} zoom={raw.category === "trips" ? 10 : 15} />
+              <button type="button" onClick={() => onOpenMap(raw)}><span>{t("detail.openMap")}</span></button>
+            </div>
+          )}
+        </section>
+        {!self && exp.agencyName && (
+          <div className="folds">
             <button className="fold organizer" onClick={() => toggleAgency(true)} aria-label={t("org.open", { name: exp.agencyName })}>
               {raw.agencyLogo ? (
                 <img className="agency-logo" src={raw.agencyLogo} alt="" />
@@ -155,8 +144,8 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
               </div>
               <ChevronRight size={18} className="fold-chev" />
             </button>
-          )}
-        </div>
+          </div>
+        )}
         <h2 className="detail-h">{t("detail.reviews")}</h2>
         <TourReviews tourId={raw.id} onLogin={() => setAskLogin(true)} />
         {!self && raw.agencyId && (
@@ -177,7 +166,7 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
               <div className="price">{raw.avgCheck == null ? t("price.checkSoon") : moneyParts(raw.avgCheck)[0]}</div>
             </>
           ) : self ? (
-            <div className="price price-lg">{t("price.free")}</div>
+            <div className={walkFacts(raw).paid ? "price" : "price price-lg"}>{priceText(raw, t)}</div>
           ) : exp.price == null ? (
             <div className="price">{t("price.request")}</div>
           ) : (
@@ -186,6 +175,7 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
               <div className="price price-lg">{price}</div>
             </>
           )}
+          {!self && exp.freeCancel && <div className="buy-cancel">{t("detail.freeCancel")}</div>}
         </div>
         {self ? (
           <motion.button

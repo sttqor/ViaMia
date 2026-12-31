@@ -27,12 +27,16 @@ export function ExploreMap({ from, city, onArrive, start, ...props }) {
     </ErrorBoundary>
   );
 }
+// движок карты грузим, когда до неё почти докрутили
 export function MiniMap(props) {
+  const [near, setNear] = useState(false);
   return (
     <ErrorBoundary>
-      <Suspense fallback={<div className="mini-map" />}>
-        <MiniMapLazy {...props} />
-      </Suspense>
+      <motion.div onViewportEnter={() => setNear(true)} viewport={{ once: true, margin: "300px" }}>
+        <Suspense fallback={<div className="mini-map" />}>
+          {near ? <MiniMapLazy {...props} /> : <div className="mini-map" />}
+        </Suspense>
+      </motion.div>
     </ErrorBoundary>
   );
 }

@@ -7,18 +7,19 @@ import "./OshMap.css";
 
 // ── маленькая карта в карточке тура/факта ───────────────────────
 
-const MINI_OPTS = { interactive: false, zoom: 15 };
+const MINI_OPTS = { interactive: false };
 
-export function MiniMap({ lat, lng, label }) {
+// zoom 15 — дом в городе; для мест в горах меньше, чтобы был виден путь к ним
+export function MiniMap({ lat, lng, label, zoom = 15 }) {
   const ref = useRef(null);
-  const posRef = useRef({ lat, lng, label });
+  const posRef = useRef({ lat, lng, label, zoom });
   useEffect(() => {
-    posRef.current = { lat, lng, label };
+    posRef.current = { lat, lng, label, zoom };
   });
 
   const onStyle = useCallback((map) => {
-    const { lat: la, lng: ln, label: lb } = posRef.current;
-    map.jumpTo({ center: [ln, la], zoom: 15 });
+    const { lat: la, lng: ln, label: lb, zoom: z } = posRef.current;
+    map.jumpTo({ center: [ln, la], zoom: z });
     map.addSource("spot", { type: "geojson", data: fc([point(ln, la, { label: lb })]) });
     map.addLayer({
       id: "spot",
@@ -37,7 +38,7 @@ export function MiniMap({ lat, lng, label }) {
     });
   }, []);
 
-  const { mapRef, ready } = useMapLibre(ref, { ...MINI_OPTS, center: [lng, lat] }, onStyle);
+  const { mapRef, ready } = useMapLibre(ref, { ...MINI_OPTS, center: [lng, lat], zoom }, onStyle);
 
   // сменилось место — двигаем точку, карту не пересоздаём
   useEffect(() => {

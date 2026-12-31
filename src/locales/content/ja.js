@@ -267,7 +267,7 @@ export default {
     highlights: [
       "2025年7月に新しいマナス像が立てられました",
       "歴史博物館がすぐ隣にあり、一度に見て回れます",
-      "写真は以前の像です. 写真: Zossolino, CC BY-SA 4.0",
+      "写真: Kalpaktravel, CC BY-SA 4.0",
     ],
   },
   "self-history-museum": {

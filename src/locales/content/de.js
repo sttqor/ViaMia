@@ -267,7 +267,7 @@ export default {
     highlights: [
       "Im Juli 2025 wurde hier ein neues Manas-Denkmal aufgestellt",
       "Das Historische Museum liegt nebenan – beides passt in einen Besuch",
-      "Das Foto zeigt das frühere Denkmal. Foto: Zossolino, CC BY-SA 4.0",
+      "Foto: Kalpaktravel, CC BY-SA 4.0",
     ],
   },
   "self-history-museum": {
