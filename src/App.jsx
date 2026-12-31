@@ -189,7 +189,7 @@ function AppScreens() {
     return id;
   });
   const [tab, setTabState] = useState(mapPlace ? "map" : "home");
-  const [mapStart, setMapStart] = useState(null); // "search" — со строки поиска на главной, "tours" — «На карте» в турах
+  const [mapStart, setMapStart] = useState(null); // "search" — со строки поиска на главной, "tours" и "saved" — «На карте» в турах и избранном
   const setTab = (next) => {
     if (next !== "map") setMapPlace(null); // ушли с карты — в следующий раз она откроется обычной
     setMapStart(null);
@@ -493,6 +493,11 @@ function AppScreens() {
         onOpen={setSelected}
         onToggleSave={toggleSave}
         onToggleRoute={toggleRoute}
+        onMap={() => {
+          setPage(null);
+          setTab("map");
+          setMapStart("saved");
+        }}
         onOpenPlace={(p) => {
           setMapPlace(p.id);
           setPage(null);

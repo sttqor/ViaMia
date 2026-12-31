@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { uuid } from "./uuid";
+import { maskBad } from "./clean-text";
 import { blockNearby, fetchMyBlocks, fetchNearbyMessages, sendNearbyMessage, subscribeNearbyMessages, unblockAllNearby } from "./nearby-api";
 
 // когда какой разговор читали последний раз — на этом устройстве
@@ -44,9 +45,9 @@ export function useNearbyChat(userId, active) {
       const peer = mine ? m.to_id : m.from_id;
       if (blocked.includes(peer)) continue;
       const t = by.get(peer) || { peer, name: null, avatar: null, msgs: [], unread: 0 };
-      t.name = (mine ? m.to_name : m.from_name) || t.name;
+      t.name = maskBad(mine ? m.to_name : m.from_name) || t.name;
       t.avatar = (mine ? m.to_avatar : m.from_avatar) || t.avatar;
-      t.msgs.push(m);
+      t.msgs.push({ ...m, body: maskBad(m.body) });
       if (!mine && m.created_at > (seen[peer] || "")) t.unread += 1;
       by.set(peer, t);
     }

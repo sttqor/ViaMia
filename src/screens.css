@@ -627,15 +627,8 @@
 .saved-place-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; }
 .saved-list { margin-top: 8px; position: relative; }
 
-.saved-route-all {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  font-weight: 700;
-  background: var(--card);
-}
+.saved-acts { display: flex; gap: 8px; padding: 14px 16px 0; }
+.saved-acts .cta { flex: 1; padding: 0 12px; font-size: var(--fs-sm); }
 
 .saved-open { width: 100%; margin-bottom: 8px; }
 .saved-open-all {

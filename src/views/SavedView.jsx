@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronLeft, ChevronRight, Heart, Route as RouteIcon, Search, Undo2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart, Map as MapIcon, Route as RouteIcon, Search, Undo2, X } from "lucide-react";
 import { CATEGORIES } from "../data";
 import { usePlaces } from "../places";
 import { CAT } from "../mapStyle";
@@ -60,7 +60,7 @@ export function SavedPanel({ saved, onOpen, onOpenList }) {
 }
 
 // ИЗБРАННОЕ: отдельный экран из профиля, устроен как вкладка «Туры»
-export function SavedView({ saved, routeItems, onBack, onOpen, onToggleSave, onToggleRoute, onGoToTours, onOpenPlace }) {
+export function SavedView({ saved, routeItems, onBack, onOpen, onToggleSave, onToggleRoute, onGoToTours, onOpenPlace, onMap }) {
   const { t, loc, lang, plural } = useSettings();
   const { items, places } = useSaved(saved);
   const [query, setQuery] = useState("");
@@ -96,22 +96,27 @@ export function SavedView({ saved, routeItems, onBack, onOpen, onToggleSave, onT
             <Ticker value={plural("pl.places", items.length + places.length)} />
           </span>
         </span>
-        {notInRoute.length > 0 && (
-          <motion.button
-            className="pill pill-sm saved-route-all"
-            whileTap={TAP}
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            onClick={(e) => {
-              const from = e.currentTarget;
-              notInRoute.slice(0, 4).forEach((x, i) => flyToRoute({ from, image: x.image, delay: i * 0.08 }));
-              notInRoute.forEach(onToggleRoute);
-            }}
-          >
-            <RouteIcon size={14} /> {t("saved.allToRoute")}
-          </motion.button>
-        )}
       </div>
+      {items.length + places.length > 0 && (
+        <div className="saved-acts">
+          <motion.button className="cta ghost" whileTap={TAP} onClick={onMap}>
+            <MapIcon size={16} /> {t("tours.onMap")}
+          </motion.button>
+          {notInRoute.length > 0 && (
+            <motion.button
+              className="cta ghost"
+              whileTap={TAP}
+              onClick={(e) => {
+                const from = e.currentTarget;
+                notInRoute.slice(0, 4).forEach((x, i) => flyToRoute({ from, image: x.image, delay: i * 0.08 }));
+                notInRoute.forEach(onToggleRoute);
+              }}
+            >
+              <RouteIcon size={16} /> {t("saved.allToRoute")}
+            </motion.button>
+          )}
+        </div>
+      )}
 
       {places.length > 0 && (
         <section className="saved-places">

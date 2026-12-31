@@ -92,7 +92,7 @@ export function ExploreMap({ items: tours, onOpen, nav, onNavEnd, placeId, onPla
   const ref = useRef(null);
   const wrapRef = useRef(null);
   const [query, setQuery] = useState("");
-  const [cat, setCat] = useState(start === "tours" ? "tours" : "all"); // «На карте» в списке туров — сразу одни туры
+  const [cat, setCat] = useState(["tours", "saved"].includes(start) ? start : "all"); // «На карте» в турах и избранном — сразу они
   const [picked, setPicked] = useState(() => PLACES.find((p) => p.id === placeId) || null);
   const [list, setList] = useState(false); // список «рядом»
   // системная «назад» закрывает карточку места, а не уводит с карты

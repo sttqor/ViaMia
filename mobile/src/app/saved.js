@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import Animated from "react-native-reanimated";
-import { Heart, Route as RouteIcon, Search, Undo2, X } from "lucide-react-native";
+import { Heart, Map as MapIcon, Route as RouteIcon, Search, Undo2, X } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { useContent } from "../../../src/content-context";
 import { CATEGORIES } from "../../../src/data";
@@ -18,6 +18,16 @@ import { enterRow, fadeIn } from "../../lib/motion";
 import { listLayout, rowExit } from "../../lib/lists/listMotion";
 import { FONT, H, RADIUS, cardBox, useColors } from "../../lib/theme";
 import { EnterView } from "../../lib/Enter";
+
+function Act({ Icon, title, onPress }) {
+  const c = useColors();
+  return (
+    <PressScale accessibilityRole="button" onPress={onPress} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: H.btn, paddingHorizontal: 12, borderRadius: H.btn / 2, backgroundColor: c.fill }}>
+      <Icon color={c.ink} size={16} />
+      <Text style={{ flexShrink: 1, ...FONT.heavy, fontSize: 13, color: c.ink }}>{title}</Text>
+    </PressScale>
+  );
+}
 
 // избранное — как src/views/SavedView.jsx: чипы категорий, «вернуть» в плашке, перестановка и уход строк
 export default function SavedScreen() {
@@ -59,17 +69,14 @@ export default function SavedScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScreenHead title={t("saved.title")} subtitle={plural("pl.places", items.length + places.length)}>
-        {notInRoute.length > 0 && (
-          <EnterView entering={fadeIn()}>
-            <PressScale accessibilityRole="button" onPress={allToRoute} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 999, backgroundColor: c.fill }}>
-              <RouteIcon color={c.ink} size={14} />
-              <Text style={{ ...FONT.heavy, fontSize: 13, color: c.ink }}>{t("saved.allToRoute")}</Text>
-            </PressScale>
+      <ScreenHead title={t("saved.title")} subtitle={plural("pl.places", items.length + places.length)} />
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: 14, paddingBottom: 96 }}>
+        {items.length + places.length > 0 && (
+          <EnterView entering={fadeIn()} style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingBottom: 14 }}>
+            <Act Icon={MapIcon} title={t("tours.onMap")} onPress={() => router.navigate({ pathname: "/map", params: { saved: String(Date.now()) } })} />
+            {notInRoute.length > 0 && <Act Icon={RouteIcon} title={t("saved.allToRoute")} onPress={allToRoute} />}
           </EnterView>
         )}
-      </ScreenHead>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: 14, paddingBottom: 96 }}>
         {places.length > 0 && (
           <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 8 }}>
             <Text style={{ ...FONT.heavy, fontSize: 15, color: c.ink }}>{t("saved.places")}</Text>
