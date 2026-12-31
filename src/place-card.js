@@ -25,6 +25,12 @@ export function distText(p, me, city, t) {
   return `${d} · ${way}`;
 }
 
+/** Автор фото стоит последней строкой «что посмотреть» — на экране тура это отдельная мелкая подпись. */
+export function splitCredit(raw, lines = []) {
+  const last = /^фото[^:]*:/i.test(raw.highlights?.at(-1) || "") && lines.length === raw.highlights.length;
+  return last ? { points: lines.slice(0, -1), credit: lines.at(-1) } : { points: lines, credit: null };
+}
+
 /** Туры на карте: в «Избранном» — только сохранённые, в категориях мест — никаких. */
 export const tourInCat = (tour, cat, saved) => cat === "all" || cat === "tours" || (cat === "saved" && saved.has(tour.id));
 

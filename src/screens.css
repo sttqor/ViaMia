@@ -471,7 +471,8 @@
 .detail-share { right: 64px; left: auto; }
 
 .detail-sheet { padding: 28px 24px 32px; min-height: calc(100svh - 220px); }
-.detail-sheet > section + section { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--line); }
+.detail-credit { margin: 14px 0 0; }
+.detail-sheet > section + section, .detail-credit + section { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--line); }
 .detail-text { margin: 0; font-size: var(--fs-md); line-height: 1.65; color: var(--ink-soft); white-space: pre-line; }
 .detail-h { margin: 32px 0 14px; font-size: 20px; font-weight: 700; line-height: 1.25; }
 .detail-sheet > section .detail-h { margin-top: 0; }

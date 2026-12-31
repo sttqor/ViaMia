@@ -12,7 +12,7 @@ import { factRows, isGuideRequest, walkFacts } from "../../../../src/tour-filter
 import { hoursRow } from "../../../../src/walk-hours";
 import { MiniMap } from "../../../lib/map/MiniMap";
 import { pathMatters, pathText, regionsOf } from "../../../../src/cities";
-import { tourUrl } from "../../../../src/place-card";
+import { splitCredit, tourUrl } from "../../../../src/place-card";
 import { useShowOnMap } from "../../../lib/shownCity";
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
@@ -97,7 +97,7 @@ export default function TourScreen() {
   const photos = raw.images?.length ? raw.images : [exp.image].filter(Boolean);
 
   const days = planDays(exp.itinerary);
-  const highlights = exp.highlights || [];
+  const { points: highlights, credit } = splitCredit(raw, exp.highlights);
   const included = [...(exp.includes || []), exp.freeCancel && t("detail.freeCancel").replace(/^✓\s*/, "")].filter(Boolean);
   const length = fmtDuration(tourLength(exp));
   // одна тихая строка под названием
@@ -152,6 +152,7 @@ export default function TourScreen() {
               {days.length > 0 && highlights.length > 0 && <View style={{ marginTop: 12 }}><Lines items={highlights} /></View>}
             </View>
           ) : null}
+          {credit ? <Text style={{ marginTop: 12, ...FONT.ui, fontSize: 11, color: c.muted }}>{credit}</Text> : null}
           <View style={divided}>
             <Text style={heading}>{t(self ? "detail.start" : "detail.meeting")}</Text>
             <Lines items={[exp.meeting].filter(Boolean)} />

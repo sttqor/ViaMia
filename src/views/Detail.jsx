@@ -9,7 +9,7 @@ import { ReportDialog } from "../ReportDialog";
 import { regionsOf } from "../cities";
 import { track, trackUse } from "../track";
 import { planDays, tourLength } from "../tour-plan";
-import { tourUrl } from "../place-card";
+import { splitCredit, tourUrl } from "../place-card";
 import { useShareLink } from "../useShareLink";
 import { TourHero } from "./TourHero.jsx";
 import { useSettings } from "../settings-context";
@@ -52,7 +52,7 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
   }, [self, home, raw.id]);
   const photos = raw.images?.length ? raw.images : [exp.image].filter(Boolean);
   const days = planDays(exp.itinerary);
-  const highlights = exp.highlights || [];
+  const { points: highlights, credit } = splitCredit(raw, exp.highlights);
   const included = [...(exp.includes || []), exp.freeCancel && t("detail.freeCancel").replace(/^✓\s*/, "")].filter(Boolean);
   const length = fmtDuration(tourLength(exp));
   // одна тихая строка под названием
@@ -116,6 +116,7 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
             {days.length > 0 && highlights.length > 0 && <ul className="detail-list mt-12">{highlights.map((h) => <li key={h}>{h}</li>)}</ul>}
           </motion.section>
         )}
+        {credit && <p className="muted t-xs detail-credit">{credit}</p>}
         <section>
           <h2 className="detail-h">{t(self ? "detail.start" : "detail.meeting")}</h2>
           <p className="detail-text">{exp.meeting}</p>

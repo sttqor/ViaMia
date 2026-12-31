@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { CAT_GROUPS, inCat, instaUrl, nearPlaces, openStatus, parseHours, phones, savedPlaces, tourInCat, weekRows } from "./place-card.js";
+import { CAT_GROUPS, inCat, instaUrl, nearPlaces, openStatus, parseHours, phones, savedPlaces, splitCredit, tourInCat, weekRows } from "./place-card.js";
 
 // 2024-01-01 — понедельник; время Оша = UTC+6
 const osh = (day, h, m = 0) => Date.UTC(2024, 0, day, h - 6, m);
@@ -58,6 +58,13 @@ test("фото: место есть на карте, указаны автор �
     assert.match(photo.by, /^.+ · (CC|FAL|Public)/);
     assert.match(photo.src, /^https:\/\/[a-z]+\.wikimedia\.org\//);
   }
+});
+
+test("автор фото — отдельной подписью на любом языке, без автора список целый", () => {
+  const raw = { highlights: ["Скалы", "Фото для примера: Имя, CC0"] };
+  assert.deepEqual(splitCredit(raw, ["Rocks", "Sample photo: Name, CC0"]), { points: ["Rocks"], credit: "Sample photo: Name, CC0" });
+  assert.deepEqual(splitCredit({ highlights: ["Скалы"] }, ["Rocks"]), { points: ["Rocks"], credit: null });
+  assert.deepEqual(splitCredit({}, undefined), { points: [], credit: null });
 });
 
 test("быстрые кнопки карты: группы, избранное, каждая категория куда-то попала", () => {
