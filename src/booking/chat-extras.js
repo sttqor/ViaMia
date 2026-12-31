@@ -42,7 +42,7 @@ export function useMessageTranslate(lang) {
     try {
       put(m.id, { of: m.body, text: await translateMessage(m.body, lang) });
     } catch (err) {
-      put(m.id, { of: m.body, error: err?.code === "limit" ? "tr.err.limit" : "tr.err.net" });
+      put(m.id, { of: m.body, error: err?.code === "limit" ? "tr.err.limit" : "chat.actionFailed" });
     }
   }, [lang, put]);
   return [done, toggle];

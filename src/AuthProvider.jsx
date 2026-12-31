@@ -101,6 +101,7 @@ export function AuthProvider({ children, oauth = webOAuth, beforeSignOut }) {
     // иначе следующий вошедший на этом устройстве светил бы место без согласия
     try {
       localStorage.removeItem(NEARBY_KEY);
+      localStorage.removeItem("osh-tr-history"); // недавние переводы (useTranslator)
     } catch {
       /* хранилище недоступно */
     }

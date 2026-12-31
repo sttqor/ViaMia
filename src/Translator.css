@@ -1,5 +1,9 @@
 .tr-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .tr-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--card); }
+.tr-head { margin: 0 0 8px; font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
+.tr-phrases { display: flex; gap: 8px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.tr-phrases::-webkit-scrollbar { display: none; }
+.tr-phrases .pill { flex: none; }
 .tr-langs { display: flex; align-items: center; gap: 8px; }
 .tr-langs select {
   flex: 1; min-width: 0; height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-btn);

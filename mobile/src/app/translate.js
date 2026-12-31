@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AppState, FlatList, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { AppState, FlatList, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Mic, Square, Volume2, X } from "lucide-react-native";
@@ -7,10 +7,11 @@ import { displayName } from "../../../src/i18n";
 import { useSettings } from "../../../src/settings-context";
 import { LANGS, MAX_TEXT, speechLang, toLatin } from "../../../src/translate";
 import { useTranslator } from "../../../src/useTranslator";
+import { TRAVEL_PHRASES, phraseTarget } from "../../../src/travel-phrases";
 import { Screen } from "../../lib/Screen";
 import { speakText, stopSpeech } from "../../lib/speech";
-import { FONT, RADIUS, useColors } from "../../lib/theme";
-import { Button, IconButton } from "../../lib/ui";
+import { FONT, RADIUS, cardBox, useColors } from "../../lib/theme";
+import { Button, IconButton, PressScale } from "../../lib/ui";
 import { useDictation } from "../../lib/useDictation";
 
 const READS_CYRILLIC = ["ru", "ky", "kk"];
@@ -49,6 +50,17 @@ export default function TranslateScreen() {
 
   return (
     <Screen title={t("tr.title")} subtitle={t("tr.sub")}>
+      <Text accessibilityRole="header" style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{t("tr.ready")}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+        {TRAVEL_PHRASES.map((p) => {
+          const to = phraseTarget(lang, tr.langs);
+          return (
+            <PressScale key={p.en} accessibilityRole="button" disabled={mic.listening} onPress={() => tr.show({ from: lang, to, text: p[lang], result: p[to] })} style={{ height: 40, paddingHorizontal: 14, borderRadius: RADIUS.chip, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, justifyContent: "center" }}>
+              <Text style={{ ...FONT.bold, fontSize: 13, color: c.ink }}>{p[lang]}</Text>
+            </PressScale>
+          );
+        })}
+      </ScrollView>
       <View style={{ gap: 12, padding: 14, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {langButton(0)}
@@ -110,6 +122,24 @@ export default function TranslateScreen() {
               <RoundButton Icon={copied === tr.result ? Check : Copy} label={t(copied === tr.result ? "tr.copied" : "tr.copy")} onPress={() => Clipboard.setStringAsync(tr.result).then(() => setCopied(tr.result), () => {})} />
             </View>
           ) : null}
+        </View>
+      )}
+      {tr.history.length > 0 && (
+        <View style={{ gap: 4 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text accessibilityRole="header" style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{t("tr.history")}</Text>
+            <Pressable onPress={tr.clearHistory} hitSlop={10} accessibilityRole="button">
+              <Text style={{ ...FONT.bold, fontSize: 13, color: c.accentDark }}>{t("tr.clear")}</Text>
+            </Pressable>
+          </View>
+          <View style={cardBox(c)}>
+            {tr.history.map((h, i) => (
+              <Pressable key={`${h.from}-${h.to}-${h.text}`} onPress={() => tr.show(h)} disabled={mic.listening} accessibilityRole="button" style={{ gap: 2, paddingVertical: 12, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+                <Text style={{ ...FONT.bold, fontSize: 15, color: c.ink }}>{h.result}</Text>
+                <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{h.text}</Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
       )}
       <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted }}>{t("tr.note")}</Text>

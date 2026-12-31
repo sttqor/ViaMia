@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { CATEGORIES, EXPERIENCES } from "./data.js";
 import { PHRASES } from "./home-data.js";
+import { TRAVEL_PHRASES, phraseTarget } from "./travel-phrases.js";
 import { DICT, LANGUAGES, formatWhen, loadLang, localize } from "./i18n.js";
 import { SELF_TOURS } from "./selfTours.js";
 import { TIP_PLACES, TIPS } from "./tips-data.js";
@@ -42,6 +43,8 @@ test("карточки и советы переведены: те же поля,
 
 test("у предметов есть перевод названия, у фраз — перевод и чтение", () => {
   for (const { id } of items) assert.ok(DICT.ru[`tips.item.${id}`], id);
+  for (const phrase of TRAVEL_PHRASES) for (const lang of CODES) assert.ok(phrase[lang], `${phrase.ky}: ${lang}`);
+  assert.deepEqual([phraseTarget("ky", ["ky", "ru"]), phraseTarget("ru", ["ru", "ky"]), phraseTarget("de", ["de", "ru"]), phraseTarget("de", ["de", "ky"])], ["ru", "ky", "ru", "ky"]);
   for (const phrase of PHRASES) {
     for (const lang of CODES) assert.ok(phrase[lang], `${phrase.ky}: ${lang}`);
     for (const lang of CODES.filter((c) => c !== "ky" && c !== "kk")) assert.ok(phrase.say[lang], `${phrase.ky}: ${lang}`); // ky и kk читают по-русски

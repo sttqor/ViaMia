@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { ArrowRight, Check, ChevronLeft, Copy, Mic, Square, Volume2 } from "lucide-react";
 import { displayName } from "./i18n";
@@ -7,6 +7,7 @@ import { LANGS, MAX_TEXT, speechLang, toLatin } from "./translate";
 import { canDictate, useDictation } from "./useDictation.js";
 import { canSpeak, useSpeak } from "./useSpeak.js";
 import { useTranslator } from "./useTranslator.js";
+import { TRAVEL_PHRASES, phraseTarget } from "./travel-phrases";
 import "./Translator.css";
 
 const EASE_OUT = [0.22, 1, 0.36, 1];
@@ -19,6 +20,11 @@ export function TranslatorScreen({ onBack }) {
   const mic = useDictation();
   const { speaking, speak, stop } = useSpeak();
   const [copied, setCopied] = useState(null); // какой перевод скопирован
+  // перевод ниже поля: на маленьком экране сам выезжает на виду
+  const resultRef = useRef(null);
+  useEffect(() => {
+    if (tr.result) resultRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [tr.result]);
   const nameOf = (code) => displayName("language", code, lang);
 
   function listen(i) {
@@ -47,6 +53,19 @@ export function TranslatorScreen({ onBack }) {
         </span>
       </div>
       <div className="screen-body tr-body">
+        <section>
+          <h2 className="tr-head">{t("tr.ready")}</h2>
+          <div className="tr-phrases">
+            {TRAVEL_PHRASES.map((p) => {
+              const to = phraseTarget(lang, tr.langs);
+              return (
+                <button key={p.en} type="button" className="pill" disabled={mic.listening} onClick={() => tr.show({ from: lang, to, text: p[lang], result: p[to] })}>
+                  {p[lang]}
+                </button>
+              );
+            })}
+          </div>
+        </section>
         <form
           className="tr-box"
           onSubmit={(e) => {
@@ -88,7 +107,7 @@ export function TranslatorScreen({ onBack }) {
           {tr.busy && <div className="tr-result is-busy">…</div>}
           {tr.error && <p className="tr-error">{t(`tr.err.${tr.error}`)}</p>}
           {tr.result && (
-            <div className="tr-result">
+            <div className="tr-result" ref={resultRef}>
               <p lang={tr.to} dir="auto">{tr.result}</p>
               {["ky", "ru"].includes(tr.to) && !READS_CYRILLIC.includes(lang) && <p className="tr-latin">{toLatin(tr.result, tr.to)}</p>}
               <div className="tr-result-actions">
@@ -104,6 +123,24 @@ export function TranslatorScreen({ onBack }) {
             </div>
           )}
         </div>
+        {tr.history.length > 0 && (
+          <section>
+            <div className="row between">
+              <h2 className="tr-head">{t("tr.history")}</h2>
+              <button type="button" className="text-btn text-btn-muted" onClick={tr.clearHistory}>{t("tr.clear")}</button>
+            </div>
+            <div className="card">
+              {tr.history.map((h) => (
+                <button key={`${h.from}-${h.to}-${h.text}`} type="button" className="list-row" disabled={mic.listening} onClick={() => tr.show(h)}>
+                  <span className="grow">
+                    <span className="list-row-title">{h.result}</span>
+                    <span className="list-row-sub">{h.text}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
         <p className="muted t-xs">{t("tr.note")}</p>
       </div>
     </motion.div>
