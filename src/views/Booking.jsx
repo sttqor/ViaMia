@@ -2,13 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { BadgeCheck, ChevronLeft, Phone, User, Users } from "lucide-react";
 import { makeCode, upcomingDates } from "../data";
-import { durationMinutes, monthShort, weekdayShort } from "../i18n";
+import { durationMinutes, weekdayShort } from "../i18n";
 import { startTimes } from "../start-times";
 import { paymentsOn } from "../api";
 import { bookingErrorText, guestsMax, isStaleTour } from "../booking/booking-request";
 import { track } from "../track";
 import { useSettings } from "../settings-context";
-import { SPRING, SCREEN_IN, TAP, revealError } from "../components/shared";
+import { SCREEN_IN, TAP, revealError } from "../components/shared";
+import { DateRow } from "../booking/DateRow.jsx";
+import { readContact, typeContact } from "../contact";
 import { Reveal, StartTimes, Ticker } from "../components/ui.jsx";
 import { useContent } from "../content-context";
 import { useAuth } from "../auth-context";
@@ -31,7 +33,7 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
   const [contact, setContact] = useState(defaults?.contact || "");
   const total = exp.price == null ? null : exp.price * guests; // в USD; null — цена по запросу
   const nameOk = name.trim().length >= 2;
-  const contactOk = contact.trim().length >= 5;
+  const contactOk = readContact(contact) !== null;
   const canSubmit = nameOk && contactOk;
   const [sending, setSending] = useState(false);
   const [code] = useState(makeCode); // один код на форму: повтор после обрыва связи не создаст вторую заявку
@@ -71,7 +73,7 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
         guests,
         total,
         name: name.trim(),
-        contact: contact.trim(),
+        contact: readContact(contact),
         status: "pending",
         createdAt: new Date().toISOString(),
         code,
@@ -110,22 +112,7 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
           </div>
         </div>
         <b>{t("booking.when")}</b>
-        <div className="h-scroll date-row">
-          {dates.map((d, i) => (
-            <motion.button
-              key={d.key}
-              className={`date-chip ${date === d.key ? "on" : ""}`}
-              aria-pressed={date === d.key}
-              whileTap={TAP}
-              onClick={() => setDate(d.key)}
-            >
-              {date === d.key && <motion.span layoutId="date-thumb" className="date-thumb" transition={SPRING} />}
-              <span className="date-label date-day">{dayLabel(d, i)}</span>
-              <span className="date-label date-num">{d.date.getDate()}</span>
-              <span className="date-label date-day">{monthShort(d.date, lang)}</span>
-            </motion.button>
-          ))}
-        </div>
+        <DateRow dates={dates} value={date} onChange={setDate} dayLabel={dayLabel} label={t("booking.when")} thumbId="date-thumb" />
 
         {times.length > 1 && (
           <>
@@ -179,7 +166,7 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
             <input
               ref={contactRef}
               value={contact}
-              onChange={(e) => setContact(e.target.value)}
+              onChange={(e) => setContact(typeContact(e.target.value))}
               placeholder={t("booking.contact")}
               aria-label={t("booking.contact")}
               autoComplete="tel"

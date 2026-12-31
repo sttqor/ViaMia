@@ -499,6 +499,24 @@
 
 .date-row { padding: 12px 0; }
 
+.month-row { padding: 12px 0 0; gap: 4px; }
+
+.month-chip {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.month-chip.on { color: var(--ink); background: var(--fill); }
+
 .date-day {
   display: block;
   font-size: var(--fs-xs);

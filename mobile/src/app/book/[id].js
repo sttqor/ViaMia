@@ -9,7 +9,7 @@ import { useAuth } from "../../../../src/auth-context";
 import { makeCode, upcomingDates } from "../../../../src/data";
 import { durationMinutes, weekdayShort } from "../../../../src/i18n";
 import { startTimes } from "../../../../src/start-times";
-import { formatPhone, looksLikePhone } from "../../../../src/phone";
+import { readContact, typeContact } from "../../../../src/contact";
 import { submitBookingRequest, paymentsOn } from "../../../../src/api";
 import { bookingErrorText, guestsMax, isStaleTour } from "../../../../src/booking/booking-request";
 import { track } from "../../../../src/track";
@@ -57,7 +57,7 @@ export default function BookScreen() {
   const exp = loc(raw);
   const total = exp.price == null ? null : exp.price * guests; // USD; null — цена по запросу
   const nameOk = name.trim().length >= 2;
-  const contactOk = contact.trim().length >= 5;
+  const contactOk = readContact(contact) !== null;
   const canSubmit = nameOk && contactOk;
   const needLogin = authOn && !user;
 
@@ -76,7 +76,7 @@ export default function BookScreen() {
     setSending(true);
     setSendError(null);
     const entry = {
-      exp: raw, date, startTime, guests, total, name: name.trim(), contact: contact.trim(),
+      exp: raw, date, startTime, guests, total, name: name.trim(), contact: readContact(contact),
       status: "pending", createdAt: new Date().toISOString(), code,
     };
     try {
@@ -169,8 +169,8 @@ export default function BookScreen() {
 
       {label(t("booking.contacts"))}
       {field(nameRef, User, name, setName, t("booking.name"), tried && !nameOk, { autoComplete: "name", textContentType: "name", maxLength: 80 })}
-      {/* телефон — с маской (+996 (XXX) XX-XX-XX); @telegram и прочее остаётся как набрано */}
-      {field(contactRef, Phone, contact, (v) => setContact(looksLikePhone(v) ? formatPhone(v) : v), t("booking.contact"), tried && !contactOk, { autoComplete: "tel", textContentType: "telephoneNumber", autoCapitalize: "none", maxLength: 120 })}
+      {/* маска только у номера с +996; чужой код страны, @telegram и почта остаются как набрано */}
+      {field(contactRef, Phone, contact, (v) => setContact(typeContact(v)), t("booking.contact"), tried && !contactOk, { autoComplete: "tel", textContentType: "telephoneNumber", autoCapitalize: "none", maxLength: 120 })}
       <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted }}>{t("booking.note")}</Text>
 
       <Reveal show={Boolean(sendError)}><FormError>{bookingErrorText(sendError, raw, { t, fmtDate, fmtDuration }) || t("booking.error")}</FormError></Reveal>

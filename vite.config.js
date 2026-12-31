@@ -39,7 +39,7 @@ export default defineConfig({
           {
             // каталог туров и факты: свежее из сети, без сети — последнее. Только опубликованное:
             // личное (брони, чаты, профиль) не кэшируем — осталось бы на устройстве после выхода
-            urlPattern: ({ url, request }) => request.method === 'GET' && url.hostname.endsWith('.supabase.co') && /^\/rest\/v1\/(tours|facts)$/.test(url.pathname) && url.searchParams.get('published') === 'eq.true',
+            urlPattern: ({ url, request }) => request.method === 'GET' && url.hostname.endsWith('.supabase.co') && /^\/rest\/v1\/tours$/.test(url.pathname) && url.searchParams.get('published') === 'eq.true',
             handler: 'NetworkFirst',
             options: { cacheName: 'osh-catalog', networkTimeoutSeconds: 5, expiration: { maxEntries: 100, maxAgeSeconds: 14 * 24 * 3600 } },
           },

@@ -2,13 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Check, ChevronLeft, Phone, User, Users } from "lucide-react";
 import { makeCode, upcomingDates } from "../data";
-import { monthShort, weekdayShort } from "../i18n";
+import { weekdayShort } from "../i18n";
 import { startTimes } from "../start-times";
 import { paymentsOn } from "../api";
 import { bookingErrorText, guestsMax, isStaleTour } from "../booking/booking-request";
 import { track } from "../track";
 import { useSettings } from "../settings-context";
 import { SCREEN_IN, TAP, revealError } from "../components/shared";
+import { DateRow } from "../booking/DateRow.jsx";
+import { readContact, typeContact } from "../contact";
 import { Reveal, StartTimes, Ticker } from "../components/ui.jsx";
 import { useContent } from "../content-context";
 import { useAuth } from "../auth-context";
@@ -52,7 +54,7 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
   const known = chosen.filter((x) => x.price != null);
   const total = known.reduce((s, x) => s + x.price * guests, 0);
   const nameOk = name.trim().length >= 2;
-  const contactOk = contact.trim().length >= 5;
+  const contactOk = readContact(contact) !== null;
   const canSubmit = nameOk && contactOk && chosen.length > 0;
 
   const toggle = (id) => setPicked((s) => {
@@ -87,7 +89,7 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
           guests,
           total: raw.price == null ? null : raw.price * guests,
           name: name.trim(),
-          contact: contact.trim(),
+          contact: readContact(contact),
           status: "pending",
           createdAt: new Date().toISOString(),
           code: codes[raw.id],
@@ -101,7 +103,7 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
     if (fails.some((x) => isStaleTour(x.err))) await refresh();
     inFlight.current = false;
     setSending(false);
-    if (fails.length === 0) return onDone({ name: name.trim(), contact: contact.trim() });
+    if (fails.length === 0) return onDone({ name: name.trim(), contact: readContact(contact) });
     setFailed(fails);
   }
 
@@ -113,18 +115,7 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
 
   if (askLogin && needLogin) return <LoginScreen onBack={closeLogin} />;
 
-  const dateRow = (value, onPick, label) => (
-    <div className="h-scroll date-row" role="group" aria-label={label}>
-      {dates.map((d, i) => (
-        <motion.button key={d.key} className={`date-chip ${value === d.key ? "on" : ""}`} aria-pressed={value === d.key} whileTap={TAP} onClick={() => onPick(d.key)}>
-          {value === d.key && <span className="date-thumb" />}
-          <span className="date-label date-day">{dayLabel(d, i)}</span>
-          <span className="date-label date-num">{d.date.getDate()}</span>
-          <span className="date-label date-day">{monthShort(d.date, lang)}</span>
-        </motion.button>
-      ))}
-    </div>
-  );
+  const dateRow = (value, onPick, label) => <DateRow dates={dates} value={value} onChange={onPick} dayLabel={dayLabel} label={label} />;
   const allSame = new Set(Object.values(dateOf)).size === 1 ? Object.values(dateOf)[0] : null;
 
   return (
@@ -200,7 +191,7 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
           </div>
           <div className={`search ${tried && !contactOk ? "is-invalid" : ""}`}>
             <Phone size={18} color="var(--muted-2)" />
-            <input ref={contactRef} value={contact} onChange={(e) => setContact(e.target.value)} placeholder={t("booking.contact")} aria-label={t("booking.contact")} autoComplete="tel" maxLength={120} aria-invalid={tried && !contactOk} />
+            <input ref={contactRef} value={contact} onChange={(e) => setContact(typeContact(e.target.value))} placeholder={t("booking.contact")} aria-label={t("booking.contact")} autoComplete="tel" maxLength={120} aria-invalid={tried && !contactOk} />
           </div>
         </div>
         <div className="muted mb-16">{t(paymentsOn ? "ba.notePay" : "ba.note")}</div>

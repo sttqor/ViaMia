@@ -1,14 +1,15 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
-import { FlatList, Text, View } from "react-native";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FlatList, Pressable, ScrollView, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSettings } from "../../../src/settings-context";
 import { monthShort } from "../../../src/i18n";
+import { monthsOf } from "../../../src/booking/months";
 import { PressScale } from "../ui";
 import { spring } from "../motion";
 import { FONT, useColors } from "../theme";
 
 const CHIP_W = 64;
-const STEP = CHIP_W + 8; // ширина + отступ: место дня считаем, а не меряем — дней 60
+const STEP = CHIP_W + 8; // ширина + отступ: место дня считаем, а не меряем — дней 365
 
 const Day = memo(function Day({ d, label, month, on, plain, onChange, onHeight }) {
   const c = useColors();
@@ -27,11 +28,14 @@ const Day = memo(function Day({ d, label, month, on, plain, onChange, onHeight }
   );
 });
 
-// день с ползунком: подложка переезжает к выбранной дате пружиной (layoutId="date-thumb" на сайте).
+// Лента дней на год вперёд: сверху месяцы, нажал — лента сразу на нём (src/booking/DateRow.jsx).
+// День с ползунком: подложка переезжает к выбранной дате пружиной (layoutId="date-thumb" на сайте).
 // value = null — ни один день не выбран (общая дата в брони маршрута, когда у туров разные дни)
 export function DateRow({ dates, value, onChange, dayLabel }) {
   const c = useColors();
-  const { lang } = useSettings();
+  const { t, lang } = useSettings();
+  const list = useRef(null);
+  const months = useMemo(() => monthsOf(dates), [dates]);
   const [height, setHeight] = useState(0);
   const x = useSharedValue(0);
   const seen = useRef(false);
@@ -50,24 +54,37 @@ export function DateRow({ dates, value, onChange, dayLabel }) {
   });
   const onPick = useCallback((key) => pick.current(key), []);
   return (
-    <FlatList
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      data={dates}
-      keyExtractor={(d) => d.key}
-      extraData={value}
-      removeClippedSubviews={false} // иначе android спрячет подложку, когда начало списка уедет за край
-      initialNumToRender={8}
-      getItemLayout={(_, i) => ({ length: STEP, offset: STEP * i, index: i })}
-      ListHeaderComponent={height > 0 && at >= 0 ? (
-        <View style={{ width: 0, height }}>
-          <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: CHIP_W, height, borderRadius: 12, borderWidth: 1, borderColor: c.accent, backgroundColor: c.accentGlow }, thumb]} />
-        </View>
-      ) : null}
-      renderItem={({ item: d, index: i }) => (
-        <Day d={d} label={dayLabel(d, i)} month={monthShort(d.date, lang)} on={d.key === value} plain={!height} onChange={onPick} onHeight={i === 0 ? onHeight : undefined} />
-      )}
-    />
+    <View style={{ gap: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4 }} accessibilityLabel={t("booking.months")}>
+        {months.map((m) => {
+          const on = Boolean(value?.startsWith(m.key));
+          return (
+            <Pressable key={m.key} onPress={() => list.current?.scrollToOffset({ offset: m.at * STEP, animated: false })} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 12, borderRadius: 999, justifyContent: "center", backgroundColor: on ? c.bg2 : "transparent" }}>
+              <Text style={{ ...FONT.bold, fontSize: 13, color: on ? c.ink : c.muted }}>{`${monthShort(m.date, lang)}${m.again ? ` ${m.date.getFullYear()}` : ""}`}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      <FlatList
+        ref={list}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        data={dates}
+        keyExtractor={(d) => d.key}
+        extraData={value}
+        removeClippedSubviews={false} // иначе android спрячет подложку, когда начало списка уедет за край
+        initialNumToRender={8}
+        getItemLayout={(_, i) => ({ length: STEP, offset: STEP * i, index: i })}
+        ListHeaderComponent={height > 0 && at >= 0 ? (
+          <View style={{ width: 0, height }}>
+            <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: CHIP_W, height, borderRadius: 12, borderWidth: 1, borderColor: c.accent, backgroundColor: c.accentGlow }, thumb]} />
+          </View>
+        ) : null}
+        renderItem={({ item: d, index: i }) => (
+          <Day d={d} label={dayLabel(d, i)} month={monthShort(d.date, lang)} on={d.key === value} plain={!height} onChange={onPick} onHeight={i === 0 ? onHeight : undefined} />
+        )}
+      />
+    </View>
   );
 }
 

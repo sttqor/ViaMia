@@ -222,8 +222,8 @@ function localKey(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-// Ближайшие дни: { key: "2026-11-11", date: Date }. Подписи делаются на нужном языке в интерфейсе.
-export function upcomingDates(count = 60) {
+// Ближайшие дни, по умолчанию год — дальше база заявку не примет: { key: "2026-11-11", date: Date }. Подписи делаются на нужном языке в интерфейсе.
+export function upcomingDates(count = 365) {
   const out = [];
   // календарь Оша (UTC+6, без летнего времени), а не телефона: турист из другого пояса видит те же «сегодня/завтра», что и агентство
   const now = new Date(Date.now() + (6 * 60 + new Date().getTimezoneOffset()) * 60000);

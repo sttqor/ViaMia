@@ -9,7 +9,7 @@ import { useAuth } from "../../../src/auth-context";
 import { makeCode, upcomingDates } from "../../../src/data";
 import { weekdayShort } from "../../../src/i18n";
 import { startTimes } from "../../../src/start-times";
-import { formatPhone, looksLikePhone } from "../../../src/phone";
+import { readContact, typeContact } from "../../../src/contact";
 import { paymentsOn, submitBookingRequest } from "../../../src/api";
 import { bookingErrorText, guestsMax, isStaleTour } from "../../../src/booking/booking-request";
 import { track } from "../../../src/track";
@@ -61,7 +61,7 @@ export default function BookAllScreen() {
   const known = chosen.filter((x) => x.price != null);
   const total = known.reduce((s, x) => s + x.price * guests, 0);
   const nameOk = name.trim().length >= 2;
-  const contactOk = contact.trim().length >= 5;
+  const contactOk = readContact(contact) !== null;
   const canSubmit = nameOk && contactOk && chosen.length > 0;
   const needLogin = authOn && !user;
   const allSame = new Set(Object.values(dateOf)).size === 1 ? Object.values(dateOf)[0] : null;
@@ -89,7 +89,7 @@ export default function BookAllScreen() {
     for (const raw of chosen) {
       const entry = {
         exp: raw, date: dateOf[raw.id], startTime: timeOf[raw.id], guests, total: raw.price == null ? null : raw.price * guests,
-        name: name.trim(), contact: contact.trim(), status: "pending", createdAt: new Date().toISOString(), code: codes[raw.id],
+        name: name.trim(), contact: readContact(contact), status: "pending", createdAt: new Date().toISOString(), code: codes[raw.id],
       };
       try {
         const { synced, id } = await submitBookingRequest(entry, lang);
@@ -104,7 +104,7 @@ export default function BookAllScreen() {
     inFlight.current = false;
     setSending(false);
     if (fails.length === 0) {
-      rememberContact({ name: name.trim(), contact: contact.trim() });
+      rememberContact({ name: name.trim(), contact: readContact(contact) });
       router.dismissAll();
       router.navigate("/profile");
       return;
@@ -204,7 +204,7 @@ export default function BookAllScreen() {
 
       {label(t("booking.contacts"))}
       {field(nameRef, User, name, setName, t("booking.name"), tried && !nameOk, { autoComplete: "name", textContentType: "name", maxLength: 80 })}
-      {field(contactRef, Phone, contact, (v) => setContact(looksLikePhone(v) ? formatPhone(v) : v), t("booking.contact"), tried && !contactOk, { autoComplete: "tel", textContentType: "telephoneNumber", autoCapitalize: "none", maxLength: 120 })}
+      {field(contactRef, Phone, contact, (v) => setContact(typeContact(v)), t("booking.contact"), tried && !contactOk, { autoComplete: "tel", textContentType: "telephoneNumber", autoCapitalize: "none", maxLength: 120 })}
       <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted }}>{t(paymentsOn ? "ba.notePay" : "ba.note")}</Text>
 
       <Reveal show={failed.length > 0}><FormError>{failedText()}</FormError></Reveal>
