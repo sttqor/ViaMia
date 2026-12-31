@@ -7,6 +7,7 @@ import { useSettings } from "../../../src/settings-context";
 import { subscribeEvents } from "../../../src/booking/booking-api";
 import { deleteGuide, deleteTour, fetchAgencyBookings, fetchGuides, fetchMyTours, fetchUnreadByBooking, setMyTourStatus } from "../../../src/agency/agency-api";
 import { emptyKey, filterBookings } from "../../../src/agency/booking-filter";
+import { errorKey } from "../../../src/agency/booking-helpers";
 import { Button, Segmented } from "../ui";
 import { FONT, RADIUS, useColors } from "../theme";
 import { Banner, Card, EmptyCard, Chip, KV, Row, StatusBadge, Title, Txt } from "./ui";
@@ -56,7 +57,14 @@ export function AgencyStatus({ agency, onEdit }) {
       </Banner>
     );
   }
-  if (agency.status === "blocked") return <Banner tone="bad" title={t("ag.st.blockedTitle")}><Txt kind="note">{t("ag.st.blockedText")}</Txt></Banner>;
+  if (agency.status === "blocked") {
+    return (
+      <Banner tone="bad" title={t("ag.st.blockedTitle")}>
+        {agency.reject_reason ? <Txt kind="note">{`${t("ag.reason")}: ${agency.reject_reason}`}</Txt> : null}
+        <Txt kind="note">{t("ag.st.blockedText")}</Txt>
+      </Banner>
+    );
+  }
   return <Banner title={t("ag.st.pendingTitle")}><Txt kind="note">{t("ag.st.pendingText")}</Txt></Banner>;
 }
 
@@ -100,15 +108,15 @@ export function ToursTab({ agency, tick }) {
   const { t, money } = useSettings();
   const c = useColors();
   const [tours, setTours] = useState(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     let off = false;
     fetchMyTours(agency.id)
-      .then((d) => !off && (setTours(d), setError(false)))
+      .then((d) => !off && (setTours(d), setError(null)))
       .catch((err) => {
         console.warn("Кабинет: туры", err);
-        if (!off) setError(true);
+        if (!off) setError("ag.loadError");
       });
     return () => {
       off = true;
@@ -119,10 +127,10 @@ export function ToursTab({ agency, tick }) {
     try {
       const fresh = await setMyTourStatus(row.id, status);
       setTours((list) => list.map((x) => (x.id === row.id ? fresh : x)));
-      setError(false);
+      setError(null);
     } catch (err) {
       console.warn(err);
-      setError(true);
+      setError(errorKey(err));
     }
   }
 
@@ -143,7 +151,7 @@ export function ToursTab({ agency, tick }) {
   return (
     <>
       <Button icon={<Plus color={c.onDark} size={18} />} title={t("ag.tour.new")} onPress={() => edit("new")} />
-      {error ? <Txt kind="error">{t("ag.loadError")}</Txt> : null}
+      {error ? <Txt kind="error">{t(error)}</Txt> : null}
       {tours === null && !error ? <Txt kind="muted">{t("ag.loading")}</Txt> : null}
       {tours?.length === 0 ? <EmptyCard>{t("ag.tour.empty")}</EmptyCard> : null}
       {tours?.map((row) => (
@@ -154,7 +162,8 @@ export function ToursTab({ agency, tick }) {
               <Txt kind="bold">{row.title}</Txt>
               <Txt kind="small">{`${row.place} · ${row.price == null ? t("price.request") : money(row.price)}`}</Txt>
               <StatusBadge kind="tour" status={row.status} />
-              {row.status === "rejected" && row.reject_reason ? <Txt kind="reason">{`${t("ag.reason")}: ${row.reject_reason}`}</Txt> : null}
+              {row.paused_at ? <Txt kind="reason">{t("ag.paused.tour")}</Txt> : null}
+              {(row.status === "rejected" || row.status === "draft") && row.reject_reason ? <Txt kind="reason">{`${t("ag.reason")}: ${row.reject_reason}`}</Txt> : null}
             </View>
           </Pressable>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
@@ -175,13 +184,13 @@ export function GuidesTab({ agency, tick }) {
   const { t } = useSettings();
   const c = useColors();
   const [list, setList] = useState(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     let off = false;
     fetchGuides(agency.id)
-      .then((d) => !off && (setList(d), setError(false)))
-      .catch(() => !off && setError(true));
+      .then((d) => !off && (setList(d), setError(null)))
+      .catch(() => !off && setError("ag.loadError"));
     return () => {
       off = true;
     };
@@ -192,10 +201,10 @@ export function GuidesTab({ agency, tick }) {
       try {
         await deleteGuide(g);
         setList((l) => l.filter((x) => x.id !== g.id));
-        setError(false);
+        setError(null);
       } catch (err) {
         console.warn(err);
-        setError(true);
+        setError(errorKey(err));
       }
     }, t("common.cancel"));
 
@@ -203,7 +212,7 @@ export function GuidesTab({ agency, tick }) {
     <>
       <Banner><Txt kind="note">{t("ag.g.how")}</Txt></Banner>
       <Button icon={<Plus color={c.onDark} size={18} />} title={t("ag.g.add")} onPress={() => router.push("/agency/guide/new")} />
-      {error ? <Txt kind="error">{t("ag.loadError")}</Txt> : null}
+      {error ? <Txt kind="error">{t(error)}</Txt> : null}
       {list === null && !error ? <Txt kind="muted">{t("ag.loading")}</Txt> : null}
       {list?.length === 0 ? <EmptyCard>{t("ag.g.empty")}</EmptyCard> : null}
       {list?.map((g) => (

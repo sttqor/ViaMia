@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { BadgeCheck, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuth } from "../auth-context";
 import { LoginScreen } from "../Login.jsx";
 import { TourReviews } from "../Reviews.jsx";
 import { AgencyProfile } from "../AgencyProfile.jsx";
+import { ReportDialog } from "../ReportDialog";
+import { track } from "../track";
 import { planDays, tourLength } from "../tour-plan";
 import { TourHero } from "./TourHero.jsx";
 import { useSettings } from "../settings-context";
@@ -50,11 +52,16 @@ function Schedule({ days }) {
 export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggleRoute, onBook, onOpenMap, onOpenTour }) {
   const { user, enabled: authOn } = useAuth();
   const [askLogin, setAskLogin] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const [showAgency, setShowAgency] = useState(false);
   const [meetOpen, setMeetOpen] = useState(false);
   const { t, loc, moneyParts, fmtDuration } = useSettings();
   const exp = loc(raw);
   const self = !!raw.selfGuided;
+  // воронка — только туры из базы, прогулки «сам» не бронируют
+  useEffect(() => {
+    if (!self) track("tour_view", raw.id);
+  }, [self, raw.id]);
   const photos = raw.images?.length ? raw.images : [exp.image].filter(Boolean);
   const days = planDays(exp.itinerary);
   const highlights = exp.highlights || [];
@@ -143,6 +150,10 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
         </div>
         <h2 className="detail-h">{t("detail.reviews")}</h2>
         <TourReviews tourId={raw.id} onLogin={() => setAskLogin(true)} />
+        {!self && raw.agencyId && (
+          <button type="button" className="text-btn text-btn-muted" onClick={() => (user ? setReporting(true) : setAskLogin(true))}>{t("rep.tour")}</button>
+        )}
+        {reporting && <ReportDialog target={{ kind: "tour", id: raw.id }} onClose={() => setReporting(false)} />}
       </motion.div>
       <motion.div
         className="sticky-buy"

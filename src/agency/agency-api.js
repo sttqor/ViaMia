@@ -144,9 +144,14 @@ export async function fetchAgencyBooking(id) {
 
 // подтвердить с деталями для туриста / поправить детали / отклонить с причиной
 // (какие переходы статуса можно — решает booking_guard в базе)
-export async function updateBooking(id, patch) {
+// booking — строка, которую видит человек: статус уже сменил кто-то другой → не перетираем
+export async function updateBooking(booking, patch) {
   const row = pick(patch, ["status", "guide_id", "meet_at", "agency_note", "decline_reason"]);
-  return check(await supabase.from("booking_requests").update(row).eq("id", id).select(BOOKING_COLS).single());
+  const fresh = check(
+    await supabase.from("booking_requests").update(row).eq("id", booking.id).eq("status", booking.status).select(BOOKING_COLS).maybeSingle()
+  );
+  if (!fresh) throw new Error("bad status change");
+  return fresh;
 }
 
 // непрочитанные сообщения туристов по заявкам агентства: { booking_id: число }
@@ -158,6 +163,7 @@ export async function fetchUnreadByBooking(agencyId) {
       agencyId
     )
       .eq("from_agency", false)
+      .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(500)
   );
@@ -223,13 +229,22 @@ export async function fetchAgencies() {
   return check(await supabase.from("agencies").select("*").order("created_at", { ascending: false }));
 }
 
-export async function reviewAgency(id, status, reason) {
-  check(
-    await supabase
-      .from("agencies")
-      .update({ status, reject_reason: status === "approved" ? null : reason || null })
-      .eq("id", id)
-  );
+function needReason(reason) {
+  const r = (reason || "").trim();
+  if (!r) throw new Error("reason_required");
+  return r;
+}
+
+const mustChange = (rows) => {
+  if (!rows?.length) throw Object.assign(new Error("changed"), { stale: true });
+};
+
+// seen — строка, которую видел админ. У agencies нет updated_at, поэтому сверяем сами поля
+export async function reviewAgency(seen, status, reason) {
+  const reject_reason = status === "approved" ? null : needReason(reason);
+  let q = supabase.from("agencies").update({ status, reject_reason }).eq("id", seen.id);
+  for (const k of ["name", "logo_url", "legal_name", "inn", "license_no"]) q = seen[k] == null ? q.is(k, null) : q.eq(k, seen[k]);
+  mustChange(check(await q.eq("doc_paths", `{${seen.doc_paths.join(",")}}`).select("id")));
 }
 
 export async function fetchToursForReview() {
@@ -242,17 +257,31 @@ export async function fetchToursForReview() {
   );
 }
 
-// updatedAt — версия, которую видел админ: агентство успело поправить тур → ничего не меняем
-export async function reviewTour(id, status, reason, updatedAt) {
-  const rows = check(
-    await supabase
-      .from("tours")
-      .update({ status, reject_reason: status === "published" ? null : reason || null })
-      .eq("id", id)
-      .eq("updated_at", updatedAt)
-      .select("id")
+// seen.updated_at — версия, которую видел админ: агентство успело поправить тур → ничего не меняем
+export async function reviewTour(seen, status, reason) {
+  const reject_reason = status === "published" ? null : needReason(reason);
+  mustChange(
+    check(await supabase.from("tours").update({ status, reject_reason }).eq("id", seen.id).eq("updated_at", seen.updated_at).select("id"))
   );
-  if (!rows?.length) throw Object.assign(new Error("tour changed"), { stale: true });
+}
+
+// скрыть тур или все туры агентства до разбора жалобы / показать снова; kind: "tour" | "agency"
+export async function setPause(kind, id, on) {
+  check(await supabase.rpc("moderation_pause", { p_kind: kind, p_id: id, p_on: on }));
+}
+
+export async function fetchAudit() {
+  return check(
+    await supabase
+      .from("audit_log")
+      .select("id, at, actor_role, entity, title, old_status, new_status, reason")
+      .order("at", { ascending: false })
+      .limit(100)
+  );
+}
+
+export async function fetchFunnel(days) {
+  return check(await supabase.rpc("funnel", { p_days: days }));
 }
 
 // ── кабинет гида ───────────────────────────────────────────────

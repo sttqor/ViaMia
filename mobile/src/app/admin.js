@@ -9,7 +9,8 @@ import { pathText } from "../../../src/cities";
 import { useAuth } from "../../../src/auth-context";
 import { durationMinutes } from "../../../src/i18n";
 import { prettyPhone } from "../../../src/phone";
-import { fetchAgencies, fetchIsAdmin, fetchToursForReview, reviewAgency, reviewTour } from "../../../src/agency/agency-api";
+import { fetchAgencies, fetchIsAdmin, fetchToursForReview, reviewAgency, reviewTour, setPause } from "../../../src/agency/agency-api";
+import { LogTab } from "../../lib/agency/LogTab";
 import { LoginForm } from "../../lib/LoginForm";
 import { Button, IconButton, Segmented } from "../../lib/ui";
 import { FONT, useColors } from "../../lib/theme";
@@ -79,12 +80,13 @@ export default function AdminScreen() {
   }
   return screen(
     <>
-      <Segmented label={title} value={tab} onChange={setTab} options={[{ value: "agencies", label: t("adm.tab.agencies") }, { value: "tours", label: t("adm.tab.tours") }, { value: "leads", label: t("ag.tab.bookings") }, { value: "payments", label: t("adm.tab.payments") }, { value: "reports", label: t("adm.tab.reports") }]} />
+      <Segmented label={title} value={tab} onChange={setTab} options={[{ value: "agencies", label: t("adm.tab.agencies") }, { value: "tours", label: t("adm.tab.tours") }, { value: "leads", label: t("ag.tab.bookings") }, { value: "payments", label: t("adm.tab.payments") }, { value: "reports", label: t("adm.tab.reports") }, { value: "log", label: t("adm.tab.log") }]} />
       {tab === "agencies" && <AgenciesReview />}
       {tab === "tours" && <ToursReview />}
       {tab === "leads" && <BookingsTab agency={NO_AGENCY} tick={tick} />}
       {tab === "payments" && <PaymentsTab />}
       {tab === "reports" && <ReportsTab />}
+      {tab === "log" && <LogTab />}
     </>
   );
 }
@@ -113,7 +115,7 @@ function useReview(review, okStatus) {
   const { t } = useSettings();
   const [asking, setAsking] = useState(null); // { id, row, status }
   const [reason, setReason] = useState("");
-  // row — строка, которую видит админ (у тура — с updated_at: агентство успело поправить → не трогаем)
+  // row — строка, которую видит админ: агентство успело поправить → не трогаем
   async function act(row, status, why, done) {
     if (status !== okStatus && !why) {
       setAsking({ id: row.id, row, status });
@@ -121,12 +123,12 @@ function useReview(review, okStatus) {
       return;
     }
     try {
-      await review(row.id, status, why, row.updated_at);
+      await review(row, status, why);
       setAsking(null);
       done();
     } catch (err) {
       console.warn(err);
-      Alert.alert(t(err.stale ? "adm.stale" : "ag.loadError"));
+      Alert.alert(t(!err.stale ? "ag.loadError" : okStatus === "published" ? "adm.stale" : "adm.staleAgency"));
       if (err.stale) {
         setAsking(null);
         done();
@@ -134,6 +136,16 @@ function useReview(review, okStatus) {
     }
   }
   return { asking, reason, setReason, act, cancel: () => setAsking(null) };
+}
+
+async function pause(t, kind, row, done) {
+  try {
+    await setPause(kind, row.id, !row.paused_at);
+    done();
+  } catch (err) {
+    console.warn(err);
+    Alert.alert(t("ag.saveError"));
+  }
 }
 
 function ReasonBox({ r, label, done }) {
@@ -213,6 +225,7 @@ function AgenciesReview() {
           ))}
           {a.reject_reason ? <Txt kind="reason">{`${t("ag.reason")}: ${a.reject_reason}`}</Txt> : null}
           {recheck(a) ? <Txt kind="reason">{t("adm.recheck")}</Txt> : null}
+          {a.paused_at ? <Txt kind="reason">{t("adm.log.paused")}</Txt> : null}
           {r.asking?.id === a.id ? (
             <ReasonBox r={r} label={t(r.asking.status === "blocked" ? "adm.block" : "adm.reject")} done={load} />
           ) : (
@@ -220,6 +233,7 @@ function AgenciesReview() {
               {a.status !== "approved" || recheck(a) ? <Chip on Icon={BadgeCheck} label={t("adm.approve")} onPress={() => r.act(a, "approved", null, load)} /> : null}
               {a.status !== "rejected" && <Chip Icon={X} label={t("adm.reject")} onPress={() => r.act(a, "rejected", null, load)} />}
               {a.status !== "blocked" && <Chip Icon={Ban} label={t("adm.block")} onPress={() => r.act(a, "blocked", null, load)} />}
+              {a.paused_at || a.status === "approved" ? <Chip label={t(a.paused_at ? "adm.resume" : "adm.pauseAgency")} onPress={() => pause(t, "agency", a, load)} /> : null}
             </View>
           )}
         </Card>
@@ -278,12 +292,14 @@ function ToursReview() {
           {link(`https://www.openstreetmap.org/?mlat=${x.lat}&mlon=${x.lng}#map=17/${x.lat}/${x.lng}`, `${t("adm.onMap")} ↗`)}
           {x.source_url ? link(x.source_url, x.source_url) : null}
           {x.reject_reason ? <Txt kind="reason">{`${t("ag.reason")}: ${x.reject_reason}`}</Txt> : null}
+          {x.paused_at ? <Txt kind="reason">{t("adm.log.paused")}</Txt> : null}
           {r.asking?.id === x.id ? (
             <ReasonBox r={r} label={x.status === "published" ? t("adm.unpublish") : t("adm.reject")} done={load} />
           ) : (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {x.status !== "published" && x.price > 0 && <Chip on Icon={BadgeCheck} label={t("adm.publish")} onPress={() => r.act(x, "published", null, load)} />}
               {x.status !== "rejected" && <Chip Icon={X} label={x.status === "published" ? t("adm.unpublish") : t("adm.reject")} onPress={() => r.act(x, "rejected", null, load)} />}
+              {x.paused_at || x.status === "published" ? <Chip label={t(x.paused_at ? "adm.resume" : "adm.pause")} onPress={() => pause(t, "tour", x, load)} /> : null}
             </View>
           )}
         </Card>

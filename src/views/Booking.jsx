@@ -1,10 +1,12 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { BadgeCheck, ChevronLeft, Phone, User, Users } from "lucide-react";
 import { makeCode, upcomingDates } from "../data";
 import { durationMinutes, monthShort, weekdayShort } from "../i18n";
 import { startTimes } from "../start-times";
-import { isDuplicateBooking, isPriceChanged, paymentsOn } from "../api";
+import { paymentsOn } from "../api";
+import { bookingErrorText, guestsMax, isStaleTour } from "../booking/booking-request";
+import { track } from "../track";
 import { useSettings } from "../settings-context";
 import { SPRING, SCREEN_IN, TAP, revealError } from "../components/shared";
 import { Reveal, StartTimes, Ticker } from "../components/ui.jsx";
@@ -16,13 +18,15 @@ import { useBackClose } from "../useBackClose.js";
 export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
   const { byId, refresh } = useContent();
   const raw = byId(opened.id) || opened; // цена — свежая, а не та, что была при открытии
-  const { t, loc, money, bookingFee, plural, fmtDuration, lang } = useSettings();
+  const { t, loc, money, bookingFee, plural, fmtDate, fmtDuration, lang } = useSettings();
   const exp = loc(raw);
   const dates = useMemo(() => upcomingDates(), []);
   const [date, setDate] = useState(dates[1]?.key || dates[0].key);
   const times = startTimes(raw);
   const [startTime, setStartTime] = useState(times[0] || null);
-  const [guests, setGuests] = useState(2);
+  const [wanted, setGuests] = useState(2);
+  const most = guestsMax([raw]);
+  const guests = Math.min(wanted, most);
   const [name, setName] = useState(defaults?.name || "");
   const [contact, setContact] = useState(defaults?.contact || "");
   const total = exp.price == null ? null : exp.price * guests; // в USD; null — цена по запросу
@@ -31,7 +35,7 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
   const canSubmit = nameOk && contactOk;
   const [sending, setSending] = useState(false);
   const [code] = useState(makeCode); // один код на форму: повтор после обрыва связи не создаст вторую заявку
-  const [sendError, setSendError] = useState(false);
+  const [sendError, setSendError] = useState(null); // сама ошибка: текст — при показе, по свежему туру
   const [tried, setTried] = useState(false); // нажимали «отправить» с пустыми полями
   const nameRef = useRef(null);
   const contactRef = useRef(null);
@@ -41,6 +45,8 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
   const [askLogin, setAskLogin] = useState(false);
   // системная «назад» со входа — обратно в форму (поля целы), а не к туру
   const closeLogin = useBackClose(askLogin && needLogin, () => setAskLogin(false));
+
+  useEffect(() => track("booking_start", raw.id), [raw.id]);
 
   const inFlight = useRef(false); // двойной тап быстрее перерисовки: state ещё старый, ref — нет
   async function submit() {
@@ -56,7 +62,7 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
     }
     inFlight.current = true;
     setSending(true);
-    setSendError(false);
+    setSendError(null);
     try {
       await onConfirm({
         exp: raw,
@@ -72,10 +78,8 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
       });
     } catch (err) {
       console.warn("Заявка не отправилась", err);
-      // лимит заявок в базе (04-hardening.sql): «rate_limited:7» — ждать 7 минут
-      const wait = String(err?.message).match(/rate_limited:(\d+)/);
-      setSendError(wait ? t("booking.errRate", { t: fmtDuration(Number(wait[1])) }) : t(isPriceChanged(err) ? "booking.errPrice" : isDuplicateBooking(err) ? "booking.errDup" : "booking.error"));
-      if (isPriceChanged(err)) await refresh();
+      if (isStaleTour(err)) await refresh();
+      setSendError(err);
       inFlight.current = false;
       setSending(false);
     }
@@ -134,8 +138,8 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
         <div className="guests-box">
           <span className="row"><Users size={16} /> <Ticker value={plural("pl.guests", guests)} /></span>
           <div className="row">
-            <button className="icon-btn" aria-label={t("booking.fewer")} disabled={guests <= 1} onClick={() => setGuests((g) => Math.max(1, g - 1))}>−</button>
-            <button className="icon-btn" aria-label={t("booking.more")} disabled={guests >= 10} onClick={() => setGuests((g) => Math.min(10, g + 1))}>+</button>
+            <button className="icon-btn" aria-label={t("booking.fewer")} disabled={guests <= 1} onClick={() => setGuests(guests - 1)}>−</button>
+            <button className="icon-btn" aria-label={t("booking.more")} disabled={guests >= most} onClick={() => setGuests(guests + 1)}>+</button>
           </div>
         </div>
 
@@ -186,8 +190,8 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
         </div>
         <div className="muted mb-16">{t("booking.note")}</div>
 
-        <Reveal show={sendError}>
-          <div ref={revealError} className="form-error" role="alert">{sendError || t("booking.error")}</div>
+        <Reveal show={Boolean(sendError)}>
+          <div ref={revealError} className="form-error" role="alert">{bookingErrorText(sendError, raw, { t, fmtDate, fmtDuration }) || t("booking.error")}</div>
         </Reveal>
 
         <Reveal show={!canSubmit}>

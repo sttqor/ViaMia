@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { CAT_GROUPS, inCat, instaUrl, nearPlaces, openStatus, parseHours, phones, savedPlaces, weekRows } from "./place-card.js";
 
 // 2024-01-01 — понедельник; время Оша = UTC+6
@@ -50,7 +50,9 @@ test("телефоны, instagram, рядом и избранное", () => {
 
 test("фото: место есть на карте, указаны автор и лицензия", () => {
   const photos = JSON.parse(readFileSync(new URL("./place-photos.json", import.meta.url), "utf8"));
-  const ids = new Set(PLACES.map((p) => p.id));
+  const dir = new URL("../supabase/migrations/", import.meta.url); // места остальных городов лежат в миграциях
+  const others = readdirSync(dir).filter((f) => f.endsWith("_places.sql")).flatMap((f) => JSON.parse(readFileSync(new URL(f, dir), "utf8").split("$places$")[1]));
+  const ids = new Set([...PLACES, ...others].map((p) => p.id));
   for (const [id, photo] of Object.entries(photos)) {
     assert.ok(ids.has(id), id);
     assert.match(photo.by, /^.+ · (CC|FAL|Public)/);

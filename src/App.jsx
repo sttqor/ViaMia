@@ -14,7 +14,7 @@ import { useMinimizeOnScroll } from "./useMinimizeOnScroll";
 import { Onboarding } from "./Onboarding";
 import { CityScreen } from "./CityPick.jsx";
 import { CityTravel } from "./CityTravel.jsx";
-import { editRoute, inCity, regionsOf } from "./cities";
+import { cityOfPoint, editRoute, inCity } from "./cities";
 import { TipsScreen } from "./Tips.jsx";
 import { LoginScreen } from "./Login.jsx";
 import { oauthFailed } from "./supabase";
@@ -228,10 +228,10 @@ function AppScreens() {
     if (travelMode !== null) setTravel({ from: seenCity, to: city });
   }
 
-  // точка тура на карте; тур не из этого города — сначала переходим в город старта
+  // точка тура на карте; она в другом городе — сначала переходим туда
   function showOnMap(exp) {
-    const start = regionsOf(exp)[0];
-    if (!inCity(exp, city.id) && cities.some((c) => c.id === start)) setCity(start);
+    const there = cityOfPoint(cities, city, exp);
+    if (there !== city.id) setCity(there);
     setNavPlan({ stops: [{ lng: exp.lng, lat: exp.lat, label: exp.title }] });
     setTab("map");
   }
@@ -331,7 +331,7 @@ function AppScreens() {
   async function confirmBooking(entry) {
     const { synced, id } = await submitBookingRequest(entry, lang);
     const record = { ...entry, synced, id };
-    setBookings((b) => [record, ...b]);
+    setBookings((b) => [record, ...b.filter((x) => x.code !== record.code)]);
     rememberContact(entry);
     setBookingExp(null);
     setSelected(null);
@@ -350,7 +350,7 @@ function AppScreens() {
   // бронь маршрута (BookAll): каждая заявка добавляется сразу, по окончании — в профиль к броням
   async function addBooking(entry) {
     const { synced, id } = await submitBookingRequest(entry, lang);
-    setBookings((b) => [{ ...entry, synced, id }, ...b]);
+    setBookings((b) => [{ ...entry, synced, id }, ...b.filter((x) => x.code !== entry.code)]);
   }
   function openBookAll() {
     setBookAllItems(bookableInRoute(bookings, cityRoute)); // снимок: отправленные не пропадут с экрана
@@ -532,7 +532,7 @@ function AppScreens() {
       )}
 
       {tab === "map" && (
-        <ExploreMap key={city.id} items={cityTours} onShown={setShownCity} onOpen={(x) => (setMapPlace(null), setSelected(x))} nav={navPlan} onNavEnd={() => setNavPlan(null)} placeId={mapPlace} saved={saved} onToggleSave={toggleSave} />
+        <ExploreMap key={city.id} items={cityTours} onShown={setShownCity} onOpen={(x) => (setMapPlace(null), setSelected(x))} nav={navPlan} onNavEnd={() => setNavPlan(null)} placeId={mapPlace} onPlaceShown={() => setMapPlace(null)} saved={saved} onToggleSave={toggleSave} />
       )}
 
       {tab === "route" && (

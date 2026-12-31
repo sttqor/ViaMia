@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -10,7 +10,9 @@ import { makeCode, upcomingDates } from "../../../../src/data";
 import { durationMinutes, weekdayShort } from "../../../../src/i18n";
 import { startTimes } from "../../../../src/start-times";
 import { formatPhone, looksLikePhone } from "../../../../src/phone";
-import { isDuplicateBooking, isPriceChanged, submitBookingRequest, paymentsOn } from "../../../../src/api";
+import { submitBookingRequest, paymentsOn } from "../../../../src/api";
+import { bookingErrorText, guestsMax, isStaleTour } from "../../../../src/booking/booking-request";
+import { track } from "../../../../src/track";
 import { useStore } from "../../../lib/store";
 import { Screen } from "../../../lib/Screen";
 import { LoginForm } from "../../../lib/LoginForm";
@@ -24,7 +26,7 @@ export default function BookScreen() {
   const { id } = useLocalSearchParams();
   const { byId, refresh } = useContent();
   const raw = byId(String(id));
-  const { t, loc, money, bookingFee, plural, fmtDuration, lang } = useSettings();
+  const { t, loc, money, bookingFee, plural, fmtDate, fmtDuration, lang } = useSettings();
   const { enabled: authOn, user } = useAuth();
   const { account, setBookings, rememberContact } = useStore();
   const c = useColors();
@@ -33,7 +35,9 @@ export default function BookScreen() {
   const times = startTimes(raw);
   const [timeRaw, setStartTime] = useState(null);
   const startTime = timeRaw ?? times[0] ?? null;
-  const [guests, setGuests] = useState(2);
+  const [wanted, setGuests] = useState(2);
+  const most = guestsMax(raw ? [raw] : []);
+  const guests = Math.min(wanted, most);
   // null — человек ещё не трогал поле: подставляем из аккаунта (он мог прийти позже — вошли прямо в форме)
   const [nameRaw, setName] = useState(null);
   const [contactRaw, setContact] = useState(null);
@@ -42,11 +46,12 @@ export default function BookScreen() {
   const [sending, setSending] = useState(false);
   const [code] = useState(makeCode); // один код на форму: повтор после обрыва связи не создаст вторую заявку
   const inFlight = useRef(false); // двойной тап быстрее перерисовки: state ещё старый, ref — нет
-  const [sendError, setSendError] = useState(false);
+  const [sendError, setSendError] = useState(null); // сама ошибка: текст — при показе, по свежему туру
   const [tried, setTried] = useState(false);
   const [askLogin, setAskLogin] = useState(false);
   const nameRef = useRef(null);
   const contactRef = useRef(null);
+  useEffect(() => track("booking_start", raw?.id), [raw?.id]);
   if (!raw) return <Screen title={t("common.nothing")} />;
 
   const exp = loc(raw);
@@ -69,23 +74,21 @@ export default function BookScreen() {
     }
     inFlight.current = true;
     setSending(true);
-    setSendError(false);
+    setSendError(null);
     const entry = {
       exp: raw, date, startTime, guests, total, name: name.trim(), contact: contact.trim(),
       status: "pending", createdAt: new Date().toISOString(), code,
     };
     try {
       const { synced, id: rowId } = await submitBookingRequest(entry, lang);
-      setBookings((b) => [{ ...entry, synced, id: rowId }, ...b]);
+      setBookings((b) => [{ ...entry, synced, id: rowId }, ...b.filter((x) => x.code !== code)]);
       rememberContact(entry);
       router.dismissAll();
       router.push(`/ticket/${entry.code}`);
     } catch (err) {
       console.warn("Заявка не отправилась", err);
-      // лимит заявок в базе (04-hardening.sql): «rate_limited:7» — ждать 7 минут
-      const wait = String(err?.message).match(/rate_limited:(\d+)/);
-      setSendError(wait ? t("booking.errRate", { t: fmtDuration(Number(wait[1])) }) : t(isPriceChanged(err) ? "booking.errPrice" : isDuplicateBooking(err) ? "booking.errDup" : "booking.error"));
-      if (isPriceChanged(err)) await refresh();
+      if (isStaleTour(err)) await refresh();
+      setSendError(err);
       inFlight.current = false;
       setSending(false);
     }
@@ -101,7 +104,7 @@ export default function BookScreen() {
   const dayLabel = (d, i) => (i === 0 ? t("booking.today") : i === 1 ? t("booking.tomorrow") : weekdayShort(d.date, lang));
   const step = (limit, delta, labelKey, Icon) => (
     <View style={{ opacity: limit ? 0.4 : 1 }}>
-      <IconButton label={t(labelKey)} onPress={() => !limit && setGuests((g) => Math.min(10, Math.max(1, g + delta)))}>
+      <IconButton label={t(labelKey)} onPress={() => !limit && setGuests(guests + delta)}>
         <Icon color={c.ink} size={18} />
       </IconButton>
     </View>
@@ -148,7 +151,7 @@ export default function BookScreen() {
           <Ticker value={plural("pl.guests", guests)} style={{ ...FONT.ui, fontSize: 16, color: c.ink }} />
         </View>
         {step(guests <= 1, -1, "booking.fewer", Minus)}
-        {step(guests >= 10, 1, "booking.more", Plus)}
+        {step(guests >= most, 1, "booking.more", Plus)}
       </View>
 
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", overflow: "hidden" }}>
@@ -170,7 +173,7 @@ export default function BookScreen() {
       {field(contactRef, Phone, contact, (v) => setContact(looksLikePhone(v) ? formatPhone(v) : v), t("booking.contact"), tried && !contactOk, { autoComplete: "tel", textContentType: "telephoneNumber", autoCapitalize: "none", maxLength: 120 })}
       <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted }}>{t("booking.note")}</Text>
 
-      <Reveal show={Boolean(sendError)}><FormError>{sendError || t("booking.error")}</FormError></Reveal>
+      <Reveal show={Boolean(sendError)}><FormError>{bookingErrorText(sendError, raw, { t, fmtDate, fmtDuration }) || t("booking.error")}</FormError></Reveal>
       <Reveal show={!canSubmit}>
         <Text accessibilityRole={tried ? "alert" : undefined} style={{ ...FONT.heavy, fontSize: 13, color: tried ? c.accentDark : c.muted }}>{t(tried && nameOk ? "booking.contactHint" : "booking.fillHint")}</Text>
       </Reveal>

@@ -4,6 +4,7 @@ import { useSettings } from "../settings-context";
 import { useContent } from "../content-context";
 import { CATEGORIES } from "../data";
 import { dropUnusedPhotos, removePhoto, saveTour, uploadPhoto } from "./agency-api";
+import { errorKey } from "./booking-helpers";
 import { revealError } from "../components/shared";
 import { AgencyHeader, Field, StatusBadge } from "./ui";
 import { LANGS, MAX_PHOTOS, badPath, badPrice, checklist, fromRow, toRow, togglePlace } from "./tour-form";
@@ -96,7 +97,7 @@ export function TourEditor({ agency, tour, onClose, onSaved }) {
       onSaved(row);
     } catch (err) {
       console.warn("Тур не сохранился", err);
-      setError("ag.tour.errSave");
+      setError(errorKey(err, "ag.tour.errSave"));
     } finally {
       setBusy(null);
     }
@@ -110,7 +111,7 @@ export function TourEditor({ agency, tour, onClose, onSaved }) {
         onBack={close}
       />
       <div className="ag-body">
-        {tour?.status === "rejected" && tour.reject_reason && (
+        {(tour?.status === "rejected" || tour?.status === "draft") && tour.reject_reason && (
           <div className="ag-banner is-bad"><b>{t("ag.tour.rejected")}</b><span>{tour.reject_reason}</span></div>
         )}
         {wasPublished && <div className="ag-banner">{t("ag.tour.editPublished")}</div>}

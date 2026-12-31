@@ -1,23 +1,17 @@
 import { CITIES, HOME_CITY } from "./cities";
+import { OFFLINE_MIN_ZOOM, lat2y, lng2x, offlineMaxZoom } from "./tiles";
 
 // Карта города без интернета: заранее кладём в кэш стиль, тайлы, значки и шрифты.
 // Сервис-воркер (vite.config.js → runtimeCaching "osh-map") отдаёт их из того же кэша,
 // поэтому MapLibre не замечает, что сети нет. Векторные тайлы OpenFreeMap — до z14,
-// дальше карта просто увеличивает их сама, так что всё влезает в ~4 МБ.
+// дальше карта просто увеличивает их сама, так что всё влезает в ~4 МБ. Область — мельче (tiles.js).
 export const MAP_CACHE = "osh-map";
 const STYLES = ["positron", "dark"];
 // shortcut: попутно кэшируем тайлы только городов из запасного списка; новый город — дописать его рамку в cities.js
 const BOXES = CITIES.map((c) => c.bbox).filter(Boolean);
-const ZOOMS = [8, 9, 10, 11, 12, 13, 14];
 // латиница + кириллица — этого хватает для подписей на ru/en/ky
 const GLYPH_RANGES = ["0-255", "256-511", "1024-1279"];
 const doneKey = (id) => (id === HOME_CITY ? "osh-map-offline" : `osh-map-offline-${id}`);
-
-const lng2x = (lng, z) => Math.floor(((lng + 180) / 360) * 2 ** z);
-const lat2y = (lat, z) => {
-  const r = (lat * Math.PI) / 180;
-  return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** z);
-};
 
 // ── свой протокол для MapLibre: osh://… = https://…, но сначала из кэша ──
 // Работает везде, где есть Cache API.
@@ -83,7 +77,9 @@ async function json(url) {
   return r.json();
 }
 
-async function collectUrls([west, south, east, north]) {
+async function collectUrls(bbox) {
+  const [west, south, east, north] = bbox;
+  const deepest = offlineMaxZoom(bbox);
   const urls = new Set();
   for (const name of STYLES) {
     const styleUrl = `https://tiles.openfreemap.org/styles/${name}`;
@@ -110,7 +106,7 @@ async function collectUrls([west, south, east, north]) {
         tiles = (await json(src.url)).tiles;
       }
       for (const tpl of tiles || []) {
-        for (const z of ZOOMS) {
+        for (let z = OFFLINE_MIN_ZOOM; z <= deepest; z++) {
           for (let x = lng2x(west, z); x <= lng2x(east, z); x++) {
             for (let y = lat2y(north, z); y <= lat2y(south, z); y++) {
               urls.add(tpl.replace("{z}", z).replace("{x}", x).replace("{y}", y));

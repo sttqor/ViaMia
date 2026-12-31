@@ -8,7 +8,7 @@ import { TripBlock } from "../booking/TripBlock.jsx";
 import { paymentsOn } from "../api";
 import { usePayment } from "../usePayment.js";
 import { useAuth } from "../auth-context";
-import { useUnread } from "../booking/useUnread";
+import { useTrip } from "../booking/useTrip";
 
 // страница оплаты Freedom Pay, потом вернёт на сайт (src/pay-return.js)
 const openPayPage = (url) => {
@@ -19,7 +19,8 @@ export function TicketView({ booking, payReturn, onClose, onCancel, onOpenChat, 
   const { t, loc, money, paidText, plural, fmtDate } = useSettings();
   const { user } = useAuth();
   const canChat = Boolean(user && booking.id && onOpenChat);
-  const unread = useUnread(canChat ? booking.id : null);
+  const info = useTrip(booking);
+  const { unread } = info;
   const exp = loc(booking.exp);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -129,7 +130,7 @@ export function TicketView({ booking, payReturn, onClose, onCancel, onOpenChat, 
           </motion.button>
         )}
 
-        <TripBlock booking={booking} onNavigate={onNavigate} />
+        <TripBlock booking={booking} info={info} onNavigate={onNavigate} />
 
         <Reveal show={cancelError}>
           <div className="form-error mt-16" role="alert">{t("ticket.cancelError")}</div>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { Image } from "expo-image";
 import { BlurView } from "expo-blur";
@@ -13,7 +13,10 @@ import { useShowOnMap } from "../../../lib/shownCity";
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
 import { planDays, tourLength } from "../../../../src/tour-plan";
+import { useAuth } from "../../../../src/auth-context";
+import { track } from "../../../../src/track";
 import { TourReviews } from "../../../lib/Reviews";
+import { ReportSheet } from "../../../lib/ReportSheet";
 import { TourHero } from "../../../lib/tour/TourHero";
 import { flyToRoute } from "../../../lib/fly";
 import { FONT, useColors } from "../../../lib/theme";
@@ -75,7 +78,9 @@ export default function TourScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { saved, routeIds, toggleSave, toggleRoute } = useStore();
+  const { user } = useAuth();
   const [meetOpen, setMeetOpen] = useState(false);
+  const [reporting, setReporting] = useState(null); // жалоба: { kind, id }
   // размер самого экрана: useWindowDimensions на android бывает без системных полос, поэтому уточняем по onLayout
   const win = useWindowDimensions();
   const [box, setBox] = useState(null);
@@ -89,6 +94,9 @@ export default function TourScreen() {
   const focused = useIsFocused(); // часы и батарея светлые: вверху тёмное фото
 
   const raw = byId(String(id));
+  // воронка — только туры из базы, прогулки «сам» не бронируют
+  const tracked = raw && !raw.selfGuided ? raw.id : null;
+  useEffect(() => track("tour_view", tracked), [tracked]);
   if (!raw) return <Screen title={t("common.nothing")} />;
   const exp = loc(raw);
   const self = !!raw.selfGuided;
@@ -178,8 +186,15 @@ export default function TourScreen() {
           </View>
           <Text style={[heading, { marginTop: 32 }]}>{t("detail.reviews")}</Text>
           <TourReviews tourId={raw.id} />
+          {!self && raw.agencyId ? (
+            <Pressable accessibilityRole="button" onPress={() => (user ? setReporting({ kind: "tour", id: raw.id }) : router.push("/login"))} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start", marginTop: 12 }}>
+              <Text style={{ ...FONT.bold, fontSize: 13, color: c.muted }}>{t("rep.tour")}</Text>
+            </Pressable>
+          ) : null}
         </View>
       </Animated.ScrollView>
+
+      <ReportSheet target={reporting} onClose={() => setReporting(null)} />
 
       <SafeAreaView edges={["top"]} style={{ position: "absolute", left: 12, right: 12, top: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         {/* под кнопкой — стекло, как у сердечка: на тёмном фото стрелка иначе не видна */}

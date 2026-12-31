@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -10,7 +10,9 @@ import { makeCode, upcomingDates } from "../../../src/data";
 import { weekdayShort } from "../../../src/i18n";
 import { startTimes } from "../../../src/start-times";
 import { formatPhone, looksLikePhone } from "../../../src/phone";
-import { isDuplicateBooking, isPriceChanged, paymentsOn, submitBookingRequest } from "../../../src/api";
+import { paymentsOn, submitBookingRequest } from "../../../src/api";
+import { bookingErrorText, guestsMax, isStaleTour } from "../../../src/booking/booking-request";
+import { track } from "../../../src/track";
 import { bookableInRoute } from "../../../src/guided-route";
 import { useStore } from "../../lib/store";
 import { Screen } from "../../lib/Screen";
@@ -23,7 +25,7 @@ import { FONT, H, RADIUS, cardBox, useColors } from "../../lib/theme";
 // бронь всего маршрута разом — как src/views/BookAll.jsx: каждый тур — своя заявка своему агентству,
 // общие только число гостей и контакт; платят за каждый тур отдельно, в его билете
 export default function BookAllScreen() {
-  const { t, loc, money, plural, fmtDuration, lang } = useSettings();
+  const { t, loc, money, plural, fmtDate, fmtDuration, lang } = useSettings();
   const { enabled: authOn, user } = useAuth();
   const { account, bookings, cityRoute, setBookings, rememberContact } = useStore();
   const c = useColors();
@@ -36,7 +38,7 @@ export default function BookAllScreen() {
   const [picked, setPicked] = useState(() => new Set(items.map((x) => x.id)));
   const [dateOf, setDateOf] = useState(() => Object.fromEntries(items.map((x) => [x.id, first])));
   const [timeOf, setTimeOf] = useState(() => Object.fromEntries(items.map((x) => [x.id, startTimes(x)[0] || null])));
-  const [guests, setGuests] = useState(2);
+  const [wanted, setGuests] = useState(2);
   const [nameRaw, setName] = useState(null);
   const [contactRaw, setContact] = useState(null);
   const name = nameRaw ?? account?.name ?? "";
@@ -45,13 +47,17 @@ export default function BookAllScreen() {
   const [sent, setSent] = useState(() => new Set());
   const [sending, setSending] = useState(false);
   const inFlight = useRef(false);
-  const [sendError, setSendError] = useState(false);
+  useEffect(() => opened.forEach((x) => track("booking_start", x.id)), [opened]);
+  const [failed, setFailed] = useState([]); // [{ id, err }] — текст при показе, по свежим турам
   const [tried, setTried] = useState(false);
   const [askLogin, setAskLogin] = useState(false);
   const nameRef = useRef(null);
   const contactRef = useRef(null);
 
   const chosen = items.filter((x) => picked.has(x.id) && !sent.has(x.id));
+  // гости общие — помещаться должны в каждый выбранный тур; отправленные считаем тоже, иначе число скакнуло бы перед повтором
+  const most = guestsMax(items.filter((x) => picked.has(x.id)));
+  const guests = Math.min(wanted, most);
   const known = chosen.filter((x) => x.price != null);
   const total = known.reduce((s, x) => s + x.price * guests, 0);
   const nameOk = name.trim().length >= 2;
@@ -78,11 +84,8 @@ export default function BookAllScreen() {
     if (needLogin) return setAskLogin(true);
     inFlight.current = true;
     setSending(true);
-    setSendError(false);
-    const failed = [];
-    let rate = null;
-    let dup = false;
-    let price = false;
+    setFailed([]);
+    const fails = [];
     for (const raw of chosen) {
       const entry = {
         exp: raw, date: dateOf[raw.id], startTime: timeOf[raw.id], guests, total: raw.price == null ? null : raw.price * guests,
@@ -90,27 +93,30 @@ export default function BookAllScreen() {
       };
       try {
         const { synced, id } = await submitBookingRequest(entry, lang);
-        setBookings((b) => [{ ...entry, synced, id }, ...b]);
+        setBookings((b) => [{ ...entry, synced, id }, ...b.filter((x) => x.code !== entry.code)]);
         setSent((s) => new Set(s).add(raw.id));
       } catch (err) {
         console.warn("Заявка не отправилась", raw.id, err);
-        rate = rate || String(err?.message).match(/rate_limited:(\d+)/);
-        dup = dup || isDuplicateBooking(err);
-        price = price || isPriceChanged(err);
-        failed.push(loc(raw).title);
+        fails.push({ id: raw.id, err });
       }
     }
-    if (price) await refresh();
+    if (fails.some((x) => isStaleTour(x.err))) await refresh();
     inFlight.current = false;
     setSending(false);
-    if (failed.length === 0) {
+    if (fails.length === 0) {
       rememberContact({ name: name.trim(), contact: contact.trim() });
       router.dismissAll();
       router.navigate("/profile");
       return;
     }
-    setSendError(rate ? t("booking.errRate", { t: fmtDuration(Number(rate[1])) }) : `${t("ba.failed", { list: failed.join(", ") })}${dup ? ` ${t("booking.errDup")}` : ""}${price ? ` ${t("booking.errPrice")}` : ""}`);
+    setFailed(fails);
   }
+
+  const failedText = () => {
+    const tours = failed.map((x) => items.find((i) => i.id === x.id));
+    const why = failed.map((x, i) => bookingErrorText(x.err, tours[i], { t, fmtDate, fmtDuration })).filter(Boolean);
+    return [t("ba.failed", { list: tours.map((x) => loc(x).title).join(", ") }), ...new Set(why)].join(" ");
+  };
 
   if (askLogin && needLogin) {
     return (
@@ -132,7 +138,7 @@ export default function BookAllScreen() {
   );
   const step = (limit, delta, labelKey, Icon) => (
     <View style={{ opacity: limit ? 0.4 : 1 }}>
-      <IconButton label={t(labelKey)} onPress={() => !limit && setGuests((g) => Math.min(10, Math.max(1, g + delta)))}>
+      <IconButton label={t(labelKey)} onPress={() => !limit && setGuests(guests + delta)}>
         <Icon color={c.ink} size={18} />
       </IconButton>
     </View>
@@ -150,7 +156,7 @@ export default function BookAllScreen() {
           <Ticker value={plural("pl.guests", guests)} style={{ ...FONT.bold, fontSize: 15, color: c.ink }} />
         </View>
         {step(guests <= 1, -1, "booking.fewer", Minus)}
-        {step(guests >= 10, 1, "booking.more", Plus)}
+        {step(guests >= most, 1, "booking.more", Plus)}
       </View>
 
       {label(t("ba.tours"))}
@@ -201,7 +207,7 @@ export default function BookAllScreen() {
       {field(contactRef, Phone, contact, (v) => setContact(looksLikePhone(v) ? formatPhone(v) : v), t("booking.contact"), tried && !contactOk, { autoComplete: "tel", textContentType: "telephoneNumber", autoCapitalize: "none", maxLength: 120 })}
       <Text style={{ ...FONT.ui, fontSize: 13, lineHeight: 19, color: c.muted }}>{t(paymentsOn ? "ba.notePay" : "ba.note")}</Text>
 
-      <Reveal show={Boolean(sendError)}><FormError>{sendError}</FormError></Reveal>
+      <Reveal show={failed.length > 0}><FormError>{failedText()}</FormError></Reveal>
       <Reveal show={!canSubmit}>
         <Text accessibilityRole={tried ? "alert" : undefined} style={{ ...(tried ? FONT.bold : FONT.ui), fontSize: 13, color: tried ? c.accentDark : c.muted }}>
           {chosen.length === 0 ? t("ba.pickOne") : t(tried && nameOk ? "booking.contactHint" : "booking.fillHint")}

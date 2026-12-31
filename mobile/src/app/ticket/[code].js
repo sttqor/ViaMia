@@ -1,18 +1,20 @@
 import { useEffect, useState } from "react";
-import { Linking, Text, View } from "react-native";
+import { Linking, RefreshControl, ScrollView, Text, View } from "react-native";
 import { withDelay, withTiming } from "react-native-reanimated";
 import { Image } from "expo-image";
-import { router, useLocalSearchParams } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { Calendar, Check, Clock, CreditCard, MapPin, MessageCircle, Ticket, User, X } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
-import { cancelBookingRequest, paymentsOn } from "../../../../src/api";
+import { cancelBookingRequest, fetchMyBookings, paymentsOn } from "../../../../src/api";
 import { usePayment } from "../../../../src/usePayment";
 import { useAuth } from "../../../../src/auth-context";
-import { useUnread } from "../../../../src/booking/useUnread";
-import { cancelLocal } from "../../../../src/account-merge";
+import { useContent } from "../../../../src/content-context";
+import { useTrip } from "../../../../src/booking/useTrip";
+import { cancelLocal, mergeBookings } from "../../../../src/account-merge";
 import { useStore } from "../../../lib/store";
 import { Button, PressScale } from "../../../lib/ui";
-import { Screen } from "../../../lib/Screen";
+import { ScreenHead } from "../../../lib/Screen";
 import { OrnBand, Reveal, FormError } from "../../../lib/booking/parts";
 import { TripBlock } from "../../../lib/booking/TripBlock";
 import { fadeIn, spring } from "../../../lib/motion";
@@ -57,11 +59,34 @@ export default function TicketScreen() {
   // страница оплаты Freedom Pay — в браузере; вернулись в приложение — брони перечитаются сами (useAccountSync)
   const { feeText, paying, payError, pay } = usePayment(booking?.id, canPay, openPayPage, { app: true, waiting: checking });
 
-  // сколько новых сообщений от агентства (для кнопки чата)
-  const unread = useUnread(user ? booking?.id : null);
+  // вернулись из чата — экран снова на виду: поездка и число новых сообщений перечитываются
+  const info = useTrip(booking, useIsFocused());
+  const { unread } = info;
+  const { byId } = useContent();
+  const [pulling, setPulling] = useState(false);
+  async function refresh() {
+    setPulling(true);
+    info.reload();
+    try {
+      const remote = await fetchMyBookings(user.id, byId);
+      setBookings((b) => mergeBookings(b, remote));
+    } catch (err) {
+      console.warn("Бронь не обновилась", err); // человеку скажет «поездка»: сохранённое или «повторить»
+    }
+    setPulling(false);
+  }
 
+  // как Screen, но тянется вниз — обновить
   const page = (title, body) => (
-    <Screen title={title}>{body}</Screen>
+    <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: c.card }}>
+      <ScreenHead title={title} />
+      <ScrollView
+        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}
+        refreshControl={user && booking ? <RefreshControl refreshing={pulling} onRefresh={refresh} tintColor={c.accent} colors={[c.accent]} progressBackgroundColor={c.card} /> : undefined}
+      >
+        {body}
+      </ScrollView>
+    </SafeAreaView>
   );
 
   if (!booking) return page(t("common.nothing"), null);
@@ -171,7 +196,7 @@ export default function TicketScreen() {
         />
       ) : null}
 
-      <TripBlock booking={booking} />
+      <TripBlock booking={booking} info={info} />
 
       <Reveal show={cancelError}><FormError>{t("ticket.cancelError")}</FormError></Reveal>
 

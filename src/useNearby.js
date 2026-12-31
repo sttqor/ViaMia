@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { peopleNear } from "./cities";
 import { useContent } from "./content-context";
 import { NEARBY_KEY, NEARBY_POLL_MS, NEARBY_SEND_MS, fetchNearby, shareNearby, stopNearby } from "./nearby-api";
 
@@ -23,9 +24,11 @@ const writeOn = (v) => {
 // «Туристы рядом» для карты (сайт и телефон), как друзья в 2ГИС: включил — виден, пока не выключишь.
 // pos — [lng, lat] своей геолокации или null. Пока карта открыта — место раз в 30 с, другие раз в 20 с.
 // Закрыл приложение — база сама убирает метку через 15 мин без обновлений.
+// people — все видимые (кому можно писать в чат), here — только рядом с выбранным городом: метки и счётчик.
 // live — false: карту не видно, место не шлём и других не спрашиваем (телефон держит вкладку карты живой).
 export function useNearby(userId, pos, live = true) {
-  const { nearbyOn } = useContent().config; // выключатель с сервера (app_config)
+  const { config, city } = useContent();
+  const { nearbyOn } = config; // выключатель с сервера (app_config)
   const [on, setOn] = useState(readOn);
   const [people, setPeople] = useState([]);
   const [error, setError] = useState(false);
@@ -91,5 +94,6 @@ export function useNearby(userId, pos, live = true) {
     sending.current?.then(() => !readOn() && stopNearby()).catch(() => {});
   }, []);
 
-  return { on: active, people: active ? people : [], error, start, stop };
+  const here = useMemo(() => (active ? peopleNear(people, city) : []), [active, people, city]);
+  return { on: active, people: active ? people : [], here, error, start, stop };
 }

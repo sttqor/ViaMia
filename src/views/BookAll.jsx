@@ -1,10 +1,12 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Check, ChevronLeft, Phone, User, Users } from "lucide-react";
 import { makeCode, upcomingDates } from "../data";
 import { monthShort, weekdayShort } from "../i18n";
 import { startTimes } from "../start-times";
-import { isDuplicateBooking, isPriceChanged, paymentsOn } from "../api";
+import { paymentsOn } from "../api";
+import { bookingErrorText, guestsMax, isStaleTour } from "../booking/booking-request";
+import { track } from "../track";
 import { useSettings } from "../settings-context";
 import { SCREEN_IN, TAP, revealError } from "../components/shared";
 import { Reveal, StartTimes, Ticker } from "../components/ui.jsx";
@@ -18,24 +20,25 @@ import { useBackClose } from "../useBackClose.js";
 export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
   const { byId, refresh } = useContent();
   const items = opened.map((x) => byId(x.id) || x); // список — как при открытии, цены — свежие
-  const { t, loc, money, plural, fmtDuration, lang } = useSettings();
+  const { t, loc, money, plural, fmtDate, fmtDuration, lang } = useSettings();
   const dates = useMemo(() => upcomingDates(), []);
   const first = dates[1]?.key || dates[0].key;
   const [picked, setPicked] = useState(() => new Set(items.map((x) => x.id)));
   const [dateOf, setDateOf] = useState(() => Object.fromEntries(items.map((x) => [x.id, first])));
   const [timeOf, setTimeOf] = useState(() => Object.fromEntries(items.map((x) => [x.id, startTimes(x)[0] || null])));
-  const [guests, setGuests] = useState(2);
+  const [wanted, setGuests] = useState(2);
   const [name, setName] = useState(defaults?.name || "");
   const [contact, setContact] = useState(defaults?.contact || "");
   // один код на тур на всю форму: повтор после обрыва связи не создаст вторую заявку
   const [codes] = useState(() => Object.fromEntries(items.map((x) => [x.id, makeCode()])));
   const [sent, setSent] = useState(() => new Set());
   const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState(false);
+  const [failed, setFailed] = useState([]); // [{ id, err }] — текст при показе, по свежим турам
   const [tried, setTried] = useState(false);
   const nameRef = useRef(null);
   const contactRef = useRef(null);
   const inFlight = useRef(false);
+  useEffect(() => opened.forEach((x) => track("booking_start", x.id)), [opened]);
 
   const { enabled: authOn, user } = useAuth();
   const needLogin = authOn && !user;
@@ -43,6 +46,9 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
   const closeLogin = useBackClose(askLogin && needLogin, () => setAskLogin(false));
 
   const chosen = items.filter((x) => picked.has(x.id) && !sent.has(x.id));
+  // гости общие — помещаться должны в каждый выбранный тур; отправленные считаем тоже, иначе число скакнуло бы перед повтором
+  const most = guestsMax(items.filter((x) => picked.has(x.id)));
+  const guests = Math.min(wanted, most);
   const known = chosen.filter((x) => x.price != null);
   const total = known.reduce((s, x) => s + x.price * guests, 0);
   const nameOk = name.trim().length >= 2;
@@ -69,11 +75,8 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
     if (needLogin) return setAskLogin(true);
     inFlight.current = true;
     setSending(true);
-    setSendError(false);
-    const failed = [];
-    let rate = null;
-    let dup = false;
-    let price = false;
+    setFailed([]);
+    const fails = [];
     // по одной: лимит заявок в базе и понятная ошибка про конкретный тур
     for (const raw of chosen) {
       try {
@@ -92,18 +95,21 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
         setSent((s) => new Set(s).add(raw.id));
       } catch (err) {
         console.warn("Заявка не отправилась", raw.id, err);
-        rate = rate || String(err?.message).match(/rate_limited:(\d+)/);
-        dup = dup || isDuplicateBooking(err);
-        price = price || isPriceChanged(err);
-        failed.push(loc(raw).title);
+        fails.push({ id: raw.id, err });
       }
     }
-    if (price) await refresh();
+    if (fails.some((x) => isStaleTour(x.err))) await refresh();
     inFlight.current = false;
     setSending(false);
-    if (failed.length === 0) return onDone({ name: name.trim(), contact: contact.trim() });
-    setSendError(rate ? t("booking.errRate", { t: fmtDuration(Number(rate[1])) }) : `${t("ba.failed", { list: failed.join(", ") })}${dup ? ` ${t("booking.errDup")}` : ""}${price ? ` ${t("booking.errPrice")}` : ""}`);
+    if (fails.length === 0) return onDone({ name: name.trim(), contact: contact.trim() });
+    setFailed(fails);
   }
+
+  const failedText = () => {
+    const tours = failed.map((x) => items.find((i) => i.id === x.id));
+    const why = failed.map((x, i) => bookingErrorText(x.err, tours[i], { t, fmtDate, fmtDuration })).filter(Boolean);
+    return [t("ba.failed", { list: tours.map((x) => loc(x).title).join(", ") }), ...new Set(why)].join(" ");
+  };
 
   if (askLogin && needLogin) return <LoginScreen onBack={closeLogin} />;
 
@@ -135,8 +141,8 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
         <div className="guests-box">
           <span className="row"><Users size={16} /> <Ticker value={plural("pl.guests", guests)} /></span>
           <div className="row">
-            <button className="icon-btn" aria-label={t("booking.fewer")} disabled={guests <= 1} onClick={() => setGuests((g) => Math.max(1, g - 1))}>−</button>
-            <button className="icon-btn" aria-label={t("booking.more")} disabled={guests >= 10} onClick={() => setGuests((g) => Math.min(10, g + 1))}>+</button>
+            <button className="icon-btn" aria-label={t("booking.fewer")} disabled={guests <= 1} onClick={() => setGuests(guests - 1)}>−</button>
+            <button className="icon-btn" aria-label={t("booking.more")} disabled={guests >= most} onClick={() => setGuests(guests + 1)}>+</button>
           </div>
         </div>
 
@@ -199,8 +205,8 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
         </div>
         <div className="muted mb-16">{t(paymentsOn ? "ba.notePay" : "ba.note")}</div>
 
-        <Reveal show={sendError}>
-          <div ref={revealError} className="form-error" role="alert">{sendError}</div>
+        <Reveal show={failed.length > 0}>
+          <div ref={revealError} className="form-error" role="alert">{failedText()}</div>
         </Reveal>
         <Reveal show={!canSubmit}>
           <div className={`form-hint ${tried ? "is-error" : ""}`} role={tried ? "alert" : undefined}>

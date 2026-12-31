@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
 import { useSettings } from "../../../src/settings-context";
 import { fetchReports, resolveReport } from "../../../src/reports-api";
+import { setPause } from "../../../src/agency/agency-api";
 import { Card, Chip, Txt } from "./ui";
 
 // жалобы в модерации — как src/agency/ReportsTab.jsx
@@ -10,6 +11,18 @@ export function ReportsTab() {
   const [list, setList] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(null);
+  const [hidden, setHidden] = useState([]); // туры, скрытые отсюда
+
+  async function hide(id) {
+    setError(null);
+    try {
+      await setPause("tour", id, true);
+      setHidden((h) => [...h, id]);
+    } catch (err) {
+      console.warn(err);
+      setError("ag.saveError");
+    }
+  }
 
   useEffect(() => {
     let off = false;
@@ -36,10 +49,11 @@ export function ReportsTab() {
     }
     setBusy(null);
   }
-  const askRemove = (id) =>
-    Alert.alert(t("adm.r.remove"), t("adm.r.confirm"), [
+  const removeKey = (r) => (r.kind === "tour" ? "adm.r.removeTour" : "adm.r.remove");
+  const askRemove = (r) =>
+    Alert.alert(t(removeKey(r)), t(r.kind === "tour" ? "adm.r.confirmTour" : "adm.r.confirm"), [
       { text: t("common.cancel"), style: "cancel" },
-      { text: t("adm.r.remove"), style: "destructive", onPress: () => resolve(id, true) },
+      { text: t(removeKey(r)), style: "destructive", onPress: () => resolve(r.id, true) },
     ]);
 
   return (
@@ -54,7 +68,8 @@ export function ReportsTab() {
           <Txt kind="small">{[t(`adm.r.${r.kind}`), r.context, fmtDate(r.created_at.slice(0, 10))].filter(Boolean).join(" · ")}</Txt>
           <Txt>{r.body}</Txt>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            <Chip on label={t("adm.r.remove")} disabled={busy === r.id} onPress={() => askRemove(r.id)} />
+            <Chip on label={t(removeKey(r))} disabled={busy === r.id} onPress={() => askRemove(r)} />
+            {r.kind === "tour" ? <Chip label={t(hidden.includes(r.target_id) ? "adm.log.paused" : "adm.pause")} disabled={hidden.includes(r.target_id)} onPress={() => hide(r.target_id)} /> : null}
             <Chip label={t("adm.r.keep")} disabled={busy === r.id} onPress={() => resolve(r.id, false)} />
           </View>
         </Card>

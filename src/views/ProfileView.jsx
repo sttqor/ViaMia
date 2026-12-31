@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Building2, Check, CreditCard, FileText, ChevronLeft, ChevronRight, DollarSign, Globe, Heart, HelpCircle, LogOut, MessageSquare, Moon, Search, Share2, ShieldCheck, Trash2 } from "lucide-react";
-import { useContent } from "../content-context";
+import { Building2, Check, CreditCard, FileText, ChevronLeft, ChevronRight, DollarSign, Globe, HelpCircle, LogOut, MessageSquare, Moon, Search, Share2, ShieldCheck, Trash2 } from "lucide-react";
 import { deleteMyAccount, fetchAccountRoles, paymentsOn } from "../api";
 import { CURRENCIES, LANGUAGES, currencySymbol, displayName } from "../i18n";
 import { dayKey } from "../guided-route";
 import { useSettings } from "../settings-context";
-import { savedPlaceCount } from "../place-card";
+import { ErrorBoundary } from "../Status.jsx";
 import { splitTrips, toursDone } from "../profile-card";
 import { ProfileCard } from "../ProfileCard.jsx";
 import { shareCard } from "../share-card";
@@ -20,8 +19,11 @@ import { SUPPORT_EMAIL } from "../privacy-text";
 import { OfflineMapRow } from "../OfflineMapRow.jsx";
 import { NotifsRow } from "../NotifsRow.jsx";
 import { EventsBell } from "../booking/EventsBell.jsx";
-import { SPRING, SCREEN_IN, STAGGER, RISE, TAP, priceText } from "../components/shared";
+import { SPRING, SCREEN_IN, STAGGER, RISE, TAP } from "../components/shared";
 import { ProfileEdit } from "./ProfileEdit.jsx";
+
+// вместе со списком мест карты — в первый файл не кладём (как SavedView в App.jsx)
+const SavedPanel = lazy(() => import("./SavedView.jsx").then((m) => ({ default: m.SavedPanel })));
 
 // вкладка профиля появляется снизу, коротко
 const TAB_IN = { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.22 } };
@@ -78,7 +80,6 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
   const {
     t,
     loc,
-    money,
     fmtDate,
     fmtRate,
     ratesDate,
@@ -116,9 +117,6 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
   }, [authUser]);
   const myRoles = authUser && roles.for === authUser.id ? roles : { agency: null, admin: false };
   const currentLang = LANGUAGES.find((l) => l.code === lang);
-  const { allTours } = useContent();
-  const savedRaw = allTours.filter((e) => saved.has(e.id));
-  const savedN = savedRaw.length + savedPlaceCount(saved); // туры + места с карты
 
   const today = dayKey(new Date());
   const { upcoming, history } = splitTrips(bookings, today);
@@ -146,7 +144,7 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
     const status = b.status || "pending";
     return (
       <motion.button key={b.code} layout className="booking-row" whileTap={TAP} onClick={() => onOpenTicket(b)}>
-        <img src={exp.image} alt="" />
+        <img src={exp.image?.replace("/960px-", "/250px-")} alt="" loading="lazy" decoding="async" />
         <span className="grow">
           <span className="booking-row-title">{exp.title}</span>
           <span className="muted t-xs">
@@ -276,36 +274,11 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
 
       {tab === "saved" && (
         <motion.div key="saved" className="card panel" {...TAB_IN}>
-          <motion.button className="row-btn saved-open" whileTap={{ scale: 0.98 }} onClick={onOpenSavedList}>
-            <span className="row">
-              <Heart size={16} color="var(--terracotta)" />
-              <b>{t("profile.saved", { n: savedN })}</b>
-            </span>
-            {savedN > 0 && (
-              <span className="row gap-4 saved-open-all">
-                {t("saved.all")}
-                <ChevronRight size={18} />
-              </span>
-            )}
-          </motion.button>
-          {savedN === 0 ? (
-            <div className="muted">{t("profile.noSaved")}</div>
-          ) : (
-            <div className="h-scroll saved-scroll">
-              {savedRaw.map((raw) => {
-                const exp = loc(raw);
-                return (
-                  <button key={exp.id} className="saved-card" onClick={() => onOpenSaved(raw)}>
-                    <img src={exp.image} alt="" />
-                    <span className="saved-card-body">
-                      <span className="saved-card-title">{exp.title}</span>
-                      <span className="muted t-xs">{priceText(exp, t, money)}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          <ErrorBoundary autoReload>
+            <Suspense fallback={null}>
+              <SavedPanel saved={saved} onOpen={onOpenSaved} onOpenList={onOpenSavedList} />
+            </Suspense>
+          </ErrorBoundary>
         </motion.div>
       )}
 

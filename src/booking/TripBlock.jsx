@@ -1,12 +1,11 @@
 // «Поездка» внутри билета: время встречи, гид, программа, связь. Чат — отдельный экран (ChatScreen).
 // Гид и контакты приходят из базы (my_trip) только после подтверждения агентством.
-import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Clock, MessageCircle, Navigation, Phone, Send, UserRound } from "lucide-react";
 import { useSettings } from "../settings-context";
 import { useAuth } from "../auth-context";
-import { fetchTrip } from "./booking-api";
 import "./booking.css";
+import "./chat.css"; // .cs-note — ошибка и «повторить»
 
 const TZ = "Asia/Bishkek";
 const digits = (p) => (p || "").replace(/[^\d+]/g, "");
@@ -15,33 +14,14 @@ const tgLink = (tg) => {
   return /^[A-Za-z0-9_]{5,32}$/.test(v) ? `https://t.me/${v}` : null; // только имя пользователя Telegram
 };
 
-export function TripBlock({ booking, onNavigate }) {
+// info — useTrip(booking) из билета
+export function TripBlock({ booking, info, onNavigate }) {
   const { t, fmtWhen } = useSettings();
   const { user } = useAuth();
-  const [trip, setTrip] = useState(null);
   const exp = booking.exp;
   const canChat = Boolean(user && booking.id);
 
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (!canChat) return;
-    let off = false;
-    let retry = null;
-    fetchTrip(booking.id)
-      .then((d) => !off && setTrip(d))
-      // нет сети — гид и программа подтянутся со следующей попытки (до 3 раз)
-      .catch(() => {
-        if (!off && attempt < 3) retry = setTimeout(() => setAttempt((n) => n + 1), 5000);
-      });
-    return () => {
-      off = true;
-      clearTimeout(retry);
-    };
-  }, [booking.id, canChat, booking.status, attempt]);
-
-  const status = trip?.status || booking.status;
-  const meetAt = trip?.meet_at || booking.meetAt;
-  const note = trip?.note || booking.note;
+  const { trip, status, meetAt, note, saved, failed, reload } = info;
   const guide = trip?.guide;
   const agency = trip?.agency;
   const plan = exp.itinerary || [];
@@ -54,6 +34,14 @@ export function TripBlock({ booking, onNavigate }) {
 
   return (
     <motion.div className="trip" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+      {saved && <div className="muted t-sm trip-hint" role="status">{t("trip.saved")}</div>}
+      {failed && (
+        <div className="cs-note is-bad" role="alert">
+          {t("trip.loadError")}
+          <button type="button" className="pill pill-sm cs-reload" onClick={reload}>{t("status.retry")}</button>
+        </div>
+      )}
+
       {status === "pending" && (
         <section className="card panel trip-later">
           <div className="row gap-6"><Clock size={16} color="var(--terracotta)" /> <span className="t-sm">{t("chat.meetLater")}</span></div>

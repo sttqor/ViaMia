@@ -5,6 +5,7 @@ import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, ZoomIn } from 
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronDown, ChevronUp, Clock, Compass, MapPin, MoreHorizontal, Route as RouteIcon, Trash2 } from "lucide-react-native";
+import { useContent } from "../../../../src/content-context";
 import { useSettings } from "../../../../src/settings-context";
 import { planRoute } from "../../../../src/route-plan";
 import { bookableInRoute } from "../../../../src/guided-route";
@@ -14,7 +15,7 @@ import { GuidedRoute } from "../../../lib/route/GuidedRoute";
 import { FONT, RADIUS, cardBox, useColors } from "../../../lib/theme";
 import { EASE_IN_OUT } from "../../../lib/motion";
 import { ModeHead, ModeScreen } from "../../../lib/ModeScreen";
-import { TundukBg } from "../../../lib/Status";
+import { ErrorView, Loader, TundukBg } from "../../../lib/Status";
 import { EnterText, EnterView } from "../../../lib/Enter";
 
 const SPRING_LAYOUT = LinearTransition.duration(280).easing(EASE_IN_OUT); // перестановка — ease-in-out, без отскока
@@ -80,6 +81,8 @@ function PlaceMenu({ open, onToggle, canUp, canDown, onUp, onDown, onRemove }) {
 export default function RouteScreen() {
   const { t, loc, plural, fmtDuration, locale } = useSettings();
   const { cityRoute: items, routeIds, setRouteIds, bookings } = useStore();
+  const { cityTours, toursStatus, reload } = useContent();
+  const noTours = bookings.length === 0 && !cityTours.some((x) => !x.selfGuided); // «Скоро» — только когда каталог ответил
   const toBook = bookableInRoute(bookings, items).length; // 2 и больше — одна кнопка на все (book-all.js)
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -178,7 +181,7 @@ export default function RouteScreen() {
                           <Text style={{ ...FONT.bold, fontSize: 11, color: c.accentDark, marginTop: -2, marginBottom: 8 }}>{t("route.leg", { dist: legText })}</Text>
                         )}
                         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
-                          <Image source={item.image} style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
+                          <Image source={item.image?.replace("/960px-", "/250px-")} style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
                           <View style={{ flex: 1, minWidth: 0 }}>
                             <Text style={{ ...FONT.heavy, fontSize: 15, lineHeight: 18.75, color: c.ink }}>{item.title}</Text>
                             <Text style={{ ...FONT.ui, fontSize: 11, color: c.muted, marginTop: 2, marginBottom: 4 }}>{`${item.type} · ${item.place}`}</Text>
@@ -245,7 +248,7 @@ export default function RouteScreen() {
           </View>
         )}
         self={self}
-        guided={<GuidedRoute />}
+        guided={noTours && toursStatus === "loading" ? <Loader /> : noTours && toursStatus === "error" ? <ErrorView onRetry={reload} /> : <GuidedRoute />}
       />
     </View>
   );

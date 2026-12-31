@@ -17,12 +17,12 @@ export function CityTravel({ from, to, ready, onDone }) {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
-  const frame = frameFor(from, to, ...size);
   const live = useRef({ ready, onDone });
   useEffect(() => {
     live.current = { ready, onDone };
   });
   const [a, b] = [cityName(from.id), cityName(to.id)];
+  const frame = frameFor({ ...from, name: a }, { ...to, name: b }, ...size);
   useEffect(() => {
     const done = () => live.current.onDone();
     const stop = startTravel(svg.current, {

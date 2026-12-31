@@ -6,13 +6,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { AnimatePresence, motion } from "motion/react";
 import { List, MapPin, Navigation, RotateCw, Route, Search, X } from "lucide-react";
-import { usePlaces } from "./places";
-import { nearestCity } from "./cities";
+import { cityOfPlace, usePlaces, usePlacesState } from "./places";
+import { defaultMode, isInTown, isNearCity, mapCenter } from "./cities";
 import { CityButton } from "./CityPick.jsx";
 import { SHEET } from "./components/shared";
 import { C_CULTURE, CAT, MAP_GROUPS, styleFont } from "./mapStyle";
 import { fallbackOf } from "./i18n";
-import { distKm, fetchRoute, getPosition } from "./routing";
+import { fetchRoute, getPosition } from "./routing";
 import { primeSpeech } from "./navigation";
 import { PIN_FADE_MS, STOP_RADIUS, routePoints, stopColor } from "./route-focus";
 import { OWN_WAIT_MS, addStop, withStops } from "./own-route";
@@ -34,7 +34,7 @@ import "./OshMap.css";
 let camera = { city: null, memo: {} };
 function exploreOpts(city) {
   if (camera.city !== city.id) camera = { city: city.id, memo: {} };
-  return { center: [city.lng, city.lat], zoom: city.zoom, maxZoom: 19, minZoom: 6, memo: camera.memo };
+  return { center: mapCenter(city), zoom: city.zoom, maxZoom: 19, minZoom: 6, memo: camera.memo };
 }
 
 // линия маршрута и номера остановок для источников карты
@@ -67,9 +67,6 @@ function showPins(map, on, ms = PIN_FADE_MS) {
   // ушли с карты раньше, чем метки погасли, — у закрытой карты стиля уже нет
   if (!on) map.__oshPins = setTimeout(() => map.style && each((id) => map.setLayoutProperty(id, "visibility", "none")), fade);
 }
-// дальше этого от центра — значит, человек не в этом городе, и маршрут от него не нужен
-const NEAR_CITY_KM = 40;
-const CITY_M = 15000; // тур «в черте города»: в кадр и в подсказки
 const SINGLE = ["!", ["has", "point_count"]]; // метка, а не кружок с числом
 const SHEET_OFFSET = [0, -110]; // место — выше середины: снизу его карточка
 const SLOW_LIST_MS = 1500; // карта грузится дольше — показываем список мест
@@ -84,13 +81,13 @@ const NONE = new Set();
 const NO_CITIES = [];
 
 // onShown(id города) — карта нарисована или не загрузилась: заставку перехода можно убирать.
-// placeId — открыть сразу карточку места (ссылка «поделиться», «Избранное»); saved / onToggleSave — избранное
-export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE, onToggleSave, onShown }) {
+// placeId — открыть сразу карточку места (ссылка «поделиться», «Избранное»), onPlaceShown — открыли; saved / onToggleSave — избранное
+export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, onPlaceShown, saved = NONE, onToggleSave, onShown }) {
   const { t, loc, lang, setCity } = useSettings();
-  const { city, cities } = useContent();
+  const { city, cities, allCities } = useContent();
   const [options] = useState(() => exploreOpts(city));
   const CENTER = useMemo(() => [city.lng, city.lat], [city.lng, city.lat]);
-  const PLACES = usePlaces(useMemo(() => [city], [city]));
+  const { list: PLACES, loading: placesLoading, failed: placesFailed, retry: retryPlaces } = usePlacesState(useMemo(() => [city], [city]));
   const ref = useRef(null);
   const wrapRef = useRef(null);
   const [query, setQuery] = useState("");
@@ -111,10 +108,13 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
     }
   }
   useEffect(() => {
-    const p = !linked && everywhere.find((x) => x.id === placeId);
-    const home = p && nearestCity(cities, [p.lng, p.lat]).id;
+    const home = !linked && everywhere.length > 0 && cityOfPlace(cities, placeId);
     if (home && home !== city.id) setCity(home);
   }, [linked, everywhere, placeId, cities, city.id, setCity]);
+  // показали — забываем ссылку: иначе она вернёт сюда из любого другого города
+  useEffect(() => {
+    if (linked && placeId) onPlaceShown?.();
+  }, [linked, placeId, onPlaceShown]);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState(false);
   const [me, setMe] = useState(null); // [lng, lat] — для расстояний
@@ -444,7 +444,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
     const pts =
       // в кадр — только туры в черте города: походы на Памир и Иссык-Куль утащили бы карту на всю страну
       id === "tours"
-        ? items.filter((x) => x.lat != null && distanceM(CENTER, [x.lng, x.lat]) < CITY_M).map((x) => [x.lng, x.lat])
+        ? items.filter((x) => x.lat != null && isInTown(city, [x.lng, x.lat])).map((x) => [x.lng, x.lat])
         : PLACES.filter((p) => inCat(p, id, saved)).map((p) => [p.lng, p.lat]);
     if (pts.length === 0) return;
     map.fitBounds(boundsOf(pts), { padding: { top: 150, bottom: id === "tours" ? 140 : 380, left: 40, right: 40 }, maxZoom: 16, duration: 600 });
@@ -458,14 +458,14 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
       setPicked(null);
       const map = mapRef.current;
       if (map && !routeRef.current) viewBefore.current = { center: map.getCenter(), zoom: map.getZoom() };
-      const mode = routeRef.current?.mode || "foot";
+      const mode = routeRef.current?.mode || defaultMode(city);
       setRoute({ title, stops, start: null, startIsMe: false, note: null, mode, ready: false, data: null, loading: true });
       const me = await getPosition();
       if (me) {
         userPos.current = me;
         mapRef.current?.getSource("me")?.setData(fc([point(me[0], me[1], {})]));
       }
-      const near = Boolean(me) && distKm(me, CENTER) < NEAR_CITY_KM;
+      const near = Boolean(me) && isNearCity(city, me);
       let start = null;
       let note = null;
       if (near) start = me;
@@ -476,7 +476,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
       // пока ждали геолокацию, маршрут могли закрыть или начать другой
       setRoute((r) => (r && r.stops === stops ? { ...r, start, startIsMe: near, note, ready: true } : r));
     },
-    [mapRef, CENTER],
+    [mapRef, CENTER, city],
   );
 
   // старт выбран / сменились точки или способ — прокладываем заново
@@ -547,13 +547,13 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
     setList(false);
     setSearchOpen(false);
     const build = {};
-    setRoute({ title: t("map.own"), stops: ownStops.current, start: null, startIsMe: false, note: null, mode: "foot", ready: true, data: null, loading: ownStops.current.length > 1, build });
+    setRoute({ title: t("map.own"), stops: ownStops.current, start: null, startIsMe: false, note: null, mode: defaultMode(city), ready: true, data: null, loading: ownStops.current.length > 1, build });
     const pos = await getPosition();
     if (!pos) return;
     userPos.current = pos;
     mapRef.current?.getSource("me")?.setData(fc([point(pos[0], pos[1], {})]));
     // пока ждали геолокацию, маршрут могли закрыть, открыть заново или уже начать
-    if (distKm(pos, CENTER) < NEAR_CITY_KM && !navModeRef.current) setRoute((r) => (r?.build === build ? { ...r, start: pos, startIsMe: true, loading: r.stops.length > 0 } : r));
+    if (isNearCity(city, pos) && !navModeRef.current) setRoute((r) => (r?.build === build ? { ...r, start: pos, startIsMe: true, loading: r.stops.length > 0 } : r));
   }
 
   function setMode(mode) {
@@ -660,7 +660,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
   const q = query.trim().toLowerCase();
   const { tourHits, placeHits } = useMemo(() => {
     const showTours = cat === "all" || cat === "tours";
-    const inTown = (raw) => raw.lat != null && raw.lng != null && distanceM(CENTER, [raw.lng, raw.lat]) < CITY_M;
+    const inTown = (raw) => raw.lat != null && raw.lng != null && isInTown(city, [raw.lng, raw.lat]);
     if (!q) return { tourHits: showTours ? items.filter(inTown).slice(0, 5) : [], placeHits: [] };
     const tourHits = showTours
       ? items
@@ -679,14 +679,15 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
           );
     if (me) list.sort((a, b) => distanceM(me, [a.lng, a.lat]) - distanceM(me, [b.lng, b.lat]));
     return { tourHits, placeHits: list.slice(0, 40) };
-  }, [q, cat, saved, me, t, items, loc, PLACES, CENTER]);
-  const streets = useStreets(cat === "all" ? q : "", city.bbox || undefined);
+  }, [q, cat, saved, me, t, items, loc, PLACES, city]);
+  const streets = useStreets(cat === "all" ? q : "", city, allCities);
 
   function openStreet(st) {
     setSearchOpen(false);
     setQuery("");
     mapRef.current?.flyTo({ center: [st.lng, st.lat], zoom: 16.5, duration: 600 });
   }
+  const noPlaces = placesFailed && cat !== "tours";
   const tourCat = CAT.tours;
   const listPlaces = useMemo(() => (listOn ? nearPlaces(PLACES, cat, me || CENTER, saved) : []), [listOn, cat, saved, me, PLACES, CENTER]);
   const group = MAP_GROUPS.find((g) => g.id === cat || CAT_GROUPS[g.id]?.includes(cat));
@@ -754,7 +755,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
                 </li>
               );
             })}
-            {q && tourHits.length === 0 && placeHits.length === 0 && streets.length === 0 && <li className="map-results-empty">{t("common.nothing")}</li>}
+            {q && tourHits.length === 0 && placeHits.length === 0 && streets.length === 0 && <li className="map-results-empty">{t(placesFailed ? "map.placesError" : placesLoading ? "map.loading" : "common.nothing")}</li>}
             {placeHits.map((p) => {
               const c = CAT[p.cat];
               return (
@@ -808,12 +809,12 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
             ))}
           </div>
         )}
-        {(failed || !ready) && (
+        {(failed || !ready || noPlaces) && (
           <div className="map-status" role="status">
-            {failed ? (
+            {failed || noPlaces ? (
               <>
-                <span>{t("map.failedTitle")}</span>
-                <button type="button" onClick={retry}>
+                <span>{t(failed ? "map.failedTitle" : "map.placesError")}</span>
+                <button type="button" onClick={() => (failed && retry(), placesFailed && retryPlaces())}>
                   <RotateCw size={14} /> {t("status.retry")}
                 </button>
               </>
@@ -887,7 +888,7 @@ export function ExploreMap({ items, onOpen, nav, onNavEnd, placeId, saved = NONE
             {t("map.locateError")}
           </motion.div>
         )}
-        {!failed && count === 0 && cat !== "saved" && !(searchOpen && q) && (
+        {!failed && !noPlaces && !placesLoading && count === 0 && cat !== "saved" && !(searchOpen && q) && (
           <motion.div key="nothing" className="map-locate-toast is-top" {...SHEET}>
             {t("common.nothing")}
           </motion.div>

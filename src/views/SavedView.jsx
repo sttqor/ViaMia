@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronLeft, Heart, Route as RouteIcon, Search, Undo2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart, Route as RouteIcon, Search, Undo2, X } from "lucide-react";
 import { CATEGORIES } from "../data";
 import { usePlaces } from "../places";
 import { fallbackOf } from "../i18n";
@@ -10,21 +10,65 @@ import { useContent } from "../content-context";
 import { useSettings } from "../settings-context";
 import { flyToRoute } from "../flyToRoute";
 import { Toast } from "../Toast";
-import { SPRING, EASE_OUT, SCREEN_IN, TAP } from "../components/shared";
+import { SPRING, EASE_OUT, SCREEN_IN, TAP, priceText } from "../components/shared";
 import { Ticker, ChipRow, ExperienceCard } from "../components/ui.jsx";
+
+// число и список — из одного места: сохранённое в закрытых городах не считаем, раз его не видно
+function useSaved(saved) {
+  const { allTours, cities } = useContent();
+  return { items: allTours.filter((e) => saved.has(e.id)), places: savedPlaces(saved, usePlaces(cities)) };
+}
+
+// вкладка «Избранное» в профиле
+export function SavedPanel({ saved, onOpen, onOpenList }) {
+  const { t, loc, money } = useSettings();
+  const { items, places } = useSaved(saved);
+  const savedN = items.length + places.length;
+  return (
+    <>
+      <motion.button className="row-btn saved-open" whileTap={{ scale: 0.98 }} onClick={onOpenList}>
+        <span className="row">
+          <Heart size={16} color="var(--terracotta)" />
+          <b>{t("profile.saved", { n: savedN })}</b>
+        </span>
+        {savedN > 0 && (
+          <span className="row gap-4 saved-open-all">
+            {t("saved.all")}
+            <ChevronRight size={18} />
+          </span>
+        )}
+      </motion.button>
+      {savedN === 0 ? (
+        <div className="muted">{t("profile.noSaved")}</div>
+      ) : (
+        <div className="h-scroll saved-scroll">
+          {items.map((raw) => {
+            const exp = loc(raw);
+            return (
+              <button key={exp.id} className="saved-card" onClick={() => onOpen(raw)}>
+                <img src={exp.image} alt="" loading="lazy" decoding="async" />
+                <span className="saved-card-body">
+                  <span className="saved-card-title">{exp.title}</span>
+                  <span className="muted t-xs">{priceText(exp, t, money)}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
 
 // ИЗБРАННОЕ: отдельный экран из профиля, устроен как вкладка «Туры»
 export function SavedView({ saved, routeItems, onBack, onOpen, onToggleSave, onToggleRoute, onGoToTours, onOpenPlace }) {
   const { t, loc, lang, plural } = useSettings();
-  const { allTours, cities } = useContent();
+  const { items, places } = useSaved(saved);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [undoId, setUndoId] = useState(null);
   const hideUndo = useCallback(() => setUndoId(null), []);
 
-  const items = allTours.filter((e) => saved.has(e.id));
-  const allPlaces = usePlaces(cities);
-  const places = savedPlaces(saved, allPlaces);
   const cats = CATEGORIES.filter((c) => c.id === "all" || items.some((x) => x.category === c.id));
   const activeCat = cats.some((c) => c.id === category) ? category : "all";
   const q = query.trim().toLowerCase();

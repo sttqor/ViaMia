@@ -7,6 +7,7 @@ import { useSettings } from "../../../../../src/settings-context";
 import { useContent } from "../../../../../src/content-context";
 import { CATEGORIES } from "../../../../../src/data";
 import { dropUnusedPhotos, fetchMyTours, removePhoto, saveTour, uploadPhoto } from "../../../../../src/agency/agency-api";
+import { errorKey } from "../../../../../src/agency/booking-helpers";
 import { LANGS, MAX_PHOTOS, badPath, badPrice, checklist, fromRow, toRow, togglePlace } from "../../../../../src/agency/tour-form";
 import { Button } from "../../../../lib/ui";
 import { FONT, RADIUS, useColors } from "../../../../lib/theme";
@@ -118,7 +119,7 @@ function Editor({ agency, tour }) {
       router.back();
     } catch (err) {
       console.warn("Тур не сохранился", err);
-      setError("ag.tour.errSave");
+      setError(errorKey(err, "ag.tour.errSave"));
       setBusy(null);
     }
   }
@@ -137,7 +138,7 @@ function Editor({ agency, tour }) {
 
   return (
     <AgScreen title={tour ? t("ag.tour.edit") : t("ag.tour.new")} sub={tour ? <StatusBadge kind="tour" status={tour.status} /> : null} footer={footer} error={error ? t(error) : null}>
-      {tour?.status === "rejected" && tour.reject_reason ? <Banner tone="bad" title={t("ag.tour.rejected")}><Txt>{tour.reject_reason}</Txt></Banner> : null}
+      {(tour?.status === "rejected" || tour?.status === "draft") && tour.reject_reason ? <Banner tone="bad" title={t("ag.tour.rejected")}><Txt>{tour.reject_reason}</Txt></Banner> : null}
       {wasPublished ? <Banner><Txt>{t("ag.tour.editPublished")}</Txt></Banner> : null}
 
       <Card>

@@ -7,6 +7,7 @@ import { useContent } from "../content-context";
 import { useSettings } from "../settings-context";
 import { SPRING, inView } from "../components/shared";
 import { ChipRow, ExperienceCard } from "../components/ui.jsx";
+import { ErrorView, Loader } from "../Status.jsx";
 import { ModeScreen, ModeTitle } from "../components/ModeScreen.jsx";
 
 // 3. ТУРЫ: два списка. «Сам» — бесплатные самостоятельные туры (в маршрут),
@@ -51,7 +52,7 @@ function AgencyBlock({ tours, onPick, q, found }) {
 function ToursList({ mode, query, setQuery, category, setCategory, saved, routeItems, onOpen, onToggleSave, onToggleRoute }) {
   const { t, loc } = useSettings();
   const q = query.trim().toLowerCase();
-  const { cityTours, otherTours } = useContent();
+  const { cityTours, otherTours, toursStatus, reload } = useContent();
   const ofMode = (x) => Boolean(x.selfGuided) === (mode === "self");
   const pool = cityTours.filter(ofMode);
   // чипы — только категории, которые есть в текущем списке
@@ -83,6 +84,8 @@ function ToursList({ mode, query, setQuery, category, setCategory, saved, routeI
 
   // агентств ещё нет — «Скоро»; появится первый тур, откроется обычный список
   if (pool.length === 0 && elsewhere.length === 0) {
+    if (toursStatus === "loading") return <Loader />;
+    if (toursStatus === "error") return <ErrorView onRetry={reload} />;
     return (
       <div className="tours-list mt-12">
         <div className="card ornament-accent empty">
@@ -102,7 +105,7 @@ function ToursList({ mode, query, setQuery, category, setCategory, saved, routeI
 
       <AnimatePresence mode="wait">
         <motion.div
-          key={`${activeCat}-${query.trim()}`}
+          key={activeCat}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}

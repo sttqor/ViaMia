@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../auth-context";
 import { deleteMessage, editMessage, fetchBookingEvents, fetchMessages, fetchReadState, markChatRead, reactMessage, sendMessage, subscribeMessages } from "./booking-api";
-import { draft, feed, isMine, markFailed, mergeHistory, patch, systemNotes, toggleReaction, upsert } from "./chat-state";
+import { draft, feed, freshStatus, isMine, markFailed, mergeHistory, patch, systemNotes, toggleReaction, upsert } from "./chat-state";
 
-const READ_POLL_MS = 20000; // галочки: прочитала ли другая сторона (booking_requests не в realtime)
+const READ_POLL_MS = 20000; // галочки и статус брони (booking_requests не в realtime)
 
 // Чат по брони (сайт и телефон): история, realtime, отправка/правка/удаление/реакции сразу на экране,
 // откат при ошибке. side: "tourist" | "agency". booking — для системных строк (необязательно).
@@ -27,6 +27,11 @@ export function useBookingChat({ bookingId, side, booking = null, visible = true
     seen.current = visible;
   }, [bookingId, visible]);
 
+  const pullRead = useCallback(
+    () => fetchReadState(bookingId).then((r) => r && current.current === bookingId && setReadState(r), () => {}),
+    [bookingId]
+  );
+
   // «прочитано» — только пока чат на экране
   const read = useCallback(() => {
     if (seen.current) markChatRead(bookingId).catch(() => {});
@@ -34,6 +39,7 @@ export function useBookingChat({ bookingId, side, booking = null, visible = true
 
   const reload = useCallback(async () => {
     if (!bookingId) return;
+    pullRead();
     try {
       const rows = await fetchMessages(bookingId);
       if (current.current !== bookingId) return;
@@ -43,18 +49,17 @@ export function useBookingChat({ bookingId, side, booking = null, visible = true
     } catch {
       if (current.current === bookingId) setError(true);
     }
-  }, [bookingId, read]);
+  }, [bookingId, read, pullRead]);
 
   useEffect(() => {
     if (!bookingId) return;
     let off = false;
-    const pullRead = () => fetchReadState(bookingId).then((r) => !off && setReadState(r), () => {});
     // другая бронь — начать с чистого листа
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setList(null);
     setError(false);
+    setReadState(null);
     fetchBookingEvents(bookingId).then((e) => !off && setEvents(e), () => {});
-    pullRead();
     const unsub = subscribeMessages(
       bookingId,
       (m) => {
@@ -70,7 +75,7 @@ export function useBookingChat({ bookingId, side, booking = null, visible = true
       unsub();
       clearInterval(poll);
     };
-  }, [bookingId, read, reload]);
+  }, [bookingId, read, reload, pullRead]);
 
   // открыли чат или вернулись в приложение — забрать то, что пришло, пока экран спал
   useEffect(() => {
@@ -148,5 +153,7 @@ export function useBookingChat({ bookingId, side, booking = null, visible = true
   const byId = useMemo(() => new Map((list || []).map((m) => [m.id, m])), [list]);
   const mine = useCallback((m) => isMine(m, side), [side]);
 
-  return { items, list, byId, error, reload, readState, userId, mine, send, retry, edit, remove, react };
+  const status = freshStatus(readState?.status, booking?.status);
+
+  return { status, items, list, byId, error, reload, readState, userId, mine, send, retry, edit, remove, react };
 }

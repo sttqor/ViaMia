@@ -5,10 +5,11 @@ import { MessageCircle, Phone } from "lucide-react-native";
 import { subscribeEvents } from "../../../../../src/booking/booking-api";
 import { useSettings } from "../../../../../src/settings-context";
 import { fetchAgencyBooking, fetchGuides, updateBooking } from "../../../../../src/agency/agency-api";
+import { errorKey } from "../../../../../src/agency/booking-helpers";
 import { Button } from "../../../../lib/ui";
 import { FONT, useColors } from "../../../../lib/theme";
 import { useRoles } from "../../../../lib/roles";
-import { AgencyGate, NoAgency } from "../../../../lib/agency/Gate";
+import { AgencyGate, NoAgency, useFocusTick } from "../../../../lib/agency/Gate";
 import { AgScreen, Card, Chip, Chips, Field, Input, KV, Row, StatusBadge, Title, Txt } from "../../../../lib/agency/ui";
 import { readTime, timeOsh, todayOsh } from "../../../../lib/agency/time";
 
@@ -48,13 +49,14 @@ function Loader({ id }) {
   }, [id, live]);
   if (b === undefined) return <AgScreen title={t("ag.tab.bookings")}><Txt kind="muted">{t("ag.loading")}</Txt></AgScreen>;
   if (!b) return <AgScreen title={t("ag.tab.bookings")}><Txt kind="error">{t("ag.loadError")}</Txt></AgScreen>;
-  return <Detail booking={b} onChanged={(row) => setB((x) => ({ ...x, ...row }))} />;
+  return <Detail booking={b} onChanged={(row) => setB((x) => ({ ...x, ...row }))} onStale={() => setLive((x) => x + 1)} />;
 }
 
-function Detail({ booking: b, onChanged }) {
+function Detail({ booking: b, onChanged, onStale }) {
   const { t, money, paidText, plural, fmtDate } = useSettings();
   const c = useColors();
-  const [guides, setGuides] = useState([]);
+  const [guides, setGuides] = useState(null);
+  const focus = useFocusTick(); // вернулись после добавления гида — перечитать
   const [f, setF] = useState(() => ({ guide_id: b.guide_id || "", time: timeOsh(b.meet_at) || b.start_time || "", note: b.agency_note || "" }));
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState("");
@@ -65,21 +67,23 @@ function Detail({ booking: b, onChanged }) {
 
   useEffect(() => {
     let off = false;
-    fetchGuides(b.agency_id).then((d) => !off && setGuides(d.filter((g) => g.active || g.id === b.guide_id))).catch(() => {});
+    fetchGuides(b.agency_id).then((d) => !off && setGuides(d.filter((g) => g.active || g.id === b.guide_id))).catch(() => !off && b.agency_id && setError("ag.loadError"));
     return () => {
       off = true;
     };
-  }, [b.agency_id, b.guide_id]);
+  }, [b.agency_id, b.guide_id, focus]);
 
   async function run(patch) {
     setBusy(true);
     setError(null);
     try {
-      onChanged(await updateBooking(b.id, patch));
+      onChanged(await updateBooking(b, patch));
       setDeclining(false);
     } catch (err) {
       console.warn(err);
-      setError("ag.saveError");
+      const key = errorKey(err);
+      setError(key);
+      if (key === "ag.bk.changed") onStale();
     } finally {
       setBusy(false);
     }
@@ -91,7 +95,13 @@ function Detail({ booking: b, onChanged }) {
     meet_at: time ? `${b.date}T${time}:00+06:00` : null,
     agency_note: f.note.trim() || null,
   });
-  const withTime = (patch) => (time ? run({ ...patch, ...details() }) : setError("ag.bk.timeRequired"));
+  // у туров без кабинета гидов нет; у подтверждённой без гида (удалён) — не требуем
+  const needsGuide = !!b.agency_id && (b.status === "pending" || !!b.guide_id);
+  const withDetails = (patch) => {
+    if (needsGuide && !f.guide_id) return setError("ag.bk.guideRequired");
+    if (!time) return setError("ag.bk.timeRequired");
+    run({ ...patch, ...details() });
+  };
   const decline = () => (reason.trim().length < 3 ? setError("ag.bk.reasonRequired") : run({ status: "declined", decline_reason: reason.trim() }));
 
   const editable = b.status === "pending" || b.status === "confirmed";
@@ -126,9 +136,12 @@ function Detail({ booking: b, onChanged }) {
         <Card>
           <Title>{t(b.status === "pending" ? "ag.bk.confirmTitle" : "ag.bk.detailsTitle")}</Title>
           <Txt kind="small">{t("ag.bk.detailsHint")}</Txt>
-          <Field label={t("ag.bk.guide")} hint={guides.length === 0 ? t("ag.bk.noGuides") : null}>
-            <Chips value={f.guide_id} onChange={setField("guide_id")} options={[{ value: "", label: t("ag.bk.noGuide") }, ...guides.map((g) => ({ value: g.id, label: g.name }))]} />
-          </Field>
+          {b.agency_id ? (
+            <Field label={t("ag.bk.guide")} hint={guides?.length === 0 ? t("ag.bk.noGuides") : null} required={needsGuide}>
+              <Chips value={f.guide_id} onChange={setField("guide_id")} options={[{ value: "", label: t("ag.bk.noGuide") }, ...(guides || []).map((g) => ({ value: g.id, label: g.name }))]} />
+              {guides?.length === 0 ? <View style={{ flexDirection: "row" }}><Chip label={t("ag.g.add")} onPress={() => router.push("/agency/guide/new")} /></View> : null}
+            </Field>
+          ) : null}
           <Field label={t("ag.bk.meetTime")} hint={t("ag.bk.meetTimeHint")} required>
             <Input value={f.time} onChangeText={setField("time")} placeholder="09:30" keyboardType="numbers-and-punctuation" maxLength={5} bad={!!f.time && !time} />
           </Field>
@@ -138,12 +151,12 @@ function Detail({ booking: b, onChanged }) {
           {error ? <Txt kind="error">{t(error)}</Txt> : null}
           {b.status === "pending" ? (
             <Row>
-              <View style={{ flex: 1 }}><Button title={t("ag.bk.confirm")} disabled={busy} onPress={() => withTime({ status: "confirmed" })} /></View>
+              <View style={{ flex: 1 }}><Button title={t("ag.bk.confirm")} disabled={busy} onPress={() => withDetails({ status: "confirmed" })} /></View>
               <View style={{ flex: 1 }}><Button secondary title={t("ag.bk.decline")} disabled={busy} onPress={() => (setDeclining(true), setError(null))} /></View>
             </Row>
           ) : (
             <>
-              <Button title={t("ag.bk.saveDetails")} disabled={busy} onPress={() => withTime({})} />
+              <Button title={t("ag.bk.saveDetails")} disabled={busy} onPress={() => withDetails({})} />
               {b.date <= today ? <Button secondary title={t("ag.bk.markDone")} disabled={busy} onPress={() => run({ status: "done" })} /> : null}
             </>
           )}
@@ -163,6 +176,8 @@ function Detail({ booking: b, onChanged }) {
           </Row>
         </Card>
       )}
+
+      {!editable && error ? <Txt kind="error">{t(error)}</Txt> : null}
 
       <Card>
         <Title>{t("chat.title")}</Title>

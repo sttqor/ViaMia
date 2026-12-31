@@ -1,15 +1,14 @@
-import { useEffect, useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { Clock, MessageCircle, Navigation, Phone, Send, UserRound } from "lucide-react-native";
 import { useSettings } from "../../../src/settings-context";
 import { useAuth } from "../../../src/auth-context";
-import { fetchTrip } from "../../../src/booking/booking-api";
 import { useShowOnMap } from "../shownCity";
 import { Button } from "../ui";
 import { enter } from "../motion";
 import { FONT, RADIUS, cardBox, useColors } from "../theme";
 import { EnterView } from "../Enter";
+import { FormError } from "./parts";
 
 const TZ = "Asia/Bishkek";
 const digits = (p) => (p || "").replace(/[^\d+]/g, "");
@@ -19,36 +18,17 @@ const tgLink = (tg) => {
 };
 
 // «Поездка» внутри билета — как src/booking/TripBlock.jsx: встреча, гид, программа, связь (чат — отдельный экран).
-export function TripBlock({ booking }) {
+// info — useTrip(booking) из билета
+export function TripBlock({ booking, info }) {
   const showOnMap = useShowOnMap();
   const { t, loc, fmtWhen } = useSettings();
   const { user } = useAuth();
   const c = useColors();
-  const [trip, setTrip] = useState(null);
   const raw = booking.exp;
   const exp = loc(raw);
   const canChat = Boolean(user && booking.id);
 
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (!canChat) return;
-    let off = false;
-    let retry = null;
-    fetchTrip(booking.id)
-      .then((d) => !off && setTrip(d))
-      // нет сети — гид и программа подтянутся со следующей попытки (до 3 раз)
-      .catch(() => {
-        if (!off && attempt < 3) retry = setTimeout(() => setAttempt((n) => n + 1), 5000);
-      });
-    return () => {
-      off = true;
-      clearTimeout(retry);
-    };
-  }, [booking.id, canChat, booking.status, attempt]);
-
-  const status = trip?.status || booking.status;
-  const meetAt = trip?.meet_at || booking.meetAt;
-  const note = trip?.note || booking.note;
+  const { trip, status, meetAt, note, saved, failed, reload } = info;
   const guide = trip?.guide;
   const agency = trip?.agency;
   const plan = raw.itinerary || [];
@@ -69,6 +49,14 @@ export function TripBlock({ booking }) {
 
   return (
     <EnterView entering={enter()} style={{ gap: 12 }}>
+      {saved ? <Text accessibilityLiveRegion="polite" style={{ ...FONT.ui, fontSize: 13, color: c.muted, textAlign: "center" }}>{t("trip.saved")}</Text> : null}
+      {failed ? (
+        <View style={{ gap: 8 }}>
+          <FormError>{t("trip.loadError")}</FormError>
+          <Button secondary title={t("status.retry")} onPress={reload} />
+        </View>
+      ) : null}
+
       {status === "pending" ? (
         <View style={[card, { flexDirection: "row", alignItems: "center" }]}>
           <Clock size={16} color={c.accent} />

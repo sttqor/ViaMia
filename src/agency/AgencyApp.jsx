@@ -11,6 +11,7 @@ import { BookingsTab } from "./BookingsTab";
 import { GuidesTab } from "./GuidesTab";
 import { ProfileTab } from "./ProfileTab";
 import { AgencyHeader, Field, StatusBadge } from "./ui";
+import { errorKey } from "./booking-helpers";
 import {
   deleteTour,
   fetchMyAgency,
@@ -164,8 +165,9 @@ export default function AgencyApp({ onExit, account, onSaveAccount }) {
       </div>
       <div className="ag-body">
         <AgencyStatus agency={agency} onEdit={() => setEditingAgency(true)} />
+        {agency.paused_at && <div className="ag-banner is-bad">{t("ag.paused.agency")}</div>}
         {tab === "tours" && <ToursTab agency={agency} onEdit={setEditingTour} />}
-        {tab === "bookings" && <BookingsTab agency={agency} onUnread={setBkBadge} />}
+        {tab === "bookings" && <BookingsTab agency={agency} onUnread={setBkBadge} onGuides={() => setTab("guides")} />}
         {tab === "guides" && <GuidesTab agency={agency} />}
         {tab === "agency" && <AgencyInfo agency={agency} onEdit={() => setEditingAgency(true)} />}
         {tab === "profile" && <ProfileTab agency={agency} account={account} onSaveAccount={onSaveAccount} />}
@@ -216,6 +218,7 @@ function AgencyStatus({ agency, onEdit }) {
     return (
       <div className="ag-banner is-bad">
         <b>{t("ag.st.blockedTitle")}</b>
+        {agency.reject_reason && <span>{t("ag.reason")}: {agency.reject_reason}</span>}
         <span>{t("ag.st.blockedText")}</span>
       </div>
     );
@@ -454,15 +457,15 @@ function AgencyInfo({ agency, onEdit }) {
 function ToursTab({ agency, onEdit }) {
   const { t, money } = useSettings();
   const [tours, setTours] = useState(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     let off = false;
     fetchMyTours(agency.id)
-      .then((d) => !off && (setTours(d), setError(false)))
+      .then((d) => !off && (setTours(d), setError(null)))
       .catch((err) => {
         console.warn("Кабинет: туры", err);
-        if (!off) setError(true);
+        if (!off) setError("ag.loadError");
       });
     return () => {
       off = true;
@@ -473,10 +476,10 @@ function ToursTab({ agency, onEdit }) {
     try {
       const fresh = await setMyTourStatus(row.id, status);
       setTours((list) => list.map((x) => (x.id === row.id ? fresh : x)));
-      setError(false);
+      setError(null);
     } catch (err) {
       console.warn(err);
-      setError(true);
+      setError(errorKey(err));
     }
   }
 
@@ -496,7 +499,7 @@ function ToursTab({ agency, onEdit }) {
   return (
     <>
       <button className="cta" onClick={() => onEdit("new")}><Plus size={18} /> {t("ag.tour.new")}</button>
-      {error && <div className="form-error">{t("ag.loadError")}</div>}
+      {error && <div className="form-error" role="alert">{t(error)}</div>}
       {tours === null && !error && <div className="ag-empty">{t("ag.loading")}</div>}
       {tours?.length === 0 && <div className="card ag-empty">{t("ag.tour.empty")}</div>}
       {tours?.map((row) => (
@@ -509,7 +512,8 @@ function ToursTab({ agency, onEdit }) {
               </span>
               <span className="muted t-sm">{row.place} · {row.price == null ? t("price.request") : money(row.price)}</span>
               <span><StatusBadge kind="tour" status={row.status} /></span>
-              {row.status === "rejected" && row.reject_reason && (
+              {row.paused_at && <span className="ag-reason">{t("ag.paused.tour")}</span>}
+              {(row.status === "rejected" || row.status === "draft") && row.reject_reason && (
                 <span className="ag-reason">{t("ag.reason")}: {row.reject_reason}</span>
               )}
             </span>

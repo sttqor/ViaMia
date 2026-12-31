@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, ChevronDown, LocateFixed, MapPin, X } from "lucide-react";
+import { soonCities } from "./cities";
 import { SPRING, EASE_OUT } from "./components/shared";
-import { nearestCity } from "./cities";
 import { getPosition } from "./routing";
 import { useContent } from "./content-context";
 import { useSettings } from "./settings-context";
@@ -14,7 +14,7 @@ import "./CityPick.css";
 
 export function CityScreen({ onPick }) {
   const { t } = useSettings();
-  const { cities, cityName } = useContent();
+  const { cities, allCities, cityName } = useContent();
   const [near, setNear] = useState(null);
   const [state, setState] = useState(null); // null | "busy" | "failed"
 
@@ -22,8 +22,10 @@ export function CityScreen({ onPick }) {
   async function locate() {
     setState("busy");
     const me = await getPosition();
-    setNear(me ? nearestCity(cities, me).id : null);
-    setState(me ? null : "failed");
+    // границы областей грузим только по этой кнопке; не загрузились — так же, как «не узнали, где вы»
+    const mod = me && (await import("./nearest-city").catch(() => null));
+    setNear(mod ? mod.nearestCity(cities, me).id : null);
+    setState(mod ? null : "failed");
   }
 
   return (
@@ -40,7 +42,7 @@ export function CityScreen({ onPick }) {
             className={`onb-card city-card ${near === c.id ? "is-on" : ""}`}
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ ...SPRING, delay: 0.14 + i * 0.06 }}
+            transition={{ ...SPRING, delay: 0.14 + i * 0.03 }}
             whileTap={{ scale: 0.97 }}
             onClick={() => onPick(c.id)}
           >
@@ -48,6 +50,13 @@ export function CityScreen({ onPick }) {
             <span className="onb-card-title">{cityName(c.id)}</span>
             {near === c.id && <span className="onb-card-text">{t("city.nearest")}</span>}
           </motion.button>
+        ))}
+        {soonCities(allCities).map((c) => (
+          <button key={c.id} type="button" className="onb-card city-card is-soon" disabled>
+            <span className="onb-icon"><MapPin size={24} /></span>
+            <span className="onb-card-title">{cityName(c.id)}</span>
+            <span className="onb-card-text">{t("profile.soon")}</span>
+          </button>
         ))}
       </div>
       <button type="button" className="text-btn onb-login city-locate" onClick={locate} disabled={state === "busy"} aria-busy={state === "busy"}>
@@ -61,7 +70,7 @@ export function CityScreen({ onPick }) {
 // название города с галочкой вниз; открывает список. Один город — ничего (или fallback)
 export function CityButton({ className = "city-chip", fallback = null }) {
   const { t, setCity } = useSettings();
-  const { city, cities, cityName } = useContent();
+  const { city, cities, allCities, cityName } = useContent();
   const [open, setOpen] = useState(false);
   const close = useBackClose(open, () => setOpen(false));
   useEffect(() => {
@@ -75,9 +84,10 @@ export function CityButton({ className = "city-chip", fallback = null }) {
     close();
     setCity(id);
   };
+  const long = cityName(city.id).length > 8 ? " is-long" : ""; // «Джалал-Абад» рядом с погодой — в одну строку
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={t("city.label", { city: cityName(city.id) })}>
+      <button type="button" className={className + long} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={t("city.label", { city: cityName(city.id) })}>
         <span>{cityName(city.id)}</span>
         <ChevronDown size={className === "city-chip" ? 16 : 24} aria-hidden />
       </button>
@@ -106,6 +116,12 @@ export function CityButton({ className = "city-chip", fallback = null }) {
                   <button key={c.id} type="button" className="city-row" aria-current={c.id === city.id || undefined} onClick={() => pick(c.id)}>
                     <span>{cityName(c.id)}</span>
                     {c.id === city.id && <Check size={18} color="var(--terracotta)" aria-hidden />}
+                  </button>
+                ))}
+                {soonCities(allCities).map((c) => (
+                  <button key={c.id} type="button" className="city-row is-soon" disabled>
+                    <span>{cityName(c.id)}</span>
+                    <small>{t("profile.soon")}</small>
                   </button>
                 ))}
               </motion.div>

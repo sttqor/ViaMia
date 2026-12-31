@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { nearestCity } from "./nearest-city.js";
 
 // Поиск по карте: места из OSM (с синонимами категорий, чтобы «кафе» находило все кафе)
 // и улицы/адреса города через Photon (геокодер на данных OSM, бесплатно, без ключа). Общий для сайта и телефона.
@@ -26,13 +27,15 @@ export function placeMatches(p, q, catLabel) {
   return (CAT_WORDS[p.cat] || []).some((w) => w.startsWith(q) || (q.length > 3 && q.startsWith(w.slice(0, Math.max(4, w.length - 1)))));
 }
 
-const OSH_BBOX = [72.7, 40.45, 72.9, 40.6];
+const MAX_STREETS = 6;
+const boxOf = (c) => c.bbox || [c.lng - 0.3, c.lat - 0.2, c.lng + 0.3, c.lat + 0.2];
 
-// улицы и адреса в рамке города [запад, юг, восток, север]; пустой массив при ошибке сети — поиск по местам работает и так
-export async function searchStreets(q, signal, bbox = OSH_BBOX) {
+// улицы и адреса выбранного города; пустой массив при ошибке сети — поиск по местам работает и так.
+// Рамка области задевает соседей, поэтому точку проверяем ещё и по границе. cities — все города, и закрытые
+export async function searchStreets(q, signal, city, cities) {
   if (q.trim().length < 3) return [];
   try {
-    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q.trim())}&bbox=${bbox.join()}&limit=6`;
+    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q.trim())}&bbox=${boxOf(city).join()}&limit=20`;
     const res = await fetch(url, { signal });
     if (!res.ok) return [];
     const { features = [] } = await res.json();
@@ -42,22 +45,24 @@ export async function searchStreets(q, signal, bbox = OSH_BBOX) {
         const pr = f.properties || {};
         const [lng, lat] = f.geometry?.coordinates || [];
         const name = pr.name || [pr.street, pr.housenumber].filter(Boolean).join(" ");
-        return { id: `st-${pr.osm_type}${pr.osm_id}`, name, sub: pr.district || pr.city || "", lng, lat };
+        const here = lng != null && (pr.countrycode || "KG") === "KG" && (!city.bbox || nearestCity(cities, [lng, lat]).id === city.id);
+        return { here, id: `st-${pr.osm_type}${pr.osm_id}`, name, sub: pr.district || pr.city || "", lng, lat };
       })
-      .filter((s) => s.name && s.lng != null && !seen.has(s.name) && seen.add(s.name));
+      .filter((s) => s.name && s.here && !seen.has(s.name) && seen.add(s.name))
+      .slice(0, MAX_STREETS);
   } catch {
     return [];
   }
 }
 
 // улицы под запросом с задержкой 350 мс; старый ответ на другой запрос не показываем
-export function useStreets(q, bbox) {
+export function useStreets(q, city, cities) {
   const [res, setRes] = useState({ q: "", list: [] });
   useEffect(() => {
     if (q.trim().length < 3) return;
     const ac = new AbortController();
-    const id = setTimeout(() => searchStreets(q, ac.signal, bbox).then((list) => !ac.signal.aborted && setRes({ q, list })), 350);
+    const id = setTimeout(() => searchStreets(q, ac.signal, city, cities).then((list) => !ac.signal.aborted && setRes({ q, list })), 350);
     return () => (clearTimeout(id), ac.abort());
-  }, [q, bbox]);
+  }, [q, city, cities]);
   return res.q === q ? res.list : [];
 }

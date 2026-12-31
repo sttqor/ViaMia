@@ -1,5 +1,6 @@
 // Всё переведено на все языки: строки интерфейса, туры, категории, советы, предметы, фразы.
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { CATEGORIES, EXPERIENCES } from "./data.js";
 import { PHRASES } from "./home-data.js";
@@ -53,5 +54,15 @@ test("нет языка в браузере — месяц и день неде�
   for (const [lang, month, weekday] of [["ky", "декабрь", "жума"], ["kk", "желтоқсан", "жұма"], ["uz", "dekabr", "juma"]]) {
     assert.match(formatWhen(day, lang, opts), new RegExp(month));
     assert.match(formatWhen(day, lang, opts), new RegExp(weekday));
+  }
+});
+
+test("каждый ключ из кода сайта и телефона есть в словаре", () => {
+  const root = new URL("../", import.meta.url);
+  const files = ["src/", "mobile/src/", "mobile/lib/"].flatMap((d) =>
+    readdirSync(new URL(d, root), { recursive: true }).filter((f) => /\.jsx?$/.test(f)).map((f) => new URL(d + f.replaceAll("\\", "/"), root)));
+  assert.ok(files.length > 200);
+  for (const f of files) {
+    for (const [, key] of readFileSync(f, "utf8").matchAll(/\b(?:t|plural)\(\s*"([\w-]+(?:\.[\w-]+)+)"/g)) assert.ok(DICT.ru[key], `${f.pathname}: ${key}`);
   }
 });

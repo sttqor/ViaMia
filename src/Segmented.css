@@ -8,6 +8,9 @@
   border: 1px solid var(--line);
   user-select: none;
   -webkit-user-select: none;
+  /* не влезает (длинные языки) — прокручиваем вбок, влезает — вид прежний */
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .seg-item {
@@ -37,7 +40,7 @@
 
 .seg-item:focus-visible {
   outline: 2px solid var(--terracotta);
-  outline-offset: 1px;
+  outline-offset: -2px; /* снаружи обрезала бы прокрутка */
 }
 
 .seg-thumb {

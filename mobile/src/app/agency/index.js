@@ -6,7 +6,7 @@ import { AgencyForm } from "../../../lib/agency/AgencyForm";
 import { AgencyInfo, AgencyStatus, BookingsTab, GuidesTab, Intro, ToursTab } from "../../../lib/agency/tabs";
 import { ProfileTab } from "../../../lib/agency/ProfileTab";
 import { Segmented } from "../../../lib/ui";
-import { AgScreen } from "../../../lib/agency/ui";
+import { AgScreen, Banner, Txt } from "../../../lib/agency/ui";
 import { useRoles } from "../../../lib/roles";
 
 // кабинет турагентства — как src/agency/AgencyApp.jsx:
@@ -51,6 +51,7 @@ function Cabinet({ agency, setAgency, who, tick, user }) {
         ]}
       />
       <AgencyStatus agency={agency} onEdit={edit} />
+      {agency.paused_at ? <Banner tone="bad"><Txt kind="note">{t("ag.paused.agency")}</Txt></Banner> : null}
       {tab === "tours" && <ToursTab agency={agency} tick={tick} />}
       {tab === "bookings" && <BookingsTab agency={agency} tick={tick} onUnread={setBkBadge} />}
       {tab === "guides" && <GuidesTab agency={agency} tick={tick} />}

@@ -11,9 +11,9 @@ import { subscribeEvents } from "../booking/booking-api";
 import { Field, StatusBadge } from "./ui";
 import { fetchAgencyBookings, fetchGuides, fetchUnreadByBooking, updateBooking } from "./agency-api";
 import { emptyKey, filterBookings } from "./booking-filter";
-import { contactHref, timeOsh, todayOsh } from "./booking-helpers";
+import { contactHref, errorKey, timeOsh, todayOsh } from "./booking-helpers";
 
-export function BookingsTab({ agency, onUnread }) {
+export function BookingsTab({ agency, onUnread, onGuides }) {
   const { t, money, plural, fmtDate } = useSettings();
   const [list, setList] = useState(null);
   const [unread, setUnread] = useState({});
@@ -59,6 +59,8 @@ export function BookingsTab({ agency, onUnread }) {
         agency={agency}
         booking={open}
         onBack={() => setOpenId(null)}
+        onStale={() => setTick((x) => x + 1)}
+        onGuides={onGuides}
         onChanged={(row) => setList((l) => l.map((x) => (x.id === row.id ? { ...x, ...row } : x)))}
       />
     );
@@ -109,9 +111,9 @@ export function BookingsTab({ agency, onUnread }) {
   );
 }
 
-function BookingDetail({ agency, booking: b, onBack, onChanged }) {
+function BookingDetail({ agency, booking: b, onBack, onChanged, onStale, onGuides }) {
   const { t, money, paidText, plural, fmtDate } = useSettings();
-  const [guides, setGuides] = useState([]);
+  const [guides, setGuides] = useState(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [f, setF] = useState(() => ({ guide_id: b.guide_id || "", time: timeOsh(b.meet_at) || b.start_time || "", note: b.agency_note || "" }));
   const [declining, setDeclining] = useState(false);
@@ -123,22 +125,24 @@ function BookingDetail({ agency, booking: b, onBack, onChanged }) {
 
   useEffect(() => {
     let off = false;
-    fetchGuides(agency.id).then((d) => !off && setGuides(d.filter((g) => g.active || g.id === b.guide_id))).catch(() => {});
+    fetchGuides(agency.id).then((d) => !off && setGuides(d.filter((g) => g.active || g.id === b.guide_id))).catch(() => !off && b.agency_id && setError("ag.loadError"));
     return () => {
       off = true;
     };
-  }, [agency.id, b.guide_id]);
+  }, [agency.id, b.agency_id, b.guide_id]);
 
   async function run(patch) {
     setBusy(true);
     setError(null);
     try {
-      const row = await updateBooking(b.id, patch);
+      const row = await updateBooking(b, patch);
       onChanged(row);
       setDeclining(false);
     } catch (err) {
       console.warn(err);
-      setError("ag.saveError");
+      const key = errorKey(err);
+      setError(key);
+      if (key === "ag.bk.changed") onStale();
     } finally {
       setBusy(false);
     }
@@ -150,9 +154,12 @@ function BookingDetail({ agency, booking: b, onBack, onChanged }) {
     agency_note: f.note.trim() || null,
   });
 
-  function confirm() {
+  // у туров без кабинета гидов нет; у подтверждённой без гида (удалён) — не требуем
+  const needsGuide = !!b.agency_id && (b.status === "pending" || !!b.guide_id);
+  function withDetails(patch) {
+    if (needsGuide && !f.guide_id) return setError("ag.bk.guideRequired");
     if (!f.time) return setError("ag.bk.timeRequired");
-    run({ status: "confirmed", ...details() });
+    run({ ...patch, ...details() });
   }
 
   function decline() {
@@ -190,12 +197,17 @@ function BookingDetail({ agency, booking: b, onBack, onChanged }) {
         <section className="card ag-panel">
           <h2>{t(b.status === "pending" ? "ag.bk.confirmTitle" : "ag.bk.detailsTitle")}</h2>
           <p className="ag-hint">{t("ag.bk.detailsHint")}</p>
-          <Field label={t("ag.bk.guide")} hint={guides.length === 0 ? t("ag.bk.noGuides") : null}>
-            <select className="ag-select" value={f.guide_id} onChange={(e) => setF((x) => ({ ...x, guide_id: e.target.value }))}>
-              <option value="">{t("ag.bk.noGuide")}</option>
-              {guides.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </select>
-          </Field>
+          {b.agency_id && (
+            <>
+              <Field label={t("ag.bk.guide")} hint={guides?.length === 0 ? t("ag.bk.noGuides") : null} required={needsGuide}>
+                <select className="ag-select" value={f.guide_id} onChange={(e) => setF((x) => ({ ...x, guide_id: e.target.value }))}>
+                  <option value="">{t("ag.bk.noGuide")}</option>
+                  {guides?.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                </select>
+              </Field>
+              {guides?.length === 0 && onGuides && <button className="pill ag-file-btn" onClick={onGuides}>{t("ag.tab.guides")}</button>}
+            </>
+          )}
           <Field label={t("ag.bk.meetTime")} hint={t("ag.bk.meetTimeHint")} required>
             <input className="ag-input" type="time" value={f.time} onChange={(e) => setF((x) => ({ ...x, time: e.target.value }))} />
           </Field>
@@ -206,12 +218,12 @@ function BookingDetail({ agency, booking: b, onBack, onChanged }) {
           <div className="ag-actions ag-actions-flat">
             {b.status === "pending" ? (
               <>
-                <button className="pill on" disabled={busy} onClick={confirm}>{t("ag.bk.confirm")}</button>
+                <button className="pill on" disabled={busy} onClick={() => withDetails({ status: "confirmed" })}>{t("ag.bk.confirm")}</button>
                 <button className="pill" disabled={busy} onClick={() => { setDeclining(true); setError(null); }}>{t("ag.bk.decline")}</button>
               </>
             ) : (
               <>
-                <button className="pill on" disabled={busy} onClick={() => (f.time ? run(details()) : setError("ag.bk.timeRequired"))}>{t("ag.bk.saveDetails")}</button>
+                <button className="pill on" disabled={busy} onClick={() => withDetails({})}>{t("ag.bk.saveDetails")}</button>
                 {b.date <= today && <button className="pill" disabled={busy} onClick={() => run({ status: "done" })}>{t("ag.bk.markDone")}</button>}
               </>
             )}
@@ -232,6 +244,8 @@ function BookingDetail({ agency, booking: b, onBack, onChanged }) {
           </div>
         </section>
       )}
+
+      {!editable && error && <div className="form-error" role="alert">{t(error)}</div>}
 
       <section className="card ag-panel">
         <h2>{t("chat.title")}</h2>

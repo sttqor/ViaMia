@@ -4,14 +4,14 @@
 // Основа — Цифровой кодекс КР (№ 178 от 31.07.2025), ст. 73, 79, 81, 83–86, 89.
 import { SELLER } from "./seller.js";
 
-export const PRIVACY_UPDATED = "2026-12-27";
+export const PRIVACY_UPDATED = "2026-12-31";
 export const SUPPORT_EMAIL = "viamiasupp@gmail.com";
 
 export const PRIVACY = {
   ru: {
     title: "Политика конфиденциальности",
     intro:
-      "ViaMia — путеводитель по Ошу: места, туры и бронирование у местных агентств. Здесь — какие данные мы получаем, зачем, кому они видны, где хранятся и как их удалить. За данные отвечает владелец сервиса, его реквизиты в конце.",
+      "ViaMia — путеводитель по городам Кыргызстана: места, туры и бронирование у местных агентств. Здесь — какие данные мы получаем, зачем, кому они видны, где хранятся и как их удалить. За данные отвечает владелец сервиса, его реквизиты в конце.",
     sections: [
       {
         h: "Коротко",
@@ -53,6 +53,7 @@ export const PRIVACY = {
         p: [
           "Если вы разрешили уведомления, храним адрес вашего браузера или телефона для них и язык. В уведомлении — название тура, дата и начало сообщения. Доставляют его Google, Apple или Mozilla. Выключить можно в профиле или в настройках телефона.",
           "Если приложение падает, в Sentry уходит отчёт: модель устройства, версия системы, место сбоя в коде. Имя, почту и телефон мы туда не добавляем.",
+          "Считаем, сколько раз за день открыли тур и начали заявку: только число по туру, с пометкой «сайт» или «приложение». Кто это был, не записываем.",
         ],
       },
       {
@@ -103,6 +104,7 @@ export const PRIVACY = {
           "Сообщения «Туристов рядом» — сутки, метка на карте — до 15 минут без обновлений.",
           "Уведомления в колокольчике — 90 дней.",
           "Жалобы и копия того, на что пожаловались, — 90 дней после разбора.",
+          "Журнал, кто и когда сменил статус заявки, тура или агентства, — год.",
           "Документы агентства — пока оно работает с ViaMia.",
         ],
       },
@@ -148,7 +150,7 @@ export const PRIVACY = {
   en: {
     title: "Privacy policy",
     intro:
-      "ViaMia is a guide to Osh: places, tours and booking with local agencies. This explains what data we get, why, who sees it, where it is stored and how to delete it. The service owner is responsible for the data; their details are at the end.",
+      "ViaMia is a guide to cities in Kyrgyzstan: places, tours and booking with local agencies. This explains what data we get, why, who sees it, where it is stored and how to delete it. The service owner is responsible for the data; their details are at the end.",
     sections: [
       {
         h: "In short",
@@ -190,6 +192,7 @@ export const PRIVACY = {
         p: [
           "If you allow notifications, we store your browser's or phone's address for them and your language. A notification contains the tour name, date and the start of a message. Google, Apple or Mozilla delivers it. Turn it off in your profile or phone settings.",
           "If the app crashes, a report goes to Sentry: device model, OS version and where in the code it failed. We don't add your name, email or phone number.",
+          "We count how many times a day a tour was opened and a request was started: just a number per tour, marked “website” or “app”. We don't record who it was.",
         ],
       },
       {
@@ -240,6 +243,7 @@ export const PRIVACY = {
           "“Travellers nearby” messages — one day; the mark on the map — up to 15 minutes without updates.",
           "Notifications under the bell — 90 days.",
           "Reports and a copy of the reported content — 90 days after they are handled.",
+          "The log of who changed the status of a request, tour or agency, and when — one year.",
           "Agency documents — while the agency works with ViaMia.",
         ],
       },

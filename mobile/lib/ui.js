@@ -316,9 +316,12 @@ export function BellButton() {
 export function Segmented({ label, value, onChange, options }) {
   const c = useColors();
   const [w, setW] = useState(0);
+  const [natural, setNatural] = useState({}); // ширина подписей без сжатия
   const idx = Math.max(0, options.findIndex((o) => o.value === value));
   const x = useSharedValue(0);
-  const slot = w / options.length;
+  // ячейки равные; подпись не влезает даже ужатой до 80% — ячейки шире и строка листается вбок
+  const slot = Math.max(w / options.length, ...options.map((o) => (natural[o.label] || 0) * 0.8 + 8));
+  const scrolls = w > 0 && slot * options.length > w + 1;
   const lastSlot = useRef(0);
   const stretch = useSharedValue(1);
   useEffect(() => {
@@ -332,7 +335,14 @@ export function Segmented({ label, value, onChange, options }) {
   const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { scaleX: stretch.value }] }));
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ padding: 3, borderRadius: RADIUS.chip, backgroundColor: c.card, borderWidth: 1, borderColor: c.line }}>
-      <View style={{ flexDirection: "row" }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", width: 1000, flexDirection: "row", flexWrap: "wrap", opacity: 0 }}>
+        {options.map((o) => (
+          <Text key={o.label} onLayout={(e) => { const { width } = e.nativeEvent.layout; setNatural((n) => (n[o.label] === width ? n : { ...n, [o.label]: width })); }} style={{ ...FONT.heavy, fontSize: 13 }}>{o.label}</Text>
+        ))}
+      </View>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      <ScrollView horizontal scrollEnabled={scrolls} showsHorizontalScrollIndicator={false}>
+      <View style={{ flexDirection: "row", width: scrolls ? slot * options.length : w || undefined }}>
         {w > 0 && (
           <Animated.View style={[{ position: "absolute", top: 0, bottom: 0, left: 0, width: slot, borderRadius: RADIUS.chip, backgroundColor: c.solid, shadowColor: c.indigo, shadowOpacity: 0.18, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } }, thumb]} />
         )}
@@ -344,6 +354,8 @@ export function Segmented({ label, value, onChange, options }) {
             </Pressable>
           );
         })}
+      </View>
+      </ScrollView>
       </View>
     </View>
   );

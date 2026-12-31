@@ -1,8 +1,11 @@
 // Схема, миграции и права базы в Postgres прямо в node (PGlite), без сети: npm test
-import { test, before } from "node:test";
+import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
+import { bookingFeeUsd } from "../src/booking-fee.js";
+import { groupLimit } from "../src/group-limit.js";
+import { tourLength } from "../src/tour-plan.js";
 
 const dir = new URL("./", import.meta.url);
 const sql = (f) => fs.readFileSync(new URL(f, dir), "utf8").replace(/create extension[^;]*;/g, "");
@@ -21,6 +24,10 @@ async function as(uid, s) {
 }
 const book = async (uid, code, tour, days = 3) =>
   (await as(uid, `insert into booking_requests (code, tour_id, date, guests, name, contact) values ('${code}', '${tour}', current_date + ${days}, 2, 'Имя', 'контакт') returning id`))[0].id;
+// подтвердить как агентство; гид у каждой брони свой, чтобы тесты не мешали друг другу
+const newGuide = async () => (await q(`insert into guides (agency_id, name) values ('${agency}', 'Гид') returning id`))[0].id;
+const confirm = async (id, g) =>
+  (await as(owner, `update booking_requests set status = 'confirmed', guide_id = '${g || (await newGuide())}' where id = '${id}' returning status`))[0].status;
 const say = (uid, id, body) => as(uid, `insert into booking_messages (booking_id, body) values ('${id}', '${body}') returning id, from_agency, from_guide`);
 
 before(async () => {
@@ -52,9 +59,12 @@ before(async () => {
     ('LEAD', null, 'Без кабинета', 'x', 'tours', 'Ош', '2', 10, 40, 72, 'published')`);
 });
 
+// заявки прошлых тестов не считаются в лимит «слишком часто» (booking_rate_limit)
+beforeEach(() => db.exec("update booking_requests set created_at = created_at - interval '2 days'"));
+
 test("агентство создаёт тур, но само не публикует", async () => {
   const add = (status, price = 10) =>
-    as(owner, `insert into tours (agency_id, title, type, category, place, duration, price, lat, lng, status) values ('${agency}', 'Новый тур', 'x', 'tours', 'Ош', '2', ${price}, 40, 72, '${status}') returning status, published`);
+    as(owner, `insert into tours (agency_id, title, type, category, place, duration, price, lat, lng, status, images, meeting, description) values ('${agency}', 'Новый тур', 'x', 'tours', 'Ош', '2', ${price}, 40, 72, '${status}', '{a.jpg}', 'у ворот', 'описание') returning status, published`);
   assert.deepEqual(await add("review"), [{ status: "review", published: false }]);
   assert.deepEqual(await add("published"), [{ status: "draft", published: false }]);
   // без цены — только черновик
@@ -92,7 +102,7 @@ test("отзыв — только после поездки, имя из про�
   await assert.rejects(review(stranger), /row-level security/);
   const id = await book(tourist, "REVIEW1", "T1", 8);
   await assert.rejects(review(tourist), /row-level security/);
-  await as(owner, `update booking_requests set status = 'confirmed' where id = '${id}'`);
+  await confirm(id);
   await assert.rejects(review(tourist), /row-level security/); // поездка ещё впереди
   const done = () => as(owner, `update booking_requests set status = 'done' where id = '${id}'`);
   await assert.rejects(done(), /not over yet/);
@@ -102,7 +112,7 @@ test("отзыв — только после поездки, имя из про�
   assert.equal((await review(tourist))[0].author_name, "Айжан");
   // свой тур не оценить: владелец забронировал его сам у себя
   const own = await book(owner, "SELF001", "T1", 8);
-  await as(owner, `update booking_requests set status = 'confirmed' where id = '${own}'`);
+  await confirm(own);
   await db.exec(`update booking_requests set date = current_date - 1 where id = '${own}'`);
   await assert.rejects(review(owner), /own tour/);
 });
@@ -148,7 +158,7 @@ test("удалённое и изменённое сообщение меняет
 test("оплата включена: контакты агентства — только после оплаты брони", async () => {
   await db.exec(`update agencies set phone = '+996700000000' where id = '${agency}'`);
   const id = await book(tourist, "FEE0001", "T1", 12);
-  await as(owner, `update booking_requests set status = 'confirmed' where id = '${id}'`);
+  await confirm(id);
   const phone = async () => (await as(tourist, `select my_trip('${id}') t`))[0].t.agency.phone;
   const live = (v) => db.exec(`create or replace function public.payments_live() returns boolean language sql immutable as 'select ${v}'`);
   assert.equal(await phone(), "+996700000000"); // оплата выключена — как раньше
@@ -228,7 +238,7 @@ test("жалоба на «туриста рядом» хранит копию е
 
 test("аккаунт с оплаченной поездкой впереди не удалить, после поездки — можно", async () => {
   const id = await book(stranger, "PAIDACC", "T1", 5);
-  await as(owner, `update booking_requests set status = 'confirmed' where id = '${id}'`);
+  await confirm(id);
   await db.exec(`update booking_requests set paid_at = now() where id = '${id}'`);
   await assert.rejects(as(stranger, "select delete_my_account()"), /paid_booking/);
   await db.exec(`update booking_requests set date = current_date - 2 where id = '${id}'`);
@@ -284,8 +294,8 @@ test("app_config: читают все, менять нельзя; «рядом»
 
 // ── города ─────────────────────────────────────────────────────
 const tourIn = async (uid, regions, status = "review") =>
-  (await as(uid, `insert into tours (agency_id, title, type, category, place, duration, price, lat, lng, status${regions ? ", regions" : ""})
-    values ('${agency}', 'Тур по городам', 'x', 'tours', 'Ош', '2', 10, 40, 72, '${status}'${regions ? `, '${regions}'` : ""}) returning id, status, regions, city_id`))[0];
+  (await as(uid, `insert into tours (agency_id, title, type, category, place, duration, price, lat, lng, status, images, meeting, description${regions ? ", regions" : ""})
+    values ('${agency}', 'Тур по городам', 'x', 'tours', 'Ош', '2', 10, 40, 72, '${status}', '{a.jpg}', 'у ворот', 'описание'${regions ? `, '${regions}'` : ""}) returning id, status, regions, city_id`))[0];
 const city = (id, status) => db.exec(`update cities set status = '${status}' where id = '${id}'`);
 const setTour = async (uid, id, set) => (await as(uid, `update tours set ${set} where id = '${id}' returning status, regions`))[0];
 const serve = (list) => as(owner, `update agencies set service_regions = '${list}' where id = '${agency}' returning status, verified`);
@@ -317,7 +327,9 @@ test("агентство добавляет город само, но не за�
   assert.equal((await tourIn(owner, "{bishkek}")).status, "review");
   await assert.rejects(serve("{osh}"), /city_has_tours/);
   // новое агентство с закрытым городом
+  await city("naryn", "off");
   await assert.rejects(as(tourist, `insert into agencies (name, owner_user_id, city_id, service_regions) values ('Нарын', '${tourist}', 'naryn', '{naryn}')`), /city_closed/);
+  await city("naryn", "open");
 });
 
 test("тур не попадает в город без модерации", async () => {
@@ -352,7 +364,7 @@ test("закрытый город: тура не видно и не заброн
   await city("bishkek", "off");
   assert.deepEqual([await seen(id), await seen(other)], [true, false]); // первый — тур своей брони
   assert.equal((await setTour(owner, id, "status = 'hidden'")).status, "hidden");
-  assert.equal((await setTour(admin, other, "status = 'rejected'")).status, "rejected");
+  assert.equal((await setTour(admin, other, "status = 'rejected', reject_reason = 'нет'")).status, "rejected");
   // межрегиональный виден, пока открыт хоть один город пути
   const long = (await tourIn(owner, "{osh,alay,bishkek}")).id;
   await setTour(admin, long, "status = 'published'");
@@ -361,12 +373,21 @@ test("закрытый город: тура не видно и не заброн
 
 test("места города одним ответом; пишет только сервер", async () => {
   await db.exec(`insert into places (id, city_id, cat, name, lat, lng, info, published) values
-    ('n1', 'naryn', 'cafe', 'Кафе', 42.8, 74.6, '{"hours":"24/7"}', true), ('n2', 'naryn', 'cafe', 'Закрылось', 42.8, 74.6, '{}', false)`);
-  assert.deepEqual((await as(tourist, "select city_places('naryn') p"))[0].p, { version: 0, list: [{ id: "n1", cat: "cafe", name: "Кафе", lat: 42.8, lng: 74.6, hours: "24/7" }] });
+    ('n1', 'alay', 'cafe', 'Кафе', 42.8, 74.6, '{"hours":"24/7"}', true), ('n2', 'alay', 'cafe', 'Закрылось', 42.8, 74.6, '{}', false)`);
+  assert.deepEqual((await as(tourist, "select city_places('alay') p"))[0].p, { version: 0, list: [{ id: "n1", cat: "cafe", name: "Кафе", lat: 42.8, lng: 74.6, hours: "24/7" }] });
   // выгрузка Бишкека (scripts/fetch-places.mjs) легла целиком и подняла версию
   const [{ p }] = await as(tourist, "select city_places('bishkek') p");
   assert.equal(p.version, 1);
   assert.ok(p.list.length > 2000 && p.list.every((x) => x.id && x.cat && x.lat > 42.7 && x.lat < 43 && x.lng > 74.4 && x.lng < 74.8));
+  // области: места легли целиком, в чужие рамки не попали; закрыты, пока не запустят open-regions.sql
+  const regions = async () => (await as(tourist, "select count(*)::int n, count(*) filter (where status = 'open')::int open from cities where default_zoom = 7"))[0];
+  await city("naryn", "off"); // открывал тест выше
+  assert.deepEqual(await regions(), { n: 6, open: 0 });
+  await db.exec(sql("open-regions.sql"));
+  assert.deepEqual(await regions(), { n: 6, open: 6 });
+  const { rows } = await db.query("select c.id, count(p.id)::int n, bool_and(p.lng between c.bbox[1] and c.bbox[3] and p.lat between c.bbox[2] and c.bbox[4]) inside from cities c join places p on p.city_id = c.id where c.default_zoom = 7 group by c.id");
+  assert.equal(rows.length, 6);
+  for (const r of rows) assert.ok(r.n > 150 && r.inside, r.id);
   for (const t of ["cities", "places", "routes"]) await assert.rejects(as(tourist, `delete from ${t}`), /permission denied/);
 });
 
@@ -374,4 +395,166 @@ test("у гостя и вошедшего нет truncate, trigger и references
   const bad = await q(`select table_name, grantee, privilege_type from information_schema.role_table_grants
     where table_schema = 'public' and grantee in ('anon','authenticated') and privilege_type in ('TRUNCATE','TRIGGER','REFERENCES')`);
   assert.deepEqual(bad, []);
+});
+
+// ── правила брони ──────────────────────────────────────────────
+const setStatus = (uid, id, st) => as(uid, `update booking_requests set status = '${st}' where id = '${id}' returning status`);
+
+test("из конечного статуса заявку не вернуть — ни агентству, ни админу", async () => {
+  const g = await newGuide();
+  for (const [i, st] of ["cancelled", "declined", "expired", "done"].entries()) {
+    const id = await book(tourist, `FINAL0${i}`, "T1", 50 + i);
+    await db.exec(`update booking_requests set status = '${st}' where id = '${id}'`);
+    for (const to of ["pending", "confirmed", "cancelled", "done"].filter((x) => x !== st)) await assert.rejects(setStatus(owner, id, to), /bad status change/, `${st} → ${to}`);
+    await assert.rejects(confirm(id, g), /bad status change/);
+    const lead = await book(tourist, `FINLD0${i}`, "LEAD", 50 + i);
+    await db.exec(`update booking_requests set status = '${st}' where id = '${lead}'`);
+    if (st !== "done") await assert.rejects(setStatus(admin, lead, "confirmed"), /bad status change/);
+  }
+});
+
+test("вторая живая заявка на тот же тур и день не проходит", async () => {
+  await book(tourist, "TWICE01", "T1", 60);
+  await assert.rejects(book(tourist, "TWICE02", "T1", 60), /booking_no_dup/);
+});
+
+test("без гида и с занятым гидом не подтвердить", async () => {
+  const tour = async (id, duration) => db.exec(`insert into tours (id, agency_id, title, type, category, place, duration, price, lat, lng, status) values ('${id}', '${agency}', 'Тур ${id}', 'x', 'tours', 'Ош', '${duration}', 10, 40, 72, 'published')`);
+  await tour("H3", "3 часа");
+  await tour("D3", "3 дня");
+  const g = await newGuide();
+  const at = (id, time) => as(owner, `update booking_requests set status = 'confirmed', guide_id = '${g}', meet_at = (date + time '${time}') at time zone 'Asia/Bishkek' where id = '${id}' returning status`);
+  const first = await book(tourist, "GUIDE10", "H3", 70);
+  await assert.rejects(setStatus(owner, first, "confirmed"), /guide_required/);
+  await at(first, "10:00");
+  const clash = await book(tourist, "GUIDE11", "T1", 70);
+  await assert.rejects(at(clash, "12:00"), /guide_busy/);
+  await at(clash, "13:00"); // встык можно
+  await assert.rejects(as(owner, `update booking_requests set meet_at = meet_at - interval '1 hour' where id = '${clash}'`), /guide_busy/); // перенос тоже проверяется
+  await at(await book(owner, "GUIDE12", "H3", 70), "10:00"); // вторая заявка в ту же группу
+  const long = await book(tourist, "GUIDE13", "D3", 68);
+  await assert.rejects(at(long, "09:00"), /guide_busy/); // трёхдневный накрывает
+  // убрать гида или удалить его, пока поездка впереди, нельзя; после поездки — можно
+  await assert.rejects(as(owner, `update booking_requests set guide_id = null where id = '${first}'`), /guide_required/);
+  await assert.rejects(as(owner, `delete from guides where id = '${g}'`), /guide_has_trips/);
+  await db.exec(`update booking_requests set date = current_date - 3, meet_at = null where guide_id = '${g}'`);
+  await as(owner, `delete from guides where id = '${g}'`);
+  assert.equal((await q(`select guide_id from booking_requests where id = '${first}'`))[0].guide_id, null);
+  const g2 = await newGuide();
+  await confirm(long, g2);
+  await db.exec(`update booking_requests set date = current_date - 1 where id = '${long}'`);
+  await assert.rejects(as(owner, `delete from guides where id = '${g2}'`), /guide_has_trips/); // трёхдневный ещё идёт
+});
+
+test("длительность и размер группы база понимает так же, как приложение", async () => {
+  const days = [{ time: "", title: "День 1 — Ош" }, { time: "09:00", title: "Завтрак" }, { time: "", title: "День 2" }];
+  for (const [d, plan] of [["120", []], ["1 h", []], ["1.5 часа", []], ["2,5 часа", []], ["45 мин", []], ["1 час 30 мин", []], ["3 дня", []], ["5 дней", []], ["4320", []], ["как пойдёт", []], ["2 часа", days], ["9 дней", days]]) {
+    const [r] = (await db.query("select tour_minutes($1, $2::jsonb) m", [d, JSON.stringify(plan)])).rows;
+    assert.equal(r.m, tourLength({ duration: d, itinerary: plan }), d);
+  }
+  for (const g of ["5", "до 10 человек", "6–8 человек", "до 10 человек, дети с 7 лет", "8 мест + 1 гид", "Up to 12, from age 7", "любая", "", null]) assert.equal((await db.query("select group_limit($1) n", [g])).rows[0].n, groupLimit(g), String(g));
+});
+
+test("заявка хранит курс и плату за бронь; больше группы не записать", async () => {
+  await db.exec("update tours set group_size = 'до 4 человек' where id = 'LEAD'; update app_config set usd_to_kgs = 90");
+  const send = (code, guests, days) => as(tourist, `insert into booking_requests (code, tour_id, date, guests, name, contact, fee_kgs, usd_to_kgs) values ('${code}', 'LEAD', current_date + ${days}, ${guests}, 'Имя', 'контакт', 1, 1) returning id, currency, usd_to_kgs::float rate, fee_kgs::float fee, payment_status, payment_ref`);
+  await assert.rejects(send("GROUP01", 5, 80), /too_many_guests/);
+  const [b] = await send("GROUP02", 4, 80);
+  assert.deepEqual([b.currency, b.rate, b.fee, b.payment_status, b.payment_ref], ["USD", 90, 360, "none", null]); // свои цифры не подставить
+  assert.equal(b.fee, Math.round(bookingFeeUsd(40, 90) * 90));
+  assert.equal((await send("GROUP03", 1, 81))[0].fee, 150);
+  await db.exec(`update app_config set usd_to_kgs = 100; update booking_requests set paid_at = now(), payment_id = 'p1' where id = '${b.id}'`);
+  assert.deepEqual(await q(`select usd_to_kgs::int r, payment_status s, payment_ref p from booking_requests where id = '${b.id}'`), [{ r: 90, s: "paid", p: "p1" }]);
+  await db.exec("update app_config set usd_to_kgs = 87.4");
+});
+
+// ── модерация ──────────────────────────────────────────────────
+test("неполный тур не уходит на проверку, отказ — только с причиной", async () => {
+  await assert.rejects(as(owner, `insert into tours (agency_id, title, type, category, place, duration, price, lat, lng, status) values ('${agency}', 'Пустой', 'x', 'tours', 'Ош', '2', 10, 40, 72, 'review')`), /tour_incomplete/);
+  const { id } = await tourIn(owner);
+  await assert.rejects(setTour(admin, id, "status = 'rejected'"), /reason_required/);
+  await setTour(admin, id, "status = 'rejected', reject_reason = 'мало фото'");
+  assert.equal((await as(owner, `select reject_reason from tours where id = '${id}'`))[0].reject_reason, "мало фото");
+  await assert.rejects(as(admin, `update agencies set status = 'blocked' where id = '${agency}'`), /reason_required/);
+});
+
+test("пауза прячет тур и агентство, действующая поездка цела; снять её может только админ", async () => {
+  const { id } = await tourIn(owner);
+  await setTour(admin, id, "status = 'published'");
+  const trip = await book(tourist, "PAUSE01", id, 20);
+  await confirm(trip);
+  const waiting = await book(tourist, "PAUSE03", id, 22);
+  await db.exec(`alter table agencies disable trigger agency_guard; update agencies set verified = false where id = '${agency}'; alter table agencies enable trigger agency_guard`);
+  const pause = (uid, kind, target, on) => as(uid, `select moderation_pause('${kind}', '${target}', ${on})`);
+  const visible = async () => (await as(guide, `select 1 from tours where id = '${id}'`)).length === 1;
+  await assert.rejects(pause(owner, "tour", id, true), /not admin/);
+  for (const [kind, target] of [["tour", id], ["agency", agency]]) {
+    await pause(admin, kind, target, true);
+    assert.equal(await visible(), false, kind);
+    await assert.rejects(book(tourist, "PAUSE02", id, 21), /tour not available/);
+    assert.equal((await say(tourist, trip, "мы едем?")).length, 1);
+    await assert.rejects(confirm(waiting), /tour_paused/);
+    if (kind === "agency") await as(owner, `update agencies set paused_at = null, phone = '+996700000001' where id = '${agency}'`).catch(() => {});
+    assert.equal(await visible(), false, `${kind}: само агентство паузу не снимает`);
+    await pause(admin, kind, target, false);
+    assert.equal(await visible(), true, kind);
+  }
+  assert.equal((await q(`select verified from agencies where id = '${agency}'`))[0].verified, false); // пауза не выдаёт «проверено»
+  await pause(admin, "tour", id, true);
+  await setTour(owner, id, "paused_at = null, status = 'hidden'");
+  await setTour(owner, id, "status = 'review'");
+  assert.equal(await visible(), false); // скрыть и вернуть — паузу не обойти
+});
+
+test("жалоба на тур: убрать — вернётся агентству с причиной, нет нарушения — пауза снята", async () => {
+  const { id } = await tourIn(owner);
+  await setTour(admin, id, "status = 'published'");
+  const report = (uid) => as(uid, `select report_tour('${id}', 'fraud')`);
+  await assert.rejects(report(owner), /not_found/);
+  const open = async () => (await as(admin, `select id from reports where kind = 'tour' and target_id = '${id}' and resolved_at is null`)).map((r) => r.id);
+  const state = async () => (await q(`select status, published, paused_at is not null paused from tours where id = '${id}'`))[0];
+  await report(tourist);
+  await report(tourist);
+  const [r, ...more] = await open();
+  assert.equal(more.length, 0);
+  await as(admin, `select moderation_pause('tour', '${id}', true)`);
+  await as(admin, `select resolve_report('${r}', false)`);
+  assert.deepEqual(await state(), { status: "published", published: true, paused: false });
+  await report(tourist);
+  await as(admin, `select resolve_report('${(await open())[0]}', true)`);
+  assert.deepEqual(await state(), { status: "rejected", published: false, paused: false });
+});
+
+test("журнал: кто и что сменил, видит только админ", async () => {
+  await db.exec("delete from audit_log");
+  const { id } = await tourIn(owner);
+  await setTour(admin, id, "status = 'rejected', reject_reason = 'мало фото'");
+  await as(admin, `select moderation_pause('tour', '${id}', true)`);
+  assert.deepEqual(await as(admin, "select actor, actor_role, entity, old_status, new_status, reason from audit_log order by id"), [
+    { actor: admin, actor_role: "admin", entity: "tours", old_status: "review", new_status: "rejected", reason: "мало фото" },
+    { actor: admin, actor_role: "admin", entity: "tours", old_status: "rejected", new_status: "paused", reason: null },
+  ]);
+  assert.equal((await as(owner, "select 1 from audit_log")).length, 0);
+  await assert.rejects(as(admin, "delete from audit_log"), /permission denied/);
+});
+
+test("сквозной путь: заявка → подтверждение → билет → чат → жалоба, воронка всё посчитала", async () => {
+  const { id: tour } = await tourIn(owner);
+  await setTour(admin, tour, "status = 'published'");
+  const funnel = async () => (await as(admin, "select funnel(1) f"))[0].f;
+  const was = await funnel();
+  for (const e of ["tour_view", "tour_view", "booking_start"]) await as(tourist, `select track_event('${e}', '${tour}', 'web')`);
+  await as(tourist, "select track_event('tour_view', 'нет такого', 'web')"); // чужой мусор не копится
+  const id = await book(tourist, "PATH001", tour, 25);
+  await confirm(id);
+  const trip = (await as(tourist, `select my_trip('${id}') t`))[0].t;
+  assert.deepEqual([trip.status, trip.guide.name, trip.agency.name], ["confirmed", "Гид", "Агентство"]);
+  const m = (await say(owner, id, "ждём вас"))[0].id;
+  assert.equal((await as(guide, `select 1 from booking_messages where booking_id = '${id}'`)).length, 0); // чужой гид чата не видит
+  await as(tourist, `select report_content('message', '${m}', 'other')`);
+  await as(tourist, "select cancel_booking('PATH001')");
+  const now = await funnel();
+  assert.deepEqual(["view", "start", "created", "confirmed", "cancelled"].map((k) => now[k] - was[k]), [2, 1, 1, 1, 1]);
+  await assert.rejects(as(owner, "select funnel(1)"), /not admin/);
+  await assert.rejects(as(tourist, "select * from funnel_daily"), /permission denied/);
 });

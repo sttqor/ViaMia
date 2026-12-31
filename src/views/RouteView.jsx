@@ -3,7 +3,9 @@ import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, ChevronUp, Clock, Compass, MapPin, MoreHorizontal, Route as RouteIcon, Trash2 } from "lucide-react";
 import { planRoute } from "../route-plan";
 import { bookableInRoute } from "../guided-route";
+import { useContent } from "../content-context";
 import { useSettings } from "../settings-context";
+import { ErrorView, Loader } from "../Status.jsx";
 import { SPRING, EASE_OUT, TAP } from "../components/shared";
 import { Reveal, Ticker } from "../components/ui.jsx";
 import { ModeHead, ModeScreen, ModeTitle } from "../components/ModeScreen.jsx";
@@ -73,6 +75,8 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
   const { t, plural, loc, fmtDuration, locale, travelMode } = useSettings();
   const [expandedId, setExpandedId] = useState(null);
   const [menuId, setMenuId] = useState(null);
+  const { cityTours, toursStatus, reload } = useContent();
+  const noTours = bookings.length === 0 && !cityTours.some((x) => !x.selfGuided); // «Скоро» — только когда каталог ответил
   // туры маршрута без брони, которые можно забронировать здесь: 2 и больше — одна кнопка на все
   const toBook = bookableInRoute(bookings, items).length;
 
@@ -179,7 +183,7 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
                     <div className="card route-place-card">
                       {idx > 0 && <div className="route-leg">{t("route.leg", { dist: legText })}</div>}
                       <div className="route-place-row">
-                        <img src={item.image} alt="" className="route-place-thumb" />
+                        <img src={item.image?.replace("/960px-", "/250px-")} alt="" loading="lazy" decoding="async" className="route-place-thumb" />
                         <div className="route-place-info">
                           <div className="route-place-title">{item.title}</div>
                           <div className="route-place-meta">
@@ -252,7 +256,7 @@ export function RouteView({ items, setItems, onGoToTours, onNavigate, bookings, 
         </>
       )}
       self={self}
-      guided={
+      guided={noTours && toursStatus === "loading" ? <Loader /> : noTours && toursStatus === "error" ? <ErrorView onRetry={reload} /> :
         <GuidedRouteView
           bookings={bookings}
           routeItems={items}

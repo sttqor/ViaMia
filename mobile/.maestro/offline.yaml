@@ -2,14 +2,14 @@
 appId: kg.viamia.app
 ---
 - launchApp
-- extendedWaitUntil: { visible: "Город: Ош. Сменить", timeout: 60000 }
+- extendedWaitUntil: { visible: "Ош. Сменить", timeout: 60000 }
 - openLink: "viamia://map"
 - waitForAnimationToEnd: { timeout: 8000 }
-- tapOn: "Город: Ош. Сменить"
+- tapOn: "Ош. Сменить"
 - tapOn: "Бишкек"
 - extendedWaitUntil: { notVisible: "Ош → Бишкек.*", timeout: 90000 }
 - waitForAnimationToEnd: { timeout: 8000 }
-- extendedWaitUntil: { visible: "Город: Бишкек. Сменить", timeout: 30000 }
+- extendedWaitUntil: { visible: "Бишкек. Сменить", timeout: 30000 }
 - takeScreenshot: c0-map-offline
 - openLink: "viamia://tours"
 - extendedWaitUntil: { visible: "Площадь Ала-Тоо и Манас", timeout: 20000 }

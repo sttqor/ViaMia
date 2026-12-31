@@ -1,6 +1,7 @@
 // Выгрузка важных мест города из OpenStreetMap (Overpass). Node 18+, только встроенный fetch.
 // Ош:          node scripts/fetch-places.mjs → src/places-osm.json
 // другой город: node scripts/fetch-places.mjs bishkek supabase/migrations/<дата>_bishkek_places.sql
+// область — так же, но места берём в её границах (AREAS), а не в рамке
 //              → sql: заменяет места города и поднимает places_version (телефоны скачают новый список)
 
 import { writeFile, mkdir } from "node:fs/promises";
@@ -16,6 +17,8 @@ const OUT = CITY === HOME_CITY ? resolve(ROOT, "src", "places-osm.json") : resol
 
 // south, west, north, east; у Оша рамка мест уже рамки карты
 const BBOX = CITY === HOME_CITY ? "40.47,72.70,40.60,72.88" : [bbox[1], bbox[0], bbox[3], bbox[2]].join();
+const AREAS = { chuy: "KG-C", "issyk-kul": "KG-Y", naryn: "KG-N", talas: "KG-T", "jalal-abad": "KG-J", batken: "KG-B" };
+const AREA = AREAS[CITY];
 const ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
@@ -59,10 +62,10 @@ function buildQuery() {
         .map(([k, v]) => `["${k}"="${v}"]`)
         .join("");
       const nameFilter = rule.needName ? `["name"]` : "";
-      lines.push(`  nwr${filters}${nameFilter}(${BBOX});`);
+      lines.push(`  nwr${filters}${nameFilter}(${AREA ? "area.a" : BBOX});`);
     }
   }
-  return `[out:json][timeout:90];\n(\n${lines.join("\n")}\n);\nout center tags;`;
+  return `[out:json][timeout:180];\n${AREA ? `area["ISO3166-2"="${AREA}"]->.a;\n` : ""}(\n${lines.join("\n")}\n);\nout center tags;`;
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -180,7 +183,8 @@ const toSql = (json) => `-- Места на карте: ${CITY}. Создано 
 delete from public.places where city_id = '${CITY}';
 insert into public.places (id, city_id, cat, name, lat, lng, info)
 select p->>'id', '${CITY}', p->>'cat', p->>'name', (p->>'lat')::float8, (p->>'lng')::float8, p - '{id,cat,name,lat,lng}'::text[]
-from jsonb_array_elements($places$${json.trim()}$places$::jsonb) p;
+from jsonb_array_elements($places$${json.trim()}$places$::jsonb) p
+on conflict (id) do nothing; -- на границе двух областей место остаётся у первой
 update public.cities set places_version = places_version + 1 where id = '${CITY}';
 `;
 

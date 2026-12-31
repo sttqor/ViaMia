@@ -226,14 +226,36 @@ const inside = (shapes, [x, y]) =>
 const SHAPES = Object.fromEntries(Object.entries(REGIONS).map(([id, d]) => [id, rings(d)]));
 export const regionAt = (p) => Object.keys(SHAPES).find((id) => inside(SHAPES[id], p));
 
-// Кадр на весь экран w × h: путь целиком и место сбоку для названий, сверху для заголовка и козла.
+// Где стоит название: точки близко по ширине — снаружи от пути; далеко — под точкой, а у верхней, от которой путь
+// идёт вниз, — сбоку внутрь. dx — сдвиг от точки, side — куда идёт текст от этого места.
+const WIDE = 60;
+function nameSpot(p, other) {
+  const left = p[0] < other[0];
+  const outside = { dx: left ? -10 : 10, side: left ? "end" : "start" };
+  if (Math.abs(p[0] - other[0]) < WIDE) return { ...outside, dy: p[1] > other[1] ? 12 : -3 };
+  if (other[1] - p[1] < 24) return { dx: 0, dy: 20, side: "middle" };
+  return { dx: -outside.dx, dy: 4, side: left ? "start" : "end" };
+}
+
+// Кадр на весь экран w × h: путь целиком, названия не обрезаны, сверху место для заголовка и козла.
 // name — размер названий в единицах рисунка, чтобы на экране всегда было 18 px.
+const NAME_PX = 18;
+const MAX_SCALE = 3.2; // соседние города: крупнее козёл не влезает
 export function frameFor(from, to, w, h) {
   const [a, b] = [project(from), project(to)];
-  const [x1, x2] = [Math.min(a[0], b[0]) - 40, Math.max(a[0], b[0]) + 40];
+  const ends = a[0] < b[0] ? [[a, b, from], [b, a, to]] : [[b, a, to], [a, b, from]];
+  // сколько места нужно названию наружу от крайней точки: единицы рисунка и пиксели
+  const out = ends.map(([p, other, city], i) => {
+    const { dx, side } = nameSpot(p, other);
+    const px = (city.name || "").length * NAME_PX * 0.62;
+    if (side === "middle") return [0, px / 2 + 8];
+    return side === (i ? "start" : "end") ? [Math.abs(dx), px + 8] : [0, 0];
+  });
+  const [x1, x2] = [ends[0][0][0], ends[1][0][0]];
   const [y1, y2] = [Math.min(a[1], b[1]) - 86, Math.max(a[1], b[1]) + 40];
-  const k = Math.min(w / (x2 - x1), h / (y2 - y1));
-  return { viewBox: [OX + (x1 + x2 - w / k) / 2, OY + y2 - h / k, w / k, h / k].map((v) => +v.toFixed(2)).join(" "), name: +(18 / k).toFixed(2) };
+  const k = Math.min(MAX_SCALE, w / (x2 - x1 + 80), h / (y2 - y1), (w - out[0][1] - out[1][1]) / (x2 - x1 + out[0][0] + out[1][0]));
+  const [l, r] = out.map(([units, px]) => Math.max(38, units + px / k));
+  return { viewBox: [OX + (x1 - l + x2 + r - w / k) / 2, OY + y2 - h / k + (h / k - y2 + y1) * 0.4, w / k, h / k].map((v) => +v.toFixed(2)).join(" "), name: +(NAME_PX / k).toFixed(2) };
 }
 
 // from / to — { lat, lng, name }; isReady() — карта готова; onFrame — кадр нарисован. Возвращает остановку.
@@ -253,8 +275,8 @@ export function startTravel(svg, { from, to, isReady, still, onDone, onFrame }) 
 
   // названия — поверх козла
   for (const [p, city, other] of ends) {
-    const left = p[0] < other[0];
-    el("text", { class: "gt-name", x: OX + p[0] + (left ? -10 : 10), y: OY + p[1] + (p[1] > other[1] ? 12 : -3), "text-anchor": left ? "end" : "start" }, svg).textContent = city.name;
+    const { dx, dy, side: anchor } = nameSpot(p, other);
+    el("text", { class: "gt-name", x: OX + p[0] + dx, y: OY + p[1] + dy, "text-anchor": anchor }, svg).textContent = city.name;
   }
 
   const hops = hopsBetween(a, b);

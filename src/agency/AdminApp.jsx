@@ -9,7 +9,8 @@ import { LoginScreen } from "../Login";
 import { Segmented } from "../Segmented";
 import { durationMinutes } from "../i18n";
 import { prettyPhone } from "../phone";
-import { fetchAgencies, fetchIsAdmin, fetchToursForReview, openDoc, reviewAgency, reviewTour } from "./agency-api";
+import { fetchAgencies, fetchIsAdmin, fetchToursForReview, openDoc, reviewAgency, reviewTour, setPause } from "./agency-api";
+import { LogTab } from "./LogTab";
 import { BookingsTab } from "./BookingsTab";
 import { PaymentsTab } from "./PaymentsTab";
 import { ReportsTab } from "./ReportsTab";
@@ -103,6 +104,7 @@ export default function AdminApp({ onExit, onOpenAgency }) {
             { value: "leads", label: t("ag.tab.bookings") },
             { value: "payments", label: t("adm.tab.payments") },
             { value: "reports", label: t("adm.tab.reports") },
+            { value: "log", label: t("adm.tab.log") },
           ]}
         />
       </div>
@@ -112,6 +114,7 @@ export default function AdminApp({ onExit, onOpenAgency }) {
         {tab === "leads" && <BookingsTab agency={NO_AGENCY} />}
         {tab === "payments" && <PaymentsTab />}
         {tab === "reports" && <ReportsTab />}
+        {tab === "log" && <LogTab />}
       </div>
     </div>
   );
@@ -121,6 +124,16 @@ export default function AdminApp({ onExit, onOpenAgency }) {
 function askReason(t) {
   const r = window.prompt(t("adm.reasonPrompt"));
   return r && r.trim() ? r.trim() : null;
+}
+
+async function pause(t, kind, row, done) {
+  try {
+    await setPause(kind, row.id, !row.paused_at);
+    done();
+  } catch (err) {
+    console.warn(err);
+    window.alert(t("ag.saveError"));
+  }
 }
 
 function useList(fetcher) {
@@ -158,11 +171,12 @@ function AgenciesReview() {
       if (!reason) return;
     }
     try {
-      await reviewAgency(a.id, status, reason);
+      await reviewAgency(a, status, reason);
       load();
     } catch (err) {
       console.warn(err);
-      window.alert(t("ag.loadError"));
+      window.alert(t(err.stale ? "adm.staleAgency" : "ag.loadError"));
+      if (err.stale) load();
     }
   }
 
@@ -232,6 +246,7 @@ function AgenciesReview() {
           </div>
           {a.reject_reason && <span className="ag-reason">{t("ag.reason")}: {a.reject_reason}</span>}
           {recheck(a) && <span className="ag-reason">{t("adm.recheck")}</span>}
+          {a.paused_at && <span className="ag-reason">{t("adm.log.paused")}</span>}
           <div className="row wrap gap-6">
             {(a.status !== "approved" || recheck(a)) && (
               <button className="pill on" onClick={() => act(a, "approved")}><BadgeCheck size={14} /> {t("adm.approve")}</button>
@@ -241,6 +256,9 @@ function AgenciesReview() {
             )}
             {a.status !== "blocked" && (
               <button className="pill" onClick={() => act(a, "blocked")}><Ban size={14} /> {t("adm.block")}</button>
+            )}
+            {(a.paused_at || a.status === "approved") && (
+              <button className="pill" onClick={() => pause(t, "agency", a, load)}>{t(a.paused_at ? "adm.resume" : "adm.pauseAgency")}</button>
             )}
           </div>
         </article>
@@ -262,7 +280,7 @@ function ToursReview() {
       if (!reason) return;
     }
     try {
-      await reviewTour(row.id, status, reason, row.updated_at);
+      await reviewTour(row, status, reason);
       load();
     } catch (err) {
       console.warn(err);
@@ -333,6 +351,7 @@ function ToursReview() {
             <a className="route-link t-sm" href={safeHttp(r.source_url)} target="_blank" rel="noopener noreferrer">{r.source_url}</a>
           )}
           {r.reject_reason && <span className="ag-reason">{t("ag.reason")}: {r.reject_reason}</span>}
+          {r.paused_at && <span className="ag-reason">{t("adm.log.paused")}</span>}
           <div className="row wrap gap-6">
             {r.status !== "published" && r.price > 0 && (
               <button className="pill on" onClick={() => act(r, "published")}><BadgeCheck size={14} /> {t("adm.publish")}</button>
@@ -341,6 +360,9 @@ function ToursReview() {
               <button className="pill" onClick={() => act(r, "rejected")}>
                 <X size={14} /> {r.status === "published" ? t("adm.unpublish") : t("adm.reject")}
               </button>
+            )}
+            {(r.paused_at || r.status === "published") && (
+              <button className="pill" onClick={() => pause(t, "tour", r, load)}>{t(r.paused_at ? "adm.resume" : "adm.pause")}</button>
             )}
           </div>
         </article>

@@ -5,6 +5,12 @@ import { uuid } from "../uuid.js";
 
 export const REACTIONS = ["👍", "❤️", "🔥", "🙏", "👌"];
 export const QUICK = ["chat.qMeet", "chat.qConfirm", "chat.qPay"]; // подсказки в пустом чате
+export const AGENCY_QUICK = ["chat.aTime", "chat.aMeet", "chat.aMove", "chat.aGear"]; // готовые ответы агентства: вставляются в поле
+
+export const CLOSED = ["declined", "cancelled", "expired"];
+const rank = (s) => (s === "pending" ? 1 : s === "confirmed" ? 2 : s ? 3 : 0);
+// статус идёт только вперёд — из нескольких ответов базы верим самому позднему
+export const freshStatus = (...list) => list.reduce((a, b) => (rank(b) > rank(a) ? b : a), undefined);
 export const EMOJI = ["😊", "🙂", "😂", "😍", "🤔", "😅", "👍", "🙏", "👌", "❤️", "🔥", "🎉", "⛰️", "🚗", "📍", "⏰", "💵", "✅"];
 
 const byTime = (a, b) => String(a.created_at).localeCompare(String(b.created_at));

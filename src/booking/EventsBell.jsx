@@ -7,15 +7,17 @@ import { Bell, X } from "lucide-react";
 import { useSettings } from "../settings-context";
 import { useContent } from "../content-context";
 import { useAuth } from "../auth-context";
-import { fetchEvents, markEventsRead, subscribeEvents } from "./booking-api";
+import { fetchEvents, markEventsRead, pokeEvents, subscribeEvents } from "./booking-api";
 import { useBackClose } from "../useBackClose.js";
 import "./booking.css";
+import "./chat.css"; // .cs-note — ошибка и «повторить»
 
 export function EventsBell({ onOpen }) {
   const { t, loc, fmtDate } = useSettings();
   const { allTours } = useContent();
   const { user } = useAuth();
   const [events, setEvents] = useState([]);
+  const [state, setState] = useState("loading"); // loading | ok | error
   const [open, setOpen] = useState(false);
   useBackClose(open, () => setOpen(false)); // системная «назад» закрывает лист
 
@@ -33,8 +35,12 @@ export function EventsBell({ onOpen }) {
     let off = false;
     const load = () =>
       fetchEvents()
-        .then((d) => !off && setEvents(d))
-        .catch(() => {});
+        .then((d) => {
+          if (off) return;
+          setEvents(d);
+          setState("ok");
+        })
+        .catch(() => !off && setState("error"));
     load();
     const unsub = subscribeEvents(`user-${user.id}`, load);
     return () => {
@@ -89,7 +95,13 @@ export function EventsBell({ onOpen }) {
                   <b className="t-lg">{t("bell.title")}</b>
                   <button className="icon-btn" onClick={() => setOpen(false)} aria-label={t("map.poi.close")}><X size={18} /></button>
                 </div>
-                {events.length === 0 && <div className="bk-chat-empty">{t("bell.empty")}</div>}
+                {events.length === 0 && state !== "error" && <div className="bk-chat-empty">{t(state === "ok" ? "bell.empty" : "chat.loading")}</div>}
+                {events.length === 0 && state === "error" && (
+                  <div className="cs-note is-bad" role="alert">
+                    {t("bell.error")}
+                    <button type="button" className="pill pill-sm cs-reload" onClick={pokeEvents}>{t("status.retry")}</button>
+                  </div>
+                )}
                 <ul className="bell-list">
                   {events.map((e) => (
                     <li key={e.id}>

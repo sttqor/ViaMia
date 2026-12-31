@@ -14,7 +14,7 @@ import { FONT, H, RADIUS, cardBox, useColors } from "../../../lib/theme";
 import { EASE_OUT } from "../../../lib/motion";
 import { ModeScreen } from "../../../lib/ModeScreen";
 import { listLayout, tourExit } from "../../../lib/lists/listMotion";
-import { TundukBg } from "../../../lib/Status";
+import { ErrorView, Loader, TundukBg } from "../../../lib/Status";
 import { EnterView } from "../../../lib/Enter";
 
 // появление карточки: лёгкий подъём, задержка по кругу из 6 (inView в src/components/shared.js)
@@ -65,7 +65,7 @@ function AgencyBlock({ tours, q, found, onPick }) {
 const CHIPS_H = 64; // полоса чипов: у неё свой жест вбок
 function ToursList({ mode, query, setQuery, category, setCategory, toTop }) {
   const { t, loc } = useSettings();
-  const { cityTours, otherTours } = useContent();
+  const { cityTours, otherTours, toursStatus, reload } = useContent();
   const c = useColors();
   const ofMode = (x) => Boolean(x.selfGuided) === (mode === "self");
   const pool = cityTours.filter(ofMode);
@@ -91,6 +91,8 @@ function ToursList({ mode, query, setQuery, category, setCategory, toTop }) {
 
   // агентств ещё нет — «Скоро» (src/views/ToursView.jsx)
   if (pool.length === 0 && elsewhere.length === 0) {
+    if (toursStatus === "loading") return <Loader />;
+    if (toursStatus === "error") return <ErrorView onRetry={reload} />;
     return (
       <View style={{ alignItems: "center", gap: 6, marginTop: 16, marginHorizontal: 16, padding: 24, ...cardBox(c) }}>
         <Compass color={c.accent} size={32} />

@@ -291,8 +291,8 @@ export function Navigator({ camera, route, demo, onReroute, onExit, setMe, setLi
       </EnterView>
 
       {notice && !finished && (
-        <View pointerEvents="none" style={{ position: "absolute", top: top + 150, left: 0, right: 0, alignItems: "center" }}>
-          <EnterText entering={fromTop(-8)} exiting={fadeOut} style={[{ paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, overflow: "hidden", backgroundColor: c.accent, color: c.onDark, ...FONT.heavy, fontSize: 13 }, shadow]}>
+        <View pointerEvents="none" style={{ position: "absolute", top: top + 150, left: 14, right: 14, alignItems: "center" }}>
+          <EnterText entering={fromTop(-8)} exiting={fadeOut} style={[{ paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, overflow: "hidden", backgroundColor: c.accent, color: c.onDark, ...FONT.heavy, fontSize: 13, textAlign: "center" }, shadow]}>
             {notice}
           </EnterText>
         </View>

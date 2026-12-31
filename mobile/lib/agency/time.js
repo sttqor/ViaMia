@@ -2,6 +2,7 @@
 // Без Intl с timeZone: в Hermes на Android формат en-CA / часовые пояса ведут себя не везде одинаково.
 const OSH = 6 * 3600 * 1000;
 const osh = (ms) => new Date(ms + OSH).toISOString();
+export const dayOsh = (iso) => osh(new Date(iso).getTime()).slice(0, 10);
 export const todayOsh = () => osh(Date.now()).slice(0, 10);
 export const timeOsh = (iso) => (iso ? osh(new Date(iso).getTime()).slice(11, 16) : "");
 

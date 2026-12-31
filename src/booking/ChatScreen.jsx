@@ -4,14 +4,13 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { ChevronLeft, Smile, SendHorizontal, Ticket, X, Pencil, Reply, Check } from "lucide-react";
 import { useSettings } from "../settings-context";
 import { fetchTrip } from "./booking-api";
-import { EMOJI, QUICK } from "./chat-state";
+import { AGENCY_QUICK, CLOSED, EMOJI, QUICK, freshStatus } from "./chat-state";
 import { useBookingChat } from "./useBookingChat";
 import { ChatBubble } from "./ChatBubble";
 import { ChatMenu } from "./ChatMenu";
 import { ReportDialog } from "../ReportDialog";
 import "./chat.css";
 
-const CLOSED = ["declined", "cancelled", "expired"];
 const TOAST_MS = 1800;
 const FLASH_MS = 1000;
 const NEAR_BOTTOM = 160;
@@ -70,7 +69,7 @@ export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
     };
   }, [side, booking.id]);
 
-  const status = trip?.status || booking.status;
+  const status = freshStatus(trip?.status, chat.status);
   const closed = CLOSED.includes(status);
   const name = agencyName || (side === "tourist" ? trip?.agency?.name : "") || t(side === "tourist" ? "chat.agency" : "chat.tourist");
   const exp = booking.exp ? loc(booking.exp) : null;
@@ -171,6 +170,11 @@ export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
     setReplyTo(null);
     setEditing(m);
     setText(m.body);
+    taRef.current?.focus();
+  }
+  // готовый ответ — в поле, а не сразу в чат: его поправят под туриста
+  function insert(phrase) {
+    setText((v) => (v.trim() ? `${v.trimEnd()} ${phrase}` : phrase));
     taRef.current?.focus();
   }
   function cancelBar() {
@@ -276,6 +280,15 @@ export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
               <div className="cs-quick">
                 {QUICK.map((k) => (
                   <button key={k} type="button" className="cs-chip" onClick={() => send(t(k))}>
+                    {t(k)}
+                  </button>
+                ))}
+              </div>
+            )}
+            {side === "agency" && !editing && (
+              <div className="cs-quick" role="group" aria-label={t("chat.templates")}>
+                {AGENCY_QUICK.map((k) => (
+                  <button key={k} type="button" className="cs-chip" onClick={() => insert(t(k))}>
                     {t(k)}
                   </button>
                 ))}

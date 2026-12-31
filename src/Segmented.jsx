@@ -7,7 +7,8 @@ import "./Segmented.css";
 export function Segmented({ options, value, onChange, label }) {
   const id = useId();
   return (
-    <div className="seg" role="tablist" aria-label={label}>
+    // layoutScroll — ползунок считается верно и в прокрученной вбок строке
+    <motion.div layoutScroll className="seg" role="tablist" aria-label={label}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -17,7 +18,10 @@ export function Segmented({ options, value, onChange, label }) {
             role="tab"
             aria-selected={on}
             className={`seg-item ${on ? "is-on" : ""}`}
-            onClick={() => onChange(o.value)}
+            onClick={(e) => {
+              e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }); // выбранная не остаётся обрезанной
+              onChange(o.value);
+            }}
           >
             {on && (
               <motion.span
@@ -30,6 +34,6 @@ export function Segmented({ options, value, onChange, label }) {
           </button>
         );
       })}
-    </div>
+    </motion.div>
   );
 }

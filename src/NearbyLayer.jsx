@@ -40,7 +40,7 @@ export function NearbyLayer({ mapRef, ready, me, onLocate, locateError, onRoute,
   const { t } = useSettings();
   const { user, enabled: authOn } = useAuth();
   const { nearbyOn } = useContent().config; // выключатель с сервера (app_config)
-  const { on, people, error, start, stop } = useNearby(user?.id, me);
+  const { on, people, here, error, start, stop } = useNearby(user?.id, me);
   const [ask, setAsk] = useState(false);
   const [login, setLogin] = useState(false);
   const [picked, setPicked] = useState(null);
@@ -67,7 +67,7 @@ export function NearbyLayer({ mapRef, ready, me, onLocate, locateError, onRoute,
     if (!map || !ready) return;
     const { Marker } = getEngine(); // карта готова — значит, движок уже загружен
     const seen = new Set();
-    for (const p of on ? people : []) {
+    for (const p of here) {
       seen.add(p.user_id);
       const old = markers.current.get(p.user_id);
       if (old && old.avatar === p.avatar_url) {
@@ -83,7 +83,7 @@ export function NearbyLayer({ mapRef, ready, me, onLocate, locateError, onRoute,
       m.marker.remove();
       markers.current.delete(id);
     }
-  }, [people, on, ready, mapRef]);
+  }, [here, ready, mapRef]);
 
   useEffect(() => {
     const all = markers.current;
@@ -96,7 +96,7 @@ export function NearbyLayer({ mapRef, ready, me, onLocate, locateError, onRoute,
   if (!authOn) return null;
   // включено, а геолокацию запретили — не делаем вид, что человека видно (своя метка в базе сама уйдёт через 15 мин)
   const geoBlocked = on && locateError;
-  const pickedNow = picked && people.find((p) => p.user_id === picked.user_id);
+  const pickedNow = picked && here.find((p) => p.user_id === picked.user_id);
   const away = pickedNow && me ? distanceM(me, [pickedNow.lng, pickedNow.lat]) : null;
 
   function tap() {
@@ -130,7 +130,7 @@ export function NearbyLayer({ mapRef, ready, me, onLocate, locateError, onRoute,
           aria-pressed={on}
         >
           <Users size={18} />
-          {on && people.length > 0 && <span className="map-nearby-count">{people.length}</span>}
+          {here.length > 0 && <span className="map-nearby-count">{here.length}</span>}
         </button>
       )}
 
@@ -156,7 +156,7 @@ export function NearbyLayer({ mapRef, ready, me, onLocate, locateError, onRoute,
                 <X size={18} />
               </button>
             </div>
-            <div className="map-sheet-row">{t(on ? (people.length ? "near.seeing" : "near.nobody") : "near.explain")}</div>
+            <div className="map-sheet-row">{t(on ? (here.length ? "near.seeing" : "near.nobody") : "near.explain")}</div>
             {!on && <div className="map-sheet-row">{t("near.photoTip")}</div>}
             {geoErr && !on && (
               <div className="map-sheet-row near-warn" role="alert">

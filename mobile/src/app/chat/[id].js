@@ -9,7 +9,7 @@ import { useSettings } from "../../../../src/settings-context";
 import { useAuth } from "../../../../src/auth-context";
 import { fetchTrip } from "../../../../src/booking/booking-api";
 import { useBookingChat } from "../../../../src/booking/useBookingChat";
-import { EMOJI, myReaction, QUICK, REACTIONS, tickOf } from "../../../../src/booking/chat-state";
+import { AGENCY_QUICK, CLOSED, EMOJI, freshStatus, myReaction, QUICK, REACTIONS, tickOf } from "../../../../src/booking/chat-state";
 import { useStore } from "../../../lib/store";
 import { BackButton, Button, PressScale } from "../../../lib/ui";
 import { Toast } from "../../../lib/Toast";
@@ -18,7 +18,6 @@ import { EnterText, EnterView } from "../../../lib/Enter";
 import { fadeIn } from "../../../lib/motion";
 import { FONT, RADIUS, useColors } from "../../../lib/theme";
 
-const CLOSED = ["declined", "cancelled", "expired"];
 const HIGHLIGHT_MS = 1000;
 const MENU_CLOSE_MS = 400; // ios не откроет второе окно, пока закрывается первое
 
@@ -135,7 +134,7 @@ export default function ChatScreen() {
   const chat = useBookingChat({ bookingId: id, side, booking, visible });
   const { items, byId, error, reload, readState, userId, mine, send, retry, edit, remove, react } = chat;
 
-  const status = trip?.status || stored?.status || statusParam || "pending";
+  const status = freshStatus(trip?.status, chat.status, statusParam) || "pending";
   const closed = CLOSED.includes(status);
   const tourTitle = stored ? loc(stored.exp).title : titleParam;
   const tourDate = stored?.date || dateParam;
@@ -157,6 +156,7 @@ export default function ChatScreen() {
   const [toast, setToast] = useState(null);
   const [lit, setLit] = useState(null);
   const listRef = useRef(null);
+  const inputRef = useRef(null);
   const hideToast = useCallback(() => setToast(null), []);
 
   const data = useMemo(() => (items ? [...items].reverse() : []), [items]);
@@ -202,6 +202,11 @@ export default function ChatScreen() {
   }
 
   const quick = (key) => send(t(key));
+  // готовый ответ — в поле, а не сразу в чат: его поправят под туриста
+  const insert = (key) => {
+    setText((v) => (v.trim() ? `${v.trimEnd()} ${t(key)}` : t(key)));
+    inputRef.current?.focus();
+  };
   const cancelCompose = () => {
     setReplyTo(null);
     setEditing(null);
@@ -315,17 +320,18 @@ export default function ChatScreen() {
           <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, textAlign: "center", padding: 14, borderTopWidth: 1, borderTopColor: c.line }}>{t("chat.closed")}</Text>
         ) : (
           <View style={{ borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card }}>
-            {empty && side === "tourist" ? (
+            {(side === "agency" ? !editing : empty) ? (
               <FlatList
                 horizontal
-                data={QUICK}
+                accessibilityLabel={side === "agency" ? t("chat.templates") : undefined}
+                data={side === "agency" ? AGENCY_QUICK : QUICK}
                 keyExtractor={(k) => k}
                 showsHorizontalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={{ gap: 8, paddingHorizontal: 12, paddingTop: 10 }}
                 style={{ flexGrow: 0 }}
                 renderItem={({ item: k }) => (
-                  <PressScale accessibilityRole="button" onPress={() => quick(k)} style={{ height: 36, paddingHorizontal: 14, borderRadius: RADIUS.chip, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, justifyContent: "center" }}>
+                  <PressScale accessibilityRole="button" onPress={() => (side === "agency" ? insert(k) : quick(k))} style={{ height: 36, paddingHorizontal: 14, borderRadius: RADIUS.chip, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, justifyContent: "center" }}>
                     <Text style={{ ...FONT.ui, fontSize: 13, color: c.ink }}>{t(k)}</Text>
                   </PressScale>
                 )}
@@ -348,6 +354,7 @@ export default function ChatScreen() {
                 <Smile size={20} color={emojiOpen ? c.accent : c.ink} />
               </Pressable>
               <TextInput
+                ref={inputRef}
                 value={text}
                 onChangeText={setText}
                 onFocus={() => setEmojiOpen(false)}

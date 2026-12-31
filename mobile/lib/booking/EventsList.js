@@ -4,11 +4,13 @@ import { router } from "expo-router";
 import { useSettings } from "../../../src/settings-context";
 import { useContent } from "../../../src/content-context";
 import { useAuth } from "../../../src/auth-context";
-import { fetchEvents, markEventsRead, subscribeEvents } from "../../../src/booking/booking-api";
+import { fetchEvents, markEventsRead, pokeEvents, subscribeEvents } from "../../../src/booking/booking-api";
 import { enterRow } from "../motion";
 import { useStore } from "../store";
 import { useRoles } from "../roles";
+import { Button } from "../ui";
 import { FONT, useColors } from "../theme";
+import { FormError } from "./parts";
 import { EnterView } from "../Enter";
 
 // список событий по броням — как в EventsBell.jsx: живой (Supabase Realtime), открытие помечает прочитанным.
@@ -21,6 +23,7 @@ export function EventsList({ onPick }) {
   const { home } = useRoles();
   const c = useColors();
   const [events, setEvents] = useState(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -30,9 +33,10 @@ export function EventsList({ onPick }) {
         .then((d) => {
           if (off) return;
           setEvents(d);
+          setFailed(false);
           if (d.some((e) => !e.read_at)) markEventsRead().catch(() => {}); // жирным видно только то, что пришло, пока смотрим
         })
-        .catch(() => !off && setEvents((l) => l ?? []));
+        .catch(() => !off && setFailed(true));
     load();
     const unsub = subscribeEvents(`list-${user.id}`, load);
     return () => {
@@ -63,7 +67,13 @@ export function EventsList({ onPick }) {
   const hint = { ...FONT.ui, color: c.muted, textAlign: "center", paddingVertical: 24 };
   return (
     <View>
-      {user && events === null && <Text style={hint}>{t("chat.loading")}</Text>}
+      {user && events === null && !failed && <Text style={hint}>{t("chat.loading")}</Text>}
+      {events === null && failed && (
+        <View style={{ gap: 12, paddingVertical: 12 }}>
+          <FormError>{t("bell.error")}</FormError>
+          <Button secondary title={t("status.retry")} onPress={pokeEvents} />
+        </View>
+      )}
       {events?.length === 0 && <Text style={hint}>{t("bell.empty")}</Text>}
       {events?.map((e, i) => (
         <EnterView key={e.id} entering={enterRow(i)}>

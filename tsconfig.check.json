@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "jsx": "react-jsx",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"]
+  },
+  "files": [
+    "src/types.d.ts",
+    "src/booking-fee.js",
+    "src/group-limit.js",
+    "src/start-times.js",
+    "src/tour-plan.js",
+    "src/guided-route.js",
+    "src/account-merge.js",
+    "src/reports-api.js",
+    "src/track.js",
+    "src/cities.js",
+    "src/nearest-city.js",
+    "src/booking/booking-request.js",
+    "src/booking/booking-api.js",
+    "src/api.js"
+  ]
+}

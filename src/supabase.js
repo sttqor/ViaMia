@@ -29,6 +29,7 @@ export function onResume(fn) {
 }
 
 // null — Supabase не настроен, приложение работает на данных из data.js
+/** @type {import("@supabase/supabase-js").SupabaseClient<import("./db-types").Database> | null} */
 export const supabase = url && anonKey ? createClient(url, anonKey, {
   global: { fetch: fetchWithTimeout },
   // pkce: в адрес страницы приходит одноразовый код, а не сами ключи входа (как в телефоне)

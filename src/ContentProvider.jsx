@@ -29,12 +29,14 @@ function loadInitial() {
 export function ContentProvider({ children }) {
   const [content, setContent] = useState(loadInitial);
   const { cityId, lang } = useSettings();
+  const [load, setLoad] = useState("loading"); // "loading" | "error" | "ready" — ответ базы на первый запрос
   const last = useRef({ at: 0, json: "" });
 
   const refresh = useCallback(() => {
     last.current.at = Date.now();
     return fetchContent()
       .then((remote) => {
+        setLoad("ready");
         if (!remote) return;
         const json = JSON.stringify(remote);
         if (json === last.current.json) return; // ничего не поменялось — экраны не перерисовываем
@@ -42,8 +44,15 @@ export function ContentProvider({ children }) {
         // настройки не пришли — держим прежние: выключенное не должно включаться от сбоя сети
         setContent((c) => ({ ...remote, config: remote.config || c.config, cities: remote.cities || c.cities, source: "remote" }));
       })
-      .catch((err) => console.warn("Supabase: не удалось загрузить туры, показываю сохранённые", err));
+      .catch((err) => {
+        console.warn("Supabase: не удалось загрузить туры, показываю сохранённые", err);
+        setLoad("error");
+      });
   }, []);
+  const reload = useCallback(() => {
+    setLoad("loading");
+    return refresh();
+  }, [refresh]);
 
   useEffect(() => {
     if (content.source !== "remote") return;
@@ -73,6 +82,8 @@ export function ContentProvider({ children }) {
     return {
       ...catalog,
       refresh,
+      reload,
+      toursStatus: content.source === "local" ? load : "ready",
       city,
       allCities: content.cities, // и закрытые, и точки пути («Алай») — для кабинета агентства
       cities,
@@ -81,7 +92,7 @@ export function ContentProvider({ children }) {
       otherTours: catalog.allTours.filter((x) => !inCity(x, city.id) && cities.some((c) => inCity(x, c.id))),
       cityName: (id) => cityName(content.cities, id, lang),
     };
-  }, [catalog, content.cities, cityId, lang, refresh]);
+  }, [catalog, content.cities, content.source, load, cityId, lang, refresh, reload]);
 
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;
 }

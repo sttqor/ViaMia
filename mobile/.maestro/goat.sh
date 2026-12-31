@@ -17,20 +17,20 @@ tap() {
 sees() { for _ in $(seq 15); do ui | grep -qE "(text|content-desc)=\"$1" && return 0; sleep 2; done; echo "::error::козёл: не появилось «$1» ($2)"; bad=1; }
 shot() { adb exec-out screencap -p > "e2e/$1.png"; }
 open() { adb shell am start -W -a android.intent.action.VIEW -d "viamia://$1" $PKG > /dev/null 2>&1; sleep 8; }
-go() { tap "Город: $1. Сменить" && sleep 2 && tap "$2"; }
+go() { tap "$1. Сменить" && sleep 2 && tap "$2"; }
 
 open map
 go Ош Бишкек; for i in 1 2 3 4 5 6 7 8 9; do shot "d1-goat-map-$i"; sleep 0.4; done
-sees "Город: Бишкек. Сменить" "после перехода на карте"; sleep 5; shot d1-goat-map-end
+sees "Бишкек. Сменить" "после перехода на карте"; sleep 5; shot d1-goat-map-end
 
 open tours
 go Бишкек Ош; sleep 1; shot d2-back-before; adb shell input keyevent 4; sleep 1; shot d2-back-after
-sees "Ошский плов" "после «назад»"
+sees "Сулайман-Тоо самостоятельно" "после «назад»"
 adb shell dumpsys window | grep mCurrentFocus | grep -q $PKG || { echo "::error::«назад» во время козла закрыло приложение"; bad=1; }
 
 go Ош Бишкек; sleep 1; adb shell input keyevent 3; sleep 6
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 10; shot d3-home-return
 sees "Площадь Ала-Тоо и Манас" "после сворачивания"
 go Бишкек Ош; sleep 12
-sees "Ошский плов" "вернулись в Ош"
+sees "Сулайман-Тоо самостоятельно" "вернулись в Ош"
 exit $bad

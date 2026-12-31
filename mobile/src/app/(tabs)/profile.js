@@ -6,7 +6,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearTransition } from "react-native-reanimated";
 import { Building2, ChevronRight, CreditCard, DollarSign, FileText, Globe, Heart, HelpCircle, LogOut, MessageSquare, Share2, ShieldCheck, Trash2 } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
-import { savedPlaceCount } from "../../../../src/place-card";
+import { savedPlaces } from "../../../../src/place-card";
+import { usePlaces } from "../../../../src/places";
 import { splitTrips, toursDone } from "../../../../src/profile-card";
 import { dayKey } from "../../../../src/guided-route";
 import { useAuth } from "../../../../src/auth-context";
@@ -39,7 +40,8 @@ export default function ProfileScreen() {
   const { t, lang, loc, fmtWhen, money, fmtDate, plural, theme, currency, fmtRate, ratesDate } = s;
   const { enabled, user, signOut } = useAuth();
   const account = useAccount();
-  const { allTours, city } = useContent();
+  const { allTours, city, cities } = useContent();
+  const allPlaces = usePlaces(cities);
   const { saved, bookings } = useStore();
   const c = useColors();
   const scroll = useRef(null);
@@ -52,7 +54,7 @@ export default function ProfileScreen() {
   const hideShareError = useCallback(() => setShareError(false), []);
   const my = useRoles();
   const savedRaw = allTours.filter((e) => saved.has(e.id));
-  const savedN = savedRaw.length + savedPlaceCount(saved); // туры + места с карты
+  const savedN = savedRaw.length + savedPlaces(saved, allPlaces).length; // как в saved.js: места закрытых городов не считаем
   const currentLang = LANGUAGES.find((l) => l.code === lang);
 
   const deleteAccount = () => {
@@ -94,7 +96,7 @@ export default function ProfileScreen() {
     const st = b.status || "pending";
     return (
       <PressScale key={b.code} layout={LinearTransition.duration(280).easing(EASE_IN_OUT)} onPress={() => router.push(`/ticket/${b.code}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <Image source={e.image} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
+        <Image source={e.image?.replace("/960px-", "/250px-")} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.bg2 }} contentFit="cover" />
         <View style={{ flex: 1 }}>
           <Text style={{ ...FONT.heavy, fontSize: 13, color: c.ink }}>{e.title}</Text>
           <Text style={muted}>{`${fmtDate(b.date)} · ${plural("pl.guests", b.guests)} · ${b.code}`}</Text>

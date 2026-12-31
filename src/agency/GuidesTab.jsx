@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { useSettings } from "../settings-context";
+import { errorKey } from "./booking-helpers";
 import { Field } from "./ui";
 import { deleteGuide, fetchGuides, removePhoto, saveGuide, uploadPhoto } from "./agency-api";
 
@@ -11,14 +12,14 @@ const EMPTY = { name: "", photo_url: "", langs: "", phone: "", email: "", show_p
 export function GuidesTab({ agency }) {
   const { t } = useSettings();
   const [list, setList] = useState(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState(null);
   const [editing, setEditing] = useState(null); // null | "new" | строка гида
 
   useEffect(() => {
     let off = false;
     fetchGuides(agency.id)
-      .then((d) => !off && (setList(d), setError(false)))
-      .catch(() => !off && setError(true));
+      .then((d) => !off && (setList(d), setError(null)))
+      .catch(() => !off && setError("ag.loadError"));
     return () => {
       off = true;
     };
@@ -43,10 +44,10 @@ export function GuidesTab({ agency }) {
     try {
       await deleteGuide(g);
       setList((l) => l.filter((x) => x.id !== g.id));
-      setError(false);
+      setError(null);
     } catch (err) {
       console.warn(err);
-      setError(true);
+      setError(errorKey(err));
     }
   }
 
@@ -56,7 +57,7 @@ export function GuidesTab({ agency }) {
       <button className="cta" onClick={() => setEditing("new")}>
         <Plus size={18} /> {t("ag.g.add")}
       </button>
-      {error && <div className="form-error">{t("ag.loadError")}</div>}
+      {error && <div className="form-error" role="alert">{t(error)}</div>}
       {list === null && !error && <div className="ag-empty">{t("ag.loading")}</div>}
       {list && list.length === 0 && <div className="card ag-empty">{t("ag.g.empty")}</div>}
       {list?.map((g) => (

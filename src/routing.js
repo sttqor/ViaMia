@@ -7,6 +7,7 @@ const BASE = {
 };
 const SPEED_KMH = { foot: 4.5, car: 25 }; // для запасного варианта
 const cache = new Map();
+const TIMEOUT_MS = 10000; // сервер молчит — прямые линии, а не вечная загрузка
 
 // расстояние по прямой, км
 export function distKm(a, b) {
@@ -32,9 +33,14 @@ export async function fetchRoute(points, mode = "foot", signal) {
   const path = points.map(([lng, lat]) => `${lng.toFixed(6)},${lat.toFixed(6)}`).join(";");
   const key = `${mode}|${path}`;
   if (cache.has(key)) return cache.get(key);
+  const ctrl = new AbortController(); // AbortSignal.timeout / any в Hermes нет
+  const stop = () => ctrl.abort();
+  const timer = setTimeout(stop, TIMEOUT_MS);
+  if (signal?.aborted) stop();
+  signal?.addEventListener("abort", stop);
   try {
     // steps=true — пошаговые манёвры для навигатора (navigation.js)
-    const r = await fetch(`${BASE[mode]}/${path}?overview=full&geometries=geojson&steps=true`, { signal });
+    const r = await fetch(`${BASE[mode]}/${path}?overview=full&geometries=geojson&steps=true`, { signal: ctrl.signal });
     if (!r.ok) throw new Error(String(r.status));
     const j = await r.json();
     const route = j.routes?.[0];
@@ -49,8 +55,11 @@ export async function fetchRoute(points, mode = "foot", signal) {
     cache.set(key, res);
     return res;
   } catch (err) {
-    if (err.name === "AbortError") throw err;
+    if (signal?.aborted) throw err;
     return straight(points, mode);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", stop);
   }
 }
 

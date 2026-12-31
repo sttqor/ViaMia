@@ -5,10 +5,10 @@ appId: kg.viamia.app
     clearState: true
     permissions: { all: deny }
 - extendedWaitUntil: # открыто два города — сначала спрашиваем город
-    visible: "Выберите город|Карта, маршрут, туры и советы.*"
+    visible: "Выберите город или область|Карта, маршрут, туры и советы.*"
     timeout: 60000
 - runFlow:
-    when: { visible: "Выберите город" }
+    when: { visible: "Выберите город или область" }
     commands:
       - takeScreenshot: 00-city
       - tapOn: "Ош"

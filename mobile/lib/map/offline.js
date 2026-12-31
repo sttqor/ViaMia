@@ -1,8 +1,9 @@
 // Карта города без интернета — как src/offlineMap.js на сайте, но через офлайн-пакеты MapLibre:
-// рамка города из src/cities.js, масштабы 8–14, обе темы.
+// рамка города из src/cities.js, масштабы — src/tiles.js (город до 14, область мельче), обе темы.
 import { OfflineManager } from "@maplibre/maplibre-react-native";
 import { HOME_CITY } from "../../../src/cities";
 import { PALETTE } from "../../../src/mapStyle";
+import { OFFLINE_MIN_ZOOM, offlineMaxZoom } from "../../../src/tiles";
 
 const doneKey = (id) => (id === HOME_CITY ? "osh-map-offline" : `osh-map-offline-${id}`); // те же ключи, что на сайте: дата скачивания
 const styleUrl = (theme) => `https://tiles.openfreemap.org/styles/${PALETTE[theme].base}`;
@@ -20,7 +21,7 @@ function pack(city, theme, onPct) {
   const name = `${city.id}-${theme}`;
   return new Promise((resolve, reject) => {
     OfflineManager.createPack(
-      { mapStyle: styleUrl(theme), bounds: city.bbox, minZoom: 8, maxZoom: 14, metadata: { name } },
+      { mapStyle: styleUrl(theme), bounds: city.bbox, minZoom: OFFLINE_MIN_ZOOM, maxZoom: offlineMaxZoom(city.bbox), metadata: { name } },
       (_p, status) => {
         onPct(status.percentage ?? 0);
         if (status.state === "complete") resolve();

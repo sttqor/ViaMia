@@ -105,7 +105,7 @@ export function CityTravel({ from, to, isReady, onDone }) {
   }, [root, from.lat, from.lng, to.lat, to.lng, a, b, still]);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const frame = frameFor(from, to, width, height);
+  const frame = frameFor({ ...from, name: a }, { ...to, name: b }, width, height);
   const looks = paint(c, frame.name);
   return (
     <Pressable onPress={onDone} accessibilityLiveRegion="polite" accessibilityLabel={`${a} → ${b}. ${t("city.opening")}`} style={[StyleSheet.absoluteFill, { zIndex: 1500, elevation: 30, backgroundColor: c.bg }]}>

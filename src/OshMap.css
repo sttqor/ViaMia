@@ -278,7 +278,7 @@
   background: var(--card); color: var(--muted); font-size: var(--fs-sm); font-weight: 700; box-shadow: var(--shadow-float);
 }
 .map-status button {
-  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 4px; border: 0; background: none;
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 4px; border: 0; background: none;
   color: var(--terracotta); font: inherit; cursor: pointer;
 }
 .map-status-dot {
