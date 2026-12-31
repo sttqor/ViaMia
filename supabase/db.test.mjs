@@ -575,3 +575,25 @@ test("сквозной путь: заявка → подтверждение →
   await assert.rejects(as(owner, "select funnel(1)"), /not admin/);
   await assert.rejects(as(tourist, "select * from funnel_daily"), /permission denied/);
 });
+
+test("счётчик без гида: по городам, без мусора, видит только админ", async () => {
+  const report = async () => Object.fromEntries((await as(admin, "select usage_report(30) r"))[0].r.map((x) => [x.event + ":" + x.city, x.n]));
+  assert.deepEqual(await report(), {});
+  await db.exec("set role anon");
+  try {
+    for (const [event, city] of [["walk_open", "osh"], ["walk_open", "osh"], ["share", "talas"], ["walk_open", "нет такого"]]) await db.query("select track_usage($1, $2, 'app')", [event, city]);
+    await assert.rejects(db.query("select track_usage('что угодно', 'osh', 'app')"), /usage_daily_event_check/);
+    await assert.rejects(db.query("select usage_report(30)"), /permission denied/);
+    await assert.rejects(db.query("select * from usage_daily"), /permission denied/);
+  } finally {
+    await db.exec("reset role");
+  }
+  assert.deepEqual(await report(), { "walk_open:osh": 2, "share:talas": 1 });
+  await assert.rejects(as(tourist, "select usage_report(30)"), /not admin/);
+});
+
+test("функции триггеров снаружи не вызвать", async () => {
+  const { rows } = await db.query(`select distinct p.proname from pg_proc p join pg_trigger t on t.tgfoid = p.oid
+    where p.pronamespace = 'public'::regnamespace and p.prosecdef and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))`);
+  assert.deepEqual(rows, []);
+});

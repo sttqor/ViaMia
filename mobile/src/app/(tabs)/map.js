@@ -23,6 +23,7 @@ import { useNearby } from "../../../../src/useNearby";
 import { useNearbyChat } from "../../../../src/useNearbyChat";
 import { CAT_GROUPS, beenId, inCat, nearPlaces, savedPlaceId, savedPlaces } from "../../../../src/place-card";
 import { placeMatches, useStreets } from "../../../../src/place-search";
+import { trackUse } from "../../../../src/track";
 import { IconButton } from "../../../lib/ui";
 import { useStore } from "../../../lib/store";
 import { CityButton } from "../../../lib/CityPick";
@@ -211,7 +212,11 @@ function CityMap() {
     if (me) list.sort((a, b) => distanceM(me, [a.lng, a.lat]) - distanceM(me, [b.lng, b.lat]));
     return { tourHits: tours, placeHits: list.slice(0, 40) };
   }, [q, cat, saved, me, t, allTours, loc, PLACES, city]);
-  const { streets, streetsOff } = useStreets(cat === "all" ? q : "", city, allCities);
+  const { streets, streetsOff, streetsNone } = useStreets(cat === "all" ? q : "", city, allCities);
+  const foundNothing = streetsNone && !tourHits.length && !placeHits.length && !placesLoading && !placesFailed;
+  useEffect(() => {
+    if (foundNothing) trackUse("search_empty", city.id);
+  }, [foundNothing, city.id]);
 
   function distLabel(lat, lng) {
     if (!me) return null;
@@ -303,11 +308,15 @@ function CityMap() {
     const ctrl = new AbortController();
     const load = () =>
       fetchRoute(pts, r.mode, ctrl.signal)
-        .then((data) => !ctrl.signal.aborted && setRoute((x) => (x ? { ...x, data, loading: false } : x)))
+        .then((data) => {
+          if (ctrl.signal.aborted) return;
+          if (!data.approx) trackUse("route_build", city.id, r.build ? "own" : r.title); // свой маршрут — один раз, а не на каждую точку
+          setRoute((x) => (x ? { ...x, data, loading: false } : x));
+        })
         .catch(() => {});
     const id = setTimeout(load, r.build ? OWN_WAIT_MS : 0);
     return () => (clearTimeout(id), ctrl.abort());
-  }, [routeKey]);
+  }, [routeKey, city.id]);
 
   // маршрут пришёл — весь в кадр (в навигации камерой управляет Navigator)
   const routeData = route?.data;

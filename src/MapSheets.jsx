@@ -12,6 +12,7 @@ import { TIPS } from "./tips-data.js";
 import { twoGisPlace } from "./twogis";
 import { getPosition } from "./routing";
 import { useCheckIn } from "./useCheckIn";
+import { trackUse } from "./track";
 import { useShareLink } from "./useShareLink";
 import PHOTOS from "./place-photos.json"; // scripts/fetch-photos.mjs
 
@@ -90,6 +91,7 @@ function Status({ hours }) {
 // ── карточка места ──
 export function PlaceSheet({ place, name, dist, saved, been, onToggleSave, onCheckIn, onRoute, onClose }) {
   const { t, loc, lang } = useSettings();
+  const { city } = useContent();
   const [full, setFull] = useState(false);
   const [copied, share] = useShareLink();
   const { busy, note, checkIn } = useCheckIn({ place, been, onMark: onCheckIn, getPosition });
@@ -131,7 +133,7 @@ export function PlaceSheet({ place, name, dist, saved, been, onToggleSave, onChe
         <button type="button" className={`map-sheet-btn ${been ? "is-saved" : ""}`} aria-pressed={been} aria-busy={busy} disabled={busy} onClick={checkIn}>
           <Stamp size={16} /> {t(been ? "map.poi.beenOn" : "map.poi.been")}
         </button>
-        <button type="button" className="map-sheet-btn" onClick={() => share(name, placeUrl(place))}>
+        <button type="button" className="map-sheet-btn" onClick={() => (trackUse("share", city.id, place.id), share(name, placeUrl(place)))}>
           {copied ? <Check size={16} /> : <Share2 size={16} />} {t(copied ? "map.poi.copied" : "map.poi.share")}
         </button>
         <a className="map-sheet-btn" href={twoGisPlace(place.lat, place.lng)} target="_blank" rel="noreferrer">

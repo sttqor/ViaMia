@@ -55,7 +55,7 @@ export async function searchStreets(q, signal, city, cities) {
   }
 }
 
-// улицы под запросом с задержкой 350 мс; старый ответ на другой запрос не показываем. streetsOff — спросить не удалось
+// улицы под запросом с задержкой 350 мс; старый ответ на другой запрос не показываем. streetsOff — спросить не удалось, streetsNone — ответ пришёл, улиц нет
 export function useStreets(q, city, cities) {
   const [res, setRes] = useState({ q: "", list: [] });
   useEffect(() => {
@@ -64,5 +64,6 @@ export function useStreets(q, city, cities) {
     const id = setTimeout(() => searchStreets(q, ac.signal, city, cities).then((list) => !ac.signal.aborted && setRes({ q, list })), 350);
     return () => (clearTimeout(id), ac.abort());
   }, [q, city, cities]);
-  return { streets: (res.q === q && res.list) || [], streetsOff: res.q === q && res.list === null };
+  const list = res.q === q && q ? res.list : [];
+  return { streets: list || [], streetsOff: !list, streetsNone: Boolean(q) && res.q === q && list?.length === 0 };
 }

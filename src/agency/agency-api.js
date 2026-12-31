@@ -284,6 +284,16 @@ export async function fetchFunnel(days) {
   return check(await supabase.rpc("funnel", { p_days: days }));
 }
 
+// что делают без гида: { walk_open: { n, cities: [[город, сколько], …] }, … }
+export const USAGE = ["walk_open", "route_add", "route_build", "share", "search_empty"];
+export async function fetchUsage(days) {
+  const rows = check(await supabase.rpc("usage_report", { p_days: days }));
+  return Object.fromEntries(USAGE.map((event) => {
+    const own = rows.filter((r) => r.event === event);
+    return [event, { n: own.reduce((sum, r) => sum + r.n, 0), cities: own.map((r) => [r.city, r.n]) }];
+  }));
+}
+
 // ── кабинет гида ───────────────────────────────────────────────
 // брони, где этот гид назначен (права — booking_read_guide в 06-guide-accounts.sql)
 export async function fetchGuideBookings(guideIds) {

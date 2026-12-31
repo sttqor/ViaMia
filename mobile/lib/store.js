@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useContent } from "../../src/content-context";
-import { inCity } from "../../src/cities";
+import { inCity, regionsOf } from "../../src/cities";
 import { dropRemoved } from "../../src/account-merge";
+import { trackUse } from "../../src/track";
 import { useAccountSync } from "../../src/useAccountSync";
 
 // Избранное, маршрут и брони — тот же ключ и формат, что в src/App.jsx (osh-guide-v1),
@@ -67,7 +68,10 @@ export function StoreProvider({ children }) {
           if (!next.delete(id)) next.add(id);
           return next;
         }),
-      toggleRoute: (id) => setRouteIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id])),
+      toggleRoute: (id) => {
+        if (!routeIds.includes(id)) trackUse("route_add", regionsOf(byId(id))[0], id);
+        setRouteIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+      },
     };
   }, [saved, routeIds, bookings, byId, city.id, account, rememberContact, updateAccount]);
 

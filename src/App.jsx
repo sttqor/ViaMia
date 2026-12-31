@@ -13,7 +13,8 @@ import { FlyLayer } from "./FlyLayer";
 import { useMinimizeOnScroll } from "./useMinimizeOnScroll";
 import { Onboarding } from "./Onboarding";
 import { CityScreen } from "./CityPick.jsx";
-import { cityOfPoint, editRoute, inCity } from "./cities";
+import { cityOfPoint, editRoute, inCity, regionsOf } from "./cities";
+import { trackUse } from "./track";
 import { TipsScreen } from "./Tips.jsx";
 import { LoginScreen } from "./Login.jsx";
 import { oauthFailed } from "./supabase";
@@ -337,6 +338,7 @@ function AppScreens() {
   }
 
   function toggleRoute(exp) {
+    if (!routeIds.includes(exp.id)) trackUse("route_add", regionsOf(exp)[0], exp.id);
     setRouteIds((prev) => (prev.includes(exp.id) ? prev.filter((id) => id !== exp.id) : [...prev, exp.id]));
   }
 

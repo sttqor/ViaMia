@@ -9,8 +9,10 @@ import { Bookmark, Camera, Clock, Globe, Lightbulb, Map as MapIcon, MapPin, Phon
 import { C_TOUR, CAT } from "../../../src/mapStyle";
 import { instaUrl, openStatus, phones, placeTags, placeUrl, statusText, telUrl, weekRows } from "../../../src/place-card";
 import { safeHttp } from "../../../src/components/shared";
+import { useContent } from "../../../src/content-context";
 import { useSettings } from "../../../src/settings-context";
 import { TIPS } from "../../../src/tips-data";
+import { trackUse } from "../../../src/track";
 import { twoGisPlace } from "../../../src/twogis";
 import { useCheckIn } from "../../../src/useCheckIn";
 import { getPosition } from "./position";
@@ -133,6 +135,7 @@ function Btn({ main, on, solid = true, Icon, label, onPress }) {
 export function PlaceSheet({ sheet, place, name, dist, saved, been, onToggleSave, onCheckIn, onRoute, onClose }) {
   const c = useColors();
   const { t, loc, lang } = useSettings();
+  const { city } = useContent();
   const { height } = useWindowDimensions();
   const [full, setFull] = useState(false);
   const { note, checkIn } = useCheckIn({ place, been, onMark: onCheckIn, getPosition });
@@ -158,7 +161,7 @@ export function PlaceSheet({ sheet, place, name, dist, saved, been, onToggleSave
         {tels[0] && <Btn Icon={Phone} label={t("map.poi.call")} onPress={() => open(telUrl(tels[0]))} />}
         <Btn on={saved} Icon={Bookmark} label={t(saved ? "map.poi.saved" : "common.save")} onPress={onToggleSave} />
         <Btn on={been} solid={false} Icon={Stamp} label={t(been ? "map.poi.beenOn" : "map.poi.been")} onPress={checkIn} />
-        <Btn Icon={Share2} label={t("map.poi.share")} onPress={() => Share.share({ message: `${name}\n${placeUrl(place)}` }).catch(() => {})} />
+        <Btn Icon={Share2} label={t("map.poi.share")} onPress={() => (trackUse("share", city.id, place.id), Share.share({ message: `${name}\n${placeUrl(place)}` }).catch(() => {}))} />
         <Btn Icon={MapIcon} label={t("map.poi.open2gis")} onPress={() => open(twoGisPlace(place.lat, place.lng))} />
       </ScrollView>
       {note && <Row Icon={MapPin} text={t(note)} />}

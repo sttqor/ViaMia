@@ -53,7 +53,7 @@ export const PRIVACY = {
         p: [
           "Если вы разрешили уведомления, храним адрес вашего браузера или телефона для них и язык. В уведомлении — название тура, дата и начало сообщения. Доставляют его Google, Apple или Mozilla. Выключить можно в профиле или в настройках телефона.",
           "Если приложение падает, в Sentry уходит отчёт: модель устройства, версия системы, место сбоя в коде. Имя, почту и телефон мы туда не добавляем.",
-          "Считаем, сколько раз за день открыли тур и начали заявку: только число по туру, с пометкой «сайт» или «приложение». Кто это был, не записываем.",
+          "Считаем, сколько раз за день открыли тур и начали заявку: только число по туру, с пометкой «сайт» или «приложение». Так же, числом по городу, считаем, сколько раз открыли прогулку, добавили её в маршрут, построили путь, нажали «Поделиться» и ничего не нашли поиском. Кто это был и что искали, не записываем.",
         ],
       },
       {
@@ -192,7 +192,7 @@ export const PRIVACY = {
         p: [
           "If you allow notifications, we store your browser's or phone's address for them and your language. A notification contains the tour name, date and the start of a message. Google, Apple or Mozilla delivers it. Turn it off in your profile or phone settings.",
           "If the app crashes, a report goes to Sentry: device model, OS version and where in the code it failed. We don't add your name, email or phone number.",
-          "We count how many times a day a tour was opened and a request was started: just a number per tour, marked “website” or “app”. We don't record who it was.",
+          "We count how many times a day a tour was opened and a request was started: just a number per tour, marked “website” or “app”. In the same way, as a number per city, we count how many times a walk was opened or added to a route, directions were built, “Share” was tapped and a search found nothing. We don't record who it was or what was searched for.",
         ],
       },
       {

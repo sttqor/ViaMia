@@ -6,7 +6,8 @@ import { LoginScreen } from "../Login.jsx";
 import { TourReviews } from "../Reviews.jsx";
 import { AgencyProfile } from "../AgencyProfile.jsx";
 import { ReportDialog } from "../ReportDialog";
-import { track } from "../track";
+import { regionsOf } from "../cities";
+import { track, trackUse } from "../track";
 import { planDays, tourLength } from "../tour-plan";
 import { tourUrl } from "../place-card";
 import { useShareLink } from "../useShareLink";
@@ -61,10 +62,12 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
   const { t, loc, lang, moneyParts, fmtDuration } = useSettings();
   const exp = loc(raw);
   const self = !!raw.selfGuided;
-  // воронка — только туры из базы, прогулки «сам» не бронируют
+  const home = regionsOf(raw)[0];
+  // воронка — только туры из базы, прогулки «сам» не бронируют и считаются по городу
   useEffect(() => {
-    if (!self) track("tour_view", raw.id);
-  }, [self, raw.id]);
+    if (self) trackUse("walk_open", home, raw.id);
+    else track("tour_view", raw.id);
+  }, [self, home, raw.id]);
   const photos = raw.images?.length ? raw.images : [exp.image].filter(Boolean);
   const days = planDays(exp.itinerary);
   const highlights = exp.highlights || [];
@@ -99,7 +102,7 @@ export function Detail({ exp: raw, saved, inRoute, onBack, onToggleSave, onToggl
         <button className="save-btn detail-save" onClick={() => onToggleSave(exp.id)} aria-label={saved ? t("common.unsave") : t("common.save")}>
           <SaveHeart saved={saved} />
         </button>
-        <button className="save-btn detail-share" onClick={() => share(exp.title, tourUrl(raw.id, lang))} aria-label={t(copied ? "map.poi.copied" : "map.poi.share")}>
+        <button className="save-btn detail-share" onClick={() => (trackUse("share", home, raw.id), share(exp.title, tourUrl(raw.id, lang)))} aria-label={t(copied ? "map.poi.copied" : "map.poi.share")}>
           {copied ? <Check size={20} /> : <Share2 size={20} />}
         </button>
       </TourHero>

@@ -8,14 +8,14 @@ import Animated, { Easing, FadeIn, SlideInDown, useAnimatedScrollHandler, useSha
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { BadgeCheck, ChevronDown, ChevronRight, Share2 } from "lucide-react-native";
 import { isEatery } from "../../../../src/components/shared";
-import { pathMatters, pathText } from "../../../../src/cities";
+import { pathMatters, pathText, regionsOf } from "../../../../src/cities";
 import { tourUrl } from "../../../../src/place-card";
 import { useShowOnMap } from "../../../lib/shownCity";
 import { useSettings } from "../../../../src/settings-context";
 import { useContent } from "../../../../src/content-context";
 import { planDays, tourLength } from "../../../../src/tour-plan";
 import { useAuth } from "../../../../src/auth-context";
-import { track } from "../../../../src/track";
+import { track, trackUse } from "../../../../src/track";
 import { TourReviews } from "../../../lib/Reviews";
 import { ReportSheet } from "../../../lib/ReportSheet";
 import { TourHero } from "../../../lib/tour/TourHero";
@@ -95,9 +95,13 @@ export default function TourScreen() {
   const focused = useIsFocused(); // часы и батарея светлые: вверху тёмное фото
 
   const raw = byId(String(id));
-  // воронка — только туры из базы, прогулки «сам» не бронируют
-  const tracked = raw && !raw.selfGuided ? raw.id : null;
-  useEffect(() => track("tour_view", tracked), [tracked]);
+  // воронка — только туры из базы, прогулки «сам» не бронируют и считаются по городу
+  const home = regionsOf(raw)[0];
+  const walk = raw?.selfGuided;
+  useEffect(() => {
+    if (walk) trackUse("walk_open", home, raw?.id);
+    else track("tour_view", raw?.id);
+  }, [walk, home, raw?.id]);
   if (!raw) return <Screen title={t("common.nothing")} />;
   const exp = loc(raw);
   const self = !!raw.selfGuided;
@@ -202,7 +206,7 @@ export default function TourScreen() {
         <View style={{ borderRadius: 22, backgroundColor: c.glass }}><BackButton /></View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <View style={{ borderRadius: 22, backgroundColor: c.glass }}>
-            <IconButton label={t("map.poi.share")} onPress={() => Share.share({ message: `${exp.title}\n${tourUrl(raw.id, lang)}` }).catch(() => {})}>
+            <IconButton label={t("map.poi.share")} onPress={() => (trackUse("share", home, raw.id), Share.share({ message: `${exp.title}\n${tourUrl(raw.id, lang)}` }).catch(() => {}))}>
               <Share2 color={c.ink} size={20} />
             </IconButton>
           </View>

@@ -1216,6 +1216,8 @@ export type Database = {
       moderation_pause: { Args: { p_id: string; p_kind: string; p_on: boolean }; Returns: undefined }
       report_tour: { Args: { p_reason: string; p_tour: string }; Returns: undefined }
       track_event: { Args: { p_event: string; p_platform: string; p_tour: string }; Returns: undefined }
+      track_usage: { Args: { p_city: string; p_event: string; p_platform: string }; Returns: undefined }
+      usage_report: { Args: { p_days: number }; Returns: Json }
       can_see_booking: { Args: { p_booking: string }; Returns: boolean }
       cancel_booking: { Args: { p_code: string }; Returns: boolean }
       chat_read_state: {
