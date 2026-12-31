@@ -4,7 +4,7 @@
 // Основа — Цифровой кодекс КР (№ 178 от 31.07.2025), ст. 73, 79, 81, 83–86, 89.
 import { SELLER } from "./seller.js";
 
-export const PRIVACY_UPDATED = "2026-12-31";
+export const PRIVACY_UPDATED = "2027-01-01";
 export const SUPPORT_EMAIL = "viamiasupp@gmail.com";
 
 export const PRIVACY = {
@@ -43,7 +43,7 @@ export const PRIVACY = {
       {
         h: "Место на карте",
         p: [
-          "Геолокацию берём, только когда вы ищете себя на карте, отмечаетесь у места, строите маршрут, включаете навигатор или «Туристов рядом».",
+          "Геолокацию берём, только когда вы ищете себя на карте, отмечаетесь у места, строите маршрут, включаете навигатор или «Туристов рядом» либо сами отправляете свою точку в чат брони. Точка в чате хранится как обычное сообщение.",
           "Пока навигатор ведёт, приложение в телефоне получает место и в свёрнутом виде — вы видите уведомление или синюю плашку. Остановили навигатор — перестаёт. На наш сервер это место не уходит.",
           "«Туристы рядом» работают, только если вы их включили. На сервер уходит место, округлённое до ~100 м; его, ваше имя и фото видят туристы, которые тоже включили эту функцию. Точное место не храним. «Скрыть меня» убирает метку сразу, без обновлений она пропадает через 15 минут. Сообщения там видите только вы двое, они удаляются через сутки; если один из вас пожалуется, копию последних сообщений увидит модератор.",
         ],
@@ -80,7 +80,7 @@ export const PRIVACY = {
           "Supabase — база данных, вход, файлы и чаты. Сервер — в Индии (Мумбаи).",
           "Vercel — работа сайта, США и серверы в других странах. Sentry — отчёты об ошибках, Германия.",
           "Google, Apple и Mozilla — вход и уведомления, США и другие страны. Freedom Pay — оплата, Кыргызстан.",
-          "Переводчик MyMemory (Translated S.r.l., Италия) получает только текст, который вы отправили на перевод. Он может долго его хранить, поэтому не пишите личных данных.",
+          "Переводчик MyMemory (Translated S.r.l., Италия) получает только текст, который вы отправили на перевод, в том числе сообщение чата, если нажать под ним «Перевести». Телефоны, почту, ссылки и @ники из сообщений чата перед отправкой убираем. Сервис может долго хранить текст, поэтому не пишите личных данных.",
           "Маршруты (FOSSGIS, Германия) получают точки пути, поиск улиц (Photon, komoot, Германия) — текст запроса. Без имени и аккаунта.",
           "Погода, карта, курсы валют, шрифты и фото (Open-Meteo, OpenFreeMap, open.er-api.com, jsDelivr, Google Fonts, Wikimedia, Unsplash, сайты агентств) загружаются прямо на устройство: эти сервисы видят его IP-адрес и технические данные.",
           "В Кыргызстане пока не опубликован список стран с достаточной защитой данных. Поэтому данные для аккаунта и брони передаём за границу, потому что без этого нельзя выполнить договор с вами, а для остальных функций — когда вы сами их включаете.",
@@ -92,7 +92,7 @@ export const PRIVACY = {
         h: "Чего мы не делаем",
         p: [
           "Не продаём данные и не отдаём их рекламщикам.",
-          "Не обучаем ИИ на ваших данных и не передаём ИИ-сервисам аккаунт, брони и переписку. Фразы в переводчике переводит машина.",
+          "Не обучаем ИИ на ваших данных и не передаём ИИ-сервисам аккаунт, брони и переписку. Фразы в переводчике и сообщения чата, которые вы попросили перевести, переводит машина.",
           "Не собираем данные о здоровье, религии, национальности и биометрию. Не пишите их в чатах и отзывах без нужды.",
         ],
       },
@@ -182,7 +182,7 @@ export const PRIVACY = {
       {
         h: "Location",
         p: [
-          "We use your location only when you find yourself on the map, check in at a place, build a route, or turn on the navigator or “Travellers nearby”.",
+          "We use your location only when you find yourself on the map, check in at a place, build a route, turn on the navigator or “Travellers nearby”, or send your point in a booking chat yourself. A point in the chat is stored like any other message.",
           "While the navigator is guiding you, the phone app also gets your location in the background — you see a notification or a blue status bar. Stop the navigator and it stops. This location is not sent to our server.",
           "“Travellers nearby” works only if you turn it on. Your location rounded to ~100 m goes to our server; travellers who turned it on too see it with your name and photo. We don't store your exact location. “Hide me” removes the mark at once; without updates it disappears in 15 minutes. Only the two of you see messages there, and they are deleted after a day; if one of you reports the other, a moderator sees a copy of the latest messages.",
         ],
@@ -219,7 +219,7 @@ export const PRIVACY = {
           "Supabase — database, sign-in, files and chats. The server is in India (Mumbai).",
           "Vercel — runs the website, USA and servers in other countries. Sentry — error reports, Germany.",
           "Google, Apple and Mozilla — sign-in and notifications, USA and other countries. Freedom Pay — payments, Kyrgyzstan.",
-          "The MyMemory translator (Translated S.r.l., Italy) gets only the text you submit. It may keep it for a long time, so don't enter personal data.",
+          "The MyMemory translator (Translated S.r.l., Italy) gets only the text you submit, including a chat message when “Translate” is tapped under it. We remove phone numbers, emails, links and @usernames from chat messages before sending. It may keep the text for a long time, so don't enter personal data.",
           "Routing (FOSSGIS, Germany) gets the route points, and street search (Photon, komoot, Germany) gets the search text. No name or account.",
           "Weather, maps, exchange rates, fonts and photos (Open-Meteo, OpenFreeMap, open.er-api.com, jsDelivr, Google Fonts, Wikimedia, Unsplash, agency websites) load directly to your device: these services see its IP address and technical data.",
           "Kyrgyzstan has not yet published a list of countries with adequate data protection. So we transfer account and booking data abroad because the contract with you can't be performed otherwise, and data for other features when you turn them on yourself.",
@@ -231,7 +231,7 @@ export const PRIVACY = {
         h: "What we don't do",
         p: [
           "We don't sell data or give it to advertisers.",
-          "We don't train AI on your data or send your account, bookings or chats to AI services. Phrases in the translator are machine-translated.",
+          "We don't train AI on your data or send your account, bookings or chats to AI services. Phrases in the translator and chat messages you ask to translate are machine-translated.",
           "We don't collect data about health, religion or ethnicity, or biometrics. Don't put them in chats and reviews unless you need to.",
         ],
       },

@@ -1,10 +1,12 @@
 // Полноэкранный чат по брони (турист и кабинет агентства/гида). side: "tourist" | "agency".
 // booking: { id, code, status, date, exp: { title }, createdAt, updatedAt }.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ChevronLeft, Smile, SendHorizontal, Ticket, X, Pencil, Reply, Check } from "lucide-react";
+import { ChevronLeft, MapPin, Smile, SendHorizontal, Ticket, X, Pencil, Reply, Check } from "lucide-react";
 import { useSettings } from "../settings-context";
 import { fetchTrip } from "./booking-api";
-import { AGENCY_QUICK, CLOSED, EMOJI, QUICK, freshStatus } from "./chat-state";
+import { AGENCY_QUICK, CLOSED, EMOJI, QUICK, TRIP_QUICK, freshStatus } from "./chat-state";
+import { pointText, useMessageTranslate } from "./chat-extras";
+import { getPosition } from "../routing";
 import { useBookingChat } from "./useBookingChat";
 import { ChatBubble } from "./ChatBubble";
 import { ChatMenu } from "./ChatMenu";
@@ -41,10 +43,11 @@ const onVisibility = (cb) => {
 const isVisible = () => document.visibilityState === "visible";
 
 export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
-  const { t, loc, locale, fmtDate } = useSettings();
+  const { t, loc, locale, lang, fmtDate } = useSettings();
   const visible = useSyncExternalStore(onVisibility, isVisible);
   const chat = useBookingChat({ bookingId: booking.id, side, booking, visible });
   const { items, byId, error, reload, readState, userId, mine, send, retry, edit, remove, react } = chat;
+  const [translations, translate] = useMessageTranslate(lang);
   const vv = useVisualViewport();
   const [trip, setTrip] = useState(null);
   const [text, setText] = useState("");
@@ -177,6 +180,13 @@ export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
     setText((v) => (v.trim() ? `${v.trimEnd()} ${phrase}` : phrase));
     taRef.current?.focus();
   }
+  // точку только вставляем: отправляет человек сам
+  async function addPoint() {
+    showToast(t("chat.pointFind"));
+    const p = await getPosition();
+    if (p) setText(pointText(p));
+    else showToast(t("nav.geoDenied"));
+  }
   function cancelBar() {
     if (editing) setText("");
     setEditing(null);
@@ -262,6 +272,8 @@ export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
               readState={readState}
               time={time}
               flash={flash === m.id}
+              tr={translations[m.id]}
+              onTranslate={translate}
               onMenu={setMenu}
               onReact={(id, e) => guard(react(id, e))}
               onRetry={retry}
@@ -285,9 +297,9 @@ export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
                 ))}
               </div>
             )}
-            {side === "agency" && !editing && (
+            {!editing && (side === "agency" || (hasMessages && statusKind === "confirmed")) && (
               <div className="cs-quick" role="group" aria-label={t("chat.templates")}>
-                {AGENCY_QUICK.map((k) => (
+                {(side === "agency" ? AGENCY_QUICK : TRIP_QUICK).map((k) => (
                   <button key={k} type="button" className="cs-chip" onClick={() => insert(t(k))}>
                     {t(k)}
                   </button>
@@ -325,6 +337,11 @@ export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
               <button type="button" className={`icon-btn ${emojiOpen ? "is-on" : ""}`} onClick={() => setEmojiOpen((v) => !v)} aria-label={t("chat.emoji")} aria-pressed={emojiOpen}>
                 <Smile size={20} />
               </button>
+              {!editing && !text && (
+                <button type="button" className="icon-btn" onClick={addPoint} aria-label={t("chat.point")} title={t("chat.point")}>
+                  <MapPin size={20} />
+                </button>
+              )}
               <textarea
                 ref={taRef}
                 className="cs-input"
@@ -354,6 +371,7 @@ export function ChatScreen({ booking, side, agencyName, onBack, onTicket }) {
           onReply={startReply}
           onEdit={startEdit}
           onCopy={copy}
+          onTranslate={translate}
           onDelete={(m) => guard(remove(m.id))}
           onReport={setReporting}
         />

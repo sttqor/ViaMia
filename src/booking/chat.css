@@ -119,6 +119,9 @@
 }
 .cs-who { font-size: var(--fs-xs); font-weight: 700; color: var(--terracotta-dark); }
 .cs-body { font-size: var(--fs-md); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-translated { padding-top: 6px; border-top: 1px solid var(--line); font-size: var(--fs-sm); }
+.cs-tr { justify-self: start; min-height: 28px; padding: 0; border: 0; background: none; color: var(--terracotta-dark); font: inherit; font-size: var(--fs-xs); font-weight: 700; cursor: pointer; }
+.cs-point { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: inherit; font-size: var(--fs-md); font-weight: 700; }
 .cs-body.is-deleted { font-style: italic; opacity: 0.7; font-size: var(--fs-sm); }
 .cs-meta { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: var(--fs-xs); opacity: 0.7; }
 .cs-tick.is-read { opacity: 1; }

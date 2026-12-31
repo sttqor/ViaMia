@@ -1,15 +1,18 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { AppState, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { AppState, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
 import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
-import { Check, CheckCheck, Clock, Copy, CornerUpLeft, Flag, Pencil, SendHorizontal, Smile, Ticket, Trash2, X } from "lucide-react-native";
+import { Check, CheckCheck, Clock, Copy, CornerUpLeft, Flag, Languages, MapPin, Pencil, SendHorizontal, Smile, Ticket, Trash2, X } from "lucide-react-native";
 import { useSettings } from "../../../../src/settings-context";
 import { useAuth } from "../../../../src/auth-context";
 import { fetchTrip } from "../../../../src/booking/booking-api";
 import { useBookingChat } from "../../../../src/booking/useBookingChat";
-import { AGENCY_QUICK, CLOSED, EMOJI, freshStatus, myReaction, QUICK, REACTIONS, tickOf } from "../../../../src/booking/chat-state";
+import { AGENCY_QUICK, CLOSED, EMOJI, freshStatus, myReaction, QUICK, REACTIONS, tickOf, TRIP_QUICK } from "../../../../src/booking/chat-state";
+import { foreignScript, pointOf, pointText, useMessageTranslate } from "../../../../src/booking/chat-extras";
+import { twoGisPlace } from "../../../../src/twogis";
+import { getPosition } from "../../../lib/map/position";
 import { useStore } from "../../../lib/store";
 import { BackButton, Button, PressScale } from "../../../lib/ui";
 import { Toast } from "../../../lib/Toast";
@@ -30,12 +33,15 @@ const clock = (iso, locale) => {
 };
 
 // пузырь одного сообщения: свои справа (акцент), чужие слева (карточка с рамкой)
-const Bubble = memo(function Bubble({ m, me, side, readState, quoted, highlighted, authorOf, onLong, onRetry, onQuote, onReact, userId, c, t, locale }) {
+const Bubble = memo(function Bubble({ m, me, side, readState, quoted, highlighted, authorOf, onLong, onRetry, onQuote, onReact, onTranslate, tr, lang, userId, c, t, locale }) {
   const deleted = Boolean(m.deleted_at);
   const tick = me ? tickOf(m, side, readState) : null;
   const fg = me ? c.onDark : c.ink;
   const sub = me ? c.onDark : c.muted;
   const reactions = Object.entries(m.reactions || {}).filter(([, ids]) => ids.length);
+  const point = deleted ? null : pointOf(m.body);
+  const translated = tr?.of === m.body ? tr : null; // текст исправили — старый перевод не показываем
+  const canTranslate = !me && !deleted && !point && (translated || foreignScript(m.body, lang));
   const TickIcon = tick === "read" ? CheckCheck : tick === "sending" ? Clock : Check;
   return (
     <View style={{ alignSelf: me ? "flex-end" : "flex-start", maxWidth: "82%", marginVertical: 3 }}>
@@ -69,9 +75,24 @@ const Bubble = memo(function Bubble({ m, me, side, readState, quoted, highlighte
             <Text numberOfLines={2} style={{ ...FONT.ui, fontSize: 13, color: fg }}>{quoted && !quoted.deleted_at ? quoted.body : t("chat.deleted")}</Text>
           </Pressable>
         ) : null}
-        <Text style={{ ...FONT.ui, fontSize: 15, lineHeight: 20, color: fg, fontStyle: deleted ? "italic" : "normal", opacity: deleted ? 0.75 : 1 }}>
-          {deleted ? t("chat.deleted") : m.body}
-        </Text>
+        {point ? (
+          <Pressable onPress={() => Linking.openURL(twoGisPlace(point.lat, point.lng)).catch(() => {})} onLongPress={() => onLong(m)} accessibilityRole="link" style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 32 }}>
+            <MapPin size={16} color={fg} />
+            <Text style={{ ...FONT.bold, fontSize: 15, color: fg, textDecorationLine: "underline" }}>{t("chat.pointOpen")}</Text>
+          </Pressable>
+        ) : (
+          <Text style={{ ...FONT.ui, fontSize: 15, lineHeight: 20, color: fg, fontStyle: deleted ? "italic" : "normal", opacity: deleted ? 0.75 : 1 }}>
+            {deleted ? t("chat.deleted") : m.body}
+          </Text>
+        )}
+        {translated?.text || translated?.error ? (
+          <Text style={{ paddingTop: 6, borderTopWidth: 1, borderTopColor: c.line, ...FONT.ui, fontSize: 13, lineHeight: 18, color: fg }}>{translated.text || t(translated.error)}</Text>
+        ) : null}
+        {canTranslate ? (
+          <Pressable onPress={() => onTranslate(m)} disabled={translated?.busy} hitSlop={8} accessibilityRole="button" style={{ alignSelf: "flex-start", paddingVertical: 4 }}>
+            <Text style={{ ...FONT.bold, fontSize: 11, color: c.accentDark }}>{t(translated?.busy ? "chat.trBusy" : translated?.text ? "chat.trHide" : "chat.trShow")}</Text>
+          </Pressable>
+        ) : null}
         <View style={{ flexDirection: "row", alignSelf: "flex-end", alignItems: "center", gap: 4 }}>
           {m.edited_at && !deleted ? <Text style={{ ...FONT.ui, fontSize: 11, color: sub, opacity: 0.8 }}>{t("chat.edited")}</Text> : null}
           <Text style={{ ...FONT.ui, fontSize: 11, color: sub, opacity: 0.8 }}>{clock(m.created_at, locale)}</Text>
@@ -113,7 +134,7 @@ const isActive = () => AppState.currentState === "active";
 export default function ChatScreen() {
   const { id, code, side: sideParam, name, title: titleParam, date: dateParam, status: statusParam } = useLocalSearchParams();
   const side = sideParam === "agency" ? "agency" : "tourist";
-  const { t, loc, locale, fmtDate } = useSettings();
+  const { t, loc, locale, lang, fmtDate } = useSettings();
   const { user } = useAuth();
   const { bookings } = useStore();
   const c = useColors();
@@ -133,6 +154,8 @@ export default function ChatScreen() {
   const visible = useSyncExternalStore(onAppState, isActive);
   const chat = useBookingChat({ bookingId: id, side, booking, visible });
   const { items, byId, error, reload, readState, userId, mine, send, retry, edit, remove, react } = chat;
+
+  const [translations, translate] = useMessageTranslate(lang);
 
   const status = freshStatus(trip?.status, chat.status, statusParam) || "pending";
   const closed = CLOSED.includes(status);
@@ -207,6 +230,13 @@ export default function ChatScreen() {
     setText((v) => (v.trim() ? `${v.trimEnd()} ${t(key)}` : t(key)));
     inputRef.current?.focus();
   };
+  // точку только вставляем: отправляет человек сам
+  const addPoint = async () => {
+    setToast(t("chat.pointFind"));
+    const p = await getPosition();
+    if (p) setText(pointText(p));
+    else setToast(t("nav.geoDenied"));
+  };
   const cancelCompose = () => {
     setReplyTo(null);
     setEditing(null);
@@ -235,6 +265,9 @@ export default function ChatScreen() {
           onRetry={onRetry}
           onQuote={jumpTo}
           onReact={onReact}
+          onTranslate={translate}
+          tr={translations[m.id]}
+          lang={lang}
           userId={userId}
           c={c}
           t={t}
@@ -242,10 +275,11 @@ export default function ChatScreen() {
         />
       );
     },
-    [mine, side, readState, byId, lit, authorOf, onRetry, jumpTo, onReact, userId, c, t, locale]
+    [mine, side, readState, byId, lit, authorOf, onRetry, jumpTo, onReact, translate, translations, lang, userId, c, t, locale]
   );
 
   const empty = items && items.filter((x) => !x.system).length === 0;
+  const quicks = editing ? null : side === "agency" ? AGENCY_QUICK : empty ? QUICK : statusKey === "chat.statusConfirmed" ? TRIP_QUICK : null;
   const act = (fn) => () => {
     const m = menu;
     setMenu(null);
@@ -320,18 +354,18 @@ export default function ChatScreen() {
           <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted, textAlign: "center", padding: 14, borderTopWidth: 1, borderTopColor: c.line }}>{t("chat.closed")}</Text>
         ) : (
           <View style={{ borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card }}>
-            {(side === "agency" ? !editing : empty) ? (
+            {quicks ? (
               <FlatList
                 horizontal
-                accessibilityLabel={side === "agency" ? t("chat.templates") : undefined}
-                data={side === "agency" ? AGENCY_QUICK : QUICK}
+                accessibilityLabel={t("chat.templates")}
+                data={quicks}
                 keyExtractor={(k) => k}
                 showsHorizontalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={{ gap: 8, paddingHorizontal: 12, paddingTop: 10 }}
                 style={{ flexGrow: 0 }}
                 renderItem={({ item: k }) => (
-                  <PressScale accessibilityRole="button" onPress={() => (side === "agency" ? insert(k) : quick(k))} style={{ height: 36, paddingHorizontal: 14, borderRadius: RADIUS.chip, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, justifyContent: "center" }}>
+                  <PressScale accessibilityRole="button" onPress={() => (quicks === QUICK ? quick(k) : insert(k))} style={{ height: 36, paddingHorizontal: 14, borderRadius: RADIUS.chip, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, justifyContent: "center" }}>
                     <Text style={{ ...FONT.ui, fontSize: 13, color: c.ink }}>{t(k)}</Text>
                   </PressScale>
                 )}
@@ -353,6 +387,11 @@ export default function ChatScreen() {
               <Pressable onPress={() => setEmojiOpen((v) => !v)} accessibilityRole="button" accessibilityLabel={t("chat.emoji")} accessibilityState={{ expanded: emojiOpen }} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: emojiOpen ? c.accent : c.line, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}>
                 <Smile size={20} color={emojiOpen ? c.accent : c.ink} />
               </Pressable>
+              {!editing && !text ? (
+                <Pressable onPress={addPoint} accessibilityRole="button" accessibilityLabel={t("chat.point")} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}>
+                  <MapPin size={20} color={c.ink} />
+                </Pressable>
+              ) : null}
               <TextInput
                 ref={inputRef}
                 value={text}
@@ -418,6 +457,7 @@ export default function ChatScreen() {
                 {[
                   !closed && { key: "reply", Icon: CornerUpLeft, label: t("chat.reply"), run: (m) => { setEditing(null); setReplyTo(m); } },
                   mine(menu) && !menu.tmp && !closed && { key: "edit", Icon: Pencil, label: t("chat.edit"), run: (m) => { setReplyTo(null); setEditing(m); setText(m.body); } },
+                  !mine(menu) && { key: "tr", Icon: Languages, label: t("chat.trShow"), run: translate },
                   { key: "copy", Icon: Copy, label: t("chat.copy"), run: (m) => Clipboard.setStringAsync(m.body).then(() => setToast(t("chat.copied")), fail) },
                   mine(menu) && !menu.tmp && { key: "del", Icon: Trash2, label: t("chat.delete"), danger: true, run: (m) => remove(m.id).then((ok) => !ok && fail()) },
                   !mine(menu) && { key: "report", Icon: Flag, label: t("rep.open"), danger: true, run: (m) => setTimeout(() => setReporting({ kind: "message", id: m.id }), MENU_CLOSE_MS) },

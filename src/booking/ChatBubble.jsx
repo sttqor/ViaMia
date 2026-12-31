@@ -1,19 +1,24 @@
 // Одно сообщение в чате: пузырь, ответ-цитата, реакции, галочки. Меню — по долгому нажатию, правому клику или «⋯».
 import { useRef } from "react";
-import { AlertCircle, Check, CheckCheck, Clock, MoreHorizontal } from "lucide-react";
+import { AlertCircle, Check, CheckCheck, Clock, MapPin, MoreHorizontal } from "lucide-react";
 import { useSettings } from "../settings-context";
+import { twoGisPlace } from "../twogis";
+import { foreignScript, pointOf } from "./chat-extras";
 import { tickOf } from "./chat-state";
 
 const HOLD_MS = 450;
 const MOVE_PX = 8;
 const TICKS = { sending: Clock, failed: AlertCircle, sent: Check, read: CheckCheck };
 
-export function ChatBubble({ m, mine, side, who, quote, userId, readState, time, flash, onMenu, onReact, onRetry, onJump }) {
-  const { t } = useSettings();
+export function ChatBubble({ m, mine, side, who, quote, userId, readState, time, flash, tr, onMenu, onReact, onRetry, onJump, onTranslate }) {
+  const { t, lang } = useSettings();
   const timer = useRef(null);
   const start = useRef(null);
   const deleted = Boolean(m.deleted_at);
   const canMenu = !m.tmp && !m.failed && !deleted;
+  const point = deleted ? null : pointOf(m.body);
+  const translated = tr?.of === m.body ? tr : null; // текст исправили — старый перевод не показываем
+  const canTranslate = !mine && !deleted && !point && (translated || foreignScript(m.body, lang));
   const Tick = mine ? TICKS[tickOf(m, side, readState)] : null;
   const reactions = Object.entries(m.reactions || {}).filter(([, ids]) => ids.length);
 
@@ -56,7 +61,16 @@ export function ChatBubble({ m, mine, side, who, quote, userId, readState, time,
               <span>{quote.text}</span>
             </button>
           )}
-          {deleted ? <span className="cs-body is-deleted">{t("chat.deleted")}</span> : <span className="cs-body">{m.body}</span>}
+          {deleted ? <span className="cs-body is-deleted">{t("chat.deleted")}</span> : point ? (
+            <a className="cs-point" href={twoGisPlace(point.lat, point.lng)} target="_blank" rel="noreferrer"><MapPin size={16} /> {t("chat.pointOpen")}</a>
+          ) : <span className="cs-body">{m.body}</span>}
+          {translated?.text && <span className="cs-body cs-translated" lang={lang}>{translated.text}</span>}
+          {translated?.error && <span className="cs-translated" role="alert">{t(translated.error)}</span>}
+          {canTranslate && (
+            <button type="button" className="cs-tr" disabled={translated?.busy} onClick={() => onTranslate(m)}>
+              {t(translated?.busy ? "chat.trBusy" : translated?.text ? "chat.trHide" : "chat.trShow")}
+            </button>
+          )}
           <span className="cs-meta">
             {m.edited_at && !deleted && <span>{t("chat.edited")}</span>}
             <span>{time(m.created_at)}</span>

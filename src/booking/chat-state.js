@@ -5,6 +5,7 @@ import { uuid } from "../uuid.js";
 
 export const REACTIONS = ["👍", "❤️", "🔥", "🙏", "👌"];
 export const QUICK = ["chat.qMeet", "chat.qConfirm", "chat.qPay"]; // подсказки в пустом чате
+export const TRIP_QUICK = ["chat.qHere", "chat.qLate", "chat.qThanks"]; // бронь подтверждена: вставляются в поле
 export const AGENCY_QUICK = ["chat.aTime", "chat.aMeet", "chat.aMove", "chat.aGear"]; // готовые ответы агентства: вставляются в поле
 
 export const CLOSED = ["declined", "cancelled", "expired"];
