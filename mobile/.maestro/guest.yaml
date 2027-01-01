@@ -106,4 +106,20 @@ appId: kg.viamia.app
 - openLink: "viamia://ticket/OSH-E2E0-TEST?paid=1"
 - waitForAnimationToEnd
 - takeScreenshot: 12-pay-return
+# ссылки сайта открывают приложение: закрытое — на туре, открытое — на дне (разрешение адресу даёт run.sh)
+- stopApp
+- openLink: "https://osh-explorer2.vercel.app/en/t/self-ala-too"
+- extendedWaitUntil: { visible: ".*Ала-Тоо.*", timeout: 60000 }
+- waitForAnimationToEnd
+- takeScreenshot: 13-link-tour
+- openLink: "https://osh-explorer2.vercel.app/d/self-ala-too,self-history-museum"
+- extendedWaitUntil: { visible: "День по ссылке", timeout: 30000 }
+- waitForAnimationToEnd
+- takeScreenshot: 14-link-day
+- tapOn: { text: "Взять этот день", index: 0 }
+- extendedWaitUntil: { notVisible: "День по ссылке", timeout: 10000 }
+- scrollUntilVisible:
+    element: "Поделиться днём"
+- waitForAnimationToEnd
+- takeScreenshot: 15-day-taken
 - assertNotVisible: "Что-то пошло не так"

@@ -35,6 +35,10 @@ if ls old/*.apk > /dev/null 2>&1; then
   flow offline
   adb shell cmd connectivity airplane-mode disable; sleep 15
 fi
+# эта сборка подписана отладочным ключом, в assetlinks.json его нет и не будет — разрешаем ссылки сайта сами
+adb shell pm get-app-links kg.viamia.app
+adb shell pm set-app-links-allowed --user 0 --package kg.viamia.app true
+adb shell pm set-app-links-user-selection --user 0 --package kg.viamia.app true osh-explorer2.vercel.app
 flow guest
 adb exec-out screencap -p > e2e/zz-last.png
 adb logcat -d > e2e/logcat.txt
