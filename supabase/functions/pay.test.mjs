@@ -8,6 +8,7 @@ import { sigString } from "./_shared/freedompay.js";
 // md5 в Deno — из jsr, здесь — из node; база — поддельная
 const STUBS = {
   "jsr:@supabase/supabase-js@2": "export const createClient = () => globalThis.fakeDb;",
+  "./md5.js": 'export { md5 } from "../_shared/md5.js";',
   "../_shared/md5.js": 'import { createHash } from "node:crypto"; export const md5 = async (s) => createHash("md5").update(s).digest("hex");',
 };
 registerHooks({ resolve: (name, ctx, next) => (STUBS[name] ? { url: `data:text/javascript,${encodeURIComponent(STUBS[name])}`, shortCircuit: true } : next(name, ctx)) });
@@ -52,6 +53,9 @@ await import("./pay-init/index.js");
 const init = handler;
 await import("./pay-result/index.js");
 const result = handler;
+await import("./pay-sweep/index.js");
+const sweep = async () => (await handler()).json();
+globalThis.fakeDb.rpc = async () => ({ data: tables.payment_attempts.map(({ booking_id, payment_id }) => ({ booking_id, payment_id })) });
 
 const pay = async (extra = {}) => (await init(new Request("https://x", { method: "POST", body: JSON.stringify({ booking_id: "b", ...extra }) }))).json();
 const kinds = () => tables.booking_events.map((e) => [e.kind, e.to_user ?? e.to_agency, e.payload.why]);
@@ -246,6 +250,33 @@ test("уведомление потерялось — билет сам узна
   assert.equal(tables.booking_requests[0].payment_id, "p1");
   assert.deepEqual(kinds().map(([k]) => k), ["paid", "paid"]);
   assert.equal(invoices.length, 1);
+});
+
+test("уведомление потерялось, билет не открывали — сверка сама отмечает оплату", async () => {
+  await pay();
+  assert.deepEqual(await sweep(), { checked: 1, settled: 0 }); // ещё не платили
+  assert.ok(!tables.booking_requests[0].paid_at);
+  status = paidStatus();
+  assert.deepEqual(await sweep(), { checked: 1, settled: 1 });
+  assert.equal(tables.booking_requests[0].payment_id, "p1");
+  assert.deepEqual(kinds().map(([k]) => k), ["paid", "paid"]);
+});
+
+test("сверка нашла деньги за отменённую бронь — просит возврат; уже возвращены — молчит", async () => {
+  await pay();
+  tables.booking_requests[0].status = "cancelled";
+  status = paidStatus("<pg_refund_amount>-875.00</pg_refund_amount>");
+  await sweep();
+  assert.deepEqual(kinds(), []);
+  status = paidStatus();
+  await sweep();
+  assert.deepEqual(kinds(), [["refund", "adm", "inactive"]]);
+});
+
+test("платят столько, сколько записано в заявке, даже если курс сменился", async () => {
+  tables.booking_requests[0].fee_kgs = 874;
+  env.USD_TO_KGS = "95";
+  assert.equal((await pay({ quote: true })).amount, 874);
 });
 
 test("возвращённый или тестовый платёж по статусу бронь не оплачивает", async () => {

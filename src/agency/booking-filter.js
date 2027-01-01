@@ -29,6 +29,18 @@ export function byDay(list) {
   return [...days].map(([date, items]) => ({ date, items, guests: items.reduce((n, b) => n + b.guests, 0) }));
 }
 
+// поездки гида: день → гости; многодневная занимает каждый свой день
+export function guestsByDay(list) {
+  const days = {};
+  for (const b of list) {
+    for (let at = Date.parse(b.date), end = Date.parse(lastDay(b)); at <= end; at += DAY_MS) {
+      const key = new Date(at).toISOString().slice(0, 10);
+      days[key] = (days[key] || 0) + b.guests;
+    }
+  }
+  return days;
+}
+
 // сколько гостей уже подтверждено на тот же выезд (тур, день, время) и сколько помещается; без размера группы — null
 // на один выезд может идти несколько гидов, у каждого своя группа — так же считает booking_guard в базе
 export function tripSeats(list, booking) {

@@ -7,11 +7,11 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { chargeAmount, randomSalt, sigString, xmlTag } from "../_shared/freedompay.js";
 import { md5 } from "../_shared/md5.js";
+import { settleLost } from "../_shared/settle-lost.js";
 
 const REUSE_MS = 50 * 60 * 1000; // выставленный счёт открываем повторно, пока он точно жив
 const LIFETIME_S = 60 * 60;
 const PROVIDER_TIMEOUT_MS = 20_000;
-const STATUS_TIMEOUT_MS = 8_000;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -50,7 +50,7 @@ async function init(req) {
   const admin = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY"));
   const { data: b, error: readError } = await admin
     .from("booking_requests")
-    .select("id, code, user_id, status, date, total_usd, paid_at, lang, contact, tour:tours(title)")
+    .select("id, code, user_id, status, date, total_usd, fee_kgs, paid_at, lang, contact, tour:tours(title)")
     .eq("id", booking_id)
     .maybeSingle();
   if (readError) throw new Error(readError.message);
@@ -58,7 +58,7 @@ async function init(req) {
   if (b.paid_at) return json({ error: "already_paid" }, 409);
 
   const currency = env("FREEDOMPAY_CURRENCY", "KGS");
-  const amount = chargeAmount(b.total_usd, currency, env("USD_TO_KGS"));
+  const amount = chargeAmount(b, currency, env("USD_TO_KGS"));
   if (!amount) return json({ error: "no_price" }, 409);
 
   // счёт уже выставлен (второе нажатие, вернулись назад) — открываем его же, второго не создаём
@@ -138,42 +138,4 @@ async function init(req) {
   if (winner) return json({ url: winner.url });
   console.error("Freedom Pay: attempt not saved", b.id, saveError.message);
   return json({ error: "db_error" }, 500);
-}
-
-// Спросить Freedom Pay о счёте; оплачен — передать в pay-result то же подписанное уведомление, что прислали бы они:
-// все проверки (сумма, отмена, вторая оплата) остаются в одном месте. Засчитано — "settled", иначе статус счёта
-// у Freedom Pay (new — карту ещё не вводили, process, success…); не ответили — null, работаем как обычно.
-async function settleLost(env, { merchant, secret, url, bookingId, paymentId }) {
-  const post = async (address, script, params) => {
-    const body = new URLSearchParams({ ...params, pg_sig: await md5(sigString(script, params, secret)) });
-    const res = await fetch(address, { method: "POST", body, signal: AbortSignal.timeout(STATUS_TIMEOUT_MS) });
-    return res.text();
-  };
-  try {
-    const xml = await post(`${env("FREEDOMPAY_API", "https://api.freedompay.kg")}/get_status3.php`, "get_status3.php", {
-      pg_merchant_id: merchant,
-      pg_payment_id: paymentId,
-      pg_salt: randomSalt(),
-    });
-    const state = xmlTag(xml, "pg_status") === "ok" ? xmlTag(xml, "pg_payment_status") : null;
-    const refund = Number(xmlTag(xml, "pg_refund_amount"));
-    console.log("Freedom Pay: status", paymentId, state, "refund", refund);
-    if (!state) return null;
-    if (state !== "success") return xmlTag(xml, "pg_card_name") ? state : "new"; // карту не вводили — счёт ещё годится
-    if (refund) return state; // возвращённый платёж бронь не оплачивает
-    const notice = {
-      pg_order_id: bookingId,
-      pg_payment_id: paymentId,
-      pg_amount: xmlTag(xml, "pg_amount"),
-      pg_currency: xmlTag(xml, "pg_currency"),
-      pg_result: "1",
-      pg_can_reject: "0",
-      pg_salt: randomSalt(),
-    };
-    if (xmlTag(xml, "pg_testing_mode") === "1") notice.pg_testing_mode = "1";
-    return xmlTag(await post(`${url}/functions/v1/pay-result`, "pay-result", notice), "pg_status") === "ok" ? "settled" : null; // оплачен, но не записался — нового счёта не даём
-  } catch (err) {
-    console.error("Freedom Pay: status not checked", bookingId, paymentId, err);
-    return null;
-  }
 }

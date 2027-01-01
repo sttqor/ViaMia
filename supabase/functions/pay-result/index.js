@@ -65,7 +65,7 @@ async function settle(ctx, tries = 3) {
   // сбой базы — 500, а не «нет такого заказа» и не «оплачено»: Freedom Pay должен прислать уведомление ещё раз
   const { data: b, error: readError } = await admin
     .from("booking_requests")
-    .select("id, code, user_id, agency_id, date, status, total_usd, paid_at, payment_id, tour:tours(title)")
+    .select("id, code, user_id, agency_id, date, status, total_usd, fee_kgs, paid_at, payment_id, tour:tours(title)")
     .eq("id", params.pg_order_id)
     .maybeSingle();
   if (readError) return dbError("booking not read", readError);
@@ -105,7 +105,7 @@ async function settle(ctx, tries = 3) {
   const active = b.status === "confirmed";
   if (!active && canReject) return reply("rejected", "booking not active");
 
-  // сумма должна совпасть с выставленной в счёте; счёта нет (просрочен, заменён) — считаем по сегодняшнему курсу
+  // сумма должна совпасть с выставленной в счёте; счёта нет (просрочен, заменён) — считаем по брони
   const { data: attempt, error: attemptError } = await admin
     .from("payment_attempts")
     .select("amount, currency")
@@ -115,7 +115,7 @@ async function settle(ctx, tries = 3) {
   const expected =
     attempt?.currency === params.pg_currency
       ? Number(attempt.amount)
-      : Number(chargeAmount(b.total_usd, params.pg_currency, env("USD_TO_KGS")));
+      : Number(chargeAmount(b, params.pg_currency, env("USD_TO_KGS")));
   if (!(expected > 0) || Math.abs(Number(params.pg_amount) - expected) > expected * 0.01) {
     console.error("Freedom Pay amount mismatch", params.pg_order_id, params.pg_amount, expected);
     if (canReject) return reply("rejected", "amount mismatch");

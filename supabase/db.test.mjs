@@ -134,6 +134,26 @@ test("счета оплаты из приложения не видны", async 
   await assert.rejects(as(tourist, "select * from payment_attempts"), /permission denied/);
 });
 
+test("сверка оплат: берёт неоплаченные счета, каждый — не чаще срока, из приложения её не позвать", async () => {
+  const claim = async () => (await db.query("select * from pay_sweep_claim() order by payment_id")).rows.map((r) => r.payment_id);
+  const bill = async (code, days, minutes, paid) => {
+    const id = await book(tourist, code, "T1", days);
+    await db.exec(`insert into payment_attempts (booking_id, url, amount, currency, payment_id, created_at) values ('${id}', 'u', 1, 'KGS', '${code}', now() - interval '${minutes} minutes')`);
+    if (paid) await db.exec(`set session_replication_role = replica; update booking_requests set paid_at = now() where id = '${id}'; set session_replication_role = origin`);
+  };
+  await bill("SWEEP001", 101, 5); // только что выставлен — человек ещё платит
+  await bill("SWEEP002", 102, 20);
+  await bill("SWEEP003", 103, 20, true);
+  await bill("SWEEP004", 104, 4 * 24 * 60); // старше трёх суток
+  assert.deepEqual(await claim(), ["SWEEP002"]);
+  assert.deepEqual(await claim(), []);
+  await db.exec("update payment_attempts set checked_at = now() - interval '11 minutes'");
+  assert.deepEqual(await claim(), ["SWEEP002"]);
+  await assert.rejects(as(tourist, "select * from pay_sweep_claim()"), /permission denied/);
+  await assert.rejects(as(tourist, "select pay_sweep_due()"), /permission denied/);
+  await db.exec("delete from payment_attempts; set session_replication_role = replica; delete from booking_requests where code like '%SWEEP%'; set session_replication_role = origin");
+});
+
 test("тур без кабинета: заявку ведёт админ", async () => {
   const id = await book(tourist, "LEAD001", "LEAD");
   await say(tourist, id, "вопрос");

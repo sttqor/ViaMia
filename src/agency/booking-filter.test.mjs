@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { byDay, emptyKey, filterBookings, lastDay, tripSeats, waitOf } from "./booking-filter.js";
+import { byDay, emptyKey, filterBookings, guestsByDay, lastDay, tripSeats, waitOf } from "./booking-filter.js";
 
 const TODAY = "2026-12-31";
 const b = (id, date, status = "confirmed", tour = { duration: "180" }) => ({ id, date, status, tour });
@@ -41,6 +41,11 @@ test("пустой список называет свою вкладку", () =>
 test("календарь выездов: по дням с числом гостей", () => {
   const list = [{ date: "2027-01-03", guests: 2 }, { date: "2027-01-03", guests: 5 }, { date: "2027-01-05", guests: 1 }];
   assert.deepEqual(byDay(list).map((d) => [d.date, d.items.length, d.guests]), [["2027-01-03", 2, 7], ["2027-01-05", 1, 1]]);
+});
+
+test("поездки гида: многодневная видна во все свои дни, гости одного дня складываются", () => {
+  const list = [{ date: "2026-12-31", guests: 2, tour: { duration: "3 дня" } }, { date: "2027-01-02", guests: 3, tour: { duration: "180" } }, { date: "2027-01-05", guests: 1, tour: null }];
+  assert.deepEqual(guestsByDay(list), { "2026-12-31": 2, "2027-01-01": 2, "2027-01-02": 5, "2027-01-05": 1 });
 });
 
 test("места на выезде: считаем подтверждённых на тот же тур, день и время", () => {

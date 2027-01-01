@@ -256,7 +256,7 @@ export default {
   "ag.g.phone": "가이드 전화번호",
   "ag.g.showPhone": "확정 후 여행자에게 전화번호 표시",
   "ag.g.daysOff": "휴무일",
-  "ag.g.daysOffHint": "가이드가 쉬는 날을 누르세요. 확정된 일정은 그대로 유지됩니다.",
+  "ag.g.daysOffHint": "가이드가 쉬는 날을 누르세요. 날짜 아래 인원은 확정된 일정이며 그대로 유지됩니다.",
   "ag.g.dayOff": "휴무",
   "ag.g.busy": "일정 있음",
   "ag.g.active": "현재 활동 중",

@@ -256,7 +256,7 @@ export default {
   "ag.g.phone": "Téléphone du guide",
   "ag.g.showPhone": "Montrer le téléphone au voyageur après confirmation",
   "ag.g.daysOff": "Jours de repos",
-  "ag.g.daysOffHint": "Touchez les jours où le guide ne travaille pas. Les sorties confirmées sont conservées.",
+  "ag.g.daysOffHint": "Touchez les jours où le guide ne travaille pas. Des voyageurs sous la date indiquent une sortie confirmée, qui est conservée.",
   "ag.g.dayOff": "repos",
   "ag.g.busy": "occupé",
   "ag.g.active": "Travaille actuellement",

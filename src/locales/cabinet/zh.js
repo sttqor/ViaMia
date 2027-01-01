@@ -256,7 +256,7 @@ export default {
   "ag.g.phone": "导游电话",
   "ag.g.showPhone": "确认后向游客显示电话",
   "ag.g.daysOff": "休息日",
-  "ag.g.daysOffHint": "点选导游不工作的日期。已确认的行程不受影响。",
+  "ag.g.daysOffHint": "点选导游不工作的日期。日期下的人数表示已确认的行程，不受影响。",
   "ag.g.dayOff": "休息",
   "ag.g.busy": "已有行程",
   "ag.g.active": "目前在职",

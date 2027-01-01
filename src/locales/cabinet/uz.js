@@ -256,7 +256,7 @@ export default {
   "ag.g.phone": "Gid telefoni",
   "ag.g.showPhone": "Tasdiqlangandan keyin telefonni sayyohga koʻrsatish",
   "ag.g.daysOff": "Dam olish kunlari",
-  "ag.g.daysOffHint": "Gid ishlamaydigan kunni bosing. Tasdiqlangan sayohatlar saqlanadi.",
+  "ag.g.daysOffHint": "Gid ishlamaydigan kunni bosing. Sana ostidagi mehmonlar — tasdiqlangan sayohat, u saqlanadi.",
   "ag.g.dayOff": "dam olish",
   "ag.g.busy": "band",
   "ag.g.active": "Hozir ishlaydi",

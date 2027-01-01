@@ -256,7 +256,7 @@ export default {
   "ag.g.phone": "Rehberin telefonu",
   "ag.g.showPhone": "Onaydan sonra telefonu turiste göster",
   "ag.g.daysOff": "İzin günleri",
-  "ag.g.daysOffHint": "Rehberin çalışmadığı günlere dokunun. Onaylanmış geziler değişmez.",
+  "ag.g.daysOffHint": "Rehberin çalışmadığı günlere dokunun. Tarihin altındaki misafir sayısı onaylanmış gezidir ve değişmez.",
   "ag.g.dayOff": "izinli",
   "ag.g.busy": "meşgul",
   "ag.g.active": "Şu an çalışıyor",

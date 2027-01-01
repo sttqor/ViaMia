@@ -6,8 +6,9 @@ import { Upload } from "lucide-react-native";
 import { useSettings } from "../../../../../src/settings-context";
 import { upcomingDates } from "../../../../../src/data";
 import { weekdayShort } from "../../../../../src/i18n";
-import { futureDays, todayOsh, toggleDay } from "../../../../../src/agency/booking-helpers";
+import { futureDays, guideDayNote, todayOsh, toggleDay } from "../../../../../src/agency/booking-helpers";
 import { DateRow } from "../../../../lib/booking/DateRow";
+import { useGuideTrips } from "../../../../../src/agency/useGuideTrips";
 import { fetchGuides, removePhoto, saveGuide, uploadPhoto } from "../../../../../src/agency/agency-api";
 import { Button } from "../../../../lib/ui";
 import { FONT, useColors } from "../../../../lib/theme";
@@ -49,7 +50,8 @@ function Loader({ agency, id }) {
 }
 
 function GuideForm({ agency, guide }) {
-  const { t, lang } = useSettings();
+  const { t, lang, plural } = useSettings();
+  const trips = useGuideTrips(guide?.id);
   const dates = useMemo(() => upcomingDates(), []);
   const c = useColors();
   const [start] = useState(() => (guide ? { ...guide, langs: (guide.langs || []).join(", "), phone: guide.phone || "", email: guide.email || "", photo_url: guide.photo_url || "" } : EMPTY));
@@ -130,7 +132,7 @@ function GuideForm({ agency, guide }) {
             value={null}
             onChange={(key) => setF((x) => ({ ...x, days_off: toggleDay(x.days_off, key) }))}
             dayLabel={(d) => weekdayShort(d.date, lang)}
-            noteOf={(key) => (f.days_off.includes(key) ? { text: t("ag.g.dayOff"), off: true } : null)}
+            noteOf={(key) => guideDayNote(key, f.days_off, trips, { t, plural })}
           />
         </Field>
         {error ? <Txt kind="error">{t(error)}</Txt> : null}

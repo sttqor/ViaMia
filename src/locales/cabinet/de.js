@@ -256,7 +256,7 @@ export default {
   "ag.g.phone": "Telefon des Guides",
   "ag.g.showPhone": "Telefon nach der Bestätigung anzeigen",
   "ag.g.daysOff": "Urlaubstage",
-  "ag.g.daysOffHint": "Tippen Sie auf die Tage, an denen der Guide nicht arbeitet. Bestätigte Touren bleiben bestehen.",
+  "ag.g.daysOffHint": "Tippen Sie auf die Tage, an denen der Guide nicht arbeitet. Gäste unter dem Datum: bestätigte Tour, sie bleibt bestehen.",
   "ag.g.dayOff": "Urlaub",
   "ag.g.busy": "belegt",
   "ag.g.active": "Arbeitet derzeit",

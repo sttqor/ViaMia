@@ -6,8 +6,9 @@ import { useSettings } from "../settings-context";
 import { upcomingDates } from "../data";
 import { weekdayShort } from "../i18n";
 import { DateRow } from "../booking/DateRow.jsx";
-import { errorKey, futureDays, todayOsh, toggleDay } from "./booking-helpers";
+import { errorKey, futureDays, guideDayNote, todayOsh, toggleDay } from "./booking-helpers";
 import { Field } from "./ui";
+import { useGuideTrips } from "./useGuideTrips";
 import { deleteGuide, fetchGuides, removePhoto, saveGuide, uploadPhoto } from "./agency-api";
 
 const EMPTY = { name: "", photo_url: "", langs: "", phone: "", email: "", show_phone: false, active: true, days_off: [] };
@@ -91,7 +92,8 @@ export function GuidesTab({ agency }) {
 }
 
 function GuideForm({ agency, guide, onClose, onSaved }) {
-  const { t, lang } = useSettings();
+  const { t, lang, plural } = useSettings();
+  const trips = useGuideTrips(guide?.id);
   const dates = useMemo(() => upcomingDates(), []);
   const [f, setF] = useState(() => (guide ? { ...guide, langs: (guide.langs || []).join(", "), phone: guide.phone || "", email: guide.email || "", photo_url: guide.photo_url || "" } : EMPTY));
   const [busy, setBusy] = useState(false);
@@ -178,7 +180,7 @@ function GuideForm({ agency, guide, onClose, onSaved }) {
           onChange={(key) => setF((x) => ({ ...x, days_off: toggleDay(x.days_off, key) }))}
           dayLabel={(d) => weekdayShort(d.date, lang)}
           label={t("ag.g.daysOff")}
-          noteOf={(key) => (f.days_off.includes(key) ? { text: t("ag.g.dayOff"), off: true } : null)}
+          noteOf={(key) => guideDayNote(key, f.days_off, trips, { t, plural })}
         />
         <span className="ag-hint">{t("ag.g.daysOffHint")}</span>
       </div>

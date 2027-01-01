@@ -129,13 +129,15 @@ const ofAgency = (q, col, id) => (id ? q.eq(col, id) : q.is(col, null));
 // длительность и программа — чтобы знать, в какой день тур кончается (booking-filter.js)
 const BOOKING_COLS = "*, tour:tours(title, images, duration, itinerary, group_size)";
 
+// многодневный тур, который начался до сегодня, ещё может идти
+const monthAgo = () => new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
 // 200 последних и все живые: поездка, забронированная давно, не должна выпасть из «Скоро»
 export async function fetchAgencyBookings(agencyId) {
   const rows = () => ofAgency(supabase.from("booking_requests").select(BOOKING_COLS), "agency_id", agencyId);
-  const monthAgo = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const [last, live] = (await Promise.all([
     rows().order("created_at", { ascending: false }).limit(200),
-    rows().in("status", ["pending", "confirmed"]).gte("date", monthAgo).order("date").limit(500),
+    rows().in("status", ["pending", "confirmed"]).gte("date", monthAgo()).order("date").limit(500),
   ])).map(check);
   const seen = new Set(last.map((b) => b.id));
   return [...last, ...live.filter((b) => !seen.has(b.id))].sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -291,6 +293,14 @@ export async function fetchUsage(days) {
     const own = rows.filter((r) => r.event === event);
     return [event, { n: own.reduce((sum, r) => sum + r.n, 0), cities: own.map((r) => [r.city, r.n]) }];
   }));
+}
+
+// подтверждённые поездки гида — для ленты дней в его карточке
+export async function fetchGuideTrips(guideId) {
+  return check(
+    await supabase.from("booking_requests").select("date, guests, tour:tours(duration, itinerary)")
+      .eq("guide_id", guideId).eq("status", "confirmed").gte("date", monthAgo()).limit(500)
+  );
 }
 
 // ── кабинет гида ───────────────────────────────────────────────

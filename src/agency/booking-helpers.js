@@ -41,6 +41,12 @@ export const guideOptions = (guides, slots, booking, { t, plural }) =>
 // выходные гида: нажал день — поставил или снял; прошедшие не храним
 export const toggleDay = (days, key) => (days.includes(key) ? days.filter((x) => x !== key) : [...days, key].sort());
 export const futureDays = (days, today) => days.filter((x) => x >= today);
+// подпись под днём: есть поездка — сколько гостей (она остаётся и в выходной), иначе «выходной»
+export const guideDayNote = (key, daysOff, trips, { t, plural }) => {
+  const off = daysOff.includes(key);
+  if (trips[key]) return { text: plural("pl.guests", trips[key]), off };
+  return off ? { text: t("ag.g.dayOff"), off } : null;
+};
 
 // подпись статуса в журнале модерации
 const KINDS = { agencies: "agency", tours: "tour", booking_requests: "bk" };

@@ -27,9 +27,12 @@ export function xmlResponse(params) {
     .join("")}</response>`;
 }
 
-// сумма к списанию — бронь: 10% от цены тура, не меньше 150 сом (та же формула — src/booking-fee.js); цены в базе в USD; Freedom Pay в КР обычно в сомах — курс задаётся секретом USD_TO_KGS
-export function chargeAmount(totalUsd, currency, usdToKgs) {
-  const usd = Number(totalUsd);
+// сумма к списанию — бронь: 10% от цены тура, не меньше 150 сом (та же формула — src/booking-fee.js).
+// В сомах — та, что база записала при заявке (fee_kgs): курс с тех пор мог смениться, а сумма для человека — нет.
+// У броней до 31.12.2026 её нет — считаем из USD по секрету USD_TO_KGS
+export function chargeAmount({ total_usd, fee_kgs }, currency, usdToKgs) {
+  if (currency === "KGS" && Number(fee_kgs) > 0) return Number(fee_kgs).toFixed(2);
+  const usd = Number(total_usd);
   if (!(usd > 0)) return null;
   const rate = Number(usdToKgs);
   if (!(rate > 0)) return null; // без курса не посчитать минимум

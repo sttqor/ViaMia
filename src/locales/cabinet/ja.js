@@ -256,7 +256,7 @@ export default {
   "ag.g.phone": "ガイドの電話番号",
   "ag.g.showPhone": "承認後、電話番号を旅行者に表示",
   "ag.g.daysOff": "休日",
-  "ag.g.daysOffHint": "ガイドが休む日をタップしてください。確定済みのツアーはそのまま残ります。",
+  "ag.g.daysOffHint": "ガイドが休む日をタップしてください。日付の下の人数は確定済みのツアーで、そのまま残ります。",
   "ag.g.dayOff": "休み",
   "ag.g.busy": "予定あり",
   "ag.g.active": "現在稼働中",
