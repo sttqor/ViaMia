@@ -48,6 +48,10 @@ test("места на выезде: считаем подтверждённых 
   const list = [{ ...trip, status: "confirmed", guests: 4 }, { ...trip, status: "confirmed", guests: 3 }, { ...trip, status: "pending", guests: 2 }, { ...trip, status: "confirmed", guests: 9, start_time: "14:00" }];
   assert.deepEqual(tripSeats(list, trip), { n: 7, max: 12 });
   assert.equal(tripSeats(list, { ...trip, tour: {} }), null);
+  assert.deepEqual(tripSeats([], trip), { n: 0, max: 12 });
+  // два гида на один выезд — две группы
+  const two = [{ ...trip, status: "confirmed", guests: 10, guide_id: "g1" }, { ...trip, status: "confirmed", guests: 9, guide_id: "g2" }, { ...trip, status: "confirmed", guests: 2, guide_id: "g1" }];
+  assert.deepEqual(tripSeats(two, trip), { n: 21, max: 24 });
 });
 
 test("заявка ждёт ответа: молчим первый час, потом говорим, сколько осталось", () => {

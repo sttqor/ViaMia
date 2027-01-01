@@ -30,11 +30,14 @@ export function byDay(list) {
 }
 
 // сколько гостей уже подтверждено на тот же выезд (тур, день, время) и сколько помещается; без размера группы — null
+// на один выезд может идти несколько гидов, у каждого своя группа — так же считает booking_guard в базе
 export function tripSeats(list, booking) {
   const max = groupLimit(booking.tour?.group_size);
   if (!max) return null;
   const same = (b) => b.status === "confirmed" && b.tour_id === booking.tour_id && b.date === booking.date && b.start_time === booking.start_time;
-  return { n: list.filter(same).reduce((sum, b) => sum + b.guests, 0), max };
+  const going = list.filter(same);
+  const groups = new Set(going.map((b) => b.guide_id)).size || 1;
+  return { n: going.reduce((sum, b) => sum + b.guests, 0), max: max * groups };
 }
 
 // сколько заявка ждёт ответа и через сколько сгорит (сутки — expire_stale_bookings в базе), в часах
