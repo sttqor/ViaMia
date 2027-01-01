@@ -506,6 +506,7 @@ export type Database = {
           active: boolean
           agency_id: string
           created_at: string
+          days_off: string[]
           email: string | null
           id: string
           langs: string[]
@@ -529,6 +530,7 @@ export type Database = {
           active?: boolean
           agency_id: string
           created_at?: string
+          days_off?: string[]
           email?: string | null
           id?: string
           langs?: string[]
@@ -542,6 +544,7 @@ export type Database = {
           active?: boolean
           agency_id?: string
           created_at?: string
+          days_off?: string[]
           email?: string | null
           id?: string
           langs?: string[]
@@ -1317,6 +1320,8 @@ export type Database = {
         Returns: Json
       }
       agency_unread: { Args: { p_agency: string | null }; Returns: Json }
+      booking_guides: { Args: { p_at?: string | null; p_booking: string }; Returns: Json }
+      tour_days: { Args: { p_times?: string[]; p_tour: string }; Returns: Json }
       my_trips: { Args: Record<PropertyKey, never>; Returns: Json }
       nearby_blocked: { Args: { other: string }; Returns: boolean }
       nearby_visible: { Args: Record<PropertyKey, never>; Returns: boolean }

@@ -5,7 +5,9 @@ import { makeCode, upcomingDates } from "../data";
 import { durationMinutes, weekdayShort } from "../i18n";
 import { startTimes } from "../start-times";
 import { paymentsOn } from "../api";
-import { bookingErrorText, guestsMax, isStaleTour } from "../booking/booking-request";
+import { bookingErrorText, guestsMax, isDayFull, isStaleTour } from "../booking/booking-request";
+import { dayNote, dayText, pickSlot, seatsAt, seatsOn } from "../booking/seats";
+import { useSeats } from "../booking/useSeats";
 import { payRows } from "../booking/trip-time";
 import { track } from "../track";
 import { useSettings } from "../settings-context";
@@ -25,12 +27,17 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
   const { t, loc, money, bookingFee, plural, fmtDate, fmtDuration, lang } = settings;
   const exp = loc(raw);
   const dates = useMemo(() => upcomingDates(), []);
-  const [date, setDate] = useState(dates[1]?.key || dates[0].key);
   const times = startTimes(raw);
-  const [startTime, setStartTime] = useState(times[0] || null);
+  const [seatsOf, reloadSeats] = useSeats([raw]);
+  const seats = seatsOf[raw.id];
+  const [dayPicked, setDate] = useState(null); // null — ещё не выбирали: стоим на первом свободном дне
+  const [timePicked, setStartTime] = useState(null);
+  const { date, time: startTime, left } = pickSlot({ seats, dates, times, date: dayPicked, time: timePicked });
   const [wanted, setGuests] = useState(2);
-  const most = guestsMax([raw]);
+  const groupMost = guestsMax([raw]);
+  const most = Math.min(groupMost, Math.max(1, left));
   const guests = Math.min(wanted, most);
+  const leftText = dayText(left, groupMost, settings);
   const [name, setName] = useState(defaults?.name || "");
   const [contact, setContact] = useState(defaults?.contact || "");
   const total = exp.price == null ? null : exp.price * guests; // в USD; null — цена по запросу
@@ -83,6 +90,7 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
     } catch (err) {
       console.warn("Заявка не отправилась", err);
       if (isStaleTour(err)) await refresh();
+      if (isDayFull(err)) reloadSeats();
       setSendError(err);
       inFlight.current = false;
       setSending(false);
@@ -114,12 +122,13 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
           </div>
         </div>
         <b>{t("booking.when")}</b>
-        <DateRow dates={dates} value={date} onChange={setDate} dayLabel={dayLabel} label={t("booking.when")} thumbId="date-thumb" />
+        <DateRow dates={dates} value={date} onChange={setDate} dayLabel={dayLabel} label={t("booking.when")} thumbId="date-thumb" noteOf={(key) => dayNote(seatsOn(seats, key, times), wanted, settings)} />
+        {leftText && <div className={`form-hint ${left > 0 ? "" : "is-error"}`} role="status">{leftText}</div>}
 
         {times.length > 1 && (
           <>
             <b>{t("booking.startTime")}</b>
-            <StartTimes times={times} value={startTime} onChange={setStartTime} />
+            <StartTimes times={times} value={startTime} onChange={setStartTime} full={(x) => seatsAt(seats, date, x) <= 0} />
           </>
         )}
 
@@ -186,7 +195,7 @@ export function Booking({ exp: opened, defaults, onBack, onConfirm }) {
 
         {needLogin && <div className="muted t-sm mb-8">{t("booking.loginWhy")}</div>}
 
-        <motion.button className="cta booking-submit" disabled={sending} whileTap={TAP} onClick={submit}>
+        <motion.button className="cta booking-submit" disabled={sending || left <= 0} whileTap={TAP} onClick={submit}>
           {sending
             ? t("booking.sending")
             : needLogin

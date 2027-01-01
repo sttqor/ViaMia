@@ -11,7 +11,8 @@ import { subscribeEvents } from "../booking/booking-api";
 import { Field, StatusBadge } from "./ui";
 import { fetchAgencyBookings, fetchGuides, fetchUnreadByBooking, updateBooking } from "./agency-api";
 import { byDay, emptyKey, filterBookings, tripSeats, waitOf } from "./booking-filter";
-import { contactHref, errorKey, timeOsh, todayOsh } from "./booking-helpers";
+import { contactHref, errorKey, guideOptions, timeOsh, todayOsh } from "./booking-helpers";
+import { useBookingGuides } from "./useBookingGuides";
 
 export function BookingsTab({ agency, onUnread, onGuides }) {
   const { t, money, plural, fmtDate } = useSettings();
@@ -133,6 +134,7 @@ function BookingDetail({ agency, booking: b, onBack, onChanged, onStale, onGuide
   const [error, setError] = useState(null);
   const href = contactHref(b.contact);
   const today = todayOsh();
+  const slots = useBookingGuides(b, f.time);
 
   useEffect(() => {
     let off = false;
@@ -213,7 +215,7 @@ function BookingDetail({ agency, booking: b, onBack, onChanged, onStale, onGuide
               <Field label={t("ag.bk.guide")} hint={guides?.length === 0 ? t("ag.bk.noGuides") : null} required={needsGuide}>
                 <select className="ag-select" value={f.guide_id} onChange={(e) => setF((x) => ({ ...x, guide_id: e.target.value }))}>
                   <option value="">{t("ag.bk.noGuide")}</option>
-                  {guides?.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                  {guides && guideOptions(guides, slots, b, { t, plural }).map((g) => <option key={g.value} value={g.value} disabled={g.off}>{g.label}</option>)}
                 </select>
               </Field>
               {guides?.length === 0 && onGuides && <button className="pill ag-file-btn" onClick={onGuides}>{t("ag.tab.guides")}</button>}

@@ -1,13 +1,16 @@
 // Гиды агентства: один раз завести — потом выбирать при подтверждении заявки.
 // Турист видит гида (фото, имя, языки) только в подтверждённой «поездке»; телефон — если разрешено.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { useSettings } from "../settings-context";
-import { errorKey } from "./booking-helpers";
+import { upcomingDates } from "../data";
+import { weekdayShort } from "../i18n";
+import { DateRow } from "../booking/DateRow.jsx";
+import { errorKey, futureDays, todayOsh, toggleDay } from "./booking-helpers";
 import { Field } from "./ui";
 import { deleteGuide, fetchGuides, removePhoto, saveGuide, uploadPhoto } from "./agency-api";
 
-const EMPTY = { name: "", photo_url: "", langs: "", phone: "", email: "", show_phone: false, active: true };
+const EMPTY = { name: "", photo_url: "", langs: "", phone: "", email: "", show_phone: false, active: true, days_off: [] };
 
 export function GuidesTab({ agency }) {
   const { t } = useSettings();
@@ -88,7 +91,8 @@ export function GuidesTab({ agency }) {
 }
 
 function GuideForm({ agency, guide, onClose, onSaved }) {
-  const { t } = useSettings();
+  const { t, lang } = useSettings();
+  const dates = useMemo(() => upcomingDates(), []);
   const [f, setF] = useState(() => (guide ? { ...guide, langs: (guide.langs || []).join(", "), phone: guide.phone || "", email: guide.email || "", photo_url: guide.photo_url || "" } : EMPTY));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -127,6 +131,7 @@ function GuideForm({ agency, guide, onClose, onSaved }) {
           email: f.email.trim() || null,
           show_phone: f.show_phone,
           active: f.active,
+          days_off: futureDays(f.days_off, todayOsh()),
         },
         guide?.id
       );
@@ -165,6 +170,18 @@ function GuideForm({ agency, guide, onClose, onSaved }) {
       </Field>
       <label className="ag-check"><input type="checkbox" checked={f.show_phone} onChange={set("show_phone")} /> {t("ag.g.showPhone")}</label>
       <label className="ag-check"><input type="checkbox" checked={f.active} onChange={set("active")} /> {t("ag.g.active")}</label>
+      <div className="ag-field">
+        <span className="ag-label">{t("ag.g.daysOff")}</span>
+        <DateRow
+          dates={dates}
+          value={null}
+          onChange={(key) => setF((x) => ({ ...x, days_off: toggleDay(x.days_off, key) }))}
+          dayLabel={(d) => weekdayShort(d.date, lang)}
+          label={t("ag.g.daysOff")}
+          noteOf={(key) => (f.days_off.includes(key) ? { text: t("ag.g.dayOff"), off: true } : null)}
+        />
+        <span className="ag-hint">{t("ag.g.daysOffHint")}</span>
+      </div>
       {error && <div className="form-error">{t(error)}</div>}
       <div className="ag-actions ag-actions-flat">
         <button className="cta" type="submit" disabled={busy}>{t("ag.save")}</button>

@@ -11,7 +11,9 @@ import { durationMinutes, weekdayShort } from "../../../../src/i18n";
 import { startTimes } from "../../../../src/start-times";
 import { readContact, typeContact } from "../../../../src/contact";
 import { submitBookingRequest, paymentsOn } from "../../../../src/api";
-import { bookingErrorText, guestsMax, isStaleTour } from "../../../../src/booking/booking-request";
+import { bookingErrorText, guestsMax, isDayFull, isStaleTour } from "../../../../src/booking/booking-request";
+import { dayNote, dayText, pickSlot, seatsAt, seatsOn } from "../../../../src/booking/seats";
+import { useSeats } from "../../../../src/booking/useSeats";
 import { payRows } from "../../../../src/booking/trip-time";
 import { track } from "../../../../src/track";
 import { useStore } from "../../../lib/store";
@@ -33,13 +35,17 @@ export default function BookScreen() {
   const { account, setBookings, rememberContact } = useStore();
   const c = useColors();
   const dates = useMemo(() => upcomingDates(), []);
-  const [date, setDate] = useState(dates[1]?.key || dates[0].key);
   const times = startTimes(raw);
-  const [timeRaw, setStartTime] = useState(null);
-  const startTime = timeRaw ?? times[0] ?? null;
+  const [seatsOf, reloadSeats] = useSeats([raw]);
+  const seats = seatsOf[raw?.id];
+  const [dayPicked, setDate] = useState(null); // null — ещё не выбирали: стоим на первом свободном дне
+  const [timePicked, setStartTime] = useState(null);
+  const { date, time: startTime, left } = pickSlot({ seats, dates, times, date: dayPicked, time: timePicked });
   const [wanted, setGuests] = useState(2);
-  const most = guestsMax(raw ? [raw] : []);
+  const groupMost = guestsMax(raw ? [raw] : []);
+  const most = Math.min(groupMost, Math.max(1, left));
   const guests = Math.min(wanted, most);
+  const leftText = dayText(left, groupMost, settings);
   // null — человек ещё не трогал поле: подставляем из аккаунта (он мог прийти позже — вошли прямо в форме)
   const [nameRaw, setName] = useState(null);
   const [contactRaw, setContact] = useState(null);
@@ -90,6 +96,7 @@ export default function BookScreen() {
     } catch (err) {
       console.warn("Заявка не отправилась", err);
       if (isStaleTour(err)) await refresh();
+      if (isDayFull(err)) reloadSeats();
       setSendError(err);
       inFlight.current = false;
       setSending(false);
@@ -141,10 +148,11 @@ export default function BookScreen() {
       </View>
 
       {label(t("booking.when"))}
-      <DateRow dates={dates} value={date} onChange={setDate} dayLabel={dayLabel} />
+      <DateRow dates={dates} value={date} onChange={setDate} dayLabel={dayLabel} noteOf={(key) => dayNote(seatsOn(seats, key, times), wanted, settings)} />
+      {leftText ? <Text style={{ ...FONT.heavy, fontSize: 13, color: left > 0 ? c.muted : c.accentDark }}>{leftText}</Text> : null}
 
       {times.length > 1 && label(t("booking.startTime"))}
-      {times.length > 1 && <TimeRow times={times} value={startTime} onChange={setStartTime} />}
+      {times.length > 1 && <TimeRow times={times} value={startTime} onChange={setStartTime} full={(x) => seatsAt(seats, date, x) <= 0} />}
 
       {label(t("booking.guests"))}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: RADIUS.btn, backgroundColor: c.bg2 }}>
@@ -185,7 +193,7 @@ export default function BookScreen() {
       <Slide style={{ gap: 8 }}>
         {needLogin && <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{t("booking.loginWhy")}</Text>}
         <Button
-          disabled={sending}
+          disabled={sending || left <= 0}
           onPress={submit}
           title={sending ? t("booking.sending") : needLogin ? t("booking.loginFirst") : total == null ? t("booking.submitRequest") : t("booking.submit", { total: money(total) })}
         />

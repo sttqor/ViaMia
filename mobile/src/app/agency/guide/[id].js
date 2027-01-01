@@ -1,9 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { Upload } from "lucide-react-native";
 import { useSettings } from "../../../../../src/settings-context";
+import { upcomingDates } from "../../../../../src/data";
+import { weekdayShort } from "../../../../../src/i18n";
+import { futureDays, todayOsh, toggleDay } from "../../../../../src/agency/booking-helpers";
+import { DateRow } from "../../../../lib/booking/DateRow";
 import { fetchGuides, removePhoto, saveGuide, uploadPhoto } from "../../../../../src/agency/agency-api";
 import { Button } from "../../../../lib/ui";
 import { FONT, useColors } from "../../../../lib/theme";
@@ -13,7 +17,7 @@ import { useLeaveGuard } from "../../../../lib/agency/useLeaveGuard";
 import { AgScreen, Card, Chip, Field, Input, Toggle, Txt } from "../../../../lib/agency/ui";
 
 // гид агентства: добавить / изменить — как GuideForm в src/agency/GuidesTab.jsx. id = "new" — новый
-const EMPTY = { name: "", photo_url: "", langs: "", phone: "", email: "", show_phone: false, active: true };
+const EMPTY = { name: "", photo_url: "", langs: "", phone: "", email: "", show_phone: false, active: true, days_off: [] };
 
 export default function GuideScreen() {
   const { id } = useLocalSearchParams();
@@ -45,7 +49,8 @@ function Loader({ agency, id }) {
 }
 
 function GuideForm({ agency, guide }) {
-  const { t } = useSettings();
+  const { t, lang } = useSettings();
+  const dates = useMemo(() => upcomingDates(), []);
   const c = useColors();
   const [start] = useState(() => (guide ? { ...guide, langs: (guide.langs || []).join(", "), phone: guide.phone || "", email: guide.email || "", photo_url: guide.photo_url || "" } : EMPTY));
   const [f, setF] = useState(start);
@@ -85,6 +90,7 @@ function GuideForm({ agency, guide }) {
           email: f.email.trim() || null,
           show_phone: f.show_phone,
           active: f.active,
+          days_off: futureDays(f.days_off, todayOsh()),
         },
         guide?.id
       );
@@ -118,6 +124,15 @@ function GuideForm({ agency, guide }) {
         <Field label={t("ag.g.email")} hint={t("ag.g.loginHint")}><Input value={f.email} onChangeText={set("email")} keyboardType="email-address" autoCapitalize="none" autoComplete="off" maxLength={120} /></Field>
         <Toggle label={t("ag.g.showPhone")} value={f.show_phone} onChange={set("show_phone")} />
         <Toggle label={t("ag.g.active")} value={f.active} onChange={set("active")} />
+        <Field label={t("ag.g.daysOff")} hint={t("ag.g.daysOffHint")}>
+          <DateRow
+            dates={dates}
+            value={null}
+            onChange={(key) => setF((x) => ({ ...x, days_off: toggleDay(x.days_off, key) }))}
+            dayLabel={(d) => weekdayShort(d.date, lang)}
+            noteOf={(key) => (f.days_off.includes(key) ? { text: t("ag.g.dayOff"), off: true } : null)}
+          />
+        </Field>
         {error ? <Txt kind="error">{t(error)}</Txt> : null}
         <Button title={t("ag.save")} onPress={save} disabled={busy} />
         <Button secondary title={t("common.cancel")} onPress={() => router.back()} />

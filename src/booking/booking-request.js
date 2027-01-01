@@ -20,6 +20,9 @@ export const isPriceChanged = (err) => has(err, "price_changed");
 // живая заявка на этот тур и день уже есть (индекс booking_no_dup, 08-request-flow.sql)
 /** @param {unknown} err */
 export const isDuplicateBooking = (err) => has(err, "booking_no_dup");
+// последнего свободного гида заняли, пока форма была открыта, — перечитать дни (useSeats.js)
+/** @param {unknown} err */
+export const isDayFull = (err) => has(err, "day_full");
 // наш каталог устарел (цена, размер группы) — перечитать перед повтором
 /** @param {unknown} err */
 export const isStaleTour = (err) => isPriceChanged(err) || has(err, "too_many_guests");
@@ -32,6 +35,7 @@ export function bookingErrorText(err, tour, { t, fmtDate, fmtDuration }) {
   if (wait) return t("booking.errRate", { t: fmtDuration(Number(wait[1])) });
   if (err?.sentDate) return t("booking.errSent", { date: fmtDate(err.sentDate) });
   if (has(err, "too_many_guests")) return t("booking.errGuests", { n: guestsMax([tour]) });
+  if (isDayFull(err)) return t("booking.errFull");
   if (isPriceChanged(err)) return t("booking.errPrice");
   if (isDuplicateBooking(err)) return t("booking.errDup");
   return null;

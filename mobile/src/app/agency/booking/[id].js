@@ -5,7 +5,8 @@ import { MessageCircle, Phone } from "lucide-react-native";
 import { subscribeEvents } from "../../../../../src/booking/booking-api";
 import { useSettings } from "../../../../../src/settings-context";
 import { fetchAgencyBooking, fetchGuides, updateBooking } from "../../../../../src/agency/agency-api";
-import { errorKey } from "../../../../../src/agency/booking-helpers";
+import { errorKey, guideOptions } from "../../../../../src/agency/booking-helpers";
+import { useBookingGuides } from "../../../../../src/agency/useBookingGuides";
 import { Button } from "../../../../lib/ui";
 import { FONT, useColors } from "../../../../lib/theme";
 import { useRoles } from "../../../../lib/roles";
@@ -90,6 +91,7 @@ function Detail({ booking: b, onChanged, onStale }) {
   }
 
   const time = readTime(f.time);
+  const slots = useBookingGuides(b, time);
   const details = () => ({
     guide_id: f.guide_id || null,
     meet_at: time ? `${b.date}T${time}:00+06:00` : null,
@@ -138,7 +140,7 @@ function Detail({ booking: b, onChanged, onStale }) {
           <Txt kind="small">{t("ag.bk.detailsHint")}</Txt>
           {b.agency_id ? (
             <Field label={t("ag.bk.guide")} hint={guides?.length === 0 ? t("ag.bk.noGuides") : null} required={needsGuide}>
-              <Chips value={f.guide_id} onChange={setField("guide_id")} options={[{ value: "", label: t("ag.bk.noGuide") }, ...(guides || []).map((g) => ({ value: g.id, label: g.name }))]} />
+              <Chips value={f.guide_id} onChange={setField("guide_id")} options={[{ value: "", label: t("ag.bk.noGuide") }, ...guideOptions(guides || [], slots, b, { t, plural })]} />
               {guides?.length === 0 ? <View style={{ flexDirection: "row" }}><Chip label={t("ag.g.add")} onPress={() => router.push("/agency/guide/new")} /></View> : null}
             </Field>
           ) : null}

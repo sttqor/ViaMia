@@ -26,6 +26,22 @@ const DB_ERRORS = {
 export const errorKey = (err, fallback = "ag.saveError") =>
   Object.entries(DB_ERRORS).find(([name]) => err?.message?.includes(name))?.[1] || fallback;
 
+// гиды в карточке заявки: свободные сверху, у занятых — почему (slots — useBookingGuides.js)
+const WHY = { off: "ag.g.dayOff", busy: "ag.g.busy" };
+const NO_LIMIT = 90; // у тура без размера группы база считает от 99 мест — число не показываем
+export const guideOptions = (guides, slots, booking, { t, plural }) =>
+  guides
+    .map((g) => {
+      const s = slots?.[g.id];
+      const note = s && (s.why ? t(WHY[s.why]) : s.seats < NO_LIMIT && plural("pl.seats", s.seats));
+      return { value: g.id, label: note ? `${g.name} · ${note}` : g.name, off: Boolean(s) && s.seats < booking.guests && g.id !== booking.guide_id };
+    })
+    .sort((a, b) => a.off - b.off);
+
+// выходные гида: нажал день — поставил или снял; прошедшие не храним
+export const toggleDay = (days, key) => (days.includes(key) ? days.filter((x) => x !== key) : [...days, key].sort());
+export const futureDays = (days, today) => days.filter((x) => x >= today);
+
 // подпись статуса в журнале модерации
 const KINDS = { agencies: "agency", tours: "tour", booking_requests: "bk" };
 export const logStatusKey = (entity, status) =>

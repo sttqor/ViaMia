@@ -544,6 +544,13 @@
   font-weight: 700;
 }
 
+/* занятый день и выходной гида: место «осталось мало» — тем же шрифтом, но ярче */
+.date-note { padding-inline: 4px; color: var(--ink); font-weight: 700; white-space: nowrap; }
+.date-chip.off { background: var(--fill); border-color: transparent; }
+.date-chip.off .date-num { color: var(--muted); text-decoration: line-through; }
+.date-chip.off .date-note { color: var(--muted); font-weight: 600; }
+.date-chip:disabled { cursor: default; }
+
 .guests-box {
   display: flex;
   align-items: center;

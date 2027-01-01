@@ -528,6 +528,67 @@ test("в группу к одному гиду не подтвердить бо�
   await at(six, g, "09:00"); // повторное сохранение полной группе не мешает
 });
 
+test("день закрыт, только когда гостей не возьмёт ни один гид", async () => {
+  // своё агентство: гиды прошлых тестов не мешают
+  const [boss, p1, p2, p3, p4, p5] = (await q("insert into auth.users (email) values ('b@x.kg'), (null), (null), (null), (null), (null) returning id")).map((r) => r.id);
+  const firm = (await q(`insert into agencies (name, owner_user_id, status, inn) values ('Гиды', '${boss}', 'approved', '12345678901235') returning id`))[0].id;
+  const tour = (id, duration, size = "до 10 человек") =>
+    db.exec(`insert into tours (id, agency_id, title, type, category, place, duration, price, lat, lng, status, group_size) values ('${id}', '${firm}', '${id}', 'x', 'tours', 'Ош', '${duration}', 10, 40, 72, 'published', '${size}')`);
+  await tour("DAY", "3 часа");
+  await tour("LONG", "3 дня");
+  await tour("FULL", "10 часов");
+  const hire = async () => (await q(`insert into guides (agency_id, name) values ('${firm}', 'Гид') returning id`))[0].id;
+  const day = async (n) => (await q(`select to_char(current_date + ${n}, 'YYYY-MM-DD') d`))[0].d;
+  const days = async (id, times = "null") => (await q(`select tour_days('${id}', ${times}) d`))[0].d;
+  let n = 0;
+  const ask = async (uid, tourId, in_, guests, time) =>
+    (await as(uid, `insert into booking_requests (code, tour_id, date, guests, name, contact, start_time) values ('BUSY${10 + n++}', '${tourId}', current_date + ${in_}, ${guests}, 'Имя', 'контакт', ${time ? `'${time}'` : "null"}) returning id`))[0].id;
+  const take = (id, g, time) => as(boss, `update booking_requests set status = 'confirmed', guide_id = '${g}', meet_at = (date + time '${time}') at time zone 'Asia/Bishkek' where id = '${id}'`);
+  const d100 = await day(100);
+
+  await ask(p1, "DAY", 100, 10); // гидов в кабинете нет — дни открыты
+  assert.deepEqual(await days("DAY"), {});
+  const [g1, g2] = [await hire(), await hire()];
+  await take(await ask(p2, "DAY", 100, 8), g1, "09:00"); // заявка без ответа (10 гостей) места не занимает
+  assert.deepEqual(await days("DAY"), {}); // второй гид свободен целиком
+  await take(await ask(p3, "DAY", 100, 7), g2, "09:00");
+  assert.deepEqual(await days("DAY"), { [`${d100} `]: 3 }); // по 2 и 3 места: группу не делим
+  await assert.rejects(ask(p4, "DAY", 100, 4), /day_full/);
+  const three = await ask(p4, "DAY", 100, 3);
+
+  // экран заявки: свои гиды с местами, чужому — ничего
+  const list = async (uid, id, at = "null") => (await as(uid, `select booking_guides('${id}', ${at}) d`))[0].d;
+  assert.deepEqual(await list(boss, three), { [g1]: { seats: 2, why: null }, [g2]: { seats: 3, why: null } });
+  assert.deepEqual(await list(p2, three), {});
+
+  // другой тур в тот же день: 3 часа + 10 часов гид не возьмёт, трёхдневный — тем более (и если он начался раньше)
+  assert.equal((await days("FULL"))[`${d100} `], 0);
+  const long = await days("LONG");
+  for (const n of [98, 99, 100]) assert.equal(long[`${await day(n)} `], 0);
+  assert.equal(long[`${await day(97)} `], undefined);
+  await assert.rejects(ask(p4, "LONG", 99, 1), /day_full/);
+
+  // время начала известно: мешает только пересечение
+  assert.deepEqual(await days("DAY", "array['10:00','14:00']"), { [`${d100} 10:00`]: 0 });
+  await assert.rejects(ask(p5, "DAY", 100, 1, "10:00"), /day_full/);
+
+  // выходные: один гид — день открыт, оба — закрыт; трёхдневному мешает и выходной в середине
+  const off = (g, n) => as(boss, `update guides set days_off = array[current_date + ${n}] where id = '${g}'`);
+  await off(g1, 120);
+  assert.equal((await days("DAY"))[`${await day(120)} `], undefined);
+  await off(g2, 120);
+  assert.equal((await days("DAY"))[`${await day(120)} `], 0);
+  assert.equal((await days("LONG"))[`${await day(118)} `], 0);
+  await db.exec(`update guides set active = false where id = '${g2}'; update guides set days_off = '{}' where id = '${g1}'`); // уволенный не считается
+  assert.equal((await days("DAY"))[`${await day(120)} `], undefined);
+  assert.equal((await days("DAY"))[`${d100} `], 2);
+  const far = await ask(p4, "DAY", 120, 1);
+  await off(g1, 120);
+  assert.deepEqual(await list(boss, far, "now()"), { [g1]: { seats: 0, why: "off" } });
+  await db.exec("update tours set status = 'hidden' where id = 'DAY'"); // снятый тур дней не показывает
+  assert.deepEqual(await days("DAY"), {});
+});
+
 test("без гида и с занятым гидом не подтвердить", async () => {
   const tour = async (id, duration) => db.exec(`insert into tours (id, agency_id, title, type, category, place, duration, price, lat, lng, status) values ('${id}', '${agency}', 'Тур ${id}', 'x', 'tours', 'Ош', '${duration}', 10, 40, 72, 'published')`);
   await tour("H3", "3 часа");

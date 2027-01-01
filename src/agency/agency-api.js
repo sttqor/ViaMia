@@ -175,12 +175,17 @@ export async function fetchGuides(agencyId) {
   return check(await supabase.from("guides").select("*").eq("agency_id", agencyId).order("created_at"));
 }
 
-const GUIDE_FIELDS = ["name", "photo_url", "langs", "phone", "email", "show_phone", "active"];
+const GUIDE_FIELDS = ["name", "photo_url", "langs", "phone", "email", "show_phone", "active", "days_off"];
 
 export async function saveGuide(agencyId, form, id) {
   const row = pick(form, GUIDE_FIELDS);
   if (id) return check(await supabase.from("guides").update(row).eq("id", id).select().single());
   return check(await supabase.from("guides").insert({ ...row, agency_id: agencyId }).select().single());
+}
+
+// { id гида: { seats, why } } — кто возьмёт эту заявку во время at (null — время ещё не выбрано)
+export async function fetchBookingGuides(bookingId, at) {
+  return check(await supabase.rpc("booking_guides", { p_booking: bookingId, p_at: at }));
 }
 
 // гида в заявках удалить нельзя без потери истории — база сама обнулит guide_id (on delete set null)

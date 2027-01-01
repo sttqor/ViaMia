@@ -139,7 +139,7 @@ export function Chip({ label, hint, on, onPress, disabled, Icon, bad }) {
 export function Chips({ options, value, onChange }) {
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-      {options.map((o) => <Chip key={o.value} label={o.label} on={o.value === value} onPress={() => onChange(o.value)} />)}
+      {options.map((o) => <Chip key={o.value} label={o.label} on={o.value === value} disabled={o.off} onPress={() => onChange(o.value)} />)}
     </View>
   );
 }

@@ -5,7 +5,9 @@ import { makeCode, upcomingDates } from "../data";
 import { weekdayShort } from "../i18n";
 import { startTimes } from "../start-times";
 import { paymentsOn } from "../api";
-import { bookingErrorText, guestsMax, isStaleTour } from "../booking/booking-request";
+import { bookingErrorText, guestsMax, isDayFull, isStaleTour } from "../booking/booking-request";
+import { dayNote, dayText, pickSlot, seatsAt, seatsOn } from "../booking/seats";
+import { useSeats } from "../booking/useSeats";
 import { track } from "../track";
 import { useSettings } from "../settings-context";
 import { SCREEN_IN, TAP, revealError } from "../components/shared";
@@ -22,12 +24,14 @@ import { useBackClose } from "../useBackClose.js";
 export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
   const { byId, refresh } = useContent();
   const items = opened.map((x) => byId(x.id) || x); // список — как при открытии, цены — свежие
-  const { t, loc, money, plural, fmtDate, fmtDuration, lang } = useSettings();
+  const settings = useSettings();
+  const { t, loc, money, plural, fmtDate, fmtDuration, lang } = settings;
   const dates = useMemo(() => upcomingDates(), []);
-  const first = dates[1]?.key || dates[0].key;
   const [picked, setPicked] = useState(() => new Set(items.map((x) => x.id)));
-  const [dateOf, setDateOf] = useState(() => Object.fromEntries(items.map((x) => [x.id, first])));
-  const [timeOf, setTimeOf] = useState(() => Object.fromEntries(items.map((x) => [x.id, startTimes(x)[0] || null])));
+  const [seatsOf, reloadSeats] = useSeats(items);
+  const [dateOf, setDateOf] = useState({}); // только выбранное человеком; остальное — первый свободный день тура
+  const [timeOf, setTimeOf] = useState({});
+  const slots = Object.fromEntries(items.map((x) => [x.id, pickSlot({ seats: seatsOf[x.id], dates, times: startTimes(x), date: dateOf[x.id], time: timeOf[x.id] })]));
   const [wanted, setGuests] = useState(2);
   const [name, setName] = useState(defaults?.name || "");
   const [contact, setContact] = useState(defaults?.contact || "");
@@ -49,13 +53,14 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
 
   const chosen = items.filter((x) => picked.has(x.id) && !sent.has(x.id));
   // гости общие — помещаться должны в каждый выбранный тур; отправленные считаем тоже, иначе число скакнуло бы перед повтором
-  const most = guestsMax(items.filter((x) => picked.has(x.id)));
+  const most = Math.min(guestsMax(items.filter((x) => picked.has(x.id))), ...chosen.map((x) => Math.max(1, slots[x.id].left)));
   const guests = Math.min(wanted, most);
   const known = chosen.filter((x) => x.price != null);
   const total = known.reduce((s, x) => s + x.price * guests, 0);
   const nameOk = name.trim().length >= 2;
   const contactOk = readContact(contact) !== null;
   const canSubmit = nameOk && contactOk && chosen.length > 0;
+  const full = chosen.some((x) => slots[x.id].left <= 0);
 
   const toggle = (id) => setPicked((s) => {
     const next = new Set(s);
@@ -63,7 +68,7 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
     else next.add(id);
     return next;
   });
-  const setAll = (key) => setDateOf((d) => Object.fromEntries(Object.keys(d).map((id) => [id, key])));
+  const setAll = (key) => setDateOf(Object.fromEntries(items.map((x) => [x.id, key])));
   const dayLabel = (d, i) => (i === 0 ? t("booking.today") : i === 1 ? t("booking.tomorrow") : weekdayShort(d.date, lang));
 
   async function submit() {
@@ -84,8 +89,8 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
       try {
         await onBooked({
           exp: raw,
-          date: dateOf[raw.id],
-          startTime: timeOf[raw.id],
+          date: slots[raw.id].date,
+          startTime: slots[raw.id].time,
           guests,
           total: raw.price == null ? null : raw.price * guests,
           name: name.trim(),
@@ -101,6 +106,7 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
       }
     }
     if (fails.some((x) => isStaleTour(x.err))) await refresh();
+    if (fails.some((x) => isDayFull(x.err))) reloadSeats();
     inFlight.current = false;
     setSending(false);
     if (fails.length === 0) return onDone({ name: name.trim(), contact: readContact(contact) });
@@ -115,8 +121,12 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
 
   if (askLogin && needLogin) return <LoginScreen why="book" onBack={closeLogin} />;
 
-  const dateRow = (value, onPick, label) => <DateRow dates={dates} value={value} onChange={onPick} dayLabel={dayLabel} label={label} />;
-  const allSame = new Set(Object.values(dateOf)).size === 1 ? Object.values(dateOf)[0] : null;
+  // общая дата закрыта, если в этот день не возьмёт хоть один из выбранных туров
+  const dateRow = (value, onPick, label, tours) => (
+    <DateRow dates={dates} value={value} onChange={onPick} dayLabel={dayLabel} label={label} noteOf={(key) => dayNote(Math.min(...tours.map((x) => seatsOn(seatsOf[x.id], key, startTimes(x)))), wanted, settings)} />
+  );
+  const days = new Set(Object.values(slots).map((x) => x.date));
+  const allSame = days.size === 1 ? [...days][0] : null;
 
   return (
     <motion.div className="gyg-scroll screen" {...SCREEN_IN}>
@@ -126,7 +136,7 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
       </div>
       <div className="screen-body">
         <b>{t("ba.whenAll")}</b>
-        {dateRow(allSame, setAll, t("ba.whenAll"))}
+        {dateRow(allSame, setAll, t("ba.whenAll"), chosen)}
 
         <b>{t("booking.guests")}</b>
         <div className="guests-box">
@@ -143,6 +153,8 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
             const exp = loc(raw);
             const on = picked.has(raw.id);
             const done = sent.has(raw.id);
+            const { date, time, left } = slots[raw.id];
+            const leftText = dayText(left, guestsMax([raw]), settings);
             return (
               <div key={raw.id} className={`card ba-card ${on ? "" : "is-off"}`}>
                 <div className="booking-summary ba-head">
@@ -168,8 +180,9 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
                     </button>
                   )}
                 </div>
-                {on && !done && dateRow(dateOf[raw.id], (key) => setDateOf((d) => ({ ...d, [raw.id]: key })), `${t("booking.when")}: ${exp.title}`)}
-                {on && !done && startTimes(raw).length > 1 && <StartTimes times={startTimes(raw)} value={timeOf[raw.id]} onChange={(x) => setTimeOf((m) => ({ ...m, [raw.id]: x }))} />}
+                {on && !done && dateRow(date, (key) => setDateOf((d) => ({ ...d, [raw.id]: key })), `${t("booking.when")}: ${exp.title}`, [raw])}
+                {on && !done && leftText && <div className={`form-hint ${left > 0 ? "" : "is-error"}`} role="status">{leftText}</div>}
+                {on && !done && startTimes(raw).length > 1 && <StartTimes times={startTimes(raw)} value={time} onChange={(x) => setTimeOf((m) => ({ ...m, [raw.id]: x }))} full={(x) => seatsAt(seatsOf[raw.id], date, x) <= 0} />}
               </div>
             );
           })}
@@ -206,7 +219,7 @@ export function BookAll({ items: opened, defaults, onBack, onBooked, onDone }) {
         </Reveal>
         {needLogin && <div className="muted t-sm mb-8">{t("booking.loginWhy")}</div>}
 
-        <motion.button className="cta booking-submit" disabled={sending} whileTap={TAP} onClick={submit}>
+        <motion.button className="cta booking-submit" disabled={sending || full} whileTap={TAP} onClick={submit}>
           {sending ? t("booking.sending") : needLogin ? t("booking.loginFirst") : t("ba.submit", { n: chosen.length })}
         </motion.button>
       </div>

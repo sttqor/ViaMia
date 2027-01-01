@@ -115,12 +115,13 @@ export function ChipRow({ items, value, onChange, layoutId }) {
 }
 
 // время начала тура, если в описании их несколько
-export function StartTimes({ times, value, onChange }) {
+// full(время) — на это начало мест нет
+export function StartTimes({ times, value, onChange, full = () => false }) {
   const { t } = useSettings();
   return (
     <div className="h-scroll date-row" role="group" aria-label={t("booking.startTime")}>
       {times.map((x) => (
-        <button key={x} type="button" className={`date-chip ${value === x ? "on" : ""}`} aria-pressed={value === x} onClick={() => onChange(x)}>
+        <button key={x} type="button" className={`date-chip ${value === x ? "on" : ""} ${full(x) ? "off" : ""}`} aria-pressed={value === x} disabled={full(x)} onClick={() => onChange(x)}>
           {value === x && <span className="date-thumb" />}
           <span className="date-label date-num">{x}</span>
         </button>

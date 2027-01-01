@@ -11,7 +11,9 @@ import { weekdayShort } from "../../../src/i18n";
 import { startTimes } from "../../../src/start-times";
 import { readContact, typeContact } from "../../../src/contact";
 import { paymentsOn, submitBookingRequest } from "../../../src/api";
-import { bookingErrorText, guestsMax, isStaleTour } from "../../../src/booking/booking-request";
+import { bookingErrorText, guestsMax, isDayFull, isStaleTour } from "../../../src/booking/booking-request";
+import { dayNote, dayText, pickSlot, seatsAt, seatsOn } from "../../../src/booking/seats";
+import { useSeats } from "../../../src/booking/useSeats";
 import { track } from "../../../src/track";
 import { bookableInRoute } from "../../../src/guided-route";
 import { useStore } from "../../lib/store";
@@ -25,7 +27,8 @@ import { FONT, H, RADIUS, cardBox, useColors } from "../../lib/theme";
 // бронь всего маршрута разом — как src/views/BookAll.jsx: каждый тур — своя заявка своему агентству,
 // общие только число гостей и контакт; платят за каждый тур отдельно, в его билете
 export default function BookAllScreen() {
-  const { t, loc, money, plural, fmtDate, fmtDuration, lang } = useSettings();
+  const settings = useSettings();
+  const { t, loc, money, plural, fmtDate, fmtDuration, lang } = settings;
   const { enabled: authOn, user } = useAuth();
   const { account, bookings, cityRoute, setBookings, rememberContact } = useStore();
   const c = useColors();
@@ -34,10 +37,11 @@ export default function BookAllScreen() {
   const { byId, refresh } = useContent();
   const items = opened.map((x) => byId(x.id) || x); // цены — свежие
   const dates = useMemo(() => upcomingDates(), []);
-  const first = dates[1]?.key || dates[0].key;
   const [picked, setPicked] = useState(() => new Set(items.map((x) => x.id)));
-  const [dateOf, setDateOf] = useState(() => Object.fromEntries(items.map((x) => [x.id, first])));
-  const [timeOf, setTimeOf] = useState(() => Object.fromEntries(items.map((x) => [x.id, startTimes(x)[0] || null])));
+  const [seatsOf, reloadSeats] = useSeats(items);
+  const [dateOf, setDateOf] = useState({}); // только выбранное человеком; остальное — первый свободный день тура
+  const [timeOf, setTimeOf] = useState({});
+  const slots = Object.fromEntries(items.map((x) => [x.id, pickSlot({ seats: seatsOf[x.id], dates, times: startTimes(x), date: dateOf[x.id], time: timeOf[x.id] })]));
   const [wanted, setGuests] = useState(2);
   const [nameRaw, setName] = useState(null);
   const [contactRaw, setContact] = useState(null);
@@ -56,15 +60,19 @@ export default function BookAllScreen() {
 
   const chosen = items.filter((x) => picked.has(x.id) && !sent.has(x.id));
   // гости общие — помещаться должны в каждый выбранный тур; отправленные считаем тоже, иначе число скакнуло бы перед повтором
-  const most = guestsMax(items.filter((x) => picked.has(x.id)));
+  const most = Math.min(guestsMax(items.filter((x) => picked.has(x.id))), ...chosen.map((x) => Math.max(1, slots[x.id].left)));
   const guests = Math.min(wanted, most);
   const known = chosen.filter((x) => x.price != null);
   const total = known.reduce((s, x) => s + x.price * guests, 0);
   const nameOk = name.trim().length >= 2;
   const contactOk = readContact(contact) !== null;
   const canSubmit = nameOk && contactOk && chosen.length > 0;
+  const full = chosen.some((x) => slots[x.id].left <= 0);
   const needLogin = authOn && !user;
-  const allSame = new Set(Object.values(dateOf)).size === 1 ? Object.values(dateOf)[0] : null;
+  const days = new Set(Object.values(slots).map((x) => x.date));
+  const allSame = days.size === 1 ? [...days][0] : null;
+  // общая дата закрыта, если в этот день не возьмёт хоть один из выбранных туров
+  const noteFor = (tours) => (key) => dayNote(Math.min(...tours.map((x) => seatsOn(seatsOf[x.id], key, startTimes(x)))), wanted, settings);
   const dayLabel = (d, i) => (i === 0 ? t("booking.today") : i === 1 ? t("booking.tomorrow") : weekdayShort(d.date, lang));
   const toggle = (id) => setPicked((s) => {
     const next = new Set(s);
@@ -88,7 +96,7 @@ export default function BookAllScreen() {
     const fails = [];
     for (const raw of chosen) {
       const entry = {
-        exp: raw, date: dateOf[raw.id], startTime: timeOf[raw.id], guests, total: raw.price == null ? null : raw.price * guests,
+        exp: raw, date: slots[raw.id].date, startTime: slots[raw.id].time, guests, total: raw.price == null ? null : raw.price * guests,
         name: name.trim(), contact: readContact(contact), status: "pending", createdAt: new Date().toISOString(), code: codes[raw.id],
       };
       try {
@@ -101,6 +109,7 @@ export default function BookAllScreen() {
       }
     }
     if (fails.some((x) => isStaleTour(x.err))) await refresh();
+    if (fails.some((x) => isDayFull(x.err))) reloadSeats();
     inFlight.current = false;
     setSending(false);
     if (fails.length === 0) {
@@ -147,7 +156,7 @@ export default function BookAllScreen() {
   return (
     <Screen title={t("ba.title")}>
       {label(t("ba.whenAll"))}
-      <DateRow dates={dates} value={allSame} onChange={(key) => setDateOf((d) => Object.fromEntries(Object.keys(d).map((id) => [id, key])))} dayLabel={dayLabel} />
+      <DateRow dates={dates} value={allSame} onChange={(key) => setDateOf(Object.fromEntries(items.map((x) => [x.id, key])))} dayLabel={dayLabel} noteOf={noteFor(chosen)} />
 
       {label(t("booking.guests"))}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: RADIUS.btn, backgroundColor: c.bg2 }}>
@@ -164,6 +173,8 @@ export default function BookAllScreen() {
         const exp = loc(raw);
         const on = picked.has(raw.id);
         const done = sent.has(raw.id);
+        const { date, time, left } = slots[raw.id];
+        const leftText = dayText(left, guestsMax([raw]), settings);
         return (
           <View key={raw.id} style={{ gap: 10, padding: 10, ...cardBox(c), opacity: on ? 1 : 0.6 }}>
             <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
@@ -188,8 +199,9 @@ export default function BookAllScreen() {
                 </Pressable>
               )}
             </View>
-            {on && !done && <DateRow dates={dates} value={dateOf[raw.id]} onChange={(key) => setDateOf((d) => ({ ...d, [raw.id]: key }))} dayLabel={dayLabel} />}
-            {on && !done && startTimes(raw).length > 1 && <TimeRow times={startTimes(raw)} value={timeOf[raw.id]} onChange={(x) => setTimeOf((m) => ({ ...m, [raw.id]: x }))} />}
+            {on && !done && <DateRow dates={dates} value={date} onChange={(key) => setDateOf((d) => ({ ...d, [raw.id]: key }))} dayLabel={dayLabel} noteOf={noteFor([raw])} />}
+            {on && !done && leftText ? <Text style={{ ...FONT.heavy, fontSize: 13, color: left > 0 ? c.muted : c.accentDark }}>{leftText}</Text> : null}
+            {on && !done && startTimes(raw).length > 1 && <TimeRow times={startTimes(raw)} value={time} onChange={(x) => setTimeOf((m) => ({ ...m, [raw.id]: x }))} full={(x) => seatsAt(seatsOf[raw.id], date, x) <= 0} />}
           </View>
         );
       })}
@@ -216,7 +228,7 @@ export default function BookAllScreen() {
 
       <Slide style={{ gap: 8 }}>
         {needLogin && <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{t("booking.loginWhy")}</Text>}
-        <Button disabled={sending} onPress={submit} title={sending ? t("booking.sending") : needLogin ? t("booking.loginFirst") : t("ba.submit", { n: chosen.length })} />
+        <Button disabled={sending || full} onPress={submit} title={sending ? t("booking.sending") : needLogin ? t("booking.loginFirst") : t("ba.submit", { n: chosen.length })} />
       </Slide>
     </Screen>
   );

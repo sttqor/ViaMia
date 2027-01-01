@@ -80,6 +80,15 @@ export async function fetchCityPlaces(cityId) {
   return data;
 }
 
+// занятые дни тура на год вперёд (booking/seats.js); свободных дней в ответе нет
+/** @param {string} tourId @param {string[]} times @returns {Promise<Record<string, number>>} */
+export async function fetchTourDays(tourId, times) {
+  if (!supabase) return {};
+  const { data, error } = await supabase.rpc("tour_days", { p_tour: tourId, p_times: times });
+  if (error) throw error;
+  return /** @type {Record<string, number>} */ (data);
+}
+
 // Заявка на бронь (только из аккаунта). Сумму и агентство база берёт из тура сама
 // (триггер booking_fill); total_usd — сколько видел человек: не совпало — «price_changed», см. booking/booking-request.js.
 /** @param {import("./types").BookingEntry} entry @param {string} lang @returns {Promise<{ synced: boolean, id?: string }>} */
