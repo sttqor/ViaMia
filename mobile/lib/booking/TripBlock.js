@@ -72,7 +72,6 @@ export function TripBlock({ booking, info }) {
             <Clock size={16} color={c.accent} />
             <Text style={h}>{t("trip.meet")}</Text>
           </View>
-          <Text style={{ ...FONT.ui, fontStyle: "italic", fontSize: 15, color: c.accentDark }}>{t("trip.akjol")}</Text>
           <Text style={{ ...FONT.heavy, fontSize: 17, color: c.ink }}>{meetLabel}</Text>
           {exp.meeting ? <Text style={{ ...FONT.ui, fontSize: 13, color: c.muted }}>{exp.meeting}</Text> : null}
           {raw.lat != null && raw.lng != null ? (

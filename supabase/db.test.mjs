@@ -1,17 +1,14 @@
 // Схема, миграции и права базы в Postgres прямо в node (PGlite), без сети: npm test
 import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import { PGlite } from "@electric-sql/pglite";
+import { makeDb } from "./local-db.mjs";
 import { bookingFeeUsd } from "../src/booking-fee.js";
 import { groupLimit } from "../src/group-limit.js";
 import { tourLength } from "../src/tour-plan.js";
 import { SELF_TOURS } from "../src/selfTours.js";
 import { fromWalk, toWalk } from "../src/agency/walk-form.js";
 
-const dir = new URL("./", import.meta.url);
-const sql = (f) => fs.readFileSync(new URL(f, dir), "utf8").replace(/create extension[^;]*;/g, "");
-const db = new PGlite();
+let db;
 const q = async (s) => (await db.query(s)).rows;
 let owner, tourist, guide, stranger, admin, agency;
 
@@ -33,24 +30,7 @@ const confirm = async (id, g) =>
 const say = (uid, id, body) => as(uid, `insert into booking_messages (booking_id, body) values ('${id}', '${body}') returning id, from_agency, from_guide`);
 
 before(async () => {
-  // то, что на Supabase уже есть
-  await db.exec(`
-    create role anon; create role authenticated; create role service_role;
-    create schema auth; create schema storage; create schema cron; create schema net;
-    create table auth.users (id uuid primary key default gen_random_uuid(), email text, phone text);
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('t.uid', true), '')::uuid $$;
-    create function auth.role() returns text language sql stable as $$ select nullif(current_setting('t.role', true), '') $$;
-    create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-    create table storage.objects (id uuid, bucket_id text, name text);
-    create function storage.foldername(t text) returns text[] language sql as $$ select string_to_array(t, '/') $$;
-    create function cron.schedule(text, text, text) returns int language sql as $$ select 1 $$;
-    create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds int) returns bigint language sql as $$ select 1::bigint $$;
-    grant usage on schema auth, public to anon, authenticated;
-    alter default privileges in schema public grant all on tables to anon, authenticated;
-    alter default privileges in schema public grant all on functions to anon, authenticated;`);
-  await db.exec(sql("schema.sql"));
-  for (const f of fs.readdirSync(new URL("migrations/", dir)).sort()) await db.exec(sql(`migrations/${f}`));
-
+  db = await makeDb();
   [owner, tourist, guide, stranger, admin] = (
     await q("insert into auth.users (email) values ('o@x.kg'), ('t@x.kg'), ('g@x.kg'), ('s@x.kg'), ('a@x.kg') returning id")
   ).map((r) => r.id);

@@ -572,7 +572,7 @@ export default {
   "profile.soon": "Tez orada",
   "profile.tickets": "Sizning biletlaringiz ({n})",
   "profile.trips": "Sizning biletlaringiz",
-  "profile.boughtAt": "sotib olingan {time}",
+  "profile.boughtAt": "soʻrov {time}",
   "profile.settings": "Sozlamalar",
   "profile.history": "Tarix ({n})",
   "profile.noTickets": "Hozircha bronlar yoʻq. Turni tanlang — bilet shu yerda paydo boʻladi.",

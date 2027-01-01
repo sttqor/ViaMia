@@ -10,7 +10,7 @@ import { chatBooking } from "../booking/chat-booking";
 import { subscribeEvents } from "../booking/booking-api";
 import { Field, StatusBadge } from "./ui";
 import { fetchAgencyBookings, fetchGuides, fetchUnreadByBooking, updateBooking } from "./agency-api";
-import { byDay, emptyKey, filterBookings, tripSeats, waitOf } from "./booking-filter";
+import { bookingTabs, byDay, emptyKey, filterBookings, tripSeats, waitOf } from "./booking-filter";
 import { contactHref, errorKey, guideOptions, timeOsh, todayOsh } from "./booking-helpers";
 import { useBookingGuides } from "./useBookingGuides";
 
@@ -73,12 +73,7 @@ export function BookingsTab({ agency, onUnread, onGuides }) {
         label={t("ag.tab.bookings")}
         value={filter}
         onChange={setFilter}
-        options={[
-          { value: "new", label: pendingCount ? `${t("ag.bk.new")} · ${pendingCount}` : t("ag.bk.new") },
-          { value: "now", label: t("ag.bk.now") },
-          { value: "soon", label: t("ag.bk.soon") },
-          { value: "all", label: t("ag.bk.all") },
-        ]}
+        options={bookingTabs(list || [], unread, today, t)}
       />
       {error && <div className="form-error">{t("ag.loadError")}</div>}
       {list === null && !error && <div className="ag-empty">{t("ag.loading")}</div>}

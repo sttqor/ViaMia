@@ -22,6 +22,15 @@ export function filterBookings(list, filter, today) {
   return list;
 }
 
+// цифра на вкладке — что ждёт агентство: заявки без ответа и непрочитанные сообщения. Каждое — на своей вкладке,
+// в «Все» — только то, чего нет на других (завершённые, отменённые)
+export function bookingTabs(list, unread, today, t) {
+  const messages = (rows) => rows.reduce((sum, b) => sum + (unread[b.id] || 0), 0);
+  const [fresh, now, soon] = ["new", "now", "soon"].map((f) => filterBookings(list, f, today));
+  const wait = { new: fresh.length, now: messages(now), soon: messages(soon), all: messages(list) - messages([...fresh, ...now, ...soon]) };
+  return Object.entries(wait).map(([value, n]) => ({ value, label: n > 0 ? `${t(`ag.bk.${value}`)} · ${n}` : t(`ag.bk.${value}`) }));
+}
+
 // календарь выездов: по дням, с числом гостей за день
 export function byDay(list) {
   const days = new Map();

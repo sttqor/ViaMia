@@ -572,7 +572,7 @@ export default {
   "profile.soon": "Жакында",
   "profile.tickets": "Билеттериңиз ({n})",
   "profile.trips": "Билеттериңиз",
-  "profile.boughtAt": "сатып алынды {time}",
+  "profile.boughtAt": "өтүнмө {time}",
   "profile.settings": "Жөндөөлөр",
   "profile.history": "Тарых ({n})",
   "profile.noTickets": "Азырынча брондоо жок. Турду тандаңыз — билетиңиз ушул жерде пайда болот.",

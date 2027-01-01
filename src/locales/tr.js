@@ -570,7 +570,7 @@ export default {
   "profile.soon": "Yakında",
   "profile.tickets": "Biletleriniz ({n})",
   "profile.trips": "Biletleriniz",
-  "profile.boughtAt": "{time} satın alındı",
+  "profile.boughtAt": "talep {time}",
   "profile.settings": "Ayarlar",
   "profile.history": "Geçmiş ({n})",
   "profile.noTickets": "Henüz rezervasyon yok. Bir tur seçin, biletiniz burada görünecek.",

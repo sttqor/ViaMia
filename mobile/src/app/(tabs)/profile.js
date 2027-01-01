@@ -108,7 +108,7 @@ export default function ProfileScreen() {
       </PressScale>
     );
   };
-  // «куплено 25 дек., 9:34» между линиями — .wave-divider сайта
+  // «заявка 25 дек., 9:34» между линиями — .wave-divider сайта
   const boughtAt = (iso) => fmtWhen(new Date(iso), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   const bought = (b) =>
     b.createdAt ? (

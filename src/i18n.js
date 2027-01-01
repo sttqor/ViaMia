@@ -681,7 +681,7 @@ export const DICT = {
     "profile.soon": "Скоро",
     "profile.tickets": "Мои поездки ({n})",
     "profile.trips": "Мои поездки",
-    "profile.boughtAt": "куплено {time}",
+    "profile.boughtAt": "заявка {time}",
     "profile.settings": "Настройки",
     "profile.history": "История ({n})",
     "profile.noTickets": "Пока нет активных броней. Выберите тур, и билет появится здесь.",

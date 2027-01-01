@@ -6,7 +6,7 @@ import { BadgeCheck, MessageCircle, Pencil, Plus, Trash2 } from "lucide-react-na
 import { useSettings } from "../../../src/settings-context";
 import { subscribeEvents } from "../../../src/booking/booking-api";
 import { deleteGuide, deleteTour, STATS_DAYS, fetchAgencyBookings, fetchGuides, fetchMyTours, fetchTourStats, fetchUnreadByBooking, setMyTourStatus } from "../../../src/agency/agency-api";
-import { byDay, emptyKey, filterBookings, tripSeats, waitOf } from "../../../src/agency/booking-filter";
+import { bookingTabs, byDay, emptyKey, filterBookings, tripSeats, waitOf } from "../../../src/agency/booking-filter";
 import { errorKey } from "../../../src/agency/booking-helpers";
 import { Button, Segmented } from "../ui";
 import { FONT, RADIUS, useColors } from "../theme";
@@ -302,12 +302,7 @@ export function BookingsTab({ agency, tick, onUnread }) {
         label={t("ag.tab.bookings")}
         value={filter}
         onChange={setFilter}
-        options={[
-          { value: "new", label: pendingCount ? `${t("ag.bk.new")} · ${pendingCount}` : t("ag.bk.new") },
-          { value: "now", label: t("ag.bk.now") },
-          { value: "soon", label: t("ag.bk.soon") },
-          { value: "all", label: t("ag.bk.all") },
-        ]}
+        options={bookingTabs(list || [], unread, today, t)}
       />
       {error ? <Txt kind="error">{t("ag.loadError")}</Txt> : null}
       {list === null && !error ? <Txt kind="muted">{t("ag.loading")}</Txt> : null}

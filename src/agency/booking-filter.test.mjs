@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { byDay, emptyKey, filterBookings, guestsByDay, lastDay, tripSeats, waitOf } from "./booking-filter.js";
+import { bookingTabs, byDay, emptyKey, filterBookings, guestsByDay, lastDay, tripSeats, waitOf } from "./booking-filter.js";
 
 const TODAY = "2026-12-31";
 const b = (id, date, status = "confirmed", tour = { duration: "180" }) => ({ id, date, status, tour });
@@ -16,6 +16,13 @@ const list = [
   b("tomorrow", "2027-01-01"),
 ];
 const ids = (f) => filterBookings(list, f, TODAY).map((x) => x.id);
+
+test("цифра — на той вкладке, где лежит непрочитанное; «Все» — только про завершённые", () => {
+  const labels = (unread) => bookingTabs(list, unread, TODAY, (k) => k.slice(6)).map((x) => x.label);
+  assert.deepEqual(labels({}), ["new · 1", "now", "soon", "all"]);
+  assert.deepEqual(labels({ later: 2, today: 1, pending: 1 }), ["new · 1", "now · 1", "soon · 2", "all"]);
+  assert.deepEqual(labels({ done: 3 }), ["new · 1", "now", "soon", "all · 3"]);
+});
 
 test("«сейчас» — подтверждённые: сегодня и многодневные, пока не кончились", () => {
   assert.deepEqual(ids("now"), ["day2of3", "today", "noTour"]);
