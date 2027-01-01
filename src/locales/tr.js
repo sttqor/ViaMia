@@ -268,6 +268,8 @@ export default {
   "day.keepSub0": "Rota internetsiz açılır, harita zaten kayıtlı",
   "day.kept": "Gün telefonunda",
   "day.keptSub": "Harita, rota ve biletler internetsiz açılır",
+  "day.share": "Günü paylaş",
+  "day.linked": "Sizinle paylaşılan gün",
   "route.ready": "Hazır günler",
   "route.legCar": "🚗 önceki duraktan arabayla {dist}",
   "route.way": "Yolda",

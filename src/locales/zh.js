@@ -263,6 +263,8 @@ export default {
   "day.keepSub0": "路线可离线打开，地图已下载",
   "day.kept": "这一天已存入手机",
   "day.keptSub": "地图、路线和票无需网络即可打开",
+  "day.share": "分享这一天",
+  "day.linked": "分享给您的一天",
   "route.ready": "现成的行程",
   "route.legCar": "🚗 距上一站驾车 {dist}",
   "route.way": "途中",

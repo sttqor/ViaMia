@@ -268,6 +268,8 @@ export default {
   "day.keepSub0": "ルートはオフラインで開けます。地図は保存済みです",
   "day.kept": "この日はスマホに保存済み",
   "day.keptSub": "地図・ルート・チケットはネットなしで開けます",
+  "day.share": "この一日を共有",
+  "day.linked": "共有された一日",
   "route.ready": "1日プラン",
   "route.legCar": "🚗 前の地点から車で {dist}",
   "route.way": "移動",

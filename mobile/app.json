@@ -31,7 +31,19 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "kg.viamia.app"
+      "package": "kg.viamia.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "osh-explorer2.vercel.app", "pathPrefix": "/t/" },
+            { "scheme": "https", "host": "osh-explorer2.vercel.app", "pathPrefix": "/d/" },
+            { "scheme": "https", "host": "osh-explorer2.vercel.app", "pathPattern": "/../t/.*" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"

@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, ChevronUp, Clock, Compass, MapPin, MoreHorizontal, Route as RouteIcon, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Clock, Compass, MapPin, MoreHorizontal, Route as RouteIcon, Share2, Trash2 } from "lucide-react";
 import { planRoute } from "../route-plan";
 import { readyDays } from "../day-plan";
 import { DayCard } from "../DayCard.jsx";
 import { TakeDay } from "../TakeDay.jsx";
 import { closedNote } from "../walk-hours";
+import { dayUrl } from "../place-card";
+import { trackUse } from "../track";
+import { useShareLink } from "../useShareLink";
 import { bookableInRoute } from "../guided-route";
 import { useContent } from "../content-context";
 import { useSettings } from "../settings-context";
@@ -75,14 +78,17 @@ function PlaceMenu({ open, onToggle, onClose, canUp, canDown, onUp, onDown, onRe
 }
 
 // onNavigate(stops) — открыть маршрут дня на карте приложения (не во внешних картах)
-export function RouteView({ items, setItems, onTakeDay, onGoToTours, onNavigate, bookings, onBookAll, onOpenTicket, onOpenChat, onOpenExp, onNavigateTo }) {
+// linkedDay — день по ссылке, сверху, пока его не взяли
+export function RouteView({ items, setItems, linkedDay, onTakeDay, onGoToTours, onNavigate, bookings, onBookAll, onOpenTicket, onOpenChat, onOpenExp, onNavigateTo }) {
   const { t, plural, loc, fmtDuration, fmtDistance, travelMode } = useSettings();
   const [expandedId, setExpandedId] = useState(null);
   const [menuId, setMenuId] = useState(null);
-  const { cityTours, selfTours, toursStatus, reload } = useContent();
+  const { city, cityTours, selfTours, toursStatus, reload } = useContent();
+  const [copied, share] = useShareLink();
   // готовые дни; тот, что уже весь в маршруте, не предлагаем
   const days = useMemo(() => readyDays(selfTours), [selfTours]);
-  const offer = days.map((day, i) => ({ day, n: i + 1 })).filter(({ day }) => !day.every((x) => items.some((r) => r.id === x.id)));
+  const taken = (day) => day.every((x) => items.some((r) => r.id === x.id));
+  const offer = days.map((day, i) => ({ day, n: i + 1 })).filter(({ day }) => !taken(day));
   const noTours = bookings.length === 0 && !cityTours.some((x) => !x.selfGuided); // «Скоро» — только когда каталог ответил
   // туры маршрута без брони, которые можно забронировать здесь: 2 и больше — одна кнопка на все
   const toBook = bookableInRoute(bookings, items).length;
@@ -105,8 +111,17 @@ export function RouteView({ items, setItems, onTakeDay, onGoToTours, onNavigate,
   };
 
   const isGuided = travelMode === "guided";
+  const shareDay = () => {
+    trackUse("share", city.id, "day");
+    share(items.map((x) => loc(x).title).join(" → "), dayUrl(items.map((x) => x.id)));
+  };
   const self = (
     <>
+      {!taken(linkedDay) && (
+        <div className="section-pad">
+          <DayCard day={linkedDay} title={t("day.linked")} onTake={onTakeDay} onOpen={onOpenExp} />
+        </div>
+      )}
       <div className="section-pad">
         <div className="route-stats-pill">
           <div className="route-stat">
@@ -236,6 +251,11 @@ export function RouteView({ items, setItems, onTakeDay, onGoToTours, onNavigate,
               {t("route.navigate", { stops: plural("pl.stops", items.length) })}
             </motion.button>
             <TakeDay items={items} />
+            {items.length > 1 && (
+              <motion.button layout="position" className="cta ghost mt-12" whileTap={TAP} onClick={shareDay}>
+                <Share2 size={16} /> {t(copied ? "map.poi.copied" : "day.share")}
+              </motion.button>
+            )}
             {toBook > 1 && (
               <motion.button layout="position" className="cta ghost mt-12" whileTap={TAP} onClick={onBookAll}>
                 {t("ba.open", { n: toBook })}

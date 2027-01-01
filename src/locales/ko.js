@@ -268,6 +268,8 @@ export default {
   "day.keepSub0": "경로는 오프라인으로 열리고 지도는 이미 저장됐어요",
   "day.kept": "하루가 휴대폰에 저장됐어요",
   "day.keptSub": "지도, 경로, 티켓이 인터넷 없이 열려요",
+  "day.share": "이 하루 공유하기",
+  "day.linked": "공유받은 하루",
   "route.ready": "준비된 일정",
   "route.legCar": "🚗 이전 지점에서 차로 {dist}",
   "route.way": "이동",

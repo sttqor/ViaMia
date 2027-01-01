@@ -263,6 +263,8 @@ export default {
   "day.keepSub0": "Le trajet s’ouvrira hors ligne, la carte est déjà enregistrée",
   "day.kept": "La journée est dans le téléphone",
   "day.keptSub": "Carte, trajet et billets s’ouvrent sans internet",
+  "day.share": "Partager la journée",
+  "day.linked": "Une journée partagée avec vous",
   "route.ready": "Journées toutes prêtes",
   "route.legCar": "🚗 {dist} en voiture depuis l'étape précédente",
   "route.way": "En route",

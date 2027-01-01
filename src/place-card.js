@@ -68,6 +68,22 @@ export function tourFromPath(path) {
   const id = /^\/(?:[a-z]{2}\/)?t\/([\w-]+)\/?$/.exec(path)?.[1];
   return id || null;
 }
+// ссылка на день: точки маршрута по порядку
+const MAX_DAY = 20;
+export const dayUrl = (ids) => `${SITE}/d/${ids.slice(0, MAX_DAY).map(encodeURIComponent).join(",")}`;
+export function dayFromPath(path) {
+  const ids = /^\/d\/([\w,-]+)\/?$/.exec(path.replace(/%2c/gi, ","))?.[1].split(",").filter(Boolean); // запятую мессенджер может закодировать
+  return ids?.length ? [...new Set(ids)].slice(0, MAX_DAY) : null;
+}
+// адрес сайта → экран приложения на телефоне; чужой или незнакомый — null
+export function appPath(url) {
+  if (!url.startsWith(`${SITE}/`)) return null;
+  const path = url.slice(SITE.length).split(/[?#]/)[0];
+  const day = dayFromPath(path);
+  if (day) return `/route?day=${day.join(",")}`;
+  const tour = tourFromPath(path);
+  return tour && `/tour/${tour}`;
+}
 
 function dayList(str) {
   const out = [];

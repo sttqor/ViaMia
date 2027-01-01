@@ -270,6 +270,8 @@ export default {
   "day.keepSub0": "Yoʻl internetsiz ochiladi, xarita yuklab olingan",
   "day.kept": "Kun telefoningizda",
   "day.keptSub": "Xarita, yoʻl va chiptalar internetsiz ochiladi",
+  "day.share": "Kunni ulashish",
+  "day.linked": "Havoladagi kun",
   "route.ready": "Tayyor kunlar",
   "route.legCar": "🚗 oldingi nuqtadan mashinada {dist}",
   "route.way": "Yoʻlda",

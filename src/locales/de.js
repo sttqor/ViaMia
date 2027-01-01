@@ -263,6 +263,8 @@ export default {
   "day.keepSub0": "Der Weg öffnet sich offline, die Karte ist schon gespeichert",
   "day.kept": "Der Tag ist auf dem Handy",
   "day.keptSub": "Karte, Weg und Tickets öffnen sich ohne Internet",
+  "day.share": "Tag teilen",
+  "day.linked": "Ein mit Ihnen geteilter Tag",
   "route.ready": "Fertige Tage",
   "route.legCar": "🚗 {dist} mit dem Auto vom vorigen Halt",
   "route.way": "Unterwegs",

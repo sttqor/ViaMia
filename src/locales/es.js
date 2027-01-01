@@ -263,6 +263,8 @@ export default {
   "day.keepSub0": "La ruta se abrirá sin conexión, el mapa ya está guardado",
   "day.kept": "El día está en el teléfono",
   "day.keptSub": "Mapa, ruta y billetes se abren sin internet",
+  "day.share": "Compartir el día",
+  "day.linked": "Un día compartido con usted",
   "route.ready": "Días ya listos",
   "route.legCar": "🚗 {dist} en coche desde la parada anterior",
   "route.way": "En camino",

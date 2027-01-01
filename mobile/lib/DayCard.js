@@ -12,7 +12,8 @@ import { DEFAULT_ROUTE, useStore } from "./store";
 import { FONT, cardBox, useColors } from "./theme";
 import { Button } from "./ui";
 
-export function DayCard({ day, title }) {
+// onTaken — день взяли (карточка по ссылке уходит)
+export function DayCard({ day, title, onTaken }) {
   const { t, loc, plural, fmtDuration, setTravelMode } = useSettings();
   const { city } = useContent();
   const { cityRoute, setRouteIds } = useStore();
@@ -23,6 +24,7 @@ export function DayCard({ day, title }) {
     setRouteIds((prev) => editRoute(prev, ids(cityRoute), ids(takeDay(cityRoute, day, DEFAULT_ROUTE))));
     day.forEach((x) => trackUse("route_add", city.id, x.id));
     setTravelMode("self");
+    onTaken?.();
     router.navigate("/route");
   };
   return (

@@ -1,0 +1,16 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kg.viamia.app",
+      "sha256_cert_fingerprints": [
+        "9B:1B:EB:5D:4A:53:CC:E1:01:05:55:12:79:22:F6:15:58:65:75:5E:B1:7D:69:30:AE:4D:82:D3:3A:65:CF:9C",
+        "88:32:39:E6:DC:F0:D5:2B:36:7B:EC:C5:63:D2:93:DC:87:A2:8F:EB:07:FC:B2:63:66:0B:80:F7:65:51:A5:F4",
+        "8E:11:54:D4:73:18:BE:16:30:1D:CB:9D:E9:C3:9C:25:46:7A:4F:9D:1D:C8:83:A9:E6:91:E2:BE:58:3C:02:4B"
+      ]
+    }
+  }
+]

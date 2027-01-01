@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { router, useScrollToTop } from "expo-router";
+import { Pressable, Share, Text, View } from "react-native";
+import { router, useLocalSearchParams, useScrollToTop } from "expo-router";
 import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, ZoomIn } from "react-native-reanimated";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChevronDown, ChevronUp, Clock, Compass, MapPin, MoreHorizontal, Route as RouteIcon, Trash2 } from "lucide-react-native";
+import { ChevronDown, ChevronUp, Clock, Compass, MapPin, MoreHorizontal, Route as RouteIcon, Share2, Trash2 } from "lucide-react-native";
 import { useContent } from "../../../../src/content-context";
 import { useSettings } from "../../../../src/settings-context";
 import { planRoute } from "../../../../src/route-plan";
@@ -12,6 +12,9 @@ import { readyDays } from "../../../../src/day-plan";
 import { DayCard } from "../../../lib/DayCard";
 import { TakeDay } from "../../../lib/route/TakeDay";
 import { closedNote } from "../../../../src/walk-hours";
+import { dayUrl } from "../../../../src/place-card";
+import { trackUse } from "../../../../src/track";
+import { useLinkedDay } from "../../../../src/useLinkedDay";
 import { bookableInRoute } from "../../../../src/guided-route";
 import { useStore } from "../../../lib/store";
 import { Button, Ticker } from "../../../lib/ui";
@@ -85,10 +88,14 @@ function PlaceMenu({ open, onToggle, canUp, canDown, onUp, onDown, onRemove }) {
 export default function RouteScreen() {
   const { t, loc, plural, fmtDuration, fmtDistance } = useSettings();
   const { cityRoute: items, routeIds, setRouteIds, bookings } = useStore();
-  const { cityTours, selfTours, toursStatus, reload } = useContent();
+  const { city, cityTours, selfTours, toursStatus, reload } = useContent();
+  // день по ссылке (+native-intent.js) — сверху, пока его не взяли
+  const { day: link } = useLocalSearchParams();
+  const linkedDay = useLinkedDay(useMemo(() => (link ? String(link).split(",") : []), [link]));
   // готовые дни; тот, что уже весь в маршруте, не предлагаем
   const days = useMemo(() => readyDays(selfTours), [selfTours]);
-  const offer = days.map((day, i) => ({ day, n: i + 1 })).filter(({ day }) => !day.every((x) => items.some((r) => r.id === x.id)));
+  const taken = (day) => day.every((x) => items.some((r) => r.id === x.id));
+  const offer = days.map((day, i) => ({ day, n: i + 1 })).filter(({ day }) => !taken(day));
   const noTours = bookings.length === 0 && !cityTours.some((x) => !x.selfGuided); // «Скоро» — только когда каталог ответил
   const toBook = bookableInRoute(bookings, items).length; // 2 и больше — одна кнопка на все (book-all.js)
   const c = useColors();
@@ -116,6 +123,10 @@ export default function RouteScreen() {
     setMenuId(null);
   };
   const goTours = () => router.navigate("/tours");
+  const shareDay = () => {
+    trackUse("share", city.id, "day");
+    Share.share({ message: `${items.map((x) => loc(x).title).join(" → ")}\n${dayUrl(items.map((x) => x.id))}` }).catch(() => {});
+  };
 
   const stat = (Icon, value, label) => (
     <View style={{ flex: 1, alignItems: "center", gap: 4 }}>
@@ -130,6 +141,11 @@ export default function RouteScreen() {
 
   const self = (
     <>
+        {!taken(linkedDay) && (
+          <View style={{ paddingTop: 12, paddingHorizontal: 16 }}>
+            <DayCard day={linkedDay} title={t("day.linked")} onTaken={() => router.setParams({ day: undefined })} />
+          </View>
+        )}
         <View style={{ paddingVertical: 12, paddingHorizontal: 16 }}>
           <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: 14, paddingHorizontal: 6, borderRadius: RADIUS.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
             {stat(MapPin, items.length === 0 ? t("unit.km", { n: 0 }) : fmtDistance(totalKm), t(byCar ? "route.way" : "route.walk"))}
@@ -222,6 +238,11 @@ export default function RouteScreen() {
                   onPress={() => router.navigate({ pathname: "/map", params: { nav: "1", ids: items.map((x) => x.id).join(",") } })}
                 />
                 <TakeDay items={items} />
+                {items.length > 1 && (
+                  <View style={{ marginTop: 12 }}>
+                    <Button secondary icon={<Share2 color={c.ink} size={16} />} title={t("day.share")} onPress={shareDay} />
+                  </View>
+                )}
                 {toBook > 1 && (
                   <View style={{ marginTop: 12 }}>
                     <Button secondary title={t("ba.open", { n: toBook })} onPress={() => router.push("/book-all")} />

@@ -33,7 +33,8 @@ import { Detail } from "./views/Detail.jsx";
 import { Booking } from "./views/Booking.jsx";
 import { BookAll } from "./views/BookAll.jsx";
 import { bookableInRoute } from "./guided-route";
-import { tourFromPath } from "./place-card";
+import { dayFromPath, tourFromPath } from "./place-card";
+import { useLinkedDay } from "./useLinkedDay";
 import { TicketView } from "./views/TicketView.jsx";
 import { PayBackView } from "./views/PayBackView.jsx";
 import { parsePayReturn } from "./pay-return.js";
@@ -158,9 +159,11 @@ const DEFAULT_ROUTE = ["self-sulaiman", "self-center"];
 // вернулись со страницы оплаты: адрес чистим сразу, чтобы перезагрузка не показала «проверяем оплату» снова
 const payReturn = parsePayReturn(window.location.search);
 if (payReturn) window.history.replaceState(window.history.state, "", window.location.pathname);
-// пришли по ссылке на тур: /t/ID или /en/t/ID
+// пришли по ссылке на тур (/t/ID или /en/t/ID) или на день (/d/ID,ID)
 const tourLink = tourFromPath(window.location.pathname);
-if (tourLink) window.history.replaceState(window.history.state, "", "/");
+const dayLink = dayFromPath(window.location.pathname);
+const NO_DAY = [];
+if (tourLink || dayLink) window.history.replaceState(window.history.state, "", "/");
 
 // страницу обновили на открытом экране: запись в истории осталась от него, а открывается вкладка — без этого первая «назад» уходила впустую
 if (window.history.state) window.history.replaceState({ screen: 0 }, "");
@@ -168,7 +171,7 @@ if (window.history.state) window.history.replaceState({ screen: 0 }, "");
 // ГЛАВНЫЙ ЭКСПОРТ
 // Слой «полёта в маршрут» живёт рядом с экранами, чтобы работать и на экранах без нижней панели
 export default function App() {
-  const [splash, setSplash] = useState(!payReturn && !tourLink);
+  const [splash, setSplash] = useState(!payReturn && !tourLink && !dayLink);
   if (payReturn?.app) return <PayBackView code={payReturn.code} ok={payReturn.ok} />;
   return (
     <>
@@ -188,7 +191,7 @@ function AppScreens() {
     if (id) window.history.replaceState(window.history.state, "", window.location.pathname);
     return id;
   });
-  const [tab, setTabState] = useState(mapPlace ? "map" : "home");
+  const [tab, setTabState] = useState(mapPlace ? "map" : dayLink ? "route" : "home");
   const [mapStart, setMapStart] = useState(null); // "search" — со строки поиска на главной, "tours" и "saved" — «На карте» в турах и избранном
   const setTab = (next) => {
     if (next !== "map") setMapPlace(null); // ушли с карты — в следующий раз она откроется обычной
@@ -211,6 +214,8 @@ function AppScreens() {
     setLinkId(null);
     if (linked) setSelected(linked);
   }
+  const [dayIds, setDayIds] = useState(dayLink || NO_DAY);
+  const linkedDay = useLinkedDay(dayIds);
   // новый человек пришёл сразу в тур: первые экраны не показываем, город — тот, где тур (сначала он: первый выбор города — не переход)
   useEffect(() => {
     if (travelMode !== null) return;
@@ -249,6 +254,7 @@ function AppScreens() {
     setCityRoute(takeDay(cityRoute, day, DEFAULT_ROUTE));
     day.forEach((x) => trackUse("route_add", city.id, x.id));
     setTravelMode("self");
+    setDayIds(NO_DAY);
     setTab("route");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -420,8 +426,8 @@ function AppScreens() {
     );
   }
   // новый человек выбирает город и сразу попадает в приложение. У кого приложение уже было — остаётся в Оше без вопросов
-  if (linkId && travelMode === null && toursStatus === "loading") return <Loader full />;
-  if (!selected && travelMode === null && cityId === null && cities.length > 1) {
+  if ((linkId || dayIds.length > 0) && travelMode === null && toursStatus === "loading") return <Loader full />;
+  if (!selected && !linkedDay.length && travelMode === null && cityId === null && cities.length > 1) {
     const start = (next) => {
       setTravelMode("self"); // «сам | с гидом» дальше — во вкладке «Маршрут»
       if (next) setPage(next); // "agency": без входа кабинет сам покажет вход
@@ -576,6 +582,7 @@ function AppScreens() {
         <RouteView
           items={cityRoute}
           setItems={setCityRoute}
+          linkedDay={linkedDay}
           onTakeDay={onTakeDay}
           onGoToTours={() => setTab("tours")}
           onNavigate={(stops) => {

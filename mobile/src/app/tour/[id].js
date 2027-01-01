@@ -26,6 +26,7 @@ import { flyToRoute } from "../../../lib/fly";
 import { FONT, H, RADIUS, useColors } from "../../../lib/theme";
 import { useStore } from "../../../lib/store";
 import { Screen } from "../../../lib/Screen";
+import { Loader } from "../../../lib/Status";
 import { BackButton, Button, IconButton, SaveButton } from "../../../lib/ui";
 import { EnterView } from "../../../lib/Enter";
 
@@ -62,7 +63,7 @@ function Schedule({ days }) {
 // экран тура — как src/views/Detail.jsx: фото сжимается в шапку, что включено, расписание, описание, отзывы
 export default function TourScreen() {
   const { id } = useLocalSearchParams();
-  const { byId, city, cityName } = useContent();
+  const { byId, city, cityName, toursStatus } = useContent();
   const showOnMap = useShowOnMap();
   const { t, loc, lang, locale, money, moneyParts, fmtDuration } = useSettings();
   const c = useColors();
@@ -90,6 +91,8 @@ export default function TourScreen() {
     if (walk) trackUse("walk_open", home, raw?.id);
     else track("tour_view", raw?.id);
   }, [walk, home, raw?.id]);
+  // по ссылке приложение открылось раньше, чем пришли туры агентств
+  if (!raw && toursStatus === "loading") return <Loader full />;
   if (!raw) return <Screen title={t("common.nothing")} />;
   const exp = loc(raw);
   const self = !!raw.selfGuided;
