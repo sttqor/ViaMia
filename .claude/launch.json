@@ -37,6 +37,14 @@
         "--strictPort"
       ],
       "port": 5174
+    },
+    {
+      "name": "local-stage",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/local-stage.mjs"
+      ],
+      "port": 5175
     }
   ]
 }

@@ -1,0 +1,61 @@
+# iPhone: сборка под симулятор и проход по экранам. Аккаунт Apple не нужен, в App Store отсюда ничего не уходит —
+# это проверка, что iOS-версия собирается, запускается и не падает. Снимки — ветка e2e-shots-<запуск>.
+# Запуск: вручную (Actions → mobile-ios → Run workflow) или push в ветку ios/**.
+name: mobile-ios
+on:
+  push:
+    branches: ["ios/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write # ветка со снимками
+    env:
+      # публичные ключи — те же, что в mobile-android.yml
+      EXPO_PUBLIC_SUPABASE_URL: https://wksvdvqxixyjguvbcqza.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indrc3ZkdnF4aXh5amd1dmJjcXphIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0OTQ4NTEsImV4cCI6MjExMDA3MDg1MX0.LtfdX8o50ubPspkAVk_61cdeUag9c4bOK6hm0yL7vSo
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+        working-directory: mobile
+      - run: npx expo prebuild --platform ios --no-install
+        working-directory: mobile
+      - run: xcodebuild -version && pod install
+        working-directory: mobile/ios
+      - name: сборка под симулятор
+        working-directory: mobile/ios
+        run: |
+          set -o pipefail
+          name=$(basename *.xcworkspace .xcworkspace)
+          xcodebuild -workspace "$name.xcworkspace" -scheme "$name" -configuration Release -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: unre|BUILD|^\*\*" | tail -60
+      - name: симулятор и экраны
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          export PATH="$HOME/.maestro/bin:$PATH"
+          bash mobile/.maestro/ios.sh
+      - name: снимки — в ветку
+        if: always()
+        run: |
+          mkdir -p e2e && cp "$RUNNER_TEMP/xcodebuild.log" e2e/ 2>/dev/null || true
+          cd e2e && grep -E "error:|BUILD" xcodebuild.log > build.txt; rm -f xcodebuild.log
+          for f in $(find . -name "*.png"); do sips -Z 1040 "$f" -s format jpeg --out "$(basename "$f" .png).jpg" >/dev/null && rm "$f"; done
+          git init -q -b shots && git add -A -- *.jpg *.txt
+          git -c user.name=e2e -c user.email=e2e@users.noreply.github.com commit -qm "снимки iPhone ${{ github.sha }}"
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "shots:refs/heads/e2e-shots-${{ github.run_id }}"

@@ -1,0 +1,36 @@
+# iPhone без входа: главные экраны открываются (запускает .github/workflows/mobile-ios.yml).
+# На iOS подпись кнопки — все её строки вместе, поэтому ищем по части текста
+appId: kg.viamia.app
+---
+- launchApp:
+    clearState: true
+    permissions: { all: deny }
+- extendedWaitUntil: { visible: ".*Выберите город или область.*", timeout: 90000 }
+- waitForAnimationToEnd
+- takeScreenshot: i01-first
+- tapOn: "Ош.*"
+- extendedWaitUntil: { visible: ".*Куда сходить.*", timeout: 30000 }
+- waitForAnimationToEnd
+- takeScreenshot: i02-home
+- scrollUntilVisible: { element: ".*Переводчик.*" }
+- waitForAnimationToEnd
+- takeScreenshot: i03-home-bottom
+- tapOn: "Туры"
+- waitForAnimationToEnd
+- takeScreenshot: i04-tours
+- tapOn: { text: ".*Подробнее.*", index: 0 }
+- extendedWaitUntil: { visible: ".*В маршрут.*", timeout: 20000 }
+- waitForAnimationToEnd
+- takeScreenshot: i05-tour
+- tapOn: "Назад"
+- tapOn: "Маршрут"
+- waitForAnimationToEnd
+- takeScreenshot: i06-route
+- tapOn: "Карта"
+- waitForAnimationToEnd
+- extendedWaitUntil: { notVisible: ".*Открываем карту.*", timeout: 60000 }
+- takeScreenshot: i07-map
+- tapOn: "Профиль"
+- waitForAnimationToEnd
+- takeScreenshot: i08-profile
+- assertNotVisible: ".*Что-то пошло не так.*"
