@@ -1,0 +1,1 @@
+01-01 19:23:07.838 10496 10560 I ReactNativeJS: Running "main"
