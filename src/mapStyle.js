@@ -55,6 +55,7 @@ export const PALETTE = {
     casing: "#D9CBB5",
     major: "#FFE3A6",
     majorCasing: "#E0B357",
+    majorFar: "#E0B357", // та же дорога издали (область целиком): обводки нет, виден только этот цвет
     rail: "#BFB3A2",
     text: "#544D43",
     strong: "#1E2638",
@@ -72,6 +73,7 @@ export const PALETTE = {
     casing: "#1C2230",
     major: "#6A5937",
     majorCasing: "#3A3326",
+    majorFar: "#8A7444",
     rail: "#3B455A",
     text: "#BDB5A8",
     strong: "#EDE7DD",
@@ -109,7 +111,8 @@ export function recolor(style, theme, lang, wrapUrl = (u) => u) {
       if (/waterway/.test(id)) l.paint["line-color"] = p.water;
       else if (/rail/.test(id)) l.paint["line-color"] = p.rail;
       // главные улицы и трассы — жёлтые с обводкой, как на привычных картах
-      else if (/highway_(major|motorway).*(casing|subtle)/.test(id)) l.paint["line-color"] = p.majorCasing;
+      else if (/highway_(major|motorway)_subtle/.test(id)) l.paint = { ...l.paint, "line-color": p.majorFar, "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1, 8, 2] };
+      else if (/highway_(major|motorway).*casing/.test(id)) l.paint["line-color"] = p.majorCasing;
       else if (/highway_(major|motorway)/.test(id)) l.paint["line-color"] = p.major;
       else if (id === "highway_minor") {
         l.paint["line-color"] = p.road;
