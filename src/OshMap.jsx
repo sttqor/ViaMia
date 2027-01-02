@@ -9,6 +9,7 @@ import { List, MapPin, Navigation, RotateCw, Route, Search, X } from "lucide-rea
 import { cityOfPlace, usePlaces, usePlacesState } from "./places";
 import { defaultMode, isInTown, isNearCity, mapCenter } from "./cities";
 import { CityButton } from "./CityPick.jsx";
+import { MAX_MS } from "./city-travel";
 import { SHEET } from "./components/shared";
 import { C_CULTURE, CAT, MAP_GROUPS, styleFont } from "./mapStyle";
 import { fetchRoute, getPosition } from "./routing";
@@ -70,7 +71,6 @@ function showPins(map, on, ms = PIN_FADE_MS) {
 }
 const SINGLE = ["!", ["has", "point_count"]]; // метка, а не кружок с числом
 const SHEET_OFFSET = [0, -110]; // место — выше середины: снизу его карточка
-const SLOW_LIST_MS = 1500; // карта грузится дольше — показываем список мест
 // выбранное место — крупной меткой; обычную под ней прячем
 function showPicked(map, p, label) {
   map.getSource("picked")?.setData(fc(p ? [point(p.lng, p.lat, { icon: `pin-${p.cat}`, label })] : []));
@@ -404,11 +404,12 @@ export function ExploreMap({ items: tours, onOpen, nav, onNavEnd, placeId, onPla
   }, []);
 
   const { mapRef, failed, ready, retry } = useMapLibre(ref, options, onStyle);
+  const [drawn, setDrawn] = useState(false); // улицы на экране: ready — только стиль, куски карты ещё в пути
   useEffect(() => {
     if (failed) onShown?.(true);
     const map = mapRef.current;
     if (!ready || !map) return undefined;
-    const shown = () => onShown?.(true);
+    const shown = () => (setDrawn(true), onShown?.(true));
     map.once("idle", shown);
     return () => map.off("idle", shown);
   }, [ready, failed, mapRef, onShown]);
@@ -422,12 +423,12 @@ export function ExploreMap({ items: tours, onOpen, nav, onNavEnd, placeId, onPla
     if (ready && mapRef.current) showPicked(mapRef.current, picked, picked && placeName(picked));
   }, [picked, ready, mapRef, placeName]);
 
-  // связь медленная — не держим человека у пустой карты: открываем список мест
+  // козёл ушёл, а карты всё нет (связь медленная) — не держим человека у пустого экрана: открываем список мест
   useEffect(() => {
-    if (ready) return undefined;
-    const id = setTimeout(() => !routeRef.current && !pickedRef.current && setList(true), SLOW_LIST_MS);
+    if (drawn) return undefined;
+    const id = setTimeout(() => !routeRef.current && !pickedRef.current && setList(true), MAX_MS);
     return () => clearTimeout(id);
-  }, [ready]);
+  }, [drawn]);
 
   // фильтр/поиск поменялись — обновляем данные слоёв, карту не трогаем
   useEffect(() => {
@@ -794,7 +795,7 @@ export function ExploreMap({ items: tours, onOpen, nav, onNavEnd, placeId, onPla
             ))}
           </div>
         )}
-        {(failed || !ready || noPlaces) && (
+        {(failed || !drawn || noPlaces) && (
           <div className="map-status" role="status">
             {failed || noPlaces ? (
               <>

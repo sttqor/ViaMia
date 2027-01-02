@@ -1,5 +1,7 @@
 // Карта maplibre для React: ленивый движок, стиль в цветах приложения, метки, повтор после ошибки.
 import { useCallback, useEffect, useRef, useState } from "react";
+// воркер maplibre собираем сами: по умолчанию он ищется рядом с бандлом, а Vite его туда не кладёт
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { MAP_CATS, PALETTE, recolor } from "./mapStyle";
 import { ARROW_SIZE, ARROW_SVG, pinSize, pinSvg } from "./map-pins";
 import { cachedFetch, registerOshProtocol, toOsh } from "./offlineMap";
@@ -11,8 +13,11 @@ import { isStaleChunk, reloadFresh } from "./stale-chunk";
 let engine = null;
 let loading = null;
 export function loadEngine() {
+  // воркер (~0,5 МБ) карта попросит, только когда запустится движок, — качаем сразу вместе с ним: на медленной сети это секунды
+  if (!loading) fetch(workerUrl).catch(() => {});
   loading ||= import("./map-engine.js").then(
     (m) => {
+      m.setWorkerUrl(workerUrl);
       registerOshProtocol(m); // тайлы, шрифты и значки — через кэш: карта работает без интернета
       return (engine = m);
     },

@@ -7,7 +7,7 @@ import { REGIONS, project } from "./kyrgyz-map.js";
 const NS = "http://www.w3.org/2000/svg";
 const HOP_MS = 640;
 const STAND_MS = 1300; // столько козёл стоит в новом городе перед открытием карты
-const MAX_MS = 12000; // карта так и не загрузилась — открываем, она сама покажет «повторить»
+export const MAX_MS = 12000; // карта так и не загрузилась — открываем, она сама покажет «повторить»
 const LAND = 0.32; // доля прыжка на земле
 const SCALE = 0.28;
 const HOP_PX = 34;
