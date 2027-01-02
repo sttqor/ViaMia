@@ -206,7 +206,8 @@ jobs:
           find . -maxdepth 1 -name "*.txt" ! -name "logcat*" -exec cp {} ../out/ \;
           grep -E "FATAL|ANR in kg.viamia|ReactNativeJS" logcat.txt | cut -c1-1500 | head -200 > ../out/js-log.txt || true
           for f in $(find . -name "*.png"); do convert "$f" -resize 480x -quality 75 "../out/$(basename "$f" .png).jpg"; done
-          cd ../out && git init -q -b shots && git add -A
+          # ветка только с картинками: сайт из неё Vercel собирать не должен — иначе письмо об ошибке на каждую проверку
+          cd ../out && echo '{"git":{"deploymentEnabled":false}}' > vercel.json && git init -q -b shots && git add -A
           git -c user.name=e2e -c user.email=e2e@users.noreply.github.com commit -qm "снимки проверки ${{ github.sha }}"
           git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "shots:refs/heads/e2e-shots-${{ github.run_id }}"
 

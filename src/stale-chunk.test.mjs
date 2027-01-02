@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { claimReload, isStaleChunk, reloadOnUpdate } from "./stale-chunk.js";
+import { claimReload, isBrokenDeploy, isStaleChunk, reloadOnUpdate } from "./stale-chunk.js";
 
 const setup = (onLine = true) => {
   const box = new Map();
@@ -21,6 +21,19 @@ test("перезагружает один раз, второй раз подря
   assert.equal(claimReload(1_000_000), true);
   assert.equal(claimReload(1_030_000), false);
   assert.equal(claimReload(1_100_000), true);
+});
+
+test("отчёт о пропавшем куске — только когда сеть есть и перезагрузка не помогла", async () => {
+  const real = globalThis.fetch;
+  const net = (fn) => (globalThis.fetch = fn);
+  setup();
+  net(async () => ({ ok: true }));
+  assert.equal(await isBrokenDeploy(1_000_000), false); // ещё не перезагружали
+  claimReload(1_000_000);
+  assert.equal(await isBrokenDeploy(1_010_000), true);
+  net(async () => Promise.reject(new TypeError("Load failed")));
+  assert.equal(await isBrokenDeploy(1_010_000), false); // сети нет
+  globalThis.fetch = real;
 });
 
 test("без интернета не перезагружает", () => {

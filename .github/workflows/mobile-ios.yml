@@ -56,6 +56,8 @@ jobs:
           mkdir -p e2e && cp "$RUNNER_TEMP/xcodebuild.log" e2e/ 2>/dev/null || true
           cd e2e && grep -E "error:|BUILD" xcodebuild.log > build.txt; rm -f xcodebuild.log
           for f in $(find . -name "*.png"); do sips -Z 1040 "$f" -s format jpeg --out "$(basename "$f" .png).jpg" >/dev/null && rm "$f"; done
-          git init -q -b shots && git add -A -- *.jpg *.txt
+          # ветка только с картинками: сайт из неё Vercel собирать не должен — иначе письмо об ошибке на каждую проверку
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git init -q -b shots && git add -A -- *.jpg *.txt vercel.json
           git -c user.name=e2e -c user.email=e2e@users.noreply.github.com commit -qm "снимки iPhone ${{ github.sha }}"
           git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "shots:refs/heads/e2e-shots-${{ github.run_id }}"

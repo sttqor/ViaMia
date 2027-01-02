@@ -4,7 +4,7 @@ import { Component, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { RotateCw, WifiOff } from "lucide-react";
 import { useSettings } from "./settings-context";
-import { claimReload, isStaleChunk, reloadFresh } from "./stale-chunk";
+import { claimReload, isBrokenDeploy, isStaleChunk, reloadFresh } from "./stale-chunk";
 import "./Status.css";
 
 export function Loader({ full = false, label }) {
@@ -51,11 +51,15 @@ export class ErrorBoundary extends Component {
       return;
     }
     // React 19 не пускает пойманные ошибки дальше — без этого Sentry их не видит
-    if (import.meta.env?.VITE_SENTRY_DSN) {
-      import("@sentry/react")
-        .then((Sentry) => Sentry.captureException(error, { contexts: { react: { componentStack: info?.componentStack } } }))
-        .catch(() => {});
-    }
+    if (import.meta.env?.VITE_SENTRY_DSN) this.report(error, { contexts: { react: { componentStack: info?.componentStack } } });
+  }
+  async report(error, context) {
+    const lost = isStaleChunk(error);
+    if (lost && !(await isBrokenDeploy())) return;
+    // своя группа в Sentry: старые копии сайта шлют ту же ошибку, их группы в архиве
+    import("@sentry/react")
+      .then((Sentry) => Sentry.captureException(error, lost ? { ...context, fingerprint: ["broken-deploy"] } : context))
+      .catch(() => {});
   }
   render() {
     if (!this.state.error) return this.props.children;

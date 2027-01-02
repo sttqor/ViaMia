@@ -15,6 +15,9 @@ appId: kg.viamia.app
 - scrollUntilVisible: { element: ".*Переводчик.*" }
 - waitForAnimationToEnd
 - takeScreenshot: i03-home-bottom
+# внизу страницы панель вкладок свёрнута в кружок — наверху она снова целая
+- scrollUntilVisible: { element: ".*Куда сходить.*", direction: UP }
+- waitForAnimationToEnd
 - tapOn: "Туры"
 - waitForAnimationToEnd
 - takeScreenshot: i04-tours

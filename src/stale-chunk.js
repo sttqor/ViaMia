@@ -18,6 +18,17 @@ export function claimReload(now = Date.now()) {
   }
 }
 
+// Пропавший кусок — поломка, только если сеть есть, страницу уже перезагрузили, а куска всё равно нет.
+// Слабая сеть в горах и старая вкладка — не поломка: отчёт о них чинить нечем.
+export async function isBrokenDeploy(now = Date.now()) {
+  try {
+    if (now - Number(sessionStorage.getItem(KEY) || 0) >= AGAIN_MS) return false;
+    return (await fetch("/", { method: "HEAD", cache: "no-store" })).ok;
+  } catch {
+    return false;
+  }
+}
+
 // Вышла новая версия: воркер уже сменился, а на экране ещё старая страница из кэша. Если человек ничего
 // не успел нажать — сразу показываем новую; иначе не мешаем, она откроется в следующий раз.
 export function reloadOnUpdate(sw = navigator.serviceWorker, reload = () => window.location.reload()) {
