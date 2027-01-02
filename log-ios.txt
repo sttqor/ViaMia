@@ -1,0 +1,24 @@
+Timestamp               Ty Process[PID:TID]
+2027-01-02 14:56:29.135 E  ViaMia[23410:12e8f] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2027-01-02 14:56:29.330 E  ViaMia[23410:12e90] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+2027-01-02 14:56:29.698 E  ViaMia[23410:12e9a] [com.facebook.react.log:javascript] '[expo-notifications] Error reading persisted server registration info: ', { [Error: Calling the 'getRegistrationInfoAsync' function has failed
+→ Caused by: Keychain access failed: Отсутствуют обязательные права.] code: '-34018' }
+2027-01-02 14:56:29.978 E  ViaMia[23410:12e87] [dev.expo.modules:expo] 🟠 Invalid state - currentState[6] validStates[0]
+2027-01-02 14:56:29.997 E  ViaMia[23410:12e71] [com.apple.UIKit:UIFocus] RCTScrollViewComponentView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2027-01-02 14:56:30.000 E  ViaMia[23410:12e71] [com.apple.UIKit:UIFocus] RCTScrollViewComponentView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2027-01-02 14:56:30.225 E  ViaMia[23410:12e91] [com.apple.CFBundle:plugin] AddInstanceForFactory: No factory registered for id <CFUUID 0x11512e860> F8BB1C28-BAE8-11D6-9C31-00039315CD46
+2027-01-02 14:56:30.902 E  ViaMia[23410:12edf] [com.apple.coreaudio:AQ]        LoudnessManager.mm:1755  ReadPListFile: unable to open stream for LoudnessManager plist
+2027-01-02 14:56:30.902 E  ViaMia[23410:12edf] [com.apple.coreaudio:AQ]        LoudnessManager.mm:1261  GetHardwarePlatformKey: cannot get acoustic ID
+2027-01-02 14:56:30.902 E  ViaMia[23410:12edf] [com.apple.coreaudio:AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2027-01-02 14:56:30.902 E  ViaMia[23410:12edf] [com.apple.coreaudio:AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2027-01-02 14:56:30.908 E  ViaMia[23410:12edf] [com.apple.coreaudio:AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2027-01-02 14:56:30.908 E  ViaMia[23410:12edf] [com.apple.coreaudio:AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2027-01-02 14:56:30.959 E  ViaMia[23410:12edf] [com.apple.coremedia:] (Fig) signalled err=-12900 at <>:1242
+2027-01-02 14:56:30.960 E  ViaMia[23410:12edf] [com.apple.coremedia:] <<<< VRP >>>> signalled err=-12852 at <>:2336
+2027-01-02 14:56:36.038 E  ViaMia[23410:12e71] [com.apple.dt.xctest:Default] Unexpectedly received animationDidStop without a matching animationDidStart. Monitoring for idle animations may no longer function correctly.
+2027-01-02 14:56:36.038 E  ViaMia[23410:12e71] [com.apple.dt.xctest:Default] Unexpectedly received animationDidStop without a matching animationDidStart. Monitoring for idle animations may no longer function correctly.
+2027-01-02 14:56:36.038 E  ViaMia[23410:12e71] [com.apple.dt.xctest:Default] Unexpectedly received animationDidStop without a matching animationDidStart. Monitoring for idle animations may no longer function correctly.
+2027-01-02 14:56:36.039 E  ViaMia[23410:12e71] [com.apple.dt.xctest:Default] Unexpectedly received animationDidStop without a matching animationDidStart. Monitoring for idle animations may no longer function correctly.
+2027-01-02 14:56:36.039 E  ViaMia[23410:12e71] [com.apple.dt.xctest:Default] Unexpectedly received animationDidStop without a matching animationDidStart. Monitoring for idle animations may no longer function correctly.
+2027-01-02 14:56:36.040 E  ViaMia[23410:12e71] [com.apple.dt.xctest:Default] Unexpectedly received animationDidStop without a matching animationDidStart. Monitoring for idle animations may no longer function correctly.
+2027-01-02 14:56:38.851 E  ViaMia[23410:12eab] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload

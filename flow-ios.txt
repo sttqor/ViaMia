@@ -1,0 +1,29 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+Running on iPhone 17 - iOS 26.5 - 2842ADE0-EA39-4B18-B79F-3874B9EB5ECE
+ > Flow ios
+Launch app "kg.viamia.app" with clear state... COMPLETED
+Assert that ".*Выберите город или область.*" is visible... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot i01-first... COMPLETED
+Tap on "Ош.*"... COMPLETED
+Assert that ".*Куда сходить.*" is visible... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot i02-home... COMPLETED
+Scrolling DOWN until ".*Переводчик.*" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot i03-home-bottom... COMPLETED
+Tap on "Туры"... FAILED
+
+Element not found: Text matching regex: Туры
+
+Element with Text matching regex: Туры not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state.
+- This could be a real regression that needs to be addressed.
+
+==== Debug output (logs & screenshots) ====
+
+/Users/runner/work/ViaMia/ViaMia/e2e/debug
