@@ -91,4 +91,6 @@
   font-weight: 700;
   white-space: nowrap;
   box-shadow: var(--shadow-float);
+  pointer-events: none;
 }
+.offline-banner.is-short { padding: 6px; }

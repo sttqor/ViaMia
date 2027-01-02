@@ -77,10 +77,19 @@ export class ErrorBoundary extends Component {
   }
 }
 
-// Тонкая плашка сверху, пока нет интернета
+// Тонкая плашка сверху, пока нет интернета. Через 4 секунды остаётся значок: слова закрывали бы кнопки шапки
 export function OfflineBanner() {
   const { t } = useSettings();
   const [online, setOnline] = useState(() => navigator.onLine !== false);
+  const [short, setShort] = useState(false);
+  useEffect(() => {
+    if (online) return undefined;
+    const id = setTimeout(() => setShort(true), 4000);
+    return () => {
+      clearTimeout(id);
+      setShort(false);
+    };
+  }, [online]);
   useEffect(() => {
     const up = () => setOnline(true);
     const down = () => setOnline(false);
@@ -95,13 +104,14 @@ export function OfflineBanner() {
     <AnimatePresence>
       {!online && (
         <motion.div
-          className="offline-banner"
+          className={`offline-banner ${short ? "is-short" : ""}`}
           role="status"
+          aria-label={t("status.offlineBanner")}
           initial={{ y: -40, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: -40, opacity: 0 }}
         >
-          <WifiOff size={14} /> {t("status.offlineBanner")}
+          <WifiOff size={14} /> {!short && t("status.offlineBanner")}
         </motion.div>
       )}
     </AnimatePresence>

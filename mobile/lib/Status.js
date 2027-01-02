@@ -127,13 +127,22 @@ const bannerOut = () => {
   return { initialValues: { opacity: 1, transform: [{ translateY: 0 }] }, animations: { opacity: withTiming(0, spring(320)), transform: [{ translateY: withTiming(-40, spring(320)) }] } };
 };
 
-// тонкая плашка сверху, пока нет интернета
+// тонкая плашка сверху, пока нет интернета. Через 4 секунды остаётся значок: слова закрывали бы кнопки шапки
 export function OfflineBanner() {
   const { t } = useSettings();
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [online, setOnline] = useState(true);
+  const [short, setShort] = useState(false);
   useEffect(() => NetInfo.addEventListener((s) => setOnline(s.isConnected !== false)), []);
+  useEffect(() => {
+    if (online) return undefined;
+    const id = setTimeout(() => setShort(true), 4000);
+    return () => {
+      clearTimeout(id);
+      setShort(false);
+    };
+  }, [online]);
   if (online) return null;
   return (
     <View pointerEvents="none" style={{ position: "absolute", top: Math.max(8, insets.top), left: 0, right: 0, alignItems: "center", zIndex: 3000 }}>
@@ -141,10 +150,11 @@ export function OfflineBanner() {
         entering={bannerIn}
         exiting={bannerOut}
         accessibilityRole="alert"
-        style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: c.solid, shadowColor: "#000", shadowOpacity: c.dark ? 0.45 : 0.12, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8 }}
+        accessibilityLabel={t("status.offlineBanner")}
+        style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 6, paddingHorizontal: short ? 6 : 12, borderRadius: 999, backgroundColor: c.solid, shadowColor: "#000", shadowOpacity: c.dark ? 0.45 : 0.12, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8 }}
       >
         <WifiOff color={c.onDark} size={14} />
-        <Text style={{ ...FONT.bold, fontSize: 11, color: c.onDark }}>{t("status.offlineBanner")}</Text>
+        {!short && <Text style={{ ...FONT.bold, fontSize: 11, color: c.onDark }}>{t("status.offlineBanner")}</Text>}
       </EnterView>
     </View>
   );
