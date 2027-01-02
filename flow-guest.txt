@@ -1,0 +1,113 @@
+Running on test
+ > Flow guest
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::arrayBaseOffset has been called by com.google.protobuf.UnsafeUtil$MemoryAccessor (file:/home/runner/.maestro/lib/protobuf-java-3.25.9.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.protobuf.UnsafeUtil$MemoryAccessor
+WARNING: sun.misc.Unsafe::arrayBaseOffset will be removed in a future release
+Launch app "kg.viamia.app" with clear state... COMPLETED
+Assert that "Выберите город или область" is visible... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 01-first... COMPLETED
+Tap on "Ош"... COMPLETED
+Assert that "Куда сходить" is visible... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 02-home... COMPLETED
+Scrolling DOWN until "Советы" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering enabled... COMPLETED
+Tap on "Советы"... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 03-tips... COMPLETED
+Press back... COMPLETED
+Scrolling DOWN until "Переводчик" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 04-home-bottom... COMPLETED
+Open viamia://translate... COMPLETED
+Wait for animation to end... COMPLETED
+Assert that "Русский" is visible... COMPLETED
+Take screenshot 05-translate... COMPLETED
+Open viamia://tours... COMPLETED
+Wait for animation to end... COMPLETED
+Swipe from (80%, 60%) to (20%, 60%) in 400 ms... COMPLETED
+Assert that "Скоро|Подробнее|Выбрать дату" is visible... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 06-guided... COMPLETED
+Swipe from (20%, 60%) to (80%, 60%) in 400 ms... COMPLETED
+Wait for animation to end... COMPLETED
+Tap on "С гидом"... COMPLETED
+Wait for animation to end... COMPLETED
+Tap on "Сам"... COMPLETED
+Assert that "Подробнее" is visible... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 06-tours... COMPLETED
+Tap on "Подробнее"... COMPLETED
+Assert that ".*В маршрут.*" is visible... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 06-tour... COMPLETED
+Open viamia://route... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 07-route... COMPLETED
+Open viamia://map... COMPLETED
+Wait for animation to end... COMPLETED
+Assert that ".*Открываем карту.*" is not visible... COMPLETED
+Take screenshot 08-map... COMPLETED
+Run flow when "Закрыть" is visible...
+  Tap on "Закрыть"... COMPLETED
+Run flow when "Закрыть" is visible... COMPLETED
+Tap on "Свой маршрут"... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 08-own-0... COMPLETED
+Run flow when "Запретить|Не разрешать|Don.t allow" is visible...
+  Tap on "Запретить|Не разрешать|Don.t allow"... COMPLETED
+Run flow when "Запретить|Не разрешать|Don.t allow" is visible... COMPLETED
+Assert that ".*остановок: 0.*" is visible... COMPLETED
+Tap on point (25%, 20%)... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 08-own-1... COMPLETED
+Assert that ".*остановок: 1.*" is visible... COMPLETED
+Tap on point (70%, 25%)... COMPLETED
+Assert that ".*остановок: 2.*" is visible... COMPLETED
+Tap on point (45%, 42%)... COMPLETED
+Assert that ".*мин.*остановок: 3.*" is visible... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 08-own-3... COMPLETED
+Tap on "Убрать точку: 1"... COMPLETED
+Assert that ".*мин.*остановок: 2.*" is visible... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 08-own-2... COMPLETED
+Tap on "Демо"... COMPLETED
+Assert that "Стоп" is visible... COMPLETED
+Wait for animation to end within 6000 ms... COMPLETED
+Take screenshot 08-own-demo... COMPLETED
+Tap on "Стоп"... COMPLETED
+Assert that ".*остановок: 2.*" is visible... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 08-own-back... COMPLETED
+Tap on "Завершить"... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 08-own-closed... COMPLETED
+Open viamia://profile... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 09-profile... COMPLETED
+Open viamia://login... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 10-login... COMPLETED
+Open viamia://saved... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 11-saved... COMPLETED
+Open viamia://ticket/OSH-E2E0-TEST?paid=1... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 12-pay-return... COMPLETED
+Stop kg.viamia.app... COMPLETED
+Open https://osh-explorer2.vercel.app/en/t/self-ala-too... COMPLETED
+Assert that ".*Ала-Тоо.*" is visible... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 13-link-tour... COMPLETED
+Open https://osh-explorer2.vercel.app/d/self-ala-too,self-history-museum... COMPLETED
+Assert that "День по ссылке" is visible... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 14-link-day... COMPLETED
+Tap on "Взять этот день", Index: 0... COMPLETED
+Assert that "День по ссылке" is not visible... COMPLETED
+Scrolling DOWN until "Поделиться днём" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... COMPLETED
+Wait for animation to end... COMPLETED
+Take screenshot 15-day-taken... COMPLETED
+Assert that "Что-то пошло не так" is not visible... COMPLETED

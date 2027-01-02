@@ -1,0 +1,2 @@
+01-02 15:13:54.964 11152 11265 I ReactNativeJS: Running "main"
+01-02 15:17:20.204 11845 11896 I ReactNativeJS: Running "main"
