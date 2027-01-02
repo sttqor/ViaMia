@@ -172,7 +172,7 @@ export function TourEditor({ agency, tour, onClose, onSaved }) {
             <Field label={t("ag.t.hours")} hint={t("ag.t.hoursHint")} required>
               <input className="ag-input" value={f.hours} onChange={set("hours")} inputMode="decimal" placeholder="2.5" />
             </Field>
-            <Field label={t("ag.t.group")} hint={t("ag.t.groupHint")}>
+            <Field label={t("ag.t.group")} hint={t("ag.t.groupHint")} required>
               <input className="ag-input" value={f.group_size} onChange={set("group_size")} maxLength={40} />
             </Field>
           </div>
