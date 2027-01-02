@@ -17,7 +17,7 @@ export default {
   "ag.tab.agency": "会社情報",
   "ag.tab.profile": "プロフィール",
   "ag.intro.title": "ようこそ",
-  "ag.intro.text": "会社を紹介すると、オシュの旅行者にツアーが表示されます。",
+  "ag.intro.text": "会社を紹介すると、キルギス全土の旅行者にツアーが表示されます。",
   "ag.intro.s1": "会社の情報",
   "ag.intro.s1t": "名称、納税者番号、住所、連絡先を入力してください。",
   "ag.intro.s2": "書類",

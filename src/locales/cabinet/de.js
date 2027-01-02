@@ -17,7 +17,7 @@ export default {
   "ag.tab.agency": "Daten",
   "ag.tab.profile": "Profil",
   "ag.intro.title": "Willkommen",
-  "ag.intro.text": "Stellen Sie Ihre Agentur vor, dann sehen Reisende in Osch Ihre Touren.",
+  "ag.intro.text": "Stellen Sie Ihre Agentur vor, dann sehen Reisende in ganz Kirgisistan Ihre Touren.",
   "ag.intro.s1": "Angaben zum Unternehmen",
   "ag.intro.s1t": "Tragen Sie Name, Steuernummer, Adresse und Kontakte ein.",
   "ag.intro.s2": "Dokumente",

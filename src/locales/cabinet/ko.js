@@ -17,7 +17,7 @@ export default {
   "ag.tab.agency": "정보",
   "ag.tab.profile": "프로필",
   "ag.intro.title": "환영합니다",
-  "ag.intro.text": "여행사를 소개하면 오시의 여행자에게 투어가 표시됩니다.",
+  "ag.intro.text": "여행사를 소개하면 키르기스스탄 전역의 여행자에게 투어가 표시됩니다.",
   "ag.intro.s1": "업체 정보",
   "ag.intro.s1t": "이름, 납세자 번호, 주소, 연락처를 입력하세요.",
   "ag.intro.s2": "서류",

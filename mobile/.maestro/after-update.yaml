@@ -2,7 +2,7 @@
 appId: kg.viamia.app
 ---
 - launchApp
-- extendedWaitUntil: { visible: "Советы", timeout: 90000 }
+- extendedWaitUntil: { visible: "Куда сходить", timeout: 90000 }
 - waitForAnimationToEnd
 - assertNotVisible: "Выберите город или область"
 - assertNotVisible: "Карта, маршрут, туры и советы.*"

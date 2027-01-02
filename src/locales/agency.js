@@ -16,7 +16,7 @@ export const AGENCY_RU = {
   "ag.tab.profile": "Профиль",
 
   "ag.intro.title": "Добро пожаловать",
-  "ag.intro.text": "Расскажите об агентстве, и ваши туры увидят туристы в Оше.",
+  "ag.intro.text": "Расскажите об агентстве, и ваши туры увидят туристы по всему Кыргызстану.",
   "ag.intro.s1": "Данные организации",
   "ag.intro.s1t": "Заполните название, ИНН, адрес и контакты.",
   "ag.intro.s2": "Документы",
@@ -431,7 +431,7 @@ export const AGENCY_EN = {
   "ag.tab.profile": "Profile",
 
   "ag.intro.title": "Welcome",
-  "ag.intro.text": "Tell us about your agency and tourists in Osh will see your tours.",
+  "ag.intro.text": "Tell us about your agency and tourists all over Kyrgyzstan will see your tours.",
   "ag.intro.s1": "Organization details",
   "ag.intro.s1t": "Fill in the name, tax ID, address and contacts.",
   "ag.intro.s2": "Documents",

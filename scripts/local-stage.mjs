@@ -31,7 +31,7 @@ async function seed() {
   await db.query(
     `insert into tours (id, agency_id, title, type, category, place, duration, price, lat, lng, status, images, meeting, description, group_size, itinerary, regions) values
      ('TEST1', $1, 'Тестовый тур на Сулайман-Тоо', 'Экскурсия', 'tours', 'Ош', '3 часа', 20, 40.53, 72.79, 'published', $2, 'у главного входа', 'Тур для проверки брони.', 'до 4 человек', '[{"time":"09:00","title":"Встреча у входа"},{"time":"10:00","title":"Подъём"}]', '{osh}')`,
-    [agency.id, SELF_TOURS[0].images]);
+    [agency.id, [SELF_TOURS[0].image]]);
 }
 
 // запрос от имени вошедшего: те же права и правила строк, что в Supabase

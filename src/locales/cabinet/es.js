@@ -17,7 +17,7 @@ export default {
   "ag.tab.agency": "Datos",
   "ag.tab.profile": "Perfil",
   "ag.intro.title": "Te damos la bienvenida",
-  "ag.intro.text": "Háblanos de tu agencia y los turistas en Osh verán tus tours.",
+  "ag.intro.text": "Háblanos de tu agencia y los turistas de todo Kirguistán verán tus tours.",
   "ag.intro.s1": "Datos de la organización",
   "ag.intro.s1t": "Rellena el nombre, el número fiscal, la dirección y los contactos.",
   "ag.intro.s2": "Documentos",

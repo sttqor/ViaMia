@@ -17,7 +17,7 @@ export default {
   "ag.tab.agency": "Maʼlumotlar",
   "ag.tab.profile": "Profil",
   "ag.intro.title": "Xush kelibsiz",
-  "ag.intro.text": "Agentligingiz haqida gapirib bering — turlaringizni Oʻshdagi sayyohlar koʻradi.",
+  "ag.intro.text": "Agentligingiz haqida gapirib bering — turlaringizni butun Qirgʻizistondagi sayyohlar koʻradi.",
   "ag.intro.s1": "Tashkilot maʼlumotlari",
   "ag.intro.s1t": "Nomi, INN, manzil va aloqa maʼlumotlarini toʻldiring.",
   "ag.intro.s2": "Hujjatlar",

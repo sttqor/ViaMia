@@ -17,7 +17,7 @@ export default {
   "ag.tab.agency": "Bilgiler",
   "ag.tab.profile": "Profil",
   "ag.intro.title": "Hoş geldiniz",
-  "ag.intro.text": "Acentenizi anlatın, turlarınızı Oş'taki turistler görsün.",
+  "ag.intro.text": "Acentenizi anlatın, turlarınızı tüm Kırgızistan'daki turistler görsün.",
   "ag.intro.s1": "Kuruluş bilgileri",
   "ag.intro.s1t": "Ad, vergi numarası, adres ve iletişim bilgilerini doldurun.",
   "ag.intro.s2": "Belgeler",

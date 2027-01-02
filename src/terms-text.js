@@ -3,13 +3,13 @@
 // Для агентств — отдельный документ: src/agency-terms-text.js. Реквизиты — src/seller.js.
 import { SELLER } from "./seller.js";
 
-export const TERMS_UPDATED = "2026-12-26";
+export const TERMS_UPDATED = "2027-01-02";
 
 export const TERMS = {
   ru: {
     title: "Условия использования и публичная оферта",
     intro:
-      "ViaMia — путеводитель по Ошу и витрина туров местных агентств. Этот документ — публичная оферта по праву Кыргызской Республики: заводя аккаунт, отправляя заявку или оплачивая бронь, вы принимаете эти условия.",
+      "ViaMia — путеводитель по Кыргызстану и витрина туров местных агентств. Этот документ — публичная оферта по праву Кыргызской Республики: заводя аккаунт, отправляя заявку или оплачивая бронь, вы принимаете эти условия.",
     sections: [
       {
         h: "Кто мы и что делаем",
@@ -113,7 +113,7 @@ export const TERMS = {
   en: {
     title: "Terms of use and public offer",
     intro:
-      "ViaMia is a guide to Osh and a showcase of tours by local agencies. This document is a public offer under the law of the Kyrgyz Republic: by creating an account, sending a request or paying a booking fee you accept these terms.",
+      "ViaMia is a guide to Kyrgyzstan and a showcase of tours by local agencies. This document is a public offer under the law of the Kyrgyz Republic: by creating an account, sending a request or paying a booking fee you accept these terms.",
     sections: [
       {
         h: "Who we are and what we do",

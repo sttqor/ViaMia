@@ -11,10 +11,13 @@ appId: kg.viamia.app
 - takeScreenshot: 01-first
 - tapOn: "Ош"
 - extendedWaitUntil:
-    visible: "Советы"
+    visible: "Куда сходить"
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: 02-home
+- scrollUntilVisible: # «Советы» ниже готового дня; по центру — чтобы нажатие не попало в нижнюю панель
+    element: "Советы"
+    centerElement: true
 - tapOn: "Советы"
 - waitForAnimationToEnd
 - takeScreenshot: 03-tips

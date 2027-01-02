@@ -296,7 +296,6 @@ export default {
   "wx.feels": "сезилиши {t}",
   "wx.range": "күндүз {max} · түнкүсүн {min}",
   "wx.wind": "шамал {v} м/с",
-  "wx.now": "Азыр Ошто",
   "wx.offline": "Оффлайн",
   "wx.justNow": "жаңы эле жаңыртылды",
   "wx.minAgo": "{n} мүн. мурун жаңыртылды",
@@ -429,7 +428,6 @@ export default {
 
   "tours.kicker": "ТАЖРЫЙБАЛАР",
   "tours.selfTag": "ӨЗҮМ · АКЫСЫЗ",
-  "tours.selfTitle": "Ош боюнча өз маршрутуңуз",
   "tours.selfText": "Жерлерди маршрутка кошуңуз — биз күндү пландап, навигацияны ачабыз.",
   "tours.title": "Устаканалар жана турлар",
   "tours.search": "Тур, жер же агенттик издөө…",

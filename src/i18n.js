@@ -385,7 +385,6 @@ export const DICT = {
     "wx.feels": "ощущается {t}",
     "wx.range": "днём {max} · ночью {min}",
     "wx.wind": "ветер {v} м/с",
-    "wx.now": "Сейчас в Оше",
     "wx.offline": "Нет сети",
     "wx.noData": "Погода появится, когда будет сеть",
     "wx.justNow": "обновлено только что",
@@ -573,7 +572,6 @@ export const DICT = {
 
     "tours.kicker": "КАТАЛОГ ВПЕЧАТЛЕНИЙ",
     "tours.selfTag": "САМОСТОЯТЕЛЬНО · БЕСПЛАТНО",
-    "tours.selfTitle": "Свой маршрут по Ошу",
     "tours.selfText": "Добавляйте места в маршрут — мы построим путь на день и откроем навигацию.",
     "tours.title": "Практики и туры",
     "tours.search": "Найти тур, место или агентство…",
@@ -1134,7 +1132,6 @@ export const DICT = {
     "wx.feels": "feels like {t}",
     "wx.range": "day {max} · night {min}",
     "wx.wind": "wind {v} m/s",
-    "wx.now": "Now in Osh",
     "wx.offline": "Offline",
     "wx.noData": "Weather will show once you're online",
     "wx.justNow": "updated just now",
@@ -1322,7 +1319,6 @@ export const DICT = {
 
     "tours.kicker": "EXPERIENCES",
     "tours.selfTag": "ON YOUR OWN · FREE",
-    "tours.selfTitle": "Your own route around Osh",
     "tours.selfText": "Add places to your route — we'll plan the day and open navigation.",
     "tours.title": "Workshops & tours",
     "tours.search": "Find a tour, place or agency…",

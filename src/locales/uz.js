@@ -296,7 +296,6 @@ export default {
   "wx.feels": "his etilishi {t}",
   "wx.range": "kunduz {max} · tun {min}",
   "wx.wind": "shamol {v} m/s",
-  "wx.now": "Hozir Oʻshda",
   "wx.offline": "Oflayn",
   "wx.justNow": "hozirgina yangilandi",
   "wx.minAgo": "{n} daqiqa oldin yangilandi",
@@ -429,7 +428,6 @@ export default {
 
   "tours.kicker": "TAJRIBALAR",
   "tours.selfTag": "OʻZIM · BEPUL",
-  "tours.selfTitle": "Oʻshda oʻz marshrutingiz",
   "tours.selfText": "Joylarni marshrutga qoʻshing — biz kunni rejalashtiramiz va navigatsiyani ochamiz.",
   "tours.title": "Ustaxonalar va turlar",
   "tours.search": "Tur, joy yoki agentlik qidiring…",

@@ -294,7 +294,6 @@ export default {
   "wx.feels": "체감 {t}",
   "wx.range": "낮 {max} · 밤 {min}",
   "wx.wind": "바람 {v} m/s",
-  "wx.now": "지금 오시",
   "wx.offline": "오프라인",
   "wx.justNow": "방금 업데이트됨",
   "wx.minAgo": "{n}분 전 업데이트",
@@ -427,7 +426,6 @@ export default {
 
   "tours.kicker": "체험",
   "tours.selfTag": "자유 여행 · 무료",
-  "tours.selfTitle": "나만의 오시 루트",
   "tours.selfText": "루트에 장소를 추가하면 하루 일정을 짜고 내비게이션을 열어 드려요.",
   "tours.title": "체험과 투어",
   "tours.search": "투어, 장소, 여행사 찾기…",

@@ -294,7 +294,6 @@ export default {
   "wx.feels": "体感 {t}",
   "wx.range": "昼 {max} · 夜 {min}",
   "wx.wind": "風速 {v} m/s",
-  "wx.now": "現在のオシュ",
   "wx.offline": "オフライン",
   "wx.justNow": "たった今更新",
   "wx.minAgo": "{n}分前に更新",
@@ -427,7 +426,6 @@ export default {
 
   "tours.kicker": "体験",
   "tours.selfTag": "自分で · 無料",
-  "tours.selfTitle": "オシュを自分のルートで",
   "tours.selfText": "ルートにスポットを追加すると、1日の計画を立ててナビを開きます。",
   "tours.title": "体験とツアー",
   "tours.search": "ツアー、場所、旅行会社を探す…",

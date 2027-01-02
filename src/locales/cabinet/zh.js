@@ -17,7 +17,7 @@ export default {
   "ag.tab.agency": "资料",
   "ag.tab.profile": "个人中心",
   "ag.intro.title": "欢迎",
-  "ag.intro.text": "介绍您的旅行社，奥什的游客就能看到您的行程。",
+  "ag.intro.text": "介绍您的旅行社，吉尔吉斯斯坦各地的游客就能看到您的行程。",
   "ag.intro.s1": "机构信息",
   "ag.intro.s1t": "填写名称、税号、地址和联系方式。",
   "ag.intro.s2": "文件",

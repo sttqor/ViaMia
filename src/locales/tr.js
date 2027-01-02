@@ -294,7 +294,6 @@ export default {
   "wx.feels": "hissedilen {t}",
   "wx.range": "gündüz {max} · gece {min}",
   "wx.wind": "rüzgâr {v} m/sn",
-  "wx.now": "Şu an Oş'ta",
   "wx.offline": "Çevrimdışı",
   "wx.justNow": "az önce güncellendi",
   "wx.minAgo": "{n} dk önce güncellendi",
@@ -427,7 +426,6 @@ export default {
 
   "tours.kicker": "DENEYİMLER",
   "tours.selfTag": "KENDİ BAŞINA · ÜCRETSİZ",
-  "tours.selfTitle": "Oş'ta kendi rotanız",
   "tours.selfText": "Rotanıza yer ekleyin — günü planlayıp navigasyonu açalım.",
   "tours.title": "Atölyeler ve turlar",
   "tours.search": "Tur, yer veya acente bul…",

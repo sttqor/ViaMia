@@ -30,15 +30,16 @@ export default function Root() {
     // «уменьшить движение» в ОС: остаётся только прозрачность
     <MotionConfig reducedMotion="user">
       <ErrorBoundary full>
-      {Screen ? (
-        <Suspense fallback={<Loader full />}>
-          <Screen />
-        </Suspense>
-      ) : (
-        <ContentProvider>
+      {/* города и туры нужны и кабинету с модерацией: без них там падали «Туры», «Прогулки», «Журнал» и редактор */}
+      <ContentProvider>
+        {Screen ? (
+          <Suspense fallback={<Loader full />}>
+            <Screen />
+          </Suspense>
+        ) : (
           <App />
-        </ContentProvider>
-      )}
+        )}
+      </ContentProvider>
       </ErrorBoundary>
     </MotionConfig>
   );
