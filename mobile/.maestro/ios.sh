@@ -21,6 +21,9 @@ start=$(date "+%Y-%m-%d %H:%M:%S")
 root=$PWD
 (cd e2e && maestro --device "$id" test "$root/mobile/.maestro/ios.yaml" --debug-output debug --flatten-debug-output 2>&1 | tee flow-ios.txt; exit "${PIPESTATUS[0]}") || { echo "::error::сценарий ios не прошёл"; code=1; }
 xcrun simctl io "$id" screenshot e2e/zz-last.png
+# живой сайт в Safari — карта должна открыться
+(cd e2e && maestro --device "$id" test "$root/mobile/.maestro/web.yaml" 2>&1 | tee flow-web.txt; exit "${PIPESTATUS[0]}") || { echo "::error::сайт в Safari не прошёл"; code=1; }
+xcrun simctl io "$id" screenshot e2e/zz-web.png
 xcrun simctl spawn "$id" log show --start "$start" --style compact --predicate 'process == "ViaMia" AND (messageType == error OR messageType == fault)' | tail -400 | cut -c1-600 > e2e/log-ios.txt
 if ls ~/Library/Logs/DiagnosticReports/ViaMia* >/dev/null 2>&1; then
   head -c 6000 "$(ls -t ~/Library/Logs/DiagnosticReports/ViaMia* | head -1)" > e2e/crash.txt

@@ -297,7 +297,7 @@ export function ProfileView({ account, onSaveAccount, bookings, onOpenTicket, on
 
       {tab === "saved" && (
         <motion.div key="saved" className="card panel" {...TAB_IN}>
-          <ErrorBoundary autoReload>
+          <ErrorBoundary autoReload="profile">
             <Suspense fallback={null}>
               <SavedPanel saved={saved} onOpen={onOpenSaved} onOpenList={onOpenSavedList} />
             </Suspense>

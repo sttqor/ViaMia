@@ -4,6 +4,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // не "assets": ответ «файла нет» оттуда раньше запоминался в браузере на год, и карта или новая версия больше не ставились
+  build: { assetsDir: 'files' },
   plugins: [
     react(),
     // Работа без интернета в браузере: сервис-воркер кэширует само приложение,
@@ -26,7 +28,7 @@ export default defineConfig({
         runtimeCaching: [
           {
             // код карты, не попавший в precache: имена с хэшем, поэтому раз скачали — берём из кэша
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/(map-engine|maplibre-gl-worker)-/.test(url.pathname),
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/files\/(map-engine|maplibre-gl-worker)-/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'osh-code', expiration: { maxEntries: 10, maxAgeSeconds: 90 * 24 * 3600 } },
           },

@@ -3,6 +3,7 @@
 const KEY = "osh-chunk-reload";
 const AGAIN_MS = 60_000; // упало снова сразу после перезагрузки — дело не в версии, показываем ошибку
 const SW_WAIT_MS = 8_000;
+const REOPEN = "osh-reopen"; // какую вкладку открыть после своей перезагрузки
 
 export const isStaleChunk = (error) => /dynamically imported module|Loading chunk|Importing a module script|Unable to preload CSS/i.test(String(error?.message));
 
@@ -36,9 +37,21 @@ export function reloadOnUpdate(sw = navigator.serviceWorker, reload = () => wind
   sw.addEventListener("controllerchange", () => navigator.userActivation?.hasBeenActive === false && reload(), { once: true });
 }
 
-// сначала ждём новый сервис-воркер: старый отдал бы из кэша ту же старую страницу
-export async function reloadFresh() {
+// человек нажал «Карта», а страница перезагрузилась — открываем карту, а не главную
+export function takeReopen() {
   try {
+    const tab = sessionStorage.getItem(REOPEN);
+    sessionStorage.removeItem(REOPEN);
+    return tab;
+  } catch {
+    return null;
+  }
+}
+
+// сначала ждём новый сервис-воркер: старый отдал бы из кэша ту же старую страницу
+export async function reloadFresh(tab) {
+  try {
+    if (tab) sessionStorage.setItem(REOPEN, tab);
     const reg = await navigator.serviceWorker?.getRegistration();
     await reg?.update();
     const sw = reg?.installing || reg?.waiting;

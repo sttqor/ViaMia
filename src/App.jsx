@@ -24,7 +24,8 @@ import { PrivacyScreen } from "./Privacy.jsx";
 import { MyReviewsScreen } from "./Reviews.jsx";
 import splashVideo from "./splash.mp4";
 import { ExploreMap } from "./components/ui.jsx";
-import { preloadMap } from "./preload-map";
+import { preloadMap, preloadMapScreen } from "./preload-map";
+import { takeReopen } from "./stale-chunk";
 import { HomeView } from "./views/HomeView.jsx";
 import { RouteView } from "./views/RouteView.jsx";
 import { ToursView } from "./views/ToursView.jsx";
@@ -164,6 +165,7 @@ const tourLink = tourFromPath(window.location.pathname);
 const dayLink = dayFromPath(window.location.pathname);
 const NO_DAY = [];
 if (tourLink || dayLink) window.history.replaceState(window.history.state, "", "/");
+const reopenTab = takeReopen();
 
 // страницу обновили на открытом экране: запись в истории осталась от него, а открывается вкладка — без этого первая «назад» уходила впустую
 if (window.history.state) window.history.replaceState({ screen: 0 }, "");
@@ -171,7 +173,7 @@ if (window.history.state) window.history.replaceState({ screen: 0 }, "");
 // ГЛАВНЫЙ ЭКСПОРТ
 // Слой «полёта в маршрут» живёт рядом с экранами, чтобы работать и на экранах без нижней панели
 export default function App() {
-  const [splash, setSplash] = useState(!payReturn && !tourLink && !dayLink);
+  const [splash, setSplash] = useState(!payReturn && !tourLink && !dayLink && !reopenTab);
   if (payReturn?.app) return <PayBackView code={payReturn.code} ok={payReturn.ok} />;
   return (
     <>
@@ -191,7 +193,7 @@ function AppScreens() {
     if (id) window.history.replaceState(window.history.state, "", window.location.pathname);
     return id;
   });
-  const [tab, setTabState] = useState(mapPlace ? "map" : dayLink ? "route" : "home");
+  const [tab, setTabState] = useState(mapPlace ? "map" : dayLink ? "route" : reopenTab || "home");
   const [mapStart, setMapStart] = useState(null); // "search" — со строки поиска на главной, "tours" и "saved" — «На карте» в турах и избранном
   const setTab = (next) => {
     if (next !== "map") setMapPlace(null); // ушли с карты — в следующий раз она откроется обычной
@@ -199,8 +201,8 @@ function AppScreens() {
     setTabState(next);
   };
   useEffect(() => {
-    const id = setTimeout(preloadMap, 5000);
-    return () => clearTimeout(id);
+    const ids = [setTimeout(preloadMapScreen, 1500), setTimeout(preloadMap, 5000)];
+    return () => ids.forEach(clearTimeout);
   }, []);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");

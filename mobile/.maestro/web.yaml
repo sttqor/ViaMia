@@ -1,0 +1,15 @@
+# Живой сайт в Safari: карта открывается (запускает ios.sh). Симулятор чистый — это первый заход человека.
+appId: com.apple.mobilesafari
+---
+- openLink: https://osh-explorer2.vercel.app/
+- extendedWaitUntil: { visible: ".*(Выберите город или область|Choose a city or region).*", timeout: 60000 }
+- takeScreenshot: w01-first
+- tapOn: "(Ош|Osh).*"
+- extendedWaitUntil: { visible: ".*(Куда сходить|Where to go).*", timeout: 30000 }
+- takeScreenshot: w02-home
+- tapOn: "(Карта|Map)"
+- extendedWaitUntil: { visible: ".*(Найти место на карте|Find a place on the map).*", timeout: 60000 }
+- extendedWaitUntil: { notVisible: ".*(Открываем карту|Opening the map).*", timeout: 60000 }
+- waitForAnimationToEnd
+- takeScreenshot: w03-map
+- assertNotVisible: ".*(Что-то пошло не так|Something went wrong|Карта временно недоступна|Map is temporarily unavailable).*"

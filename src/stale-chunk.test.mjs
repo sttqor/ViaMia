@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { claimReload, isBrokenDeploy, isStaleChunk, reloadOnUpdate } from "./stale-chunk.js";
+import { claimReload, isBrokenDeploy, isStaleChunk, reloadFresh, reloadOnUpdate, takeReopen } from "./stale-chunk.js";
 
 const setup = (onLine = true) => {
   const box = new Map();
   Object.defineProperty(globalThis, "navigator", { value: { onLine }, configurable: true });
-  globalThis.sessionStorage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };
+  globalThis.sessionStorage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v), removeItem: (k) => box.delete(k) };
 };
 
 test("узнаёт пропавший кусок кода в Safari и Chrome, но не обычную ошибку", () => {
@@ -34,6 +34,24 @@ test("отчёт о пропавшем куске — только когда с
   net(async () => Promise.reject(new TypeError("Load failed")));
   assert.equal(await isBrokenDeploy(1_010_000), false); // сети нет
   globalThis.fetch = real;
+});
+
+test("после своей перезагрузки открывает ту вкладку, которую нажали, и только один раз", async () => {
+  setup();
+  globalThis.window = { location: { reload() {} } };
+  await reloadFresh("map");
+  delete globalThis.window;
+  assert.equal(takeReopen(), "map");
+  assert.equal(takeReopen(), null);
+});
+
+// «файла нет», запомненное браузером, не даёт поставить новую версию: имя вернулось, а браузер сервер уже не спрашивает
+test("сервер не велит надолго запоминать ответы о файлах сборки", () => {
+  const { headers, rewrites } = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  assert.ok(!headers.some((h) => h.headers.some((x) => x.key.toLowerCase() === "cache-control")));
+  // пропавший файл — честное 404, а не index.html вместо кода; /assets/ — у вкладок, открытых до переезда
+  const page = new RegExp(`^${rewrites[0].source}$`);
+  assert.ok(page.test("/t/self-sulaiman") && !page.test("/files/OshMap-1.js") && !page.test("/assets/OshMap-1.js"));
 });
 
 test("без интернета не перезагружает", () => {

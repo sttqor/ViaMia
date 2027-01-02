@@ -47,7 +47,7 @@ export class ErrorBoundary extends Component {
     // вышла новая версия — обновляемся сами. Не у мини-карты: там рядом может быть недописанное сообщение
     if ((this.props.full || this.props.autoReload) && isStaleChunk(error) && claimReload()) {
       this.setState({ reloading: true });
-      reloadFresh();
+      reloadFresh(this.props.autoReload);
       return;
     }
     // React 19 не пускает пойманные ошибки дальше — без этого Sentry их не видит
@@ -67,7 +67,7 @@ export class ErrorBoundary extends Component {
     const retry = () => {
       // не догрузился кусок кода (обычно нет сети или вышла новая версия) — перезагружаем целиком
       if (isStaleChunk(this.state.error)) {
-        reloadFresh();
+        reloadFresh(this.props.autoReload);
         return;
       }
       this.setState({ error: null });

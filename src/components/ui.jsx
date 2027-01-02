@@ -19,7 +19,7 @@ export function ExploreMap({ from, city, onArrive, start, ...props }) {
   const [drawn, setDrawn] = useState(false);
   const [open, setOpen] = useState(false);
   return (
-    <ErrorBoundary autoReload>
+    <ErrorBoundary autoReload="map">
       {!open && <CityTravel from={from} to={city} ready={drawn} onDone={() => (setOpen(true), onArrive(city))} />}
       <Suspense fallback={<div className="map-wrap" />}>
         <ExploreMapLazy {...props} start={start} startSearch={start === "search" && open} onShown={setDrawn} />

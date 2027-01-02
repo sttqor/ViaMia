@@ -97,7 +97,7 @@ export function useMapLibre(ref, options, onStyle) {
     setAttempt((n) => n + 1);
   }, []);
   // не скачался и со второго раза — на сервере его уже нет (новая версия), поможет только свежая страница
-  const retry = useCallback(() => (lostEngine.current > 1 && navigator.onLine !== false ? reloadFresh() : again()), [again]);
+  const retry = useCallback(() => (lostEngine.current > 1 && navigator.onLine !== false ? reloadFresh("map") : again()), [again]);
 
   useEffect(() => {
     onStyleRef.current = onStyle;
